@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en" data-light="day">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zhe Dong · 董喆</title>
+  <meta name="description" content="Zhe Dong — Multimodal LLM research, Computer-Use, open-source tools & tactile desk." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500;600&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=29" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Full-Bleed Live Procedural World Scene Backdrop (Study / GTA 6 / Tokyo / Kyoto / Orbit) -->
+  <canvas id="scene-canvas" aria-hidden="true"></canvas>
+
+  <!-- Natural Window Sunlight / Weather Atmosphere Layer -->
+  <div class="desk-light" aria-hidden="true"></div>
+  <canvas id="weather-canvas" aria-hidden="true"></canvas>
+  <div class="desk-grain" aria-hidden="true"></div>
+
+  <!-- Infinite Pannable & Zoomable Interactive Desk Surface -->
+  <main class="desk-viewport" id="desk-viewport">
+    <div class="desk-surface" id="desk-surface">
+      <div class="mat-mark tl mono" aria-hidden="true">+ 00</div>
+      <div class="mat-mark tr mono" id="zoom-mark" aria-hidden="true">A2 · 100%</div>
+
+      <!-- 1. 3D-FLIPPABLE LETTERPRESS IDENTITY CARD -->
+      <article class="desk-item flip-card card-identity" data-item="identity" tabindex="0">
+        <div class="brass-weight" aria-hidden="true"></div>
+        <div class="flip-inner" id="flip-identity">
+          <!-- Front -->
+          <div class="flip-face front identity-face">
+            <div class="id-row">
+              <img class="id-photo" src="https://avatars.githubusercontent.com/u/36361726?v=4" alt="董喆" draggable="false" />
+              <div>
+                <h1 class="id-title">
+                  <span class="name-zh" id="name-primary">董喆</span>
+                  <span class="name-en" id="name-secondary">Zhe Dong</span>
+                </h1>
+                <p class="id-loc mono" id="id-loc">BEIJING</p>
+              </div>
+            </div>
+            <p class="id-bio" id="id-bio"></p>
+            <div class="id-links">
+              <a class="paper-link" href="https://scholar.google.com/citations?user=1BHopqAAAAAJ&hl=zh-CN" target="_blank" rel="noopener noreferrer">
+                <span>Google Scholar</span><span>↗</span>
+              </a>
+              <a class="paper-link" href="https://github.com/dongZheX" target="_blank" rel="noopener noreferrer">
+                <span>GitHub</span><span>↗</span>
+              </a>
+              <button class="paper-link mono" id="btn-copy-email" type="button">dongzheee@gmail.com</button>
+              <button class="flip-btn mono" data-flip="identity" type="button" title="Flip Card">↻ <span class="flip-txt">翻面</span></button>
+            </div>
+          </div>
+          <!-- Back: Lately / Now Note -->
+          <div class="flip-face back identity-face">
+            <div class="back-head">
+              <span class="mono back-kicker" id="now-title">最近在折腾</span>
+              <button class="flip-btn mono" data-flip="identity" type="button">↻ <span class="back-txt">正面</span></button>
+            </div>
+            <ul class="now-list" id="now-list"></ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- 2. 3D-FLIPPABLE MIDORI RULED INDEX CARD (EXPERIENCE ↔ RESEARCH DIRECTIONS) -->
+      <article class="desk-item flip-card card-index" data-item="journey" tabindex="0">
+        <div class="flip-inner" id="flip-journey">
+          <!-- Front: Experience & Honors -->
+          <div class="flip-face front index-face">
+            <div class="index-head">
+              <span class="index-label mono" id="label-journey">经历</span>
+              <div class="index-head-r">
+                <span class="index-code mono">2016 — 2026</span>
+                <button class="flip-btn mono" data-flip="journey" type="button">↻ <span class="flip-txt">翻面</span></button>
+              </div>
+            </div>
+            <div class="index-rows" id="journey-rows"></div>
+            <div class="index-honors mono" id="journey-honors"></div>
+          </div>
+          <!-- Back: 4 Research Directions -->
+          <div class="flip-face back index-face">
+            <div class="index-head">
+              <span class="index-label mono" id="label-directions">研究方向</span>
+              <button class="flip-btn mono" data-flip="journey" type="button">↻ <span class="back-txt">正面</span></button>
+            </div>
+            <div class="dir-rows" id="dir-rows"></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 3. STAPLED ACADEMIC PAPER STACK (4 FLIPPABLE PAPERS) -->
+      <article class="desk-item card-papers" data-item="papers" tabindex="0">
+        <div class="paper-clip" aria-hidden="true"></div>
+        <div class="paper-head">
+          <span class="mono paper-kicker" id="label-papers">论文 · 4</span>
+          <div class="paper-tabs" id="paper-tabs" role="tablist"></div>
+        </div>
+        <div class="paper-sheet" id="paper-sheet"></div>
+      </article>
+
+      <!-- 4. TRANSLUCENT VELLUM / TRACING PAPER NOTE (INTERESTS + COMPUTER-USE) -->
+      <article class="desk-item card-vellum" data-item="interests" tabindex="0">
+        <div class="washi-tape" aria-hidden="true"></div>
+        <div class="vellum-head">
+          <span class="mono" id="label-interests">喜好</span>
+          <span class="mono vellum-tag">VELLUM NOTE</span>
+        </div>
+        <div class="vellum-list" id="interests-list"></div>
+      </article>
+
+      <!-- 5. DIETER RAMS INTERACTIVE DESK MONITOR & CARTRIDGE READER -->
+      <section class="desk-item desk-monitor" id="desk-monitor" data-item="monitor" tabindex="0">
+        <div class="monitor-top">
+          <div class="monitor-brand">
+            <span class="led" id="monitor-led"></span>
+            <span class="mono">DZ-01 MONITOR</span>
+          </div>
+          <div class="monitor-right-meta">
+            <span class="mono bj-clock" id="bj-clock">BJ --:--</span>
+            <div class="speaker-vents" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i>
+            </div>
+          </div>
+        </div>
+
+        <div class="monitor-bezel">
+          <div class="monitor-screen" id="monitor-screen">
+            <div class="screen-top mono">
+              <span id="screen-code">CU-00</span>
+              <span id="screen-lang">FOCUS</span>
+            </div>
+            <div class="screen-canvas-wrap" id="screen-canvas-wrap">
+              <canvas id="screen-canvas"></canvas>
+              <span class="screen-play-hint mono" id="screen-play-hint">CLICK TO INTERACT</span>
+            </div>
+            <div class="screen-info">
+              <div class="screen-title-row">
+                <h2 class="screen-title" id="screen-title">Computer-Use</h2>
+                <span class="screen-stars mono" id="screen-stars"></span>
+              </div>
+              <div class="screen-specs mono" id="screen-specs"></div>
+              <p class="screen-desc" id="screen-desc"></p>
+              <div class="screen-actions">
+                <a class="screen-btn primary" id="screen-open-link" href="#" target="_blank" rel="noopener noreferrer" hidden>
+                  <span id="screen-open-label">打开 GitHub</span> ↗
+                </a>
+                <button class="screen-btn primary" id="btn-breakout" type="button" hidden>
+                  ↗ <span id="breakout-label">跳出屏幕玩</span>
+                </button>
+                <button class="screen-btn primary" id="btn-load-cu" type="button" hidden>
+                  ↺ <span>Computer-Use</span>
+                </button>
+                <button class="screen-btn" id="btn-eject" type="button">⏏ <span id="eject-label">Eject</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="monitor-slot" id="monitor-slot">
+          <div class="slot-mouth"></div>
+          <button class="slot-docked mono" id="slot-docked" type="button" hidden>
+            <span class="dock-dot"></span>
+            <span id="slot-docked-label">CU-00 · Computer-Use</span>
+            <span class="dock-eject">⏏</span>
+          </button>
+          <span class="slot-hint mono" id="slot-hint">Drop a cartridge below, or click the screen</span>
+        </div>
+      </section>
+
+      <!-- 6. MACHINED BRASS ARCHITECTURAL RULER (Click to rotate 0° / -45° / -90°) -->
+      <div class="desk-item brass-ruler" data-item="ruler" title="拖拽移动 · 点击旋转">
+        <div class="ruler-marks" id="brass-ruler-marks"></div>
+        <span class="ruler-etch mono" id="ruler-etch">150 mm · 0°</span>
+      </div>
+
+      <!-- 7. INTERACTIVE FOUNTAIN-PEN DOODLE STICKY NOTE -->
+      <article class="desk-item desk-doodle" data-item="doodle" tabindex="0">
+        <div class="doodle-head">
+          <span class="mono" id="label-doodle">随手画</span>
+          <div class="doodle-tools">
+            <button class="doodle-clear mono" id="btn-fly-plane" type="button" title="折一架纸飞机飞过书桌">✈</button>
+            <button class="doodle-clear mono" id="btn-doodle-clear" type="button">清空</button>
+          </div>
+        </div>
+        <canvas id="doodle-canvas" width="200" height="112"></canvas>
+      </article>
+
+      <!-- 8. OVERHEAD CERAMIC ESPRESSO CUP (Click to sip / refill, drag anywhere) -->
+      <div class="desk-item desk-cup" id="desk-cup" data-item="cup" title="喝一口美式">
+        <div class="coaster">
+          <div class="cup-handle"></div>
+          <div class="cup-rim">
+            <div class="coffee-liquid" id="coffee-liquid">
+              <div class="coffee-crema"></div>
+            </div>
+          </div>
+          <div class="steam" id="coffee-steam" aria-hidden="true">
+            <span></span><span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 8B. COMPACT 2x2 DEDICATED GAME CARTRIDGE TRAY -->
+      <div class="arcade-tray" id="arcade-tray" aria-label="Game Cartridges Zone">
+        <div class="tray-head mono">
+          <span class="tray-dot"></span>
+          <span id="label-arcade">游戏卡带</span>
+          <span class="tray-count">×4</span>
+        </div>
+        <div class="tray-slots" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+        </div>
+      </div>
+
+      <!-- Subtle Etched Desk Label for Open Source Cartridges -->
+      <div class="oss-zone-label mono" id="oss-zone-label" aria-hidden="true">开源项目卡带 · 6</div>
+
+      <!-- 9. PHYSICAL PROJECT & GAME CARTRIDGES -->
+      <div id="cartridge-layer"></div>
+
+      <!-- 10. LIVE DESK PLATFORMER CLIMBER OVERLAY (rides 1:1 with desk pan/zoom, pointer-events:none!) -->
+      <canvas id="climber-canvas" aria-hidden="true"></canvas>
+    </div>
+  </main>
+
+  <!-- Top-Left Compact Scene Switcher (Study / GTA 6 / Tokyo / Kyoto / Orbit) -->
+  <div class="scene-switch" role="group" aria-label="Scene Switcher">
+    <button class="scene-opt active" type="button" data-scene="board">Board</button>
+    <button class="scene-opt gta" type="button" data-scene="gta6">GTA 6</button>
+    <button class="scene-opt" type="button" data-scene="tokyo">Bund</button>
+    <button class="scene-opt" type="button" data-scene="kyoto">Kyoto</button>
+    <button class="scene-opt" type="button" data-scene="orbit">Orbit</button>
+  </div>
+
+  <!-- Prominent Top-Right Controls: Weather + Language Switcher -->
+  <div class="top-right-bar">
+    <div class="weather-switch" role="group" aria-label="Weather">
+      <button class="wx-opt active" type="button" data-weather="sunny" title="晴 / Sunny">☀</button>
+      <button class="wx-opt" type="button" data-weather="rain" title="雨 / Rain">🌧</button>
+      <button class="wx-opt" type="button" data-weather="snow" title="雪 / Snow">❄</button>
+      <button class="wx-opt" type="button" data-weather="breeze" title="微风 / Breeze">🍃</button>
+    </div>
+    <div class="lang-switch" role="group" aria-label="Language Switcher">
+      <button class="lang-opt active" type="button" data-set-lang="en">EN</button>
+      <button class="lang-opt" type="button" data-set-lang="zh">中文</button>
+    </div>
+  </div>
+
+  <!-- Quiet Floating Climber HUD (Only visible while Desk Platformer is active) -->
+  <div class="climb-hud" id="climb-hud" hidden>
+    <div class="climb-stats mono">
+      <span class="climb-alt" id="climb-alt">ALT 0m</span>
+      <span class="climb-sep">·</span>
+      <span id="climb-best">BEST 0m</span>
+      <span class="climb-sep">·</span>
+      <span class="climb-stars" id="climb-stars">✦ 0</span>
+    </div>
+    <span class="climb-help" id="climb-help">A/D 或 ←→ 移动 · Space 二段跳 · 拖动卡片/直尺搭台阶</span>
+    <button class="climb-exit mono" id="btn-climb-exit" type="button">✕ <span id="climb-exit-label">收起小人</span></button>
+  </div>
+
+  <!-- Draggable Brass Optical Loupe (Toggle via bottom bar 🔍 透视镜) -->
+  <div class="brass-loupe" id="brass-loupe" hidden>
+    <div class="loupe-ring">
+      <div class="loupe-glass">
+        <span class="loupe-glint"></span>
+        <span class="loupe-cross"></span>
+      </div>
+    </div>
+    <div class="loupe-card mono" id="loupe-card">
+      <div class="loupe-tag" id="loupe-tag">OPTICAL LOUPE</div>
+      <div class="loupe-text" id="loupe-text">拖到任意卡片、论文或卡带上透视底层细节</div>
+    </div>
+  </div>
+
+  <!-- Minimal Floating Desk Utility Bar -->
+  <footer class="desk-bar">
+    <button class="bar-btn climb-trigger" id="btn-climb" type="button">
+      <span class="climb-dot"></span>
+      <span id="climb-btn-label">越障攀登</span>
+    </button>
+    <button class="bar-btn" id="btn-loupe" type="button">
+      <span>◎</span> <span id="loupe-btn-label">透视镜</span>
+    </button>
+    <span class="bar-sep" aria-hidden="true"></span>
+    <button class="bar-btn" id="btn-tidy" type="button">
+      <span id="tidy-label">整理桌面</span>
+    </button>
+    <button class="bar-btn" id="btn-scatter" type="button">
+      <span id="scatter-label">随意摊开</span>
+    </button>
+    <span class="bar-sep" aria-hidden="true"></span>
+    <button class="bar-btn mono" id="btn-sfx" type="button" title="纸张与卡带微音效">♪</button>
+    <button class="bar-btn" id="btn-light" type="button" title="白昼窗光 / 深夜台灯">☀</button>
+  </footer>
+
+  <!-- Quiet Toast -->
+  <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="data.js?v=29"></script>
+  <script type="module" src="scene3d.js?v=29"></script>
+  <script src="app.js?v=29"></script>
+</body>
+</html>
