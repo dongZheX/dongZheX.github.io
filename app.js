@@ -380,7 +380,7 @@
     $("#climb-exit-label").textContent = t(DATA.ui.climbExit);
     $("#loupe-btn-label").textContent = t(DATA.ui.loupeBtn);
     $("#btn-fly-plane").title = t(DATA.ui.planeBtn);
-    $$("[data-scene]").forEach((btn) => {
+    $$("button[data-scene]").forEach((btn) => {
       const key = btn.dataset.scene;
       if (DATA.ui.scenes[key]) btn.textContent = t(DATA.ui.scenes[key]);
     });
@@ -2235,7 +2235,7 @@
       state.scene = sc;
       document.documentElement.setAttribute("data-scene", sc);
       localStorage.setItem("dz_desk_scene_v2", sc);
-      $$("[data-scene]").forEach((btn) =>
+      $$("button[data-scene]").forEach((btn) =>
         btn.classList.toggle("active", btn.dataset.scene === sc)
       );
       if (typeof window.set3DSceneMode === "function") {
@@ -2244,7 +2244,7 @@
       window.dispatchEvent(new CustomEvent("dz-scene-change", { detail: sc }));
     }
 
-    $$("[data-scene]").forEach((btn) => {
+    $$("button[data-scene]").forEach((btn) => {
       btn.addEventListener("click", () => {
         applyScene(btn.dataset.scene);
         playClick(720);
@@ -2487,7 +2487,7 @@
       document.documentElement.setAttribute("data-weather", mode);
       localStorage.setItem("dz_desk_weather", mode);
       state.wind = mode === "breeze" ? 1.65 : mode === "rain" ? 1.05 : mode === "snow" ? 0.35 : 0.45;
-      $$("[data-weather]").forEach((btn) =>
+      $$("button[data-weather]").forEach((btn) =>
         btn.classList.toggle("active", btn.dataset.weather === mode)
       );
       if (typeof window.set3DWeatherMode === "function") {
@@ -2498,7 +2498,7 @@
       syncAmbientAudio();
     }
 
-    $$("[data-weather]").forEach((btn) => {
+    $$("button[data-weather]").forEach((btn) => {
       btn.addEventListener("click", () => {
         applyWeather(btn.dataset.weather);
         playClick(640);
