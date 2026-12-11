@@ -1950,3 +1950,285 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   opacity: 1;
   transform: translate(-50%, 0);
 }
+
+/* Mobile-only section divider inside cartridge layer (hidden on desktop) */
+.mobile-arcade-head {
+  display: none;
+}
+
+/* ==========================================================================
+   MOBILE & TABLET RESPONSIVE LAYOUT (<= 900px)
+   Touch-first smooth vertical editorial scroll over the live 3D WebGL worlds
+   ========================================================================== */
+@media (max-width: 900px) {
+  html, body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .desk-viewport {
+    position: fixed;
+    inset: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    cursor: default;
+  }
+
+  .desk-surface {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    max-width: 520px;
+    min-height: 100%;
+    margin: 0 auto;
+    padding: calc(58px + env(safe-area-inset-top, 0px)) 14px calc(86px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    transform: none !important;
+  }
+
+  /* Hide desktop-only drag/physics overlays on mobile */
+  .mat-mark,
+  .brass-ruler,
+  .arcade-tray,
+  #climber-canvas,
+  #brass-loupe,
+  .climb-hud,
+  #btn-climb,
+  #btn-loupe,
+  #btn-tidy,
+  #btn-scatter,
+  .desk-bar .bar-sep {
+    display: none !important;
+  }
+
+  /* Clean zero-overlap top bar: scrollable 3D scenes left + EN/中文 right */
+  .scene-switch {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    left: 10px;
+    right: auto;
+    max-width: calc(100vw - 104px);
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .scene-switch::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scene-opt {
+    padding: 0 8px;
+    font-size: 10.5px;
+    flex: 0 0 auto;
+  }
+
+  .top-right-bar {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    right: 10px;
+    gap: 0;
+  }
+
+  .lang-opt {
+    padding: 0 8px;
+    font-size: 10.5px;
+  }
+
+  /* Dock Weather switcher cleanly at bottom-left on mobile! */
+  .weather-switch {
+    position: fixed;
+    left: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    z-index: 94;
+  }
+
+  /* Compact Sound + Day/Night pill docked cleanly at bottom-right */
+  .desk-bar {
+    left: auto;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    transform: none;
+    padding: 3px 5px;
+    gap: 2px;
+    z-index: 94;
+  }
+
+  .desk-bar .bar-btn {
+    height: 26px;
+    width: 30px;
+    padding: 0;
+    display: inline-grid;
+    place-items: center;
+  }
+
+  /* Every card flows naturally in crisp 1 -> 2 -> 3 reading order */
+  .desk-item {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    width: 100% !important;
+    min-width: 0;
+    transform: none !important;
+    cursor: default;
+    touch-action: pan-y;
+    will-change: auto;
+  }
+
+  .card-identity {
+    order: 1;
+    height: 272px;
+  }
+
+  .identity-face {
+    padding: 18px 16px 14px;
+  }
+
+  .name-zh {
+    font-size: 30px;
+  }
+
+  .name-en {
+    font-size: 19px;
+  }
+
+  .id-bio {
+    font-size: 14px;
+    line-height: 1.54;
+    margin-bottom: 10px;
+  }
+
+  .id-links {
+    gap: 8px 12px;
+  }
+
+  .card-index {
+    order: 2;
+    height: 306px;
+  }
+
+  .index-row {
+    grid-template-columns: 74px 1fr;
+  }
+
+  .card-papers {
+    order: 3;
+    padding: 18px 18px 16px;
+  }
+
+  .card-papers::before,
+  .card-papers::after {
+    display: none;
+  }
+
+  .paper-title {
+    font-size: 20px;
+  }
+
+  .card-vellum {
+    order: 4;
+    padding: 16px 16px 14px;
+  }
+
+  .vellum-list {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .desk-monitor {
+    order: 5;
+    padding: 13px 14px 14px;
+  }
+
+  .screen-canvas-wrap {
+    height: auto;
+    aspect-ratio: 326 / 132;
+    touch-action: none;
+  }
+
+  .screen-desc {
+    min-height: 0;
+  }
+
+  .oss-zone-label {
+    order: 6;
+    position: relative !important;
+    transform: none !important;
+    margin: 4px 0 -4px 2px;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+  }
+
+  #cartridge-layer {
+    order: 7;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .cartridge {
+    width: 100% !important;
+    cursor: pointer;
+  }
+
+  .cartridge:not(.is-game) {
+    order: 1;
+  }
+
+  .mobile-arcade-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    grid-column: 1 / -1;
+    order: 2;
+    margin: 8px 0 0 2px;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(246, 244, 236, 0.88);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.65);
+  }
+
+  .cartridge.is-game {
+    order: 3;
+  }
+
+  /* On mobile keep active cartridge visible as a recessed indicator instead of vanishing */
+  .cartridge.loaded,
+  .cartridge.is-game.loaded {
+    opacity: 0.45;
+    filter: saturate(0.5);
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+    pointer-events: auto;
+  }
+
+  .desk-doodle {
+    order: 8;
+    padding: 12px 14px 10px;
+  }
+
+  #doodle-canvas {
+    width: 100%;
+    height: 128px;
+    touch-action: none;
+  }
+
+  .desk-cup {
+    order: 9;
+    width: 92px !important;
+    height: 92px;
+    margin: 2px auto 0;
+    cursor: pointer;
+  }
+
+  .toast {
+    top: calc(54px + env(safe-area-inset-top, 0px));
+    max-width: calc(100vw - 32px);
+    text-align: center;
+  }
+}

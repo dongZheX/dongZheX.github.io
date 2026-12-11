@@ -9,6 +9,7 @@
 
 (function () {
   const DATA = window.DESK_DATA;
+  const isMobile = () => window.innerWidth <= 900;
   const urlParams = new URLSearchParams(window.location.search);
   const urlLang = urlParams.get("lang");
   const urlScene = urlParams.get("scene");
@@ -355,6 +356,15 @@
       registerItem(id, el, { ...(initPos[id] || { x: 800, y: 500, rot: 0 }), isCartridge: true });
       bindDraggable(items.get(id));
     });
+
+    // Mobile-only Arcade divider rendered cleanly between OSS 2x3 and Arcade 2x2 grids
+    const mHead = document.createElement("div");
+    mHead.className = "mobile-arcade-head mono";
+    mHead.id = "mobile-arcade-head";
+    mHead.innerHTML = `<span class="tray-dot"></span><span id="mobile-arcade-label">${t(
+      DATA.ui.arcadeLabel
+    )}</span><span class="tray-count">×4</span>`;
+    layer.appendChild(mHead);
   }
 
   function renderStaticContent() {
@@ -380,6 +390,7 @@
     $("#label-directions").textContent = t(DATA.ui.directionsLabel);
     $("#label-interests").textContent = t(DATA.ui.interestsLabel);
     $("#label-arcade").textContent = t(DATA.ui.arcadeLabel);
+    if ($("#mobile-arcade-label")) $("#mobile-arcade-label").textContent = t(DATA.ui.arcadeLabel);
     $("#oss-zone-label").textContent = `${t(DATA.ui.ossLabel)} · 6`;
     $(".vellum-tag").textContent = t(DATA.ui.vellumTag);
     $("#label-doodle").textContent = t(DATA.ui.doodleLabel);
@@ -1910,6 +1921,7 @@
     let moved = 0;
 
     item.el.addEventListener("pointerdown", (e) => {
+      if (isMobile()) return; // Allow smooth native vertical touch scroll on mobile!
       if (e.target.closest("a, button, canvas")) return;
       e.stopPropagation();
 
@@ -1988,6 +2000,21 @@
     item.el.addEventListener("pointerup", finishDrag);
     item.el.addEventListener("pointercancel", finishDrag);
 
+    // Native tap actions on mobile (load cartridge & smooth-scroll to Monitor; sip espresso)
+    if (item.isCartridge) {
+      item.el.addEventListener("click", () => {
+        if (!isMobile()) return;
+        loadCartridge(item.el.dataset.cartId);
+        const monEl = $("#desk-monitor");
+        if (monEl) monEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    } else if (item.id === "cup") {
+      item.el.addEventListener("click", () => {
+        if (!isMobile()) return;
+        sipCoffee();
+      });
+    }
+
     // Double-click any paper card to gently straighten it to 0°!
     if (!item.isCartridge && item.id !== "cup" && item.id !== "ruler") {
       item.el.addEventListener("dblclick", (e) => {
@@ -2023,6 +2050,7 @@
     let sx = 0, sy = 0, ox = 0, oy = 0;
 
     vp.addEventListener("pointerdown", (e) => {
+      if (isMobile()) return;
       if (e.target.closest(".desk-item")) return;
       panning = true;
       sx = e.clientX;
@@ -2048,6 +2076,7 @@
     vp.addEventListener(
       "wheel",
       (e) => {
+        if (isMobile()) return;
         e.preventDefault();
         state.zoom = Math.max(0.76, Math.min(1.24, state.zoom - e.deltaY * 0.00055));
         applySurfaceTransform(false);
@@ -2056,6 +2085,7 @@
     );
 
     vp.addEventListener("dblclick", (e) => {
+      if (isMobile()) return;
       if (!e.target.closest(".desk-item")) layoutDesk("tidy");
     });
   }
@@ -2954,7 +2984,7 @@
 
     function stepClimber(now) {
       requestAnimationFrame(stepClimber);
-      if (player.mode === "off") return;
+      if (player.mode === "off" || isMobile()) return;
 
       const tSec = now * 0.001;
       const isPlay = player.mode === "play";

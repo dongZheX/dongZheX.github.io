@@ -35,7 +35,7 @@ function init3DBackdrop() {
     alpha: true,
     powerPreference: "high-performance",
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth <= 900 ? 1.5 : 1.75));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
@@ -577,8 +577,11 @@ function init3DBackdrop() {
         cursorLight.position.x += (mx * 16 - cursorLight.position.x) * 0.08;
         cursorLight.position.y += (-my * 9 + 2 - cursorLight.position.y) * 0.08;
 
-        // Subtle, refined 3D perspective camera parallax (keeps the board calm & flat)
-        cam.position.set(mx * 1.15, -my * 0.65, 16.5);
+        // Subtle, refined 3D perspective camera parallax (adapts cleanly to portrait mobile too!)
+        const isPortrait = cam.aspect < 0.9;
+        const autoX = isPortrait ? Math.sin(t * 0.25) * 0.8 : 0;
+        const autoY = isPortrait ? Math.cos(t * 0.2) * 0.45 : 0;
+        cam.position.set(mx * 1.15 + autoX, -my * 0.65 + autoY, isPortrait ? 13.5 : 16.5);
         cam.lookAt(mx * 0.2, -my * 0.1, -24);
 
         const breezeBoost = 1 + wx.breeze * 2.4;
