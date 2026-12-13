@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Convolutional Networks on Graphs for Learning Molecular Fingerprints</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" />
+  </noscript>
+  <style>
+    :root {
+      --bg: #faf7f0;
+      --surface: #f2ece0;
+      --card: #fcfaf5;
+      --ink: #1e1d1a;
+      --ink-soft: #4e4a43;
+      --ink-muted: #847e72;
+      --line: rgba(45, 39, 31, 0.13);
+      --accent: #b84a2c;
+      --accent-soft: rgba(184, 74, 44, 0.1);
+      --sage: #3f6a4e;
+      --sage-soft: rgba(63, 106, 78, 0.1);
+      --sage-border: rgba(63, 106, 78, 0.32);
+      --code-bg: #1c1b19;
+      --code-ink: #efeae0;
+      --serif: "Cormorant Garamond", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    :root[data-theme="dark"] {
+      --bg: #161513;
+      --surface: #201e1b;
+      --card: #24211e;
+      --ink: #eee9df;
+      --ink-soft: #b8b1a4;
+      --ink-muted: #837c70;
+      --line: rgba(240, 232, 218, 0.13);
+      --accent: #df7451;
+      --accent-soft: rgba(223, 116, 81, 0.14);
+      --sage: #7fb892;
+      --sage-soft: rgba(127, 184, 146, 0.13);
+      --sage-border: rgba(127, 184, 146, 0.34);
+      --code-bg: #100f0e;
+      --code-ink: #ece7dd;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-padding-top: 72px; }
+    html.dz-embedded { scroll-padding-top: 24px; }
+    section[id], h2[id], h3[id], h4[id] { scroll-margin-top: 72px; }
+    html.dz-embedded section[id], html.dz-embedded h2[id], html.dz-embedded h3[id], html.dz-embedded h4[id] { scroll-margin-top: 24px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.84 var(--sans);
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.25s ease, color 0.2s ease;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: rgba(184, 74, 44, 0.35);
+      text-underline-offset: 3px;
+      word-break: break-word;
+    }
+    a:hover { text-decoration-color: var(--accent); }
+    .read-progress {
+      position: fixed; top: 0; left: 0; height: 2.5px; width: 0%;
+      background: var(--accent); z-index: 40; pointer-events: none;
+    }
+    .standalone-bar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 22px;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    html.dz-embedded .standalone-bar { display: none; }
+    .bar-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 30px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--card); color: var(--ink-soft);
+      font: 500 11.5px/1 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .bar-pill:hover { color: var(--accent); border-color: var(--accent); }
+    .page-shell {
+      max-width: 1140px; margin: 0 auto;
+      padding: clamp(28px, 4vw, 48px) clamp(18px, 4vw, 36px) 96px;
+      display: grid; grid-template-columns: minmax(0, 820px) 220px;
+      gap: 44px; align-items: start;
+    }
+    .article { min-width: 0; }
+    .masthead {
+      padding-bottom: 24px; margin-bottom: 28px;
+      border-bottom: 1px solid var(--line); position: relative;
+    }
+    .masthead::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -4px;
+      height: 1px; background: var(--line); opacity: 0.55;
+    }
+    .kicker {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      font: 500 11.5px/1.4 var(--mono); letter-spacing: 0.06em;
+      color: var(--ink-muted); margin-bottom: 14px;
+    }
+    .kicker-tag {
+      color: var(--accent); background: var(--accent-soft);
+      padding: 2px 8px; border-radius: 4px; font-weight: 600;
+    }
+    .kicker-tag.is-sage {
+      color: var(--sage); background: var(--sage-soft); border: 1px solid var(--sage-border);
+    }
+    h1 {
+      margin: 0 0 12px; font-family: var(--serif);
+      font-size: clamp(30px, 4.4vw, 44px); font-weight: 700;
+      line-height: 1.16; letter-spacing: -0.015em;
+    }
+    .lede { margin: 0 0 16px; font-size: 16px; line-height: 1.68; color: var(--ink-soft); }
+    .date-ledger {
+      display: flex; flex-wrap: wrap; gap: 6px 14px;
+      padding: 11px 14px; border-radius: 7px;
+      background: var(--surface); border: 1px solid var(--line);
+      font: 500 12px/1.6 var(--mono); color: var(--ink-soft);
+    }
+    .date-ledger .stamp-new { color: var(--sage); font-weight: 600; }
+    .archive-note {
+      margin: 13px 0 0; padding: 11px 14px; border-radius: 6px;
+      background: var(--sage-soft); border-left: 3.5px solid var(--sage);
+      font-size: 14px; line-height: 1.66; color: var(--ink-soft);
+    }
+    .archive-note a { color: var(--sage); font-weight: 600; text-decoration-color: var(--sage-border); }
+    h2 {
+      font-family: var(--serif); font-size: clamp(23px, 2.8vw, 28px); font-weight: 700;
+      line-height: 1.28; margin: 46px 0 16px; padding-bottom: 9px;
+      border-bottom: 1px solid var(--line);
+    }
+    h3 { font-family: var(--serif); font-size: 20.5px; font-weight: 700; line-height: 1.35; margin: 32px 0 12px; }
+    h4 { font-size: 16px; font-weight: 700; line-height: 1.4; margin: 22px 0 10px; color: var(--ink); }
+    h5 { font-size: 15px; font-weight: 700; line-height: 1.45; margin: 20px 0 8px; color: var(--accent); }
+    p { margin: 0 0 14px; color: var(--ink); }
+    ul, ol { margin: 0 0 16px; padding-left: 22px; }
+    li { margin-bottom: 7px; color: var(--ink); }
+    li > ul, li > ol { margin-top: 6px; margin-bottom: 6px; }
+    strong { font-weight: 600; color: var(--ink); }
+    hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+    blockquote {
+      margin: 16px 0 20px; padding: 12px 16px; border-radius: 6px;
+      background: var(--accent-soft); border-left: 3.5px solid var(--accent);
+      color: var(--ink); font-size: 15px; line-height: 1.72;
+    }
+    blockquote p:last-child { margin-bottom: 0; }
+    code:not(pre code) {
+      font-family: var(--mono); font-size: 0.85em; padding: 1.5px 6px;
+      border-radius: 4px; background: var(--surface); border: 1px solid var(--line); color: var(--accent);
+    }
+    .callout {
+      margin: 18px 0 22px; padding: 13px 16px; border-radius: 6px;
+      background: var(--accent-soft); border-left: 3.5px solid var(--accent);
+      font-size: 14.8px; line-height: 1.68; color: var(--ink);
+    }
+    .callout.is-sage { background: var(--sage-soft); border-left-color: var(--sage); }
+    .callout p:last-child { margin-bottom: 0; }
+    figure {
+      margin: 18px 0; padding: 9px; border-radius: 8px;
+      background: var(--card); border: 1px solid var(--line);
+    }
+    figure img {
+      width: 100%; height: auto; display: block; border-radius: 5px;
+      cursor: zoom-in; background: #fff;
+    }
+    figure.fig-natural img {
+      width: auto; max-width: 100%; margin: 0 auto;
+    }
+    figure.fig-tall img {
+      max-height: 540px; object-fit: contain; object-position: top center;
+    }
+    figure figcaption {
+      margin-top: 8px; padding: 0 4px; font-size: 12.2px; line-height: 1.5;
+      color: var(--ink-muted); display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    }
+    figure figcaption > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+    .fig-zoom-hint { font-family: var(--mono); font-size: 10px; opacity: 0.72; white-space: nowrap; }
+    .fig-grid-2 {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px; margin: 18px 0; align-items: start;
+    }
+    .fig-grid-2 figure { margin: 0; }
+    .exhibit-card {
+      margin: 22px 0; border-radius: 9px; border: 1px solid var(--line);
+      background: var(--card); overflow: hidden;
+      box-shadow: 0 2px 10px rgba(30, 26, 20, 0.04);
+    }
+    .exhibit-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 11px 14px; background: var(--surface);
+      border-bottom: 1px solid var(--line); flex-wrap: wrap;
+    }
+    .exhibit-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; }
+    .exhibit-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .exhibit-badge {
+      font: 600 10px/1 var(--mono); letter-spacing: 0.06em; padding: 3px 7px;
+      border-radius: 4px; background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+    }
+    .exhibit-title { font-size: 14px; font-weight: 600; color: var(--ink); }
+    .exhibit-desc { font-size: 12.2px; color: var(--ink-muted); line-height: 1.45; }
+    .exhibit-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .exhibit-btn {
+      display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px;
+      border-radius: 5px; border: 1px solid var(--line); background: var(--card); color: var(--ink-soft);
+      font: 500 11px/1 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .exhibit-btn:hover { color: var(--accent); border-color: var(--accent); }
+    .exhibit-btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .exhibit-btn.primary:hover { opacity: 0.88; color: var(--bg); }
+    .exhibit-body { display: none; background: #fcfaf5; }
+    .exhibit-card.is-open .exhibit-body { display: block; }
+    .exhibit-frame { width: 100%; height: 520px; border: 0; display: block; background: #fcfaf5; }
+    .code-wrap {
+      margin: 16px 0 20px; border-radius: 8px; overflow: hidden;
+      background: var(--code-bg); border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .code-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 12px; background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      font: 500 10.5px/1 var(--mono); letter-spacing: 0.06em; color: rgba(239, 234, 224, 0.65);
+    }
+    .copy-btn {
+      font: 500 10px/1 var(--mono); color: rgba(239, 234, 224, 0.78);
+      background: none; border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 4px; padding: 3px 8px; cursor: pointer;
+    }
+    .copy-btn:hover { color: #fff; border-color: rgba(255, 255, 255, 0.36); }
+    .code-wrap pre {
+      margin: 0; padding: 14px 16px; overflow-x: auto;
+      font: 13px/1.66 var(--mono); color: var(--code-ink); white-space: pre-wrap; word-break: break-word;
+    }
+    .table-wrap {
+      margin: 16px 0 20px; overflow-x: auto; border-radius: 7px;
+      border: 1px solid var(--line); background: var(--card);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.6px; line-height: 1.56; }
+    th {
+      text-align: left; font-family: var(--mono); font-size: 11.4px;
+      background: var(--surface); padding: 9px 12px; border-bottom: 1px solid var(--line);
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--line); color: var(--ink-soft); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    .math-block {
+      margin: 16px 0; padding: 14px 16px; border-radius: 7px;
+      background: var(--surface); border: 1px solid var(--line);
+      overflow-x: auto; text-align: center; max-width: 100%;
+    }
+    .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 2px 0; }
+    .article-content p, .article-content li { overflow-wrap: anywhere; }
+    .addendum-section { margin-top: 56px; padding-top: 28px; border-top: 2px solid var(--sage); }
+    .addendum-banner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 12px 16px; border-radius: 8px;
+      background: var(--sage-soft); border: 1px solid var(--sage-border); margin-bottom: 18px;
+    }
+    .addendum-pill { font: 600 11px/1 var(--mono); letter-spacing: 0.08em; color: var(--sage); }
+    .addendum-sub { font-size: 13px; color: var(--ink-soft); }
+    .addendum-section h2 { margin-top: 12px; border-bottom-color: var(--sage-border); }
+    .pillar-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin: 18px 0 22px; }
+    .pillar-card {
+      padding: 15px 16px; border-radius: 8px; background: var(--card);
+      border: 1px solid var(--line); border-top: 3px solid var(--sage);
+    }
+    .pillar-kicker { font: 600 10.5px/1 var(--mono); letter-spacing: 0.07em; color: var(--sage); margin-bottom: 6px; }
+    .pillar-title { font-family: var(--serif); font-size: 17.5px; font-weight: 700; margin-bottom: 7px; line-height: 1.3; }
+    .pillar-card p { margin: 0; font-size: 13.8px; line-height: 1.64; color: var(--ink-soft); }
+    .toc-rail { position: sticky; top: 32px; }
+    .toc-inner { padding-left: 16px; border-left: 1px solid var(--line); }
+    .toc-head { font: 600 10px/1 var(--mono); letter-spacing: 0.12em; color: var(--ink-muted); margin-bottom: 12px; }
+    .toc-nav { display: flex; flex-direction: column; gap: 7px; }
+    .toc-nav a { font-size: 12.6px; line-height: 1.4; color: var(--ink-muted); text-decoration: none; transition: color 0.15s ease; }
+    .toc-nav a.sub { padding-left: 10px; font-size: 12px; opacity: 0.88; }
+    .toc-nav a.toc-new { color: var(--sage); font-weight: 600; margin-top: 4px; padding-top: 6px; border-top: 1px dashed var(--line); }
+    .toc-nav a:hover, .toc-nav a.active { color: var(--accent); font-weight: 600; }
+    .toc-nav a.toc-new.active { color: var(--sage); }
+    .lightbox {
+      position: fixed; inset: 0; z-index: 100; background: rgba(14, 13, 11, 0.92);
+      backdrop-filter: blur(8px); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 12px; padding: 24px; cursor: zoom-out;
+    }
+    .lightbox[hidden] { display: none; }
+    .lightbox img { max-width: 94vw; max-height: 84vh; border-radius: 6px; box-shadow: 0 24px 64px rgba(0,0,0,0.55); background: #fff; }
+    .lightbox-cap { margin: 0; font: 400 12px/1.5 var(--mono); color: rgba(244,240,232,0.85); text-align: center; max-width: 760px; }
+    @media (max-width: 1060px) {
+      .page-shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
+      .toc-rail { display: none; }
+    }
+    @media (max-width: 780px) {
+      .fig-grid-2, .pillar-grid { grid-template-columns: 1fr; }
+      body { font-size: 15.5px; }
+      .exhibit-frame { height: 420px; }
+      .article-content .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; vertical-align: middle; }
+    }
+</style>
+</head>
+<body>
+  <div class="read-progress" id="read-progress" aria-hidden="true"></div>
+  <div class="standalone-bar">
+    <a class="bar-pill" href="../">← 返回书桌</a>
+    <button class="bar-pill" id="btn-standalone-theme" type="button" title="切换亮/暗色">☀</button>
+  </div>
+
+  <div class="page-shell">
+    <article class="article">
+      <header class="masthead">
+        <div class="kicker">
+          <span class="kicker-tag">MOLECULAR GNN</span>
+          <span>ZHIHU ARCHIVE · 2021 · 10 图解</span>
+        </div>
+        <h1>Convolutional Networks on Graphs for Learning Molecular Fingerprints</h1>
+        <p class="lede">精读图卷积分子指纹经典论文：从传统哈希分子指纹（ECFP）出发，拆解可微 Neural Fingerprint 算法原理与实验分析。</p>
+        <div class="date-ledger"><span>首发日期：2021-11-25</span><span>·</span><span>原文：<a href="https://zhuanlan.zhihu.com/p/437822768" target="_blank" rel="noopener noreferrer">知乎专栏 ↗</a></span></div>
+      </header>
+
+      <div class="article-content">
+<h2 id="h-1">1.传统指纹算法</h2><p>在比较两个化合物之间的相似性时遇到的最重要问题之一是任务的复杂性，为了使分子的比较在计算上更容易，需要一定程度的简化或抽象。分子指纹就是一种分子的抽象表征，它将分子转化（编码）为一系列比特串（即比特向量，bit vector, 见Figure 1.），然后可以很容易地在分子之间进行比较。典型的流程是将提取分子的结构特征、然后哈希(Hashing)生成比特向量。（From ）<a href="http://blog.molcalx.com.cn/2019/01/29/fingerprint.html#:~:text=分子指纹就是一种分子的抽象表征，它将分子转化（编码）为一系列比特串（即比特向量，bit vector, 见Figure 1.），然后可以很容易地在分子之间进行比较。 典型的流程是将提取分子的结构特征、然后哈希 (Hashing)生成比特向量。 Figure,1. 比特向量 比较分子是很难的，比较比特串却很容易，分子之间的比较必须以可量化的方式进行。 分子指纹上的每个比特位对应于一种分子片段（Figure 2），假设相似的分子之间必然有许多公共的片段，那么具有相似指纹的分子具有很大的概率在2D结构上也是相似的。 Figure 2. 比特向量上的每个位置对应一个分子片段或特征" rel="noopener noreferrer" target="_blank">分子指纹及其在虚拟筛选中的应用 - 墨灵格的博客</a></p><figure><img alt="图 01" decoding="async" loading="lazy" src="assets/neural-fingerprints/fig01.webp"/><figcaption><span>图 01</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>目前比较常用的指纹算法是Extended-connectivity Circular Fingerprints: ECFP，也就是扩展圆形指纹算法。</p><p>该算法会给定一个半径R，我们将在r=1...R的范围内，以化合物中每个原子为圆心搜索(要通过边连接)子结构：</p><figure class="fig-natural"><img alt="图 02" decoding="async" loading="lazy" src="assets/neural-fingerprints/fig02.webp"/><figcaption><span>图 02</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>如上图，半径=1是，子结构为中心节点跟其邻居节点；半径=2，子结构为中心节点与其2-hop内的节点。我们想要做的是将所有搜索到的子结构映射到唯一(hash不碰撞)分子指纹中。如何做呢，我们可以直接看算法示意：</p><figure class="fig-natural"><img alt="图 03" decoding="async" loading="lazy" src="assets/neural-fingerprints/fig03.webp"/><figcaption><span>图 03</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>①算法首先给定输入分子，半径和指纹长度，然后初始化全0指纹。</p><p>②根据原子的性质及其周围边的性质为原子生成一个特征表示。</p><p>③遍历半径L=1...R，在每个半径下在对所有原子进行遍历。以原子a为例，我们获取其1-hop内的所有原子，然后将其拼接为v，使用一个hash函数对v进行编码得到r<i>a（注意这里a原子的特征得到了更新</i>）。r_a接着对S取模得到一个小于S的数i，将指纹向量的第i个值赋值为1。</p><p>结束遍历后得到最后的二值的向量f作为最后的指纹向量。</p><p>其中我们要注意几点：</p><p>①ra在遍历中的得到更新，如果理解消息传递机制的同学，可以知道这样可以只通过找一阶邻居就可以达到所有更高范围内子结构的目的。比如a节点在L=1时，获得了邻居节点rb,rc的信息；在L=2时，a又获得了rb,rc，但此时的rb,rc已经汇聚了它的一阶邻居信息，换言之a节点得到了b和c的邻居节点的信息，即a的二阶邻居。</p><p>②S很长，hash函数碰撞几率也很小，所以子结构在指纹串中几乎是唯一对应的。</p><figure><img alt="From https://blog.csdn.net/dreadlesss/article/details/105590719" decoding="async" loading="lazy" src="assets/neural-fingerprints/fig04.webp"/><figcaption><span>From https://blog.csdn.net/dreadlesss/article/details/105590719</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>如果还是不能理解，可以看一下上面这张图，可以非常直观的看到指纹算法的流程。</p><h2 id="h-2">2.Neural Fingerprint</h2><p>传统的分子指纹有什么问题呢？</p><p>①因为指纹要编码所有的子结，所以分子指纹的长度通常是很长的，在《Deep learning as an opportunity in virtual screening》中使用的指纹长度S=43000。</p><p>②解释性比较差，我们得到分子指纹后可以将其运用于性质预测中，我们可能发现该性质跟分子指纹中的某个未知相关性极大，但是该位置代表了一种子结构，我们无法从该子结构中找到共性，这是我们所不希望的。</p><p>除此之外，我们可以看到圆形分子指纹的算法过程其实是跟图神经网络中的消息传递机制很像的。所以我们想要使用图神经网络来模拟圆形分子指纹算法，并改进以上两个问题。</p><p><b>首先Hashing</b>：哈希函数用来聚合每个节点和它邻居子结构的信息。这保证了该碎片中的任何改动，无论他有多小，都会导致指纹中另一个不同位置被激活。本文将hash操作用一个单层的神经网络替换，并加一个平滑函数。这样可以达到”当分子结构有轻微改变时指纹向量不会有变化“的效果。</p><p><b>Indexing: </b>该操作在传统算法中用于将所有节点特征映射成一个指纹向量。这种pooling-like的操作可以将任意大小的图映射成一个固定大小的向量。对于小分子和指纹长度很大的情况下，分子指纹通常非常稀疏。本文使用softmax来进行indexing操作，softmax会询问每个节点特征：“你属于分子指纹中的哪个位置呢？”。Softmax使得指纹不稀疏。</p><p>算法可以表示如下：</p><figure class="fig-natural"><img alt="图 05" decoding="async" loading="lazy" src="assets/neural-fingerprints/fig05.webp"/><figcaption><span>图 05</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>除了以上提到的两点，与传统指纹算法不同的还有在将所有节点特征进行聚合时，采用是求和而非concatenate，sun可以很好的保证顺序不变性。</p><p>还有一点要注意，算法中的参数是随机初始化的，并不进行学习。其中hidden_weight根据不同的半径，和所处理节点的度的不同，而有所不同。</p><h2 id="h-3">3.实验部分</h2><p>本文做了两个实验用来验证使用随机权重的Neural Fingerpinrt来求取分子指纹能够达到与传统指纹算法相当的效果，并在下游任务有更好的表现。</p><p>首先两个分子之间的距离用指纹来求取：</p><figure class="fig-natural"><img alt="图 06" decoding="async" loading="lazy" src="assets/neural-fingerprints/fig06.webp"/><figcaption><span>图 06</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure class="fig-natural"><img alt="图 07" decoding="async" loading="lazy" src="assets/neural-fingerprints/fig07.webp"/><figcaption><span>图 07</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>r=0.823，可以看到Neural Fingerprint求取的指纹向量能够像传统算法求得指纹那样很好的衡量分子之间的相似性。</p><p>使用Neural Fingerprint来做回归任务：</p><figure class="fig-natural"><img alt="图 08" decoding="async" loading="lazy" src="assets/neural-fingerprints/fig08.webp"/><figcaption><span>图 08</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>可以发现Neural FingerPrint的效果更好。</p><p><b>4. 可解释性</b></p><figure><img alt="图 09" decoding="async" loading="lazy" src="assets/neural-fingerprints/fig09.webp"/><figcaption><span>图 09</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>论文发现分子溶解度高与指纹的某个位置十分相关，该位置可以对应到相应分子中的几个子结构，这几个子结构有着共性，该共性从理论上来说确实与分子溶解度相关性较大。</p><p>反之，发现分子溶解度低指纹的某个位置十分相关，该位置可以对应到相应分子中的几个子结构，这几个子结构有着共性，该共性从理论上来说确实与anti-分子溶解度相关性较大。</p><p><b>5.另一个使用分子指纹的方法</b></p><figure><img alt="图 10" decoding="async" loading="lazy" src="assets/neural-fingerprints/fig10.webp"/><figcaption><span>图 10</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+      </div>
+    </article>
+
+    <aside class="toc-rail" aria-label="文章目录">
+      <div class="toc-inner">
+        <div class="toc-head">ON THIS PAGE</div>
+        <nav class="toc-nav" id="toc-nav">
+          <a class="active" href="#h-1">1.传统指纹算法</a>
+<a href="#h-2">2.Neural Fingerprint</a>
+<a href="#h-3">3.实验部分</a>
+        </nav>
+      </div>
+    </aside>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" hidden>
+    <img id="lightbox-img" alt="" />
+    <p class="lightbox-cap" id="lightbox-cap"></p>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" defer></script>
+  <script>
+    (function () {
+      const embedded = window.self !== window.top;
+      if (embedded) document.documentElement.classList.add("dz-embedded");
+
+      function applyDeskLight(light) {
+        const theme = light === "night" || light === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("btn-standalone-theme");
+        if (btn) btn.textContent = theme === "dark" ? "☾" : "☀";
+      }
+      const urlTheme = new URLSearchParams(location.search).get("theme");
+      const saved = localStorage.getItem("dz_desk_light");
+      applyDeskLight(urlTheme || saved || "day");
+
+      window.addEventListener("message", (e) => {
+        if (!e.data) return;
+        if (e.data.type === "dz-theme") applyDeskLight(e.data.light);
+        if (e.data.type === "dz-widget-height" && e.data.id) {
+          const frame = document.querySelector(`iframe.exhibit-frame[data-wid="${e.data.id}"]`);
+          if (frame) {
+            const clamped = Math.max(260, Math.min(720, Number(e.data.height) + 18));
+            frame.style.height = clamped + "px";
+          }
+        }
+      });
+
+      document.getElementById("btn-standalone-theme")?.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "day" : "night";
+        localStorage.setItem("dz_desk_light", next);
+        applyDeskLight(next);
+      });
+
+      document.querySelectorAll(".code-wrap").forEach((wrap) => {
+        const btn = wrap.querySelector(".copy-btn");
+        const code = wrap.querySelector("pre code");
+        if (!btn || !code) return;
+        btn.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(code.textContent); btn.textContent = "已复制"; }
+          catch { btn.textContent = "复制失败"; }
+          setTimeout(() => (btn.textContent = "复制"), 1500);
+        });
+      });
+
+      function openExhibit(card) {
+        if (card.classList.contains("is-open")) return;
+        card.classList.add("is-open");
+        const frame = card.querySelector("iframe.exhibit-frame");
+        const src = card.dataset.src;
+        if (frame && src && !frame.getAttribute("src")) {
+          frame.dataset.wid = src.split("/").pop();
+          frame.setAttribute("src", src);
+        }
+        const btn = card.querySelector(".toggle-exhibit");
+        if (btn) btn.textContent = "收起";
+      }
+      function closeExhibit(card) {
+        card.classList.remove("is-open");
+        const btn = card.querySelector(".toggle-exhibit");
+        if (btn) btn.textContent = card.dataset.auto === "1" ? "展开" : "展开查看";
+      }
+      document.querySelectorAll(".exhibit-card").forEach((card) => {
+        const btn = card.querySelector(".toggle-exhibit");
+        btn?.addEventListener("click", () => {
+          if (card.classList.contains("is-open")) closeExhibit(card);
+          else openExhibit(card);
+        });
+      });
+
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((ent) => {
+            if (ent.isIntersecting) { openExhibit(ent.target); io.unobserve(ent.target); }
+          });
+        }, { rootMargin: "240px 0px" });
+        document.querySelectorAll('.exhibit-card[data-auto="1"]').forEach((c) => io.observe(c));
+      }
+
+      const lb = document.getElementById("lightbox");
+      const lbImg = document.getElementById("lightbox-img");
+      const lbCap = document.getElementById("lightbox-cap");
+      document.querySelectorAll("figure img").forEach((img) => {
+        img.addEventListener("click", () => {
+          lbImg.src = img.src;
+          lbImg.alt = img.alt;
+          lbCap.textContent = img.closest("figure")?.querySelector("figcaption span")?.textContent || img.alt;
+          lb.hidden = false;
+        });
+      });
+      lb.addEventListener("click", () => (lb.hidden = true));
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        if (!lb.hidden) { lb.hidden = true; return; }
+        if (embedded) window.parent.postMessage({ type: "dz-close-reader" }, "*");
+      });
+
+      const prog = document.getElementById("read-progress");
+      const anchors = Array.from(document.querySelectorAll("#toc-nav a")).map((a) => ({
+        a,
+        el: document.getElementById(a.getAttribute("href").slice(1)),
+      })).filter((x) => x.el);
+      function onScroll() {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0).toFixed(1) + "%";
+        let cur = anchors[0]?.a;
+        for (const item of anchors) {
+          if (item.el.getBoundingClientRect().top <= 130) cur = item.a;
+        }
+        anchors.forEach((item) => item.a.classList.toggle("active", item.a === cur));
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      window.addEventListener("DOMContentLoaded", () => {
+        if (typeof window.renderMathInElement === "function") {
+          window.renderMathInElement(document.body, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+            ],
+            throwOnError: false,
+            strict: false,
+          });
+        }
+      });
+    })();
+  </script>
+
+</body>
+</html>

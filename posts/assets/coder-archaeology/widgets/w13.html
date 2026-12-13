@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GLM-5V-Turbo 深度解析：预训练 · SFT · 工具链</title>
+<style>
+  :root{--bg:#fff;--bg2:#f5f5f0;--bg3:#eeede8;--text:#1a1a1a;--muted:#6b6b6b;--faint:#9b9b9b;
+    --border:rgba(0,0,0,.10);--border2:rgba(0,0,0,.18);
+    --mono:'Fira Code',monospace;--sans:'DM Sans',system-ui,sans-serif;--r:8px;--rl:12px;
+    --blue:#0C447C;--blue-bg:#E6F1FB;--blue-b:#B5D4F4;
+    --teal:#085041;--teal-bg:#E1F5EE;--teal-b:#9FE1CB;
+    --amber:#633806;--amber-bg:#FAEEDA;--amber-b:#FAC775;
+    --purple:#3C3489;--purple-bg:#EEEDFE;--purple-b:#CECBF6;
+    --coral:#712B13;--coral-bg:#FAECE7;--coral-b:#F5C4B3;
+    --green:#27500A;--green-bg:#EAF3DE;--green-b:#B8DCA0;
+    --gray:#444441;--gray-bg:#F1EFE8;
+    --ok:#1e7e34;--ng:#c81e1e}
+  @media(prefers-color-scheme:dark){:root{
+    --bg:#1a1a1a;--bg2:#242424;--bg3:#2e2e2e;--text:#ebebeb;--muted:#9b9b9b;--faint:#6b6b6b;
+    --border:rgba(255,255,255,.10);--border2:rgba(255,255,255,.18);
+    --blue:#7eb8f7;--blue-bg:rgba(14,71,163,.15);--blue-b:rgba(14,71,163,.3);
+    --teal:#5ecfb0;--teal-bg:rgba(8,80,65,.15);--teal-b:rgba(8,80,65,.3);
+    --amber:#fbbf6a;--amber-bg:rgba(99,56,6,.2);--amber-b:rgba(99,56,6,.35);
+    --purple:#b5aeff;--purple-bg:rgba(60,52,137,.15);--purple-b:rgba(60,52,137,.3);
+    --coral:#f5a07a;--coral-bg:rgba(113,43,19,.18);--coral-b:rgba(113,43,19,.35);
+    --green:#96d464;--green-bg:rgba(39,80,10,.15);--green-b:rgba(39,80,10,.3);
+    --gray:#b5b5b0;--gray-bg:rgba(68,68,65,.2);
+    --ok:#5cdb95;--ng:#ff6b6b}}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.7;padding:24px}
+  .wrap{max-width:980px;margin:0 auto}
+  .sec{margin-bottom:32px}
+  .sec-h{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--r);margin-bottom:12px;border:1px solid var(--border);background:var(--bg2)}
+  .sec-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+  .sec-title{font-size:16px;font-weight:700}
+  .sec-meta{font-size:11px;color:var(--muted);margin-left:auto;font-family:var(--mono)}
+  .card{background:var(--bg);border:1px solid var(--border);border-radius:var(--rl);margin-bottom:10px;overflow:hidden}
+  .ch{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border);background:var(--bg2)}
+  .ct{font-size:13px;font-weight:700}
+  .cs{font-size:11px;color:var(--muted);margin-top:2px}
+  .cb{padding:14px 16px}
+  .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .it{display:flex;gap:8px;margin-bottom:9px;font-size:12.5px;line-height:1.55}
+  .it:last-child{margin-bottom:0}
+  .dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;margin-top:6px}
+  .q{border-left:2px solid var(--border2);padding:8px 12px;margin-top:10px;font-size:11.5px;color:var(--muted);line-height:1.55;border-radius:0 var(--r) var(--r) 0;background:var(--bg2)}
+  .qs{font-size:10.5px;color:var(--faint);margin-top:4px}
+  .tag{display:inline-block;padding:2px 9px;border-radius:var(--r);font-size:11px;font-weight:700}
+  .mini{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;font-size:12px;color:var(--muted);line-height:1.5}
+  .mini b{color:var(--text);font-weight:700}
+  .mini-title{font-size:11.5px;font-weight:700;margin-bottom:5px}
+  .divider{border:none;border-top:1px solid var(--border);margin:12px 0}
+  .label{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-family:var(--mono);margin-bottom:6px}
+
+  /* data domain tiles */
+  .domain-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .domain{border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;position:relative;overflow:hidden}
+  .domain::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%}
+  .domain-name{font-size:12px;font-weight:700;margin-bottom:4px}
+  .domain-desc{font-size:11.5px;color:var(--muted);line-height:1.45}
+  .domain-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;display:inline-block;margin-bottom:4px}
+
+  /* hierarchy diagram */
+  .hier{display:flex;flex-direction:column;gap:0}
+  .hier-row{display:flex;align-items:stretch;border:1px solid var(--border);margin-bottom:6px;border-radius:var(--r);overflow:hidden}
+  .hier-row:last-child{margin-bottom:0}
+  .hier-level{min-width:36px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;border-right:1px solid var(--border)}
+  .hier-body{flex:1;padding:10px 13px}
+  .hier-title{font-size:12.5px;font-weight:700;margin-bottom:3px}
+  .hier-desc{font-size:12px;color:var(--muted);line-height:1.5}
+  .hier-badge{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
+  .hb{font-size:10.5px;padding:2px 7px;border-radius:4px;font-weight:600}
+
+  /* comparison: 分层 vs 分阶段 */
+  .cmp2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  .cmp-side{border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+  .cmp-side-h{padding:9px 12px;font-size:12px;font-weight:700;border-bottom:1px solid var(--border)}
+  .cmp-side-b{padding:10px 12px;font-size:12px;color:var(--muted);line-height:1.55}
+  .cmp-side-b b{color:var(--text);font-weight:700}
+
+  /* toolchain table */
+  .tool-table{border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:10px}
+  .tool-row{display:flex;border-bottom:1px solid var(--border)}
+  .tool-row:last-child{border-bottom:none}
+  .tool-cat{min-width:120px;padding:10px 12px;background:var(--bg2);border-right:1px solid var(--border);font-size:11.5px;font-weight:700;color:var(--muted);flex-shrink:0;display:flex;align-items:flex-start}
+  .tool-body{flex:1;padding:10px 12px;font-size:12px;line-height:1.5;color:var(--muted)}
+  .tool-body b{color:var(--text);font-weight:700}
+  .tool-names{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+  .tn{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 8px;font-size:10.5px;font-family:var(--mono);color:var(--muted)}
+
+  /* framework flow */
+  .flow{display:flex;align-items:center;gap:6px;padding:10px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);flex-wrap:wrap;margin-bottom:10px}
+  .flow-node{padding:6px 12px;border-radius:var(--r);font-size:12px;font-weight:700;white-space:nowrap}
+  .flow-arr{color:var(--muted);font-size:16px}
+
+  .footer{margin-top:20px;font-size:11px;color:var(--faint);font-family:var(--mono);text-align:center;border-top:1px solid var(--border);padding-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ══════════════════════
+     SECTION 0：先答问题
+══════════════════════ -->
+<div class="sec">
+  <div class="sec-h">
+    <div class="sec-dot" style="background:#534AB7"></div>
+    <span class="sec-title">首先澄清：分层优化 ≠ 分阶段训练</span>
+  </div>
+  <div class="cmp2">
+    <div class="cmp-side">
+      <div class="cmp-side-h" style="background:var(--blue-bg);color:var(--blue)">分阶段训练（Sequential Stages）</div>
+      <div class="cmp-side-b">
+        <b>时间维度上串行的训练流程：</b>预训练结束 → SFT 开始 → RL 开始。前一阶段的 checkpoint 是下一阶段的起点。GLM-5V-Turbo 当然也有这个结构（CogViT 预训练 → LLM 多模态预训练 → SFT → RL），但这不是"分层优化"说的东西。
+      </div>
+    </div>
+    <div class="cmp-side">
+      <div class="cmp-side-h" style="background:var(--amber-bg);color:var(--amber)">分层优化（Hierarchical Optimization）</div>
+      <div class="cmp-side-b">
+        <b>数据组织维度上的层次覆盖：</b>在同一个 SFT（或 RL）阶段内，数据按能力层次设计——元素感知（L1）→ Grounding（L2）→ 单步动作（L3）→ 轨迹级（L4）四个层次的数据<b>同时混入训练集</b>，让模型在粗细粒度均有监督，而不是先训完 L1 再训 L2。原文：<em>"use it in both SFT and RL"</em>——两个阶段都用这个四层数据结构，不是顺序训练。
+      </div>
+    </div>
+  </div>
+  <div class="mini">
+    <b>核心区别：</b>分阶段是"先做 A 再做 B"（时间上串行）；分层是"A、B、C、D 的数据同时存在于训练集里"（数据覆盖上全面）。分层优化解决的问题是：如果 SFT 只有高层任务（轨迹级），底层感知不足时梯度信号极不稳定；只有低层任务则无法学会规划。同时覆盖四个层次，让模型从细粒度感知到粗粒度决策都有强监督信号。
+  </div>
+</div>
+
+<!-- ══════════════════════
+     SECTION 1：预训练数据
+══════════════════════ -->
+<div class="sec">
+  <div class="sec-h">
+    <div class="sec-dot" style="background:#378ADD"></div>
+    <span class="sec-title">A. 预训练数据：10 大多模态类别</span>
+    <span class="sec-meta">§2.3 Pre-training</span>
+  </div>
+
+  <div class="card">
+    <div class="ch"><div><div class="ct">总体策略：文本 + 多模态混合，从预训练起深度整合视觉语言</div><div class="cs">目的是让视觉感知能力成为模型的原生能力，而非 SFT 阶段才加上去的表层行为</div></div></div>
+    <div class="cb">
+      <div class="it"><div class="dot" style="background:#378ADD"></div><div>GLM-5V-Turbo 的预训练是在 <b>GLM-5-Turbo 语言模型基底</b>上继续训练——将多模态数据混入，不是从头训练。这意味着语言推理能力（来自 GLM-5-Turbo 的 27T+ token 训练）已经很强，预训练阶段重点是建立视觉-语言的深度融合，而非从零建立语言能力。</div></div>
+      <div class="it"><div class="dot" style="background:#378ADD"></div><div>数据混合策略：plain text（保持语言能力）+ 多模态数据（建立视觉感知），<b>特别强调 multimodal coding 数据</b>——理由是对齐视觉理解与代码生成，这是多模态 agentic 任务的核心能力路径。</div></div>
+      <div class="q">"During the pre-training phase, we utilize a mixture of plain text and multimodal data to foster a balanced development of diverse capabilities... We place particular emphasis on multimodal coding data to better align visual understanding with code generation and to improve the model's performance in multimodal agentic tasks."<div class="qs">— GLM-5V-Turbo §2.3</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ch"><div><div class="ct">10 大多模态数据类别详解</div></div></div>
+    <div class="cb">
+      <div class="domain-grid">
+
+        <div class="domain" style="border-left-color:#378ADD">
+          <div class="domain-name">① 世界知识（World Knowledge）</div>
+          <div class="domain-desc">百科全书式图文内容、图文交织的新闻/报告。建立视觉内容与事实知识的关联，让模型看到图像时能激活相关的世界知识，而非只做像素级描述。</div>
+        </div>
+
+        <div class="domain" style="border-left-color:#378ADD">
+          <div class="domain-name">② 交错图文（Interleaved Image-Text）</div>
+          <div class="domain-desc">图文自然穿插的长文档（如教材、科普文章）。训练模型处理图文混排的真实文档结构，建立跨图文的连贯理解，而非单独处理图像或文本。</div>
+        </div>
+
+        <div class="domain" style="border-left-color:#534AB7">
+          <div class="domain-name">③ OCR / 文档</div>
+          <div class="domain-desc">扫描文档、PDF 页面、表格、公式图像。教模型精确识别图像中的文字内容和结构，为文档 agent 任务（如 PDF 阅读理解、表格提取）打基础。</div>
+        </div>
+
+        <div class="domain" style="border-left-color:#D85A30;border:2px solid var(--coral-b)">
+          <div class="domain-tag" style="background:var(--coral-bg);color:var(--coral)">🔑 特别强调</div>
+          <div class="domain-name">④ 多模态编码（Coding）</div>
+          <div class="domain-desc">图像→代码（Design2Code）、截图→HTML、SVG↔图像配对。直接对齐视觉理解与代码生成。<b>SVG↔图像配对</b>的意外发现：这类数据要求精确捕捉布局和位置关系，训练出的细粒度感知正向迁移到 STEM 解题（看得更准才能算得更对）。</div>
+        </div>
+
+        <div class="domain" style="border-left-color:#BA7517">
+          <div class="domain-name">⑤ GUI</div>
+          <div class="domain-desc">网页截图、移动端应用界面、桌面 OS 截图。教模型理解数字环境的视觉布局——按钮位置、输入框、导航结构。这是 GUI agent 任务（AndroidWorld、OSWorld）的感知基础。</div>
+        </div>
+
+        <div class="domain" style="border-left-color:#1D9E75">
+          <div class="domain-name">⑥ 视频</div>
+          <div class="domain-desc">视频帧序列，附带字幕或描述。建立时序视觉理解——帧间关系、动作序列、事件发展。对视频理解 benchmark（MVBench）和需要跨时间步追踪状态的 agent 任务都有帮助。</div>
+        </div>
+
+        <div class="domain" style="border-left-color:#534AB7">
+          <div class="domain-name">⑦ 多模态工具使用</div>
+          <div class="domain-desc">工具调用结合视觉输入的示例轨迹——如调用图像搜索工具、截图工具、识别工具的完整交互。这是直接为 agentic meta-capability 服务的预训练数据，把工具调用模式注入基础层。</div>
+        </div>
+
+        <div class="domain" style="border-left-color:#BA7517">
+          <div class="domain-name">⑧ 空间感知（Spatial Perception）</div>
+          <div class="domain-desc">深度图、点云、俯视图、三维空间关系描述。训练模型理解物体的三维位置关系，支撑 3D grounding（SUNRGBD +7.7%）和需要空间推理的任务。</div>
+        </div>
+
+        <div class="domain" style="border-left-color:#378ADD">
+          <div class="domain-name">⑨ Grounding</div>
+          <div class="domain-desc">视觉 grounding 数据——给定自然语言描述，标注图像中对应区域的 bounding box 或 point。这是 GUI agent 和视觉搜索的核心能力，预训练阶段大量 grounding 数据确保这一能力的扎实基础。</div>
+        </div>
+
+        <div class="domain" style="border-left-color:#1D9E75">
+          <div class="domain-name">⑩ STEM 学术（Academic Problem-Solving）</div>
+          <div class="domain-desc">含图的数学题、物理图表、化学结构式、生物图示。训练模型在科学图像上做精确推理，支撑 MMMU、MathVista 等 STEM 评测，也为 Deep Research 中解析学术图像打基础。</div>
+        </div>
+
+      </div>
+      <div class="mini"><b>注意：原文没有披露各类别的具体数据量和比例权重</b>，只列出了类别和强调了 multimodal coding。各类别的实际采样权重是内部决策，未公开。</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════
+     SECTION 2：SFT 分层优化
+══════════════════════ -->
+<div class="sec">
+  <div class="sec-h">
+    <div class="sec-dot" style="background:#BA7517"></div>
+    <span class="sec-title">B. SFT 分层优化：四层能力层次的数据覆盖</span>
+    <span class="sec-meta">§4 Lens 2</span>
+  </div>
+
+  <div class="card">
+    <div class="ch"><div><div class="ct">为什么需要分层——端到端 agent 训练的内在矛盾</div></div></div>
+    <div class="cb">
+      <div class="g2" style="margin-bottom:12px">
+        <div class="mini"><b>问题①：高层任务数据稀缺且验证困难</b><br>轨迹级 agent 任务需要完整的多步交互数据，构建成本极高（需真实环境、需执行验证），且一条轨迹成功与否难以自动判断。即使有大量 GPU，高层任务数据的构建速度也赶不上训练需求。</div>
+        <div class="mini"><b>问题②：底层感知不足时高层任务梯度无效</b><br>如果模型连界面元素都识别不准，给它轨迹级任务的梯度信号几乎是噪声——它在反复尝试无意义的随机动作，而非学习规划。底层不稳固时，高层 loss 高但模型无法从中提取有效信息。</div>
+      </div>
+      <div class="it"><div class="dot" style="background:#BA7517"></div><div><b>解决思路：</b>把 agent 能力分解为从细到粗的四个层次，在 SFT 数据集中同时覆盖所有层次。底层任务（构建容易、验证简单）提供密集的正确梯度信号，高层任务（数量少但关键）提供规划目标。两者互补，让模型在整个能力层次上都有监督，而不是在顶层等待信号传导。</div></div>
+      <div class="q">"In GUI-agent development, for example, this motivated us to build a multi-level task hierarchy spanning element perception, GUI grounding, single-step action prediction, and trajectory-level action prediction, and to use it in both SFT and RL. The appeal of this design is twofold: lower-level tasks are usually easier to construct, annotate, and verify than long-horizon ones under the same resource constraints; and when lower-level capabilities are still underdeveloped, pushing only on high-level tasks often fails to yield reliable gains."<div class="qs">— GLM-5V-Turbo §4 Lens 2</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ch"><div><div class="ct">四层能力层次（GUI Agent 为例，但原则通用）</div><div class="cs">SFT 数据集同时包含所有四层，不是顺序训练</div></div></div>
+    <div class="cb">
+      <div class="hier">
+
+        <div class="hier-row">
+          <div class="hier-level" style="background:var(--teal-bg);color:var(--teal)">L1</div>
+          <div class="hier-body">
+            <div class="hier-title">元素感知（Element Perception）</div>
+            <div class="hier-desc">识别 GUI 界面中的单个 UI 元素——按钮、输入框、图标、文本标签、下拉菜单。任务是"这个界面上有什么元素"，输出是元素的类型和位置 bounding box。</div>
+            <div class="hier-badge">
+              <span class="hb" style="background:var(--teal-bg);color:var(--teal)">构建成本：极低</span>
+              <span class="hb" style="background:var(--teal-bg);color:var(--teal)">验证方式：程序化（IoU）</span>
+              <span class="hb" style="background:var(--teal-bg);color:var(--teal)">数据量：最多</span>
+            </div>
+            <div style="margin-top:6px;font-size:12px;color:var(--muted)">这是最基础的感知能力，错误会向上传播——L1 识别错了，L2 grounding 找不到目标元素，L3 预测到错误位置点击，L4 整条轨迹失败。</div>
+          </div>
+        </div>
+
+        <div class="hier-row">
+          <div class="hier-level" style="background:var(--blue-bg);color:var(--blue)">L2</div>
+          <div class="hier-body">
+            <div class="hier-title">GUI Grounding（视觉语言对齐定位）</div>
+            <div class="hier-desc">给定自然语言描述（"找到提交按钮"/"点击红色关闭图标"），在当前界面截图中定位对应元素，输出 bounding box 或中心点坐标。需要语言-视觉联合理解，比 L1 多了语义约束。</div>
+            <div class="hier-badge">
+              <span class="hb" style="background:var(--blue-bg);color:var(--blue)">构建成本：低-中</span>
+              <span class="hb" style="background:var(--blue-bg);color:var(--blue)">验证：坐标偏差程序化评估</span>
+              <span class="hb" style="background:var(--blue-bg);color:var(--blue)">对应 RL 增益：RefCOCO +4.8%</span>
+            </div>
+            <div style="margin-top:6px;font-size:12px;color:var(--muted)">grounding 能力的 RL 增益（RefCOCO +4.8%，PointBench +3.2%）直接传导到 GUI agent 的点击精度，是连接感知与行动的关键桥梁。</div>
+          </div>
+        </div>
+
+        <div class="hier-row">
+          <div class="hier-level" style="background:var(--amber-bg);color:var(--amber)">L3</div>
+          <div class="hier-body">
+            <div class="hier-title">单步动作预测（Single-step Action Prediction）</div>
+            <div class="hier-desc">给定当前屏幕截图 + 当前任务目标（"完成登录操作"），预测下一步最优操作：点击位置、输入文字、滑动方向和幅度、键盘快捷键等。引入了"决策"维度，但只需优化一步。</div>
+            <div class="hier-badge">
+              <span class="hb" style="background:var(--amber-bg);color:var(--amber)">构建成本：中</span>
+              <span class="hb" style="background:var(--amber-bg);color:var(--amber)">验证：动作类型+位置匹配</span>
+              <span class="hb" style="background:var(--amber-bg);color:var(--amber)">Reward 设计：相对简单</span>
+            </div>
+            <div style="margin-top:6px;font-size:12px;color:var(--muted)">SFT critic 数据在此层特别有效——专门针对错误感知过程（误读界面细节、误识别目标元素）构建批评数据，改善模型的观察质量，减少反复出现的感知失败模式。</div>
+          </div>
+        </div>
+
+        <div class="hier-row">
+          <div class="hier-level" style="background:var(--purple-bg);color:var(--purple)">L4</div>
+          <div class="hier-body">
+            <div class="hier-title">轨迹级动作预测（Trajectory-level）</div>
+            <div class="hier-desc">完整的多步 agent 任务——给定初始界面和任务描述（"在购物网站上购买一件蓝色 T 恤，尺码 M，使用保存的信用卡付款"），执行完整交互轨迹直到任务完成。需要规划、记忆、错误恢复。</div>
+            <div class="hier-badge">
+              <span class="hb" style="background:var(--purple-bg);color:var(--purple)">构建成本：极高</span>
+              <span class="hb" style="background:var(--purple-bg);color:var(--purple)">验证：任务完成状态</span>
+              <span class="hb" style="background:var(--purple-bg);color:var(--purple)">对应 RL 增益：OSWorld +4.9%</span>
+            </div>
+            <div style="margin-top:6px;font-size:12px;color:var(--muted)">底层三层充分强化后，此层的优化才能稳定有效。如果 L1-L3 已经扎实，L4 的训练相当于在强感知基础上学习规划，梯度信号清晰；如果 L1-L3 薄弱，L4 的训练是在沙地上建楼。</div>
+          </div>
+        </div>
+
+      </div>
+
+      <div style="margin-top:12px">
+        <div class="label">额外细节：SFT Critic 数据（GUI agent 专项）</div>
+        <div class="mini">在 GUI-agent SFT 中，专门包含一部分 <b>critic 数据</b>，针对推理过程中的错误：误读界面细节、误识别目标元素、对下一步操作做出错误判断。这类数据让模型学会"质疑自己的感知"——在采取行动前先验证自己是否看清楚了。实验发现这改善了模型对 GUI 细节的观察质量，减少了几个反复出现的感知失败模式。这是分层优化的补充：不只是给正确示范，也给"如何发现并纠正感知错误"的示范。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ch"><div><div class="ct">分层优化在 SFT 和 RL 两个阶段的作用方式</div></div></div>
+    <div class="cb">
+      <div class="g2">
+        <div class="mini">
+          <div class="mini-title">SFT 阶段</div>
+          四层数据同时混入训练集，让模型从监督信号建立起完整能力层次的初始能力分布。L1/L2 数据量大（提供密集正确梯度），L4 数据量少但关键（提供规划目标）。<b>这是能力的初始化，不是分阶段进行。</b>
+        </div>
+        <div class="mini">
+          <div class="mini-title">RL 阶段</div>
+          同样保持四层任务的混合。低层任务 reward 清晰（grounding 对不对程序化验证），高层任务 reward 基于任务完成状态。低层任务在 RL 中的作用是持续强化感知基础，防止 RL 在高层任务上探索时损耗底层能力。
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════
+     SECTION 3：工具链与生态
+══════════════════════ -->
+<div class="sec">
+  <div class="sec-h">
+    <div class="sec-dot" style="background:#D85A30"></div>
+    <span class="sec-title">C. 多模态 Agent 工具链与生态系统</span>
+    <span class="sec-meta">§3</span>
+  </div>
+
+  <!-- 工具链 -->
+  <div class="card">
+    <div class="ch"><div><div class="ct">3.1 工具链扩展：从"调用函数"到"用视觉理解环境再决策"</div><div class="cs">工具不只是能力的补充，而是感知→规划→执行闭环的关键环节</div></div></div>
+    <div class="cb">
+      <div class="tool-table">
+
+        <div class="tool-row">
+          <div class="tool-cat">通用识别</div>
+          <div class="tool-body">
+            针对特定视觉对象类别的专项识别工具。<b>为什么需要专项工具而非让模型直接回答：</b>专项识别工具背后是专用的视觉识别模型，精度远高于通用 VLM 对罕见类别的识别。模型通过调用工具获得可靠的识别结果，再基于此做推理。
+            <div class="tool-names">
+              <span class="tn">zai_recognize_plant</span>
+              <span class="tn">zai_recognize_location</span>
+              <span class="tn">zai_recognize_person</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="tool-row">
+          <div class="tool-cat" style="color:var(--blue)">多模态搜索<br><span style="font-size:10px;font-weight:400">（核心工具组）</span></div>
+          <div class="tool-body">
+            <b>图像搜索（以图搜图）</b>是 ImageMining 基准的核心工具。模型先用 zai_crop_image 裁剪图像的特定区域（放大局部细节），再用裁剪后的图像作为搜索 query——这比用原图搜索精度更高，因为去掉了无关背景干扰。<br>
+            <b>多模态网页读取（zai_read_webpage）</b>与纯文本网页读取的关键区别：能理解网页中嵌入的图像内容，而不是只提取文字，这对包含图表、产品图、示意图的页面尤为重要。
+            <div class="tool-names">
+              <span class="tn">zai_search_web_text</span>
+              <span class="tn">zai_search_web_by_image</span>
+              <span class="tn">zai_search_similar_images</span>
+              <span class="tn">zai_search_web_images</span>
+              <span class="tn">zai_search_scholar</span>
+              <span class="tn">zai_load_image_from_url</span>
+              <span class="tn">zai_read_webpage</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="tool-row">
+          <div class="tool-cat" style="color:var(--teal)">图像处理<br><span style="font-size:10px;font-weight:400">（感知增强）</span></div>
+          <div class="tool-body">
+            图像处理工具的核心价值是<b>为视觉感知提供"手术刀"</b>而非只有"望远镜"。裁剪（crop）让模型聚焦局部细节；bounding box 绘制让模型把自己的 grounding 结果可视化后再做判断；3D bounding box 支持空间推理；视频目标追踪支持跨帧追踪物体。<br>这些工具实现了"视觉交互"——模型不只是被动接受图像，而是主动操作图像来获取更好的感知。
+            <div class="tool-names">
+              <span class="tn">zai_crop_image</span>
+              <span class="tn">zai_draw_image_bounding_boxes</span>
+              <span class="tn">zai_draw_image_point_markers</span>
+              <span class="tn">zai_draw_image_geometry</span>
+              <span class="tn">zai_draw_image_3d_bounding_boxes</span>
+              <span class="tn">zai_draw_video_objects_tracking</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="tool-row">
+          <div class="tool-cat">Creation 创作</div>
+          <div class="tool-body">
+            Web 创作工具链（submit_plan / apply_edits / generate_web_html / generate_web_outline）支持从规划到执行的完整 web 开发流程。<b>关键在于 submit_plan 的存在</b>——在写代码前先提交计划，强迫模型先思考架构再实现，与训练中观察到的"涌现 spec-writing 行为"一致。Slide 创作类似，先 outline 再生成 HTML。
+            <div class="tool-names">
+              <span class="tn">submit_plan</span><span class="tn">apply_edits</span>
+              <span class="tn">zai_generate_web_html</span><span class="tn">zai_generate_web_outline</span>
+              <span class="tn">zai_generate_slide_html</span><span class="tn">zai_generate_outline_ppt</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="tool-row">
+          <div class="tool-cat" style="color:var(--purple)">Deep Research<br><span style="font-size:10px;font-weight:400">（多模态深研）</span></div>
+          <div class="tool-body">
+            Deep Research 工具组的核心是 <b>zai_dr_visit_img</b>——访问 URL 并理解其中的图像内容，而非只提取文字。这让深度搜索能够处理"关键信息在图像中"的页面（如图表、截图、产品图），不会因为无法理解图像而陷入信息盲区。<br>
+            zai_dr_images_lens 使用 Google Lens 做图像逆向搜索，是 ImageMining 类任务的核心能力——用图像本身作为搜索线索，找到图像的来源、相关信息、上下文。
+            <div class="tool-names">
+              <span class="tn">zai_dr_python</span>
+              <span class="tn">zai_dr_open_url_mm</span>
+              <span class="tn">zai_dr_visit_img</span>
+              <span class="tn">zai_dr_search</span>
+              <span class="tn">zai_dr_images_search</span>
+              <span class="tn">zai_dr_images_lens</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div style="margin-top:12px">
+        <div class="label">工具协同的长时序任务示例（复现真实网站）</div>
+        <div class="flow">
+          <div class="flow-node" style="background:var(--blue-bg);color:var(--blue)">截图探索网站<br><span style="font-size:10px;font-weight:400">理解布局/功能/交互</span></div>
+          <span class="flow-arr">→</span>
+          <div class="flow-node" style="background:var(--teal-bg);color:var(--teal)">crop 关键元素<br><span style="font-size:10px;font-weight:400">放大理解细节</span></div>
+          <span class="flow-arr">→</span>
+          <div class="flow-node" style="background:var(--amber-bg);color:var(--amber)">submit_plan<br><span style="font-size:10px;font-weight:400">制定复现方案</span></div>
+          <span class="flow-arr">→</span>
+          <div class="flow-node" style="background:var(--purple-bg);color:var(--purple)">generate_web_html<br><span style="font-size:10px;font-weight:400">生成代码</span></div>
+          <span class="flow-arr">→</span>
+          <div class="flow-node" style="background:var(--coral-bg);color:var(--coral)">crop 素材图片<br><span style="font-size:10px;font-weight:400">处理图像资产</span></div>
+          <span class="flow-arr">→</span>
+          <div class="flow-node" style="background:var(--green-bg);color:var(--green)">apply_edits<br><span style="font-size:10px;font-weight:400">迭代修正</span></div>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:6px">整个过程是视觉感知和代码执行的持续交替，不是线性单向流程。模型在感知→思考→执行→再感知的循环中完成任务。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 框架集成 -->
+  <div class="card">
+    <div class="ch"><div><div class="ct">3.2 框架集成：Claude Code + AutoClaw + OpenClaw</div><div class="cs">GLM-5V-Turbo 作为"视觉语言控制器"，把多模态感知注入现有 agent 框架</div></div></div>
+    <div class="cb">
+      <div class="g3" style="margin-bottom:12px">
+        <div class="mini">
+          <div class="mini-title" style="color:var(--blue)">Claude Code 集成</div>
+          Claude Code 负责代码执行逻辑和环境管理，GLM-5V-Turbo 贡献多模态感知能力——读取终端截图、理解本地文件结构的视觉布局、分析 UI 截图中的错误信息。<br><br>
+          <b>结果：</b>CC-Backend (22.8) / CC-Frontend (68.4) / CC-RepoExploration (72.2) 三项指标甚至略超纯文本 GLM-5-Turbo——视觉感知能力反向增强了文本 coding 能力，因为模型能看到更多上下文信息。
+        </div>
+        <div class="mini">
+          <div class="mini-title" style="color:var(--coral)">AutoClaw 集成</div>
+          AutoClaw 提供浏览器和桌面 GUI 自动化的"执行之手"——实际点击、输入、导航操作。GLM-5V-Turbo 作为 vision-language controller，感知当前界面状态，决策下一步操作，AutoClaw 执行实际动作。<br><br>
+          两者分工：高层视觉推理归 GLM-5V-Turbo，底层动作执行归 AutoClaw。实现了 perceive → plan → execute 完整闭环。
+        </div>
+        <div class="mini">
+          <div class="mini-title" style="color:var(--green)">OpenClaw / Skills 生态</div>
+          OpenClaw 是开源个人 AI agent 框架，Skills 是在此之上的技能封装（Table 2 列出了 15 个官方 skill）。技能分三类：<b>Native</b>（直接用 GLM-5V-Turbo 能力，如 PDF-to-Web）、<b>External Tool</b>（GLM-5V-Turbo 封装为 MaaS API 供 Claude Code 等调用）、<b>Specialized</b>（基于 GLM-OCR 等专用模型）。
+        </div>
+      </div>
+      <div class="it"><div class="dot" style="background:#D85A30"></div><div><b>关键设计原则：</b>模型不应该什么都自己做。高层推理（理解意图、规划步骤、分析视觉状态）由 GLM-5V-Turbo 负责；具体执行（代码运行、浏览器操作、文件系统）卸载给框架。这种分工让模型专注于它最擅长的视觉推理，而不是被底层执行细节拖累。</div></div>
+      <div class="it"><div class="dot" style="background:#D85A30"></div><div><b>Skill 的训练含义：</b>官方 Skills 不只是部署产物，它们也代表了 SFT/RL 阶段的训练目标之一——模型需要学会与这些技能框架交互的协议。比如 Web Replication skill 要求模型按 submit_plan → generate_web_outline → generate_web_html 的顺序调用工具，这个顺序本身是训练数据中的 agent 轨迹模板。</div></div>
+    </div>
+  </div>
+
+  <!-- ImageMining -->
+  <div class="card">
+    <div class="ch"><div><div class="ct">3.3 ImageMining：自建视觉中心深度搜索基准</div><div class="cs">核心范式：think with image + deep search with image</div></div>
+    <span class="tag" style="background:var(--gray-bg);color:var(--gray);margin-left:auto">217 cases · 7 域 · 5 类推理</span></div>
+    <div class="cb">
+      <div class="it"><div class="dot" style="background:#888780"></div><div><b>与标准 VQA 的根本区别：</b>标准 VQA 给模型一张图和一个问题，模型直接回答。ImageMining 要求模型<b>主动挖掘</b>——通过多步工具调用（裁剪、放大、搜索、再搜索）来获取回答所需的信息，图像是探索的起点，不是完整的信息来源。</div></div>
+      <div class="it"><div class="dot" style="background:#888780"></div><div><b>Visual Jump 约束（核心设计）：</b>在知识发现的每个中间推理跳转，<b>必须涉及视觉转换</b>——模型必须解析图像才能继续，不能走文本捷径（直接用参数记忆回答）或绕过图像（只搜索文字描述）。这强制模型真正发展出"以图推理"的能力，而非用文本推理能力打补丁。</div></div>
+      <div class="g2" style="margin-bottom:10px">
+        <div class="mini">
+          <div class="mini-title">数据构建 Pipeline</div>
+          ① 知识发现（含 Visual Jump 约束）→ ② QA 重构（从人工 trace 反向构造问题）→ ③ 质量过滤。额外构建 <b>OCR 搜索数据</b>（图表/地图/海报），要求模型先做实体隔离（用 crop 工具）再发起搜索链，将图像从静态输入变为可交互的探索环境。
+        </div>
+        <div class="mini">
+          <div class="mini-title">五类推理维度</div>
+          ① Universal Recognition（细粒度识别，如植物/建筑/人物）<br>
+          ② Spatio-Temporal Reasoning（空间时间推断，"图片在哪拍的"）<br>
+          ③ Event Reasoning（新闻事件/产品发布理解）<br>
+          ④ Text-based Reasoning（图内富文本推理，如论文图表）<br>
+          ⑤ Visual Search（跨图检索特定图像）
+        </div>
+      </div>
+      <div class="it"><div class="dot" style="background:#888780"></div><div><b>性能意义：</b>GLM-5V-Turbo 在 ImageMining 上达到 30.7，在 MMSearch-Plus 上达到 30.0（较上一代 GLM-4.6V 提升 <b>约 8 倍</b>）。这种跨代提升表明多模态工具链扩展 + 视觉 agent 数据的训练对"主动视觉搜索"能力有质变级影响，而非渐进式提升。</div></div>
+    </div>
+  </div>
+
+  <!-- Deep Research -->
+  <div class="card">
+    <div class="ch"><div><div class="ct">3.4 多模态深度研究与内容创作</div><div class="cs">文字 Deep Research 的视觉升级版——关键证据在图像中，而非文字里</div></div></div>
+    <div class="cb">
+      <div class="it"><div class="dot" style="background:#D85A30"></div><div><b>与纯文本 Deep Research 的核心区别：</b>Gemini Deep Research、OpenAI Deep Research 等产品本质上是文字爬取+文字推理流水线，遇到"关键信息在图表里"的情况就会失效（只能提取图表旁边的文字描述，无法理解图表本身）。GLM-5V-Turbo 的多模态 Deep Research 能直接解析网页图表、学术论文图示、产品截图，提取其中的数值、趋势、结构信息。</div></div>
+      <div class="g3">
+        <div class="mini">
+          <div class="mini-title">交错图文报告</div>
+          输出文本 + 图像交织的报告，视觉证据嵌入在对应的解释旁边（而非集中放在附录）。适合比较分析和文献综述——读者能同时看到数据和图表支撑。
+        </div>
+        <div class="mini">
+          <div class="mini-title">Deep Research → PPT</div>
+          将收集的材料直接合成结构化 slide deck，包括页面分配和多模态内容组织（文字+图表+图像的混合排版）。完整的端到端流程：搜索→理解→组织→呈现。
+        </div>
+        <div class="mini">
+          <div class="mini-title">文档式写作</div>
+          基于源文档（用户上传的论文/报告）生成 blog 式解读或结构化笔记，自动从原文件裁剪相关图表插入输出，保持视觉证据和文字结论的对应关系。
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">数据来源：GLM-5V-Turbo arXiv:2604.26752v1 · 生成日期：2026-05-17</div>
+</div>
+
+<script>
+(function(){
+  function postH(){
+    var h = Math.max(document.documentElement.scrollHeight || 0, document.body ? document.body.scrollHeight : 0);
+    if (h > 80 && window.parent !== window) {
+      window.parent.postMessage({ type: "dz-widget-height", id: location.pathname.split("/").pop(), height: h }, "*");
+    }
+  }
+  window.addEventListener("load", postH);
+  window.addEventListener("resize", postH);
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(postH).observe(document.documentElement);
+  }
+  setTimeout(postH, 120);
+  setTimeout(postH, 600);
+})();
+</script>
+
+</body>
+</html>

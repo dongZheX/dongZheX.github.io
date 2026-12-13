@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Know Jev: A System One Model</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <link
+    href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" />
+  </noscript>
+  <style>
+    :root {
+      --bg: #faf7f0;
+      --surface: #f2ece0;
+      --card: #fcfaf5;
+      --ink: #1e1d1a;
+      --ink-soft: #4e4a43;
+      --ink-muted: #847e72;
+      --line: rgba(45, 39, 31, 0.13);
+      --accent: #b84a2c;
+      --accent-soft: rgba(184, 74, 44, 0.1);
+      --pro: #3d6b4d;
+      --pro-soft: rgba(61, 107, 77, 0.08);
+      --con: #a84732;
+      --con-soft: rgba(168, 71, 50, 0.08);
+      --code-bg: #1c1b19;
+      --code-ink: #efeae0;
+      --serif: "Cormorant Garamond", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #161513;
+      --surface: #201e1b;
+      --card: #24211e;
+      --ink: #eee9df;
+      --ink-soft: #b8b1a4;
+      --ink-muted: #837c70;
+      --line: rgba(240, 232, 218, 0.13);
+      --accent: #df7451;
+      --accent-soft: rgba(223, 116, 81, 0.14);
+      --pro: #72b889;
+      --pro-soft: rgba(114, 184, 137, 0.1);
+      --con: #e07b5c;
+      --con-soft: rgba(224, 123, 92, 0.1);
+      --code-bg: #100f0e;
+      --code-ink: #ece7dd;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-padding-top: 72px; }
+    html.dz-embedded { scroll-padding-top: 24px; }
+    section[id] { scroll-margin-top: 72px; }
+    html.dz-embedded section[id] { scroll-margin-top: 24px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.84 var(--sans);
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.25s ease, color 0.2s ease;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: rgba(184, 74, 44, 0.35);
+      text-underline-offset: 3px;
+    }
+    a:hover { text-decoration-color: var(--accent); }
+
+    /* Reading progress hairline */
+    .read-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: var(--accent);
+      z-index: 40;
+      pointer-events: none;
+    }
+
+    /* Standalone top bar (automatically hidden when inside Desk Blog Reader iframe) */
+    .standalone-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 22px;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    html.dz-embedded .standalone-bar { display: none; }
+
+    .bar-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink-soft);
+      font: 500 11.5px/1 var(--mono);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .bar-pill:hover { color: var(--accent); border-color: var(--accent); }
+
+    /* Page layout: editorial article + sticky right TOC */
+    .page-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: clamp(28px, 4vw, 48px) clamp(18px, 4vw, 36px) 96px;
+      display: grid;
+      grid-template-columns: minmax(0, 800px) 200px;
+      gap: 48px;
+      align-items: start;
+    }
+
+    .article { min-width: 0; }
+
+    /* Masthead */
+    .masthead {
+      padding-bottom: 26px;
+      margin-bottom: 34px;
+      border-bottom: 1px solid var(--line);
+      position: relative;
+    }
+    .masthead::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -4px;
+      height: 1px;
+      background: var(--line);
+      opacity: 0.55;
+    }
+    .kicker {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font: 500 11.5px/1.4 var(--mono);
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      margin-bottom: 14px;
+    }
+    .kicker-tag {
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-family: var(--serif);
+      font-size: clamp(30px, 4.4vw, 44px);
+      font-weight: 700;
+      line-height: 1.16;
+      letter-spacing: -0.015em;
+    }
+    .lede {
+      margin: 0;
+      font-size: 16.5px;
+      line-height: 1.68;
+      color: var(--ink-soft);
+    }
+
+    /* Headings & Prose */
+    h2 {
+      font-family: var(--serif);
+      font-size: clamp(23px, 2.8vw, 28px);
+      font-weight: 700;
+      line-height: 1.28;
+      margin: 48px 0 18px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--line);
+      scroll-margin-top: 72px;
+    }
+    html.dz-embedded h2 { scroll-margin-top: 24px; }
+    h3 {
+      font-family: var(--serif);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 30px 0 12px;
+      scroll-margin-top: 72px;
+    }
+    html.dz-embedded h2 { scroll-margin-top: 24px; }
+    p { margin: 0 0 16px; color: var(--ink); }
+    ul, ol { margin: 0 0 18px; padding-left: 22px; }
+    li { margin-bottom: 7px; color: var(--ink); }
+    li > ul { margin-top: 6px; margin-bottom: 6px; }
+    strong { font-weight: 600; color: var(--ink); }
+    code:not(pre code) {
+      font-family: var(--mono);
+      font-size: 0.86em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--accent);
+    }
+
+    /* Founder Cards */
+    .founders-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 18px 0 22px;
+    }
+    .founder-card {
+      padding: 14px 15px;
+      border-radius: 7px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .founder-role {
+      font: 600 10.5px/1 var(--mono);
+      letter-spacing: 0.08em;
+      color: var(--accent);
+    }
+    .founder-name {
+      font-family: var(--serif);
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .founder-bio {
+      font-size: 13px;
+      line-height: 1.58;
+      color: var(--ink-soft);
+      margin: 0;
+    }
+    .founder-fact {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed var(--line);
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--ink-muted);
+    }
+
+    /* Figures & Image Grids */
+    figure {
+      margin: 22px 0;
+      padding: 10px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--line);
+    }
+    figure img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 5px;
+      cursor: zoom-in;
+      background: var(--surface);
+    }
+    figure figcaption {
+      margin-top: 9px;
+      padding: 0 4px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .fig-zoom-hint {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      opacity: 0.72;
+      white-space: nowrap;
+    }
+    .fig-pair {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 14px;
+      margin: 22px 0;
+    }
+    .fig-pair figure { margin: 0; display: flex; flex-direction: column; justify-content: space-between; }
+
+    /* Demo Video Gallery */
+    .video-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 18px 0 24px;
+    }
+    .video-card {
+      margin: 0;
+      padding: 9px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .video-card video {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 5px;
+      background: #121210;
+      object-fit: cover;
+      display: block;
+    }
+    .video-meta {
+      padding: 0 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .video-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .video-sub {
+      font: 400 11px/1.4 var(--mono);
+      color: var(--ink-muted);
+    }
+
+    /* Architecture Steps / Math Pipeline */
+    .math-pipeline {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 18px 0 20px;
+    }
+    .math-step {
+      padding: 13px 16px;
+      border-radius: 7px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+    .math-step-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+    .math-step-eq {
+      overflow-x: auto;
+      padding: 2px 0;
+      font-size: 15.5px;
+    }
+    .math-block {
+      margin: 16px 0;
+      padding: 14px 16px;
+      border-radius: 7px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      overflow-x: auto;
+      text-align: center;
+    }
+
+    .callout {
+      margin: 18px 0 22px;
+      padding: 13px 16px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      border-left: 3.5px solid var(--accent);
+      font-size: 14.8px;
+      line-height: 1.68;
+      color: var(--ink);
+    }
+    .callout p:last-child { margin-bottom: 0; }
+
+    /* Code Blocks */
+    .code-wrap {
+      margin: 18px 0;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--code-bg);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      font: 500 10.5px/1 var(--mono);
+      letter-spacing: 0.06em;
+      color: rgba(239, 234, 224, 0.65);
+    }
+    .copy-btn {
+      font: 500 10px/1 var(--mono);
+      color: rgba(239, 234, 224, 0.78);
+      background: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 4px;
+      padding: 3px 8px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { color: #fff; border-color: rgba(255, 255, 255, 0.36); }
+    .code-wrap pre {
+      margin: 0;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font: 13px/1.66 var(--mono);
+      color: var(--code-ink);
+    }
+    .api-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 18px 0;
+    }
+    .api-grid .code-wrap { margin: 0; }
+    .tok-k { color: #e28b68; }
+    .tok-s { color: #9ec494; }
+    .tok-n { color: #e3c17a; }
+    .tok-c { color: #837e74; font-style: italic; }
+
+    /* Table */
+    .table-wrap {
+      margin: 18px 0 22px;
+      overflow-x: auto;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--card);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.58; }
+    th {
+      text-align: left;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      background: var(--surface);
+      padding: 10px 13px;
+      border-bottom: 1px solid var(--line);
+    }
+    td { padding: 10px 13px; border-bottom: 1px solid var(--line); color: var(--ink-soft); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+
+    /* Debate Pro vs Con */
+    .debate-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 20px 0 0;
+      align-items: start;
+    }
+    .debate-col {
+      padding: 18px 18px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--card);
+    }
+    .debate-col.pro { border-top: 3px solid var(--pro); }
+    .debate-col.con { border-top: 3px solid var(--con); }
+    .debate-col h3 {
+      margin: 0 0 14px;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .debate-col.pro h3 { color: var(--pro); }
+    .debate-col.con h3 { color: var(--con); }
+    .debate-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .debate-list li {
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      line-height: 1.66;
+      color: var(--ink-soft);
+    }
+    .debate-col.pro .debate-list li { background: var(--pro-soft); }
+    .debate-col.con .debate-list li { background: var(--con-soft); }
+    .debate-list strong { color: var(--ink); }
+
+    /* Sticky Right TOC */
+    .toc-rail { position: sticky; top: 32px; }
+    .toc-inner { padding-left: 16px; border-left: 1px solid var(--line); }
+    .toc-head {
+      font: 600 10px/1 var(--mono);
+      letter-spacing: 0.12em;
+      color: var(--ink-muted);
+      margin-bottom: 12px;
+    }
+    .toc-nav { display: flex; flex-direction: column; gap: 8px; }
+    .toc-nav a {
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--ink-muted);
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+    .toc-nav a:hover, .toc-nav a.active { color: var(--accent); font-weight: 600; }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(14, 13, 11, 0.9);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+    .lightbox[hidden] { display: none; }
+    .lightbox img {
+      max-width: 94vw;
+      max-height: 84vh;
+      border-radius: 6px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      background: #fff;
+    }
+    .lightbox-cap {
+      margin: 0;
+      font: 400 12px/1.5 var(--mono);
+      color: rgba(244, 240, 232, 0.82);
+      text-align: center;
+      max-width: 720px;
+    }
+
+    @media (max-width: 1040px) {
+      .page-shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
+      .toc-rail { display: none; }
+    }
+    @media (max-width: 780px) {
+      .founders-grid, .video-grid, .fig-pair, .api-grid, .debate-grid {
+        grid-template-columns: 1fr;
+      }
+      body { font-size: 15.5px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="read-progress" id="read-progress" aria-hidden="true"></div>
+
+  <div class="standalone-bar">
+    <a class="bar-pill" href="../">← 返回书桌</a>
+    <button class="bar-pill" id="btn-standalone-theme" type="button" title="切换亮/暗色">☀</button>
+  </div>
+
+  <div class="page-shell">
+    <article class="article">
+      <header class="masthead">
+        <div class="kicker">
+          <span class="kicker-tag">SYSTEM ONE</span>
+          <span>RESEARCH NOTE</span>
+          <span>·</span>
+          <span>2026-09</span>
+          <span>·</span>
+          <span>10 图解 · 3 演示</span>
+        </div>
+        <h1>Know Jev: A System One Model</h1>
+        <p class="lede">拆解 TypeSafe AI 发布的 System One 模型 Jev：起源与团队、NanoJev / Laya / Qwen-RLCD 开源结构剖析、Browser-Use 超快动作决策、RLCD 校准强化学习原理，以及社区的正反争议。</p>
+      </header>
+
+      <!-- 一、起源 -->
+      <section id="sec-origin">
+        <h2>一、起源</h2>
+        <p><strong>Jev</strong>（来自卡尼曼《思考，快与慢》中的<strong>系统 1</strong>，代表快速、直觉式的判断），是 <strong>TypeSafe AI</strong> 的第一个 System One 模型，于 2026 年 9 月 15 日随公司一起出圈，同天宣布由 DCVC 领投的 4000 万美元种子轮（DCVC 普通合伙人 James Hardiman 领投，Business Wire / Morningstar，2026-09-15；Forbes 另援引一位未具名消息人士称估值约 2 亿美元）。</p>
+
+        <p>TypeSafe AI 主要包括三位创始人：</p>
+        <div class="founders-grid">
+          <div class="founder-card">
+            <span class="founder-role">CEO</span>
+            <div class="founder-name">Diogo Almeida</div>
+            <p class="founder-bio"><strong>RLHF 和 InstructGPT 的共同发明人</strong>，这两项方法催生了 ChatGPT 和 GPT-4。此前曾在 Google Brain 工作，研究推动了现代语言模型的发展。</p>
+            <div class="founder-fact">趣闻：打《英雄联盟》进过北美前 30，打《炉石传说》进过前 2。</div>
+          </div>
+          <div class="founder-card">
+            <span class="founder-role">COO</span>
+            <div class="founder-name">Sasha Sheng</div>
+            <p class="founder-bio">前 Meta / FAIR 研究工程师，做过 News Feed、AI Experiences 与 AI Research 相关工作，组织过多场黑客松并在 NeurIPS、ECCV 发表过论文。</p>
+            <div class="founder-fact">趣闻：2023 年拿下 7 场黑客松冠军，迷上咖啡因和 Barry's Bootcamp 健身课。</div>
+          </div>
+          <div class="founder-card">
+            <span class="founder-role">CTO</span>
+            <div class="founder-name">Erik Gafni</div>
+            <p class="founder-bio">连续创业者，创办过做 DNA 测序多模态 AI 的 Ravel；两家独角兽 Invitae 与 Freenome 的早期员工，专长是构建生产级 AI 系统。</p>
+            <div class="founder-fact">趣闻：小学时拿过美国国际象棋全国赛第 44 名。</div>
+          </div>
+        </div>
+
+        <figure>
+          <img src="assets/know-jev/fig01.webp" alt="TypeSafe AI OS1 / RLCD 发布界面：Jev 与主流模型速度与成本对比" loading="eager" decoding="async" />
+          <figcaption><span>TypeSafe AI 发布的 RLCD 与 Jev 速度/成本对比界面（193.6× / $0.39）</span><span class="fig-zoom-hint">点击放大</span></figcaption>
+        </figure>
+
+        <div class="fig-pair">
+          <figure>
+            <img src="assets/know-jev/fig02.webp" alt="TypeSafe AI 三位创始人介绍卡片" loading="lazy" decoding="async" />
+            <figcaption><span>TypeSafe AI 创始团队</span><span class="fig-zoom-hint">放大</span></figcaption>
+          </figure>
+          <figure>
+            <img src="assets/know-jev/fig03.webp" alt="TypeSafe AI 穿孔卡与机械结构视觉海报" loading="lazy" decoding="async" />
+            <figcaption><span>Type-Safety 穿孔卡视觉概念</span><span class="fig-zoom-hint">放大</span></figcaption>
+          </figure>
+        </div>
+
+        <h3>Jev 能干什么？</h3>
+        <p>在一些<strong>答案空间可以预设</strong>的情景下，Jev 具备显著的延迟与成本优势：</p>
+
+        <div class="video-grid">
+          <div class="video-card">
+            <video controls preload="none" playsinline poster="assets/know-jev/vid01-race-poster.webp">
+              <source src="assets/know-jev/vid01-race.mp4" type="video/mp4" />
+            </video>
+            <div class="video-meta">
+              <span class="video-title">TypeSafe Race 速度对比</span>
+              <span class="video-sub">typesafe-race-white-720p.mp4</span>
+            </div>
+          </div>
+          <div class="video-card">
+            <video controls preload="none" playsinline poster="assets/know-jev/vid02-doom-poster.webp">
+              <source src="assets/know-jev/vid02-doom.mp4" type="video/mp4" />
+            </video>
+            <div class="video-meta">
+              <span class="video-title">实时玩 Doom 演示</span>
+              <span class="video-sub">Jev-Demo-Doom-Full.mp4</span>
+            </div>
+          </div>
+          <div class="video-card">
+            <video controls preload="none" playsinline poster="assets/know-jev/vid03-wikirace-poster.webp">
+              <source src="assets/know-jev/vid03-wikirace.mp4" type="video/mp4" />
+            </video>
+            <div class="video-meta">
+              <span class="video-title">Wikirace 网页竞速</span>
+              <span class="video-sub">Jev-Demo-Wikirace.mp4</span>
+            </div>
+          </div>
+        </div>
+
+        <h3>Jev 的优势：便宜 &amp; 准确</h3>
+        <figure>
+          <img src="assets/know-jev/fig04.webp" alt="Structured output 与 Tool call 错误率对比图" loading="lazy" decoding="async" />
+          <figcaption><span>结构化输出与工具调用错误率对比：类型安全在多层自动化依赖链中至关重要</span><span class="fig-zoom-hint">点击放大</span></figcaption>
+        </figure>
+        <figure>
+          <img src="assets/know-jev/fig05.webp" alt="4 个工作流上的准确率与成本帕累托前沿（对数坐标）" loading="lazy" decoding="async" />
+          <figcaption><span>4 个工作流平均准确率 vs 单次工作流成本（对数横轴，USD）</span><span class="fig-zoom-hint">点击放大</span></figcaption>
+        </figure>
+      </section>
+
+      <!-- 二、模型结构 -->
+      <section id="sec-arch">
+        <h2>二、模型结构</h2>
+        <p>参考开源实现：<a href="https://github.com/TianyuCodings/NanoJev" target="_blank" rel="noopener noreferrer">TianyuCodings/NanoJev</a>；社区还有其他开源实现如 <strong>Qwen-RLCD</strong>、<strong>Laya</strong> 等，核心思想一致，具体编码与解码实现各有差异。</p>
+
+        <h3>NanoJev 核心结构</h3>
+        <div class="math-pipeline">
+          <div class="math-step">
+            <div class="math-step-title">1. 每个候选拼一条输入</div>
+            <div class="math-step-eq">$$x_k = [\,\text{状态}\;\|\;\text{问题}\;\|\;\text{候选}_k\,]$$</div>
+          </div>
+          <div class="math-step">
+            <div class="math-step-title">2. 过主干网络，取最后一个 token</div>
+            <div class="math-step-eq">$$h_k = \text{Qwen}(x_k)_{\text{last}} \in \mathbb{R}^{1024}$$</div>
+          </div>
+          <div class="math-step">
+            <div class="math-step-title">3. 标量打分头（choice 额外叠加候选间注意力修正）</div>
+            <div class="math-step-eq">$$z_k = w^\top \text{LN}(h_k) + b \quad (+\,\delta_k\text{，仅 choice：候选间注意力修正})$$</div>
+          </div>
+          <div class="math-step">
+            <div class="math-step-title">4. 映射为校准概率 / 期望分值</div>
+            <div class="math-step-eq">$$p_k = \frac{e^{z_k}}{\sum_j e^{z_j}} \qquad \text{是非题：} p = \sigma(z) \qquad \text{打分题：} \mathbb{E} = \sum_\ell \ell\, p_\ell$$</div>
+          </div>
+          <div class="math-step">
+            <div class="math-step-title">5. 训练目标：让预测分布 $p$ 逼近目标分布 $t$</div>
+            <div class="math-step-eq">$$\mathcal{L} = -\sum_k t_k \log p_k$$</div>
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong>一句话概括：</strong>每个候选单独算一个分数，然后在同一问题内做 softmax 比较。
+        </div>
+
+        <h3>训练数据</h3>
+        <p>训练数据来自 Hugging Face 上的 <strong>NanoJev-Data</strong>，每行一条 JSON，包含状态、问题、候选，以及<strong>每个候选的目标概率</strong>。官方文档里的示例如下：</p>
+        <div class="code-wrap">
+          <div class="code-head"><span>JSON · NanoJev-Data 样例</span><button class="copy-btn" type="button">复制</button></div>
+          <pre><code data-lang="json">{
+  "state": "袋子里有 3 个红球、1 个蓝球，随机摸一个",
+  "questions": {
+    "color": {
+      "type": "choice",
+      "instructions": "摸到什么颜色？",
+      "criteria": { "red": "红球", "blue": "蓝球" }
+    }
+  },
+  "gold_probs": { "color": { "red": 0.75, "blue": 0.25 } }
+}</code></pre>
+        </div>
+
+        <p>目标概率主要有两个来源：</p>
+        <ul>
+          <li><strong>程序算出来的（主要来源）</strong>：迷宫、贪吃蛇、网格导航这类环境由代码生成，正确答案或真实概率由模拟器与规划算法直接计算，不需要人工标注。</li>
+          <li><strong>Jev 当老师（部分实验）</strong>：调用 Jev API，把它返回的概率当作软标签，相当于蒸馏。</li>
+        </ul>
+
+        <p>此外，<strong>Jev 目前不支持原生的多模态输入</strong>，需要事先将视觉或多模态信息转化为文本状态。</p>
+
+        <h3>三种社区开源实现架构拆解</h3>
+        <figure>
+          <img src="assets/know-jev/fig06.webp" alt="NanoJev DecisionModel 架构与延迟成本对比" loading="lazy" decoding="async" />
+          <figcaption><span>图 A · NanoJev：Qwen3-0.6B 主干 + 末 token 池化 + 置换等变 Set Attention + 共享标量头（≈3.1K 可训练头参数）</span><span class="fig-zoom-hint">点击放大</span></figcaption>
+        </figure>
+        <figure>
+          <img src="assets/know-jev/fig07.webp" alt="Laya DecisionModel 双向编码器架构与严格适当评分规则" loading="lazy" decoding="async" />
+          <figcaption><span>图 B · Laya：单序列打包 + ModernBERT / mmBERT 双向编码器 + [MASK] 槽位打分 + 严格适当评分规则奖励</span><span class="fig-zoom-hint">点击放大</span></figcaption>
+        </figure>
+        <figure>
+          <img src="assets/know-jev/fig08.webp" alt="Qwen-RLCD 并行受限解码与共享前缀 KV 缓存机制分析" loading="lazy" decoding="async" />
+          <figcaption><span>图 C · Qwen-RLCD：单次 Prefill 共享 KV Cache + M 字段并行后缀 + 子词表切片（以及仓库宣称与实际代码的对照）</span><span class="fig-zoom-hint">点击放大</span></figcaption>
+        </figure>
+      </section>
+
+      <!-- 三、应用 -->
+      <section id="sec-apps">
+        <h2>三、应用</h2>
+        <div class="callout">
+          <strong>核心能力边界：</strong>Jev 无法直接解决动作空间不确定的开放式任务；它擅长在宿主代码预先构造好有限候选集合后，以极低延迟输出校准后的决策。
+        </div>
+
+        <figure>
+          <img src="assets/know-jev/fig09.webp" alt="Jev 三类典型应用架构与 Google Flights 实测轨迹" loading="lazy" decoding="async" />
+          <figcaption><span>三类典型应用层循环（Web 浏览 / 期货回测 / 运维告警分流）、接口契约，以及 Google Flights 17 次请求共 7.073s 的实测轨迹</span><span class="fig-zoom-hint">点击放大</span></figcaption>
+        </figure>
+
+        <h3>案例剖析：以 Browser-use / jev-ultrafast 为例</h3>
+        <ul>
+          <li><strong>状态（State）</strong>：解析出网页的 <code>DOM-Snapshot + elements + last-10-action</code></li>
+          <li><strong>问题（Question）</strong>：<code>Next Step?</code></li>
+          <li><strong>候选动作构造（Candidates）</strong>：
+            <ul>
+              <li><strong>Step 1 · 寻找可交互元素</strong>：按标签匹配 <code>a[href]</code>、<code>button</code>、<code>input</code>、<code>textarea</code>、<code>select</code>、<code>summary</code>、可编辑内容区；按 ARIA 角色匹配 <code>button</code>、<code>link</code>、<code>checkbox</code>、<code>radio</code>、<code>switch</code>、<code>tab</code>、<code>menuitem</code>、<code>option</code>、<code>gridcell</code>、<code>combobox</code>、<code>textbox</code>、<code>searchbox</code>、<code>spinbutton</code> 等。</li>
+              <li><strong>Step 2 · 过滤无效 Action</strong>：剔除密码框、文件上传框、隐藏输入框；不可见或处于 <code>aria-hidden</code> / <code>inert</code> 区域内的元素；被禁用元素；尺寸为 0 或<strong>中心点不在当前视口内</strong>的元素（屏外元素需先滚动）；以及内部已包裹按钮的 <code>gridcell</code>（避免重复）。</li>
+              <li><strong>Step 3 · 生成候选动作</strong>：下拉框 <code>&lt;select&gt;</code> 为每个未选中且未禁用的选项各生成一个 <code>SELECT</code>；可输入框生成一个 <code>TYPE_TEXT</code> <strong>外加一个 CLICK</strong>（标签写作 <code>"Open …"</code>，用于点开日期选择器等控件）；其余元素生成 <code>CLICK</code>。</li>
+            </ul>
+          </li>
+        </ul>
+
+        <p><strong>SendToJev</strong>：每一步发一次请求，包含 1 道操作题和最多 3 道目标题：</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>问题</th><th>候选空间</th><th>候选数量</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>operation</code></td>
+                <td>当前页面实际存在的 <code>CLICK</code> / <code>TYPE_TEXT</code> / <code>SELECT</code>，加上滚动、等待，再加固定的 <code>DONE</code>、<code>BLOCKED</code></td>
+                <td>最少 3 个（等待、DONE、BLOCKED），最多 8 个</td>
+              </tr>
+              <tr>
+                <td><code>click_target</code></td>
+                <td>所有可点击元素的编号</td>
+                <td>随页面变化，≤ 250</td>
+              </tr>
+              <tr>
+                <td><code>type_text_target</code></td>
+                <td>所有可输入框的编号</td>
+                <td>随页面变化</td>
+              </tr>
+              <tr>
+                <td><code>select_target</code></td>
+                <td><code>"元素编号:选项编号"</code> 组合</td>
+                <td>随页面变化</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>值得注意的是，<strong>Jev 无法直接生成自由文本</strong>，因此文字输入被拆成两段：<strong>Jev 负责决定「往哪个框填」，一个小语言模型负责决定「填什么」，最后由代码模拟键盘把文字输进去。</strong></p>
+
+        <h3>Jev 官网 API 示例</h3>
+        <div class="api-grid">
+          <div class="code-wrap">
+            <div class="code-head"><span>REQUEST · POST /v1/systemone</span><button class="copy-btn" type="button">复制</button></div>
+            <pre><code data-lang="json">{
+  "model": "jev-latest",
+  "state": {
+    "ticket": "扣款两次了，三天都没人处理，今天必须解决！"
+  },
+  "questions": {
+    "wants_refund": {
+      "type": "noul",
+      "instructions": "客户是否要求退款？",
+      "criteria": {
+        "true": "明确要求退钱",
+        "false": "未提及退款"
+      }
+    },
+    "team": {
+      "type": "choice",
+      "instructions": "应由哪个团队处理？",
+      "criteria": {
+        "billing": "付款、发票、退款",
+        "technical": "故障、集成",
+        "none": null
+      }
+    },
+    "anger": {
+      "type": "score",
+      "instructions": "客户情绪有多激烈？",
+      "criteria": ["平静", "不满", "非常愤怒"]
+    }
+  }
+}</code></pre>
+          </div>
+          <div class="code-wrap">
+            <div class="code-head"><span>RESPONSE · 校准分布输出</span><button class="copy-btn" type="button">复制</button></div>
+            <pre><code data-lang="json">{
+  "model": "jev-1.13.0",
+  "answers": {
+    "wants_refund": {
+      "type": "noul",
+      "noul": 0.93
+    },
+    "team": {
+      "type": "choice",
+      "choice": "billing",
+      "probabilities": {
+        "billing": 0.88,
+        "technical": 0.09,
+        "none": 0.03
+      },
+      "confidence": 0.80
+    },
+    "anger": {
+      "type": "score",
+      "score": 1.7,
+      "legend": {
+        "0": "平静",
+        "1": "不满",
+        "2": "非常愤怒"
+      },
+      "probabilities": {
+        "0": 0.04,
+        "1": 0.22,
+        "2": 0.74
+      },
+      "confidence": 0.71
+    }
+  },
+  "usage": {
+    "input_tokens": 350,
+    "output_tokens": 40
+  }
+}</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 四、RLCD -->
+      <section id="sec-rlcd">
+        <h2>四、RLCD（Reinforcement Learning for Calibrated Decisions）</h2>
+        <figure>
+          <img src="assets/know-jev/fig10.webp" alt="Paired proper-reward policy gradient 与 Qwen3-0.6B 校准实验结果" loading="lazy" decoding="async" />
+          <figcaption><span>NanoJev 对 RLCD 思路的独立复现：成对严格适当评分规则策略梯度（Paired Proper-Reward PG）与实验对比</span><span class="fig-zoom-hint">点击放大</span></figcaption>
+        </figure>
+
+        <h3>1. 采样</h3>
+        <div class="code-wrap">
+          <div class="code-head"><span>PYTHON · 按模型分布有放回采样</span><button class="copy-btn" type="button">复制</button></div>
+          <pre><code data-lang="python">p = logp.detach().exp()                                   # 模型给出的分布，切断梯度
+actions = torch.multinomial(p, samples, replacement=True) # 按 p 有放回抽 M 次</code></pre>
+        </div>
+
+        <h3>2. Local-Reward 计算（Strictly Proper Scoring Rule）</h3>
+        <p>设真实分布为 $q$、模型采样分布为 $p$，两个分布之间的平方距离为 $\|p - q\|^2$。由于训练时无法直接观测完整真实分布 $q$，只能通过单次采样观测与组内成对碰撞来无偏估计，物理意义上等于 <strong>$2 \times \text{命中率} - \text{撞车率}$</strong>：</p>
+
+        <div class="math-block">
+          $$\|p - q\|^2 = \|p\|^2 - 2p \cdot q + \|q\|^2$$
+          $$\mathbb{E}[R] = 2p \cdot q - \|p\|^2 = \|q\|^2 - \|p - q\|^2$$
+          $$\nabla \mathbb{E}[R] = -\nabla \|p - q\|^2$$
+        </div>
+
+        <p>再减去 <strong>baseline</strong>（随机抽样可获得的期望 reward），得到每条样本的局部奖励：</p>
+        <div class="code-wrap">
+          <div class="code-head"><span>PYTHON · Brier 局部奖励估计</span><button class="copy-btn" type="button">复制</button></div>
+          <pre><code data-lang="python">counts = torch.bincount(actions)  # 每个候选被抽中几次 c_k
+local_reward = (2 / M) * hit - 2 / (M * (M - 1)) * (counts[actions] - 1)</code></pre>
+        </div>
+
+        <div class="callout">
+          <strong>实验观察：</strong>在 NanoJev 的 Qwen3-0.6B 小规模事件实验里，结果并没有证明 Paired PG 会稳定优于直接的 SFT / CE 或 Brier 损失。
+        </div>
+      </section>
+
+      <!-- 五、讨论 -->
+      <section id="sec-discussion">
+        <h2>五、讨论：社区正反观点</h2>
+        <div class="debate-grid">
+          <div class="debate-col pro">
+            <h3>正方：认为有真实价值</h3>
+            <ul class="debate-list">
+              <li><strong>1. 填补了一个空缺的「原语」。</strong> 有评论者承认该领域已有类似方案，但觉得这像是配合大模型使用时缺失的基础组件，立刻能想到逐字生成的聊天模式做不到的实际用法。</li>
+              <li><strong>2. 在合适场景下比较是公平的。</strong> 只要在官方建议的用例上对比，它确实更快更便宜。前沿大模型是昂贵的通才，和专用工具对比很正常，工程本来就是权衡。</li>
+              <li><strong>3. 解决大规模打分的痛点。</strong> 一位做家谱匹配的开发者举例：用前沿大模型比对两个人的信息效果很好，但要对 $10^5 \times 10^5$ 配对这样做成本无法承受，亟需又快又可靠的打分器。</li>
+              <li><strong>4. 适合给 Agent 当「监工」。</strong> 在命令行 Agent 每一步之后，用一组结构化问题逐项核查：任务完成了吗？是否碰了不该碰的文件？是否符合代码规范？</li>
+              <li><strong>5. 校准才是真正的卖点。</strong> 经过 RLHF 和 RLVR 之后，现代大模型的输出概率已不太代表真实置信度；而 RLCD 把「概率准确」作为明确的优化目标。</li>
+              <li><strong>6. 实测者的反馈。</strong> 拿到候补资格的用户反馈确实好用，并指出 RLCD 类似已知的「校准型强化学习」思路，难点在于做成覆盖多场景的成熟产品，同时需注意 OOD 分布外泛化表现。</li>
+            </ul>
+          </div>
+          <div class="debate-col con">
+            <h3>反方：质疑与批评</h3>
+            <ul class="debate-list">
+              <li><strong>1. 「不会幻觉」的说法站不住。</strong> 它确实不会输出非法类型，但仍可能高置信度输出一个完全错误的合法选项。图表标注「0% 幻觉」实则仅代表格式合规，「未授权操作被批准」同样满足格式保证。CEO 本人也承认概率模型依然可能「很有信心地答错」。</li>
+              <li><strong>2. 速度对比不公平。</strong> 生成式大模型能写图灵完备代码，而 Jev 只能做结构化判别，两者并非同类任务；如果对照组在做完整思维链生成，70ms 对 329s 并非同等条件比较。</li>
+              <li><strong>3. 「前沿模型」名号夸大。</strong> 最初标题宣称「新前沿模型，便宜 40–400 倍、快 20–200 倍」，不少评论认为专用分类/决策器不宜直接冠以 Frontier Model 之名。</li>
+              <li><strong>4. Doom 演示有水分。</strong> 喂给模型的并非像素画面，而是游戏状态的文字描述。反驳者则指出演示的重点是「状态到动作」延迟低到能实时游玩，常规 LLM 难以做到。</li>
+              <li><strong>5. 大量工作被推回给开发者。</strong> 必须手工精细划定问题空间与候选层级；且即使单个问题概率校准，也不能自动保证组合决策全局校准，约束仍需开发者自行设计与测试。</li>
+              <li><strong>6. 思路不新鲜、复现门槛低。</strong> 社区指出一年前已有类似开源方案与零样本分类模型（如 GLiClass），也有人声称两小时即可拼出最小原型（但尚无官方统一基准可横向对比）。</li>
+              <li><strong>7. 缺乏独立验证。</strong> 目前既没有公开架构论文，也缺少第三方排行榜成绩；CEO 表示架构「暂时保密」。另有不少开发者希望模型能够本地部署，而非把智能家居等敏感状态发往云端。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </article>
+
+    <aside class="toc-rail" aria-label="文章目录">
+      <div class="toc-inner">
+        <div class="toc-head">ON THIS PAGE</div>
+        <nav class="toc-nav" id="toc-nav">
+          <a href="#sec-origin" class="active">一、起源</a>
+          <a href="#sec-arch">二、模型结构</a>
+          <a href="#sec-apps">三、应用</a>
+          <a href="#sec-rlcd">四、RLCD</a>
+          <a href="#sec-discussion">五、讨论</a>
+        </nav>
+      </div>
+    </aside>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" hidden>
+    <img id="lightbox-img" alt="" />
+    <p class="lightbox-cap" id="lightbox-cap"></p>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" defer></script>
+  <script>
+    (function () {
+      const embedded = window.self !== window.top;
+      if (embedded) document.documentElement.classList.add("dz-embedded");
+
+      function applyDeskLight(light) {
+        const theme = light === "night" || light === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("btn-standalone-theme");
+        if (btn) btn.textContent = theme === "dark" ? "☾" : "☀";
+      }
+
+      const urlTheme = new URLSearchParams(location.search).get("theme");
+      const saved = localStorage.getItem("dz_desk_light");
+      applyDeskLight(urlTheme || saved || "day");
+
+      window.addEventListener("message", (e) => {
+        if (e.data && e.data.type === "dz-theme") applyDeskLight(e.data.light);
+      });
+
+      document.getElementById("btn-standalone-theme")?.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "day" : "night";
+        localStorage.setItem("dz_desk_light", next);
+        applyDeskLight(next);
+      });
+
+      // Lightweight syntax tinting for JSON & Python blocks
+      function tint(code, lang) {
+        const esc = code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const stash = [];
+        const keep = (h) => { const id = "\x00T" + stash.length + "\x00"; stash.push(h); return id; };
+        let s = esc;
+        if (lang === "python") {
+          s = s.replace(/(#[^\n]*)/g, (m) => keep('<span class="tok-c">' + m + "</span>"));
+        }
+        s = s.replace(/("(?:\\.|[^"\\])*")/g, (m) => keep('<span class="tok-s">' + m + "</span>"));
+        if (lang === "python") {
+          s = s.replace(/\b(True|False|None|return|def|for|in|if|else)\b/g, '<span class="tok-k">$1</span>');
+        } else {
+          s = s.replace(/\b(true|false|null)\b/g, '<span class="tok-k">$1</span>');
+        }
+        s = s.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tok-n">$1</span>');
+        return s.replace(/\x00T(\d+)\x00/g, (_, i) => stash[+i] || "");
+      }
+
+      document.querySelectorAll("pre code[data-lang]").forEach((el) => {
+        const raw = el.textContent;
+        el.innerHTML = tint(raw, el.dataset.lang);
+        const btn = el.closest(".code-wrap")?.querySelector(".copy-btn");
+        btn?.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(raw); btn.textContent = "已复制"; }
+          catch { btn.textContent = "复制失败"; }
+          setTimeout(() => (btn.textContent = "复制"), 1500);
+        });
+      });
+
+      // Click-to-zoom Lightbox for all figures
+      const lb = document.getElementById("lightbox");
+      const lbImg = document.getElementById("lightbox-img");
+      const lbCap = document.getElementById("lightbox-cap");
+      document.querySelectorAll("figure img").forEach((img) => {
+        img.addEventListener("click", () => {
+          lbImg.src = img.src;
+          lbImg.alt = img.alt;
+          lbCap.textContent = img.closest("figure")?.querySelector("figcaption span")?.textContent || img.alt;
+          lb.hidden = false;
+        });
+      });
+      lb.addEventListener("click", () => (lb.hidden = true));
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        if (!lb.hidden) { lb.hidden = true; return; }
+        if (embedded) window.parent.postMessage({ type: "dz-close-reader" }, "*");
+      });
+
+      // Scroll progress + TOC active highlight
+      const prog = document.getElementById("read-progress");
+      const secs = Array.from(document.querySelectorAll("section[id]"));
+      const links = Array.from(document.querySelectorAll("#toc-nav a"));
+      function onScroll() {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0).toFixed(1) + "%";
+        let cur = secs[0]?.id;
+        for (const s of secs) {
+          if (s.getBoundingClientRect().top <= 120) cur = s.id;
+        }
+        links.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + cur));
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      // Render LaTeX formulas once KaTeX defer script loads
+      window.addEventListener("DOMContentLoaded", () => {
+        if (typeof window.renderMathInElement === "function") {
+          window.renderMathInElement(document.body, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+            ],
+            throwOnError: false,
+          });
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

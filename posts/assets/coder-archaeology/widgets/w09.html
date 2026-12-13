@@ -1,0 +1,285 @@
+
+<h2 class="sr-only">GLM-4.5 自动化 Agentic SFT 数据构建：四步流程详解</h2>
+
+<style id="dz-widget-tokens">
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --border-radius-md: 8px;
+  --border-radius-lg: 12px;
+  --color-background-primary: #fcfaf5;
+  --color-background-secondary: #f3ede2;
+  --color-background-tertiary: #ebe4d6;
+  --color-background-info: #eaf2fb;
+  --color-background-success: #eaf5ee;
+  --color-background-warning: #fdf4e3;
+  --color-background-danger: #fceceb;
+  --color-border-secondary: rgba(34, 30, 24, 0.22);
+  --color-border-tertiary: rgba(34, 30, 24, 0.13);
+  --color-border-info: rgba(45, 108, 178, 0.35);
+  --color-border-success: rgba(43, 122, 75, 0.35);
+  --color-border-warning: rgba(176, 114, 24, 0.35);
+  --color-border-danger: rgba(182, 62, 48, 0.35);
+  --color-text-primary: #1e1d1a;
+  --color-text-secondary: #565148;
+  --color-text-tertiary: #847d72;
+  --color-text-info: #1f5c9c;
+  --color-text-success: #22663c;
+  --color-text-warning: #995d10;
+  --color-text-danger: #a33327;
+}
+html, body {
+  background: var(--color-background-primary);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+}
+body { padding: 18px 20px; margin: 0; }
+</style>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.wrap{padding:0 0 1.5rem}
+.step-outer{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);margin-bottom:12px;overflow:hidden}
+.step-head{display:flex;align-items:stretch;cursor:default}
+.step-num{min-width:52px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:500;border-right:0.5px solid var(--color-border-tertiary);flex-shrink:0}
+.step-top{padding:14px 16px;flex:1}
+.step-title{font-size:14px;font-weight:500;margin-bottom:3px}
+.step-tagline{font-size:12px;color:var(--color-text-secondary)}
+.step-body{padding:16px 20px 16px 72px;border-top:0.5px solid var(--color-border-tertiary);background:var(--color-background-primary)}
+.sub{margin-bottom:14px}
+.sub:last-child{margin-bottom:0}
+.sub-title{font-size:12px;font-weight:500;margin-bottom:5px;display:flex;align-items:center;gap:6px}
+.sub-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.sub-body{font-size:12.5px;color:var(--color-text-secondary);line-height:1.6}
+.sub-body b{color:var(--color-text-primary);font-weight:500}
+.q{border-left:2px solid var(--color-border-secondary);padding:8px 12px;margin-top:8px;font-size:11.5px;color:var(--color-text-secondary);line-height:1.55;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;background:var(--color-background-secondary)}
+.q-src{font-size:10.5px;color:var(--color-text-tertiary);margin-top:4px}
+.tag{display:inline-block;padding:2px 8px;border-radius:var(--border-radius-md);font-size:11px;font-weight:500;margin-right:4px;margin-bottom:4px}
+.tag-blue{background:#E6F1FB;color:#0C447C}
+.tag-teal{background:#E1F5EE;color:#085041}
+.tag-amber{background:#FAEEDA;color:#633806}
+.tag-coral{background:#FAECE7;color:#712B13}
+.tag-purple{background:#EEEDFE;color:#3C3489}
+.divrow{display:flex;gap:12px}
+.divrow>div{flex:1;min-width:0}
+.mini-card{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px;font-size:12px;color:var(--color-text-secondary);line-height:1.5}
+.mini-card b{color:var(--color-text-primary);font-weight:500}
+.arrow-row{display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 0;font-size:11px;color:var(--color-text-tertiary)}
+.flow-pill{padding:4px 12px;border-radius:20px;font-size:11.5px;font-weight:500;white-space:nowrap}
+</style>
+
+<div class="wrap">
+
+<!-- OVERVIEW FLOW -->
+<div style="display:flex;align-items:center;gap:0;margin-bottom:16px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);overflow:hidden;font-size:11.5px">
+  <div style="background:#E6F1FB;color:#0C447C;padding:8px 14px;flex:1;text-align:center;font-weight:500;border-right:0.5px solid var(--color-border-tertiary)">① 工具收集</div>
+  <div style="padding:8px 6px;color:var(--color-text-tertiary)">→</div>
+  <div style="background:#E1F5EE;color:#085041;padding:8px 14px;flex:1;text-align:center;font-weight:500;border-right:0.5px solid var(--color-border-tertiary)">② 任务合成</div>
+  <div style="padding:8px 6px;color:var(--color-text-tertiary)">→</div>
+  <div style="background:#EEEDFE;color:#3C3489;padding:8px 14px;flex:1;text-align:center;font-weight:500;border-right:0.5px solid var(--color-border-tertiary)">③ 轨迹生成</div>
+  <div style="padding:8px 6px;color:var(--color-text-tertiary)">→</div>
+  <div style="background:#FAEEDA;color:#633806;padding:8px 14px;flex:1;text-align:center;font-weight:500">④ 质量过滤</div>
+</div>
+
+<!-- STEP 1 -->
+<div class="step-outer">
+  <div class="step-head">
+    <div class="step-num" style="background:#E6F1FB;color:#0C447C">1</div>
+    <div class="step-top">
+      <div class="step-title">Agentic Framework &amp; Tool Collection — 工具库构建</div>
+      <div class="step-tagline">收集真实工具 + LLM 自动合成仿真工具，建立多样化工具池</div>
+    </div>
+  </div>
+  <div class="step-body">
+
+    <div class="sub">
+      <div class="sub-title"><div class="sub-dot" style="background:#185FA5"></div>来源 A：真实工具（Real-world）</div>
+      <div class="sub-body">
+        收集三类真实来源：<b>Agentic 框架</b>（如 LangChain、AutoGPT 风格框架）、<b>真实 tool API</b>（天气、搜索、计算器、数据库查询等）、<b>MCP servers</b>（Model Context Protocol 标准接口，可直接让模型调用的外部服务）。这些工具覆盖金融、电商、旅行、代码执行、文件操作等数十个真实使用场景，确保训练数据贴近实际部署。
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title"><div class="sub-dot" style="background:#185FA5"></div>来源 B：LLM 自动构造仿真工具（Simulated）</div>
+      <div class="sub-body">
+        真实工具覆盖的领域有限，且部分领域 API 难以获取。因此用 LLM 自动生成仿真工具：给定一个领域描述，LLM 输出完整的工具定义——包括 <b>函数名、参数类型、参数说明、返回值结构、使用示例</b>。仿真工具在结构上与真实工具完全相同，模型训练时无法区分，从而在不依赖真实 API 的情况下大幅扩展工具多样性。
+      </div>
+      <div class="q">
+        "We gather a set of agentic frameworks and real-world tool APIs and MCP servers, while also leveraging LLMs to automatically construct and simulate a batch of tools."
+        <div class="q-src">— GLM-4.5 §3.1</div>
+      </div>
+    </div>
+
+    <div class="divrow">
+      <div class="mini-card"><b>真实工具</b>：结构真实、调用可执行，有 ground truth 返回值，适合后续做执行验证</div>
+      <div class="mini-card"><b>仿真工具</b>：领域更广、构造成本极低，覆盖真实工具难以触及的垂直场景，训练时两者混用</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- STEP 2 -->
+<div class="step-outer">
+  <div class="step-head">
+    <div class="step-num" style="background:#E1F5EE;color:#085041">2</div>
+    <div class="step-top">
+      <div class="step-title">Task Synthesis — 任务合成</div>
+      <div class="step-tagline">针对工具特征区分两类合成策略；同时覆盖单步与多步场景</div>
+    </div>
+  </div>
+  <div class="step-body">
+
+    <div class="sub">
+      <div class="sub-title"><div class="sub-dot" style="background:#0F6E56"></div>策略 A：成熟框架 → LLM 理解功能后自动生成任务</div>
+      <div class="sub-body">
+        对于文档完整、功能明确的成熟框架（如搜索 API、代码执行环境），用 LLM 读入框架文档，<b>自动生成与该框架能力匹配的用户查询或任务</b>。生成的任务直接利用框架的核心功能，确保任务与工具之间存在真实的因果关联，而非随意拼凑。
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title"><div class="sub-dot" style="background:#0F6E56"></div>策略 B：碎片化工具 → 先选代表性子集，再构造任务</div>
+      <div class="sub-body">
+        对于功能分散、相互独立的多个零散工具（如十余个不同领域的 API），若直接生成任务容易产生无意义的工具组合。先用 LLM <b>从全量工具中选出功能互补的代表性子集</b>，再针对这个子集生成需要协调多个工具的任务，保证任务在逻辑上合理。
+      </div>
+      <div class="q">
+        "For relatively mature frameworks, we leverage LLMs to comprehend their functionalities and automatically generate relevant queries or tasks. On the other hand, for more fragmented or disparate tools, we first select a representative subset and similarly employ LLMs to construct tasks about this subset."
+        <div class="q-src">— GLM-4.5 §3.1</div>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title"><div class="sub-dot" style="background:#0F6E56"></div>单步 vs 多步：两类任务同时覆盖</div>
+      <div class="sub-body">
+        <b>单步任务</b>：只需调用一次工具即可完成（如"查询北京明天天气"）。训练基本工具调用格式和参数传递。<b>多步任务</b>：需要依次调用多个工具，且后续调用可能依赖前一步的返回结果（如"先搜索某股票代码，再查询该股票历史价格，最后计算年化收益率"）。训练模型的规划能力和中间状态管理。两类任务的比例在训练集中平衡分布。
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- STEP 3 -->
+<div class="step-outer">
+  <div class="step-head">
+    <div class="step-num" style="background:#EEEDFE;color:#3C3489">3</div>
+    <div class="step-top">
+      <div class="step-title">Trajectory Generation — 轨迹生成</div>
+      <div class="step-tagline">LLM 扮演 agent 生成 tool-call 轨迹；再用 LLM 扮演用户转为多轮对话</div>
+    </div>
+  </div>
+  <div class="step-body">
+
+    <div class="sub">
+      <div class="sub-title"><div class="sub-dot" style="background:#534AB7"></div>基础轨迹生成：LLM 作为 Agent</div>
+      <div class="sub-body">
+        给定任务描述和可用工具列表，用现有 LLM（能力较强的模型作 teacher）扮演 agent 角色，<b>逐步生成完整的 tool-call 轨迹</b>。轨迹包含：思考过程、调用哪个工具、参数是什么、工具返回值（真实执行或仿真），以及基于返回值的下一步决策。对于多步任务，轨迹是一条连续的动作序列，中间状态被完整记录。
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title"><div class="sub-dot" style="background:#534AB7"></div>关键技巧：LLM 作为 User Simulator</div>
+      <div class="sub-body">
+        直接生成的轨迹是"单次 task → 完整 trajectory"的形式，缺乏真实对话中用户追问、澄清、调整需求的动态。为此，引入第二个 LLM 扮演<b>用户模拟器（user simulator）</b>：在 agent 完成一个子步骤后，user simulator 根据任务背景生成符合逻辑的追问或新指令，agent 继续响应。这样原来的单次任务被转化为包含真实用户互动的<b>多轮对话轨迹</b>，更接近实际部署场景中用户与 agent 的交互模式。
+      </div>
+      <div class="q">
+        "By employing the LLM as a user simulator, multi-step tool-call tasks are converted into trajectories involving multiple rounds of dialogue."
+        <div class="q-src">— GLM-4.5 §3.1</div>
+      </div>
+    </div>
+
+    <!-- Trajectory illustration -->
+    <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px 14px;font-size:12px;line-height:1.6">
+      <div style="font-size:11px;font-weight:500;color:var(--color-text-tertiary);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em">轨迹结构示例（多轮）</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;gap:8px;align-items:flex-start"><span class="tag tag-blue" style="flex-shrink:0;margin:0">User</span><span style="color:var(--color-text-secondary)">帮我查一下明天北京的天气，顺便看看是否适合骑行</span></div>
+        <div style="display:flex;gap:8px;align-items:flex-start"><span class="tag tag-teal" style="flex-shrink:0;margin:0">Agent think</span><span style="color:var(--color-text-secondary)">需要查天气 API，再结合骑行条件判断</span></div>
+        <div style="display:flex;gap:8px;align-items:flex-start"><span class="tag tag-teal" style="flex-shrink:0;margin:0">Tool call</span><span style="color:var(--color-text-secondary)">get_weather(city="北京", date="2024-06-27")</span></div>
+        <div style="display:flex;gap:8px;align-items:flex-start"><span class="tag tag-purple" style="flex-shrink:0;margin:0">Tool result</span><span style="color:var(--color-text-secondary)">{weather: "晴", temp: "26°C", wind: "3级"}</span></div>
+        <div style="display:flex;gap:8px;align-items:flex-start"><span class="tag tag-teal" style="flex-shrink:0;margin:0">Agent</span><span style="color:var(--color-text-secondary)">明天晴，26°C，风力3级，适合骑行。</span></div>
+        <div style="display:flex;gap:8px;align-items:flex-start"><span class="tag tag-blue" style="flex-shrink:0;margin:0">User (sim)</span><span style="color:var(--color-text-secondary)">那下午3点之后呢？</span></div>
+        <div style="display:flex;gap:8px;align-items:flex-start"><span class="tag tag-teal" style="flex-shrink:0;margin:0">Tool call</span><span style="color:var(--color-text-secondary)">get_weather(city="北京", date="2024-06-27", hour=15)</span></div>
+        <div style="display:flex;gap:8px;align-items:flex-start"><span class="tag tag-coral" style="flex-shrink:0;margin:0">↑ user simulator 触发了第二轮</span><span style="color:var(--color-text-tertiary);font-size:11.5px">原本的单轮任务变为多轮对话轨迹</span></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- STEP 4 -->
+<div class="step-outer">
+  <div class="step-head">
+    <div class="step-num" style="background:#FAEEDA;color:#633806">4</div>
+    <div class="step-top">
+      <div class="step-title">Quality Filtering — 质量过滤</div>
+      <div class="step-tagline">多个 judge agent 独立评估；仅保留任务真正完成的轨迹</div>
+    </div>
+  </div>
+  <div class="step-body">
+
+    <div class="sub">
+      <div class="sub-title"><div class="sub-dot" style="background:#854F0B"></div>为什么需要多个 judge，而不是单个？</div>
+      <div class="sub-body">
+        单个 judge 评估存在两个问题：① LLM judge 本身有偏差，对格式好看但内容错误的轨迹容易给高分；② 对"任务是否真正完成"的判断是主观的，不同角度的 judge 可能得出不同结论。使用<b>多个 judge agent 独立评估同一条轨迹</b>，再对结论进行聚合（多数投票或全部通过），显著降低误判率。只有通过所有或多数 judge 评估的轨迹才进入 SFT 训练集。
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title"><div class="sub-dot" style="background:#854F0B"></div>judge 评估的核心维度</div>
+      <div class="sub-body">
+        评估不是简单判断最终答案对错，而是审查整条轨迹：<b>（1）工具调用格式合规</b>——函数名、参数类型、参数名是否正确；<b>（2）中间步骤逻辑连贯</b>——每次 tool call 的参数是否合理利用了前一步的返回值；<b>（3）任务终态验证</b>——最终输出是否真正解决了原始任务，不接受"看起来完成"但实际错误或遗漏关键信息的轨迹。
+      </div>
+      <div class="q">
+        "For each trajectory, multiple judge agents are used to evaluate whether the task is completed. Only successful trajectories are retained."
+        <div class="q-src">— GLM-4.5 §3.1</div>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title"><div class="sub-dot" style="background:#854F0B"></div>过滤结果如何进入 SFT</div>
+      <div class="sub-body">
+        通过过滤的轨迹作为 SFT 正样本，每条样本包含完整的上下文（工具定义 + 用户 prompt + agent 思考 + tool call + tool result + agent 回复），以 128K 上下文训练。<b>失败轨迹不作为负样本</b>，直接丢弃——因为 SFT 阶段的目标是让模型学会"正确的做法"，混入失败轨迹会引入错误的归纳偏差。（负样本学习留给后续 RL 阶段通过 reward 信号完成。）
+      </div>
+    </div>
+
+    <!-- Pass / Fail visual -->
+    <div class="divrow" style="margin-top:4px">
+      <div style="background:#E1F5EE;border-radius:var(--border-radius-md);padding:10px 14px;border:0.5px solid #9FE1CB">
+        <div style="font-size:11.5px;font-weight:500;color:#085041;margin-bottom:6px;display:flex;align-items:center;gap:6px"><i class="ti ti-check" style="font-size:14px" aria-hidden="true"></i> 保留（成功轨迹）</div>
+        <div style="font-size:12px;color:#0F6E56;line-height:1.5">工具调用格式正确 · 中间步骤逻辑自洽 · 最终任务真正完成 → 进入 SFT 正样本</div>
+      </div>
+      <div style="background:#FCEBEB;border-radius:var(--border-radius-md);padding:10px 14px;border:0.5px solid #F7C1C1">
+        <div style="font-size:11.5px;font-weight:500;color:#501313;margin-bottom:6px;display:flex;align-items:center;gap:6px"><i class="ti ti-x" style="font-size:14px" aria-hidden="true"></i> 丢弃（失败轨迹）</div>
+        <div style="font-size:12px;color:#A32D2D;line-height:1.5">格式错误 / 中途工具调用失败 / 任务未完成 → 直接丢弃，不作为负样本</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- SUMMARY ROW -->
+<div style="background:var(--color-background-secondary);border-radius:var(--border-radius-lg);padding:14px 16px;margin-top:4px;border:0.5px solid var(--color-border-tertiary)">
+  <div style="font-size:11px;font-weight:500;color:var(--color-text-tertiary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">整体设计意图</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px;font-size:12px">
+    <div style="color:var(--color-text-secondary)"><b style="color:var(--color-text-primary)">可扩展性</b>——全流程 LLM 驱动，无需人工标注，工具池和任务量可以无限扩展</div>
+    <div style="color:var(--color-text-secondary)"><b style="color:var(--color-text-primary)">多样性</b>——真实工具 + 仿真工具 + 代表性子集选取，覆盖单步与多步、单轮与多轮</div>
+    <div style="color:var(--color-text-secondary)"><b style="color:var(--color-text-primary)">可靠性</b>——多 judge 聚合评估 + 仅保留成功轨迹，确保 SFT 正样本质量上限</div>
+  </div>
+</div>
+
+</div>
+
+<script>
+(function(){
+  function postH(){
+    var h = Math.max(document.documentElement.scrollHeight || 0, document.body ? document.body.scrollHeight : 0);
+    if (h > 80 && window.parent !== window) {
+      window.parent.postMessage({ type: "dz-widget-height", id: location.pathname.split("/").pop(), height: h }, "*");
+    }
+  }
+  window.addEventListener("load", postH);
+  window.addEventListener("resize", postH);
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(postH).observe(document.documentElement);
+  }
+  setTimeout(postH, 120);
+  setTimeout(postH, 600);
+})();
+</script>

@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Learning Dynamics of LLM Finetuning</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" />
+  </noscript>
+  <style>
+    :root {
+      --bg: #faf7f0;
+      --surface: #f2ece0;
+      --card: #fcfaf5;
+      --ink: #1e1d1a;
+      --ink-soft: #4e4a43;
+      --ink-muted: #847e72;
+      --line: rgba(45, 39, 31, 0.13);
+      --accent: #b84a2c;
+      --accent-soft: rgba(184, 74, 44, 0.1);
+      --sage: #3f6a4e;
+      --sage-soft: rgba(63, 106, 78, 0.1);
+      --sage-border: rgba(63, 106, 78, 0.32);
+      --code-bg: #1c1b19;
+      --code-ink: #efeae0;
+      --serif: "Cormorant Garamond", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    :root[data-theme="dark"] {
+      --bg: #161513;
+      --surface: #201e1b;
+      --card: #24211e;
+      --ink: #eee9df;
+      --ink-soft: #b8b1a4;
+      --ink-muted: #837c70;
+      --line: rgba(240, 232, 218, 0.13);
+      --accent: #df7451;
+      --accent-soft: rgba(223, 116, 81, 0.14);
+      --sage: #7fb892;
+      --sage-soft: rgba(127, 184, 146, 0.13);
+      --sage-border: rgba(127, 184, 146, 0.34);
+      --code-bg: #100f0e;
+      --code-ink: #ece7dd;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-padding-top: 72px; }
+    html.dz-embedded { scroll-padding-top: 24px; }
+    section[id], h2[id], h3[id], h4[id] { scroll-margin-top: 72px; }
+    html.dz-embedded section[id], html.dz-embedded h2[id], html.dz-embedded h3[id], html.dz-embedded h4[id] { scroll-margin-top: 24px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.84 var(--sans);
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.25s ease, color 0.2s ease;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: rgba(184, 74, 44, 0.35);
+      text-underline-offset: 3px;
+      word-break: break-word;
+    }
+    a:hover { text-decoration-color: var(--accent); }
+    .read-progress {
+      position: fixed; top: 0; left: 0; height: 2.5px; width: 0%;
+      background: var(--accent); z-index: 40; pointer-events: none;
+    }
+    .standalone-bar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 22px;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    html.dz-embedded .standalone-bar { display: none; }
+    .bar-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 30px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--card); color: var(--ink-soft);
+      font: 500 11.5px/1 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .bar-pill:hover { color: var(--accent); border-color: var(--accent); }
+    .page-shell {
+      max-width: 1140px; margin: 0 auto;
+      padding: clamp(28px, 4vw, 48px) clamp(18px, 4vw, 36px) 96px;
+      display: grid; grid-template-columns: minmax(0, 820px) 220px;
+      gap: 44px; align-items: start;
+    }
+    .article { min-width: 0; }
+    .masthead {
+      padding-bottom: 24px; margin-bottom: 28px;
+      border-bottom: 1px solid var(--line); position: relative;
+    }
+    .masthead::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -4px;
+      height: 1px; background: var(--line); opacity: 0.55;
+    }
+    .kicker {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      font: 500 11.5px/1.4 var(--mono); letter-spacing: 0.06em;
+      color: var(--ink-muted); margin-bottom: 14px;
+    }
+    .kicker-tag {
+      color: var(--accent); background: var(--accent-soft);
+      padding: 2px 8px; border-radius: 4px; font-weight: 600;
+    }
+    .kicker-tag.is-sage {
+      color: var(--sage); background: var(--sage-soft); border: 1px solid var(--sage-border);
+    }
+    h1 {
+      margin: 0 0 12px; font-family: var(--serif);
+      font-size: clamp(30px, 4.4vw, 44px); font-weight: 700;
+      line-height: 1.16; letter-spacing: -0.015em;
+    }
+    .lede { margin: 0 0 16px; font-size: 16px; line-height: 1.68; color: var(--ink-soft); }
+    .date-ledger {
+      display: flex; flex-wrap: wrap; gap: 6px 14px;
+      padding: 11px 14px; border-radius: 7px;
+      background: var(--surface); border: 1px solid var(--line);
+      font: 500 12px/1.6 var(--mono); color: var(--ink-soft);
+    }
+    .date-ledger .stamp-new { color: var(--sage); font-weight: 600; }
+    .archive-note {
+      margin: 13px 0 0; padding: 11px 14px; border-radius: 6px;
+      background: var(--sage-soft); border-left: 3.5px solid var(--sage);
+      font-size: 14px; line-height: 1.66; color: var(--ink-soft);
+    }
+    .archive-note a { color: var(--sage); font-weight: 600; text-decoration-color: var(--sage-border); }
+    h2 {
+      font-family: var(--serif); font-size: clamp(23px, 2.8vw, 28px); font-weight: 700;
+      line-height: 1.28; margin: 46px 0 16px; padding-bottom: 9px;
+      border-bottom: 1px solid var(--line);
+    }
+    h3 { font-family: var(--serif); font-size: 20.5px; font-weight: 700; line-height: 1.35; margin: 32px 0 12px; }
+    h4 { font-size: 16px; font-weight: 700; line-height: 1.4; margin: 22px 0 10px; color: var(--ink); }
+    h5 { font-size: 15px; font-weight: 700; line-height: 1.45; margin: 20px 0 8px; color: var(--accent); }
+    p { margin: 0 0 14px; color: var(--ink); }
+    ul, ol { margin: 0 0 16px; padding-left: 22px; }
+    li { margin-bottom: 7px; color: var(--ink); }
+    li > ul, li > ol { margin-top: 6px; margin-bottom: 6px; }
+    strong { font-weight: 600; color: var(--ink); }
+    hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+    blockquote {
+      margin: 16px 0 20px; padding: 12px 16px; border-radius: 6px;
+      background: var(--accent-soft); border-left: 3.5px solid var(--accent);
+      color: var(--ink); font-size: 15px; line-height: 1.72;
+    }
+    blockquote p:last-child { margin-bottom: 0; }
+    code:not(pre code) {
+      font-family: var(--mono); font-size: 0.85em; padding: 1.5px 6px;
+      border-radius: 4px; background: var(--surface); border: 1px solid var(--line); color: var(--accent);
+    }
+    .callout {
+      margin: 18px 0 22px; padding: 13px 16px; border-radius: 6px;
+      background: var(--accent-soft); border-left: 3.5px solid var(--accent);
+      font-size: 14.8px; line-height: 1.68; color: var(--ink);
+    }
+    .callout.is-sage { background: var(--sage-soft); border-left-color: var(--sage); }
+    .callout p:last-child { margin-bottom: 0; }
+    figure {
+      margin: 18px 0; padding: 9px; border-radius: 8px;
+      background: var(--card); border: 1px solid var(--line);
+    }
+    figure img {
+      width: 100%; height: auto; display: block; border-radius: 5px;
+      cursor: zoom-in; background: #fff;
+    }
+    figure.fig-natural img {
+      width: auto; max-width: 100%; margin: 0 auto;
+    }
+    figure.fig-tall img {
+      max-height: 540px; object-fit: contain; object-position: top center;
+    }
+    figure figcaption {
+      margin-top: 8px; padding: 0 4px; font-size: 12.2px; line-height: 1.5;
+      color: var(--ink-muted); display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    }
+    .fig-zoom-hint { font-family: var(--mono); font-size: 10px; opacity: 0.72; white-space: nowrap; }
+    .fig-grid-2 {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px; margin: 18px 0; align-items: start;
+    }
+    .fig-grid-2 figure { margin: 0; }
+    .exhibit-card {
+      margin: 22px 0; border-radius: 9px; border: 1px solid var(--line);
+      background: var(--card); overflow: hidden;
+      box-shadow: 0 2px 10px rgba(30, 26, 20, 0.04);
+    }
+    .exhibit-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 11px 14px; background: var(--surface);
+      border-bottom: 1px solid var(--line); flex-wrap: wrap;
+    }
+    .exhibit-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; }
+    .exhibit-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .exhibit-badge {
+      font: 600 10px/1 var(--mono); letter-spacing: 0.06em; padding: 3px 7px;
+      border-radius: 4px; background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+    }
+    .exhibit-title { font-size: 14px; font-weight: 600; color: var(--ink); }
+    .exhibit-desc { font-size: 12.2px; color: var(--ink-muted); line-height: 1.45; }
+    .exhibit-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .exhibit-btn {
+      display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px;
+      border-radius: 5px; border: 1px solid var(--line); background: var(--card); color: var(--ink-soft);
+      font: 500 11px/1 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .exhibit-btn:hover { color: var(--accent); border-color: var(--accent); }
+    .exhibit-btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .exhibit-btn.primary:hover { opacity: 0.88; color: var(--bg); }
+    .exhibit-body { display: none; background: #fcfaf5; }
+    .exhibit-card.is-open .exhibit-body { display: block; }
+    .exhibit-frame { width: 100%; height: 520px; border: 0; display: block; background: #fcfaf5; }
+    .code-wrap {
+      margin: 16px 0 20px; border-radius: 8px; overflow: hidden;
+      background: var(--code-bg); border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .code-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 12px; background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      font: 500 10.5px/1 var(--mono); letter-spacing: 0.06em; color: rgba(239, 234, 224, 0.65);
+    }
+    .copy-btn {
+      font: 500 10px/1 var(--mono); color: rgba(239, 234, 224, 0.78);
+      background: none; border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 4px; padding: 3px 8px; cursor: pointer;
+    }
+    .copy-btn:hover { color: #fff; border-color: rgba(255, 255, 255, 0.36); }
+    .code-wrap pre {
+      margin: 0; padding: 14px 16px; overflow-x: auto;
+      font: 13px/1.66 var(--mono); color: var(--code-ink); white-space: pre-wrap; word-break: break-word;
+    }
+    .table-wrap {
+      margin: 16px 0 20px; overflow-x: auto; border-radius: 7px;
+      border: 1px solid var(--line); background: var(--card);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.6px; line-height: 1.56; }
+    th {
+      text-align: left; font-family: var(--mono); font-size: 11.4px;
+      background: var(--surface); padding: 9px 12px; border-bottom: 1px solid var(--line);
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--line); color: var(--ink-soft); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    .math-block {
+      margin: 16px 0; padding: 14px 16px; border-radius: 7px;
+      background: var(--surface); border: 1px solid var(--line);
+      overflow-x: auto; text-align: center; max-width: 100%;
+    }
+    .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 2px 0; }
+    .article-content p, .article-content li { overflow-wrap: anywhere; }
+    .addendum-section { margin-top: 56px; padding-top: 28px; border-top: 2px solid var(--sage); }
+    .addendum-banner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 12px 16px; border-radius: 8px;
+      background: var(--sage-soft); border: 1px solid var(--sage-border); margin-bottom: 18px;
+    }
+    .addendum-pill { font: 600 11px/1 var(--mono); letter-spacing: 0.08em; color: var(--sage); }
+    .addendum-sub { font-size: 13px; color: var(--ink-soft); }
+    .addendum-section h2 { margin-top: 12px; border-bottom-color: var(--sage-border); }
+    .pillar-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin: 18px 0 22px; }
+    .pillar-card {
+      padding: 15px 16px; border-radius: 8px; background: var(--card);
+      border: 1px solid var(--line); border-top: 3px solid var(--sage);
+    }
+    .pillar-kicker { font: 600 10.5px/1 var(--mono); letter-spacing: 0.07em; color: var(--sage); margin-bottom: 6px; }
+    .pillar-title { font-family: var(--serif); font-size: 17.5px; font-weight: 700; margin-bottom: 7px; line-height: 1.3; }
+    .pillar-card p { margin: 0; font-size: 13.8px; line-height: 1.64; color: var(--ink-soft); }
+    .toc-rail { position: sticky; top: 32px; }
+    .toc-inner { padding-left: 16px; border-left: 1px solid var(--line); }
+    .toc-head { font: 600 10px/1 var(--mono); letter-spacing: 0.12em; color: var(--ink-muted); margin-bottom: 12px; }
+    .toc-nav { display: flex; flex-direction: column; gap: 7px; }
+    .toc-nav a { font-size: 12.6px; line-height: 1.4; color: var(--ink-muted); text-decoration: none; transition: color 0.15s ease; }
+    .toc-nav a.sub { padding-left: 10px; font-size: 12px; opacity: 0.88; }
+    .toc-nav a.toc-new { color: var(--sage); font-weight: 600; margin-top: 4px; padding-top: 6px; border-top: 1px dashed var(--line); }
+    .toc-nav a:hover, .toc-nav a.active { color: var(--accent); font-weight: 600; }
+    .toc-nav a.toc-new.active { color: var(--sage); }
+    .lightbox {
+      position: fixed; inset: 0; z-index: 100; background: rgba(14, 13, 11, 0.92);
+      backdrop-filter: blur(8px); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 12px; padding: 24px; cursor: zoom-out;
+    }
+    .lightbox[hidden] { display: none; }
+    .lightbox img { max-width: 94vw; max-height: 84vh; border-radius: 6px; box-shadow: 0 24px 64px rgba(0,0,0,0.55); background: #fff; }
+    .lightbox-cap { margin: 0; font: 400 12px/1.5 var(--mono); color: rgba(244,240,232,0.85); text-align: center; max-width: 760px; }
+    @media (max-width: 1060px) {
+      .page-shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
+      .toc-rail { display: none; }
+    }
+    @media (max-width: 780px) {
+      .fig-grid-2, .pillar-grid { grid-template-columns: 1fr; }
+      body { font-size: 15.5px; }
+      .exhibit-frame { height: 420px; }
+      .article-content .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; vertical-align: middle; }
+    }
+</style>
+</head>
+<body>
+  <div class="read-progress" id="read-progress" aria-hidden="true"></div>
+  <div class="standalone-bar">
+    <a class="bar-pill" href="../">← 返回书桌</a>
+    <button class="bar-pill" id="btn-standalone-theme" type="button" title="切换亮/暗色">☀</button>
+  </div>
+
+  <div class="page-shell">
+    <article class="article">
+      <header class="masthead">
+        <div class="kicker">
+          <span class="kicker-tag">ICLR 2025 OUTSTANDING</span>
+          <span>POST-TRAINING THEORY · 28 图解</span>
+        </div>
+        <h1>Learning Dynamics of LLM Finetuning</h1>
+        <p class="lede">精读 ICLR 2025 Outstanding Paper《Learning Dynamics of LLM Finetuning》（Ren Yi, UBC）：基于单步影响分解（A · K · G）剖析 SFT 上拉幻觉与 DPO 负梯度挤压效应（Squeezing Effect）的数学根源。</p>
+        <div class="date-ledger"><span>原稿初成：2025-04-24</span><span>·</span><span>发布日期：2025-05-13</span><span>·</span><span>完整保留原文笔记与公式推导</span></div>
+        
+      </header>
+
+      <div class="article-content">
+<p><strong>【ICLR-2025 Outstanding Paper】</strong></p>
+<ul><li>作者：Ren Yi （英属哥伦比亚大学，博士）</li></ul>
+<div class="fig-grid-2">
+<figure><img src="assets/learning-dynamics/fig01.webp" alt="图 01" loading="lazy" decoding="async" /><figcaption><span>图 01</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/learning-dynamics/fig02.webp" alt="图 02" loading="lazy" decoding="async" /><figcaption><span>图 02</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<h2 id="h-1">一、背景</h2>
+<p>LLM的微调阶段（SFT/DPO/PPO）等能够让引导模型按照人类的喜好完成任务，但是在微调过程中存在一些不符合预期的行为，例如</p>
+<p><strong>SFT-阶段：</strong></p>
+<ul><li>在训练过程中，会使得有一些『less preferred』回复概率变得更高。(并不是只有SFT数据的logits变高) <a href="https://arxiv.org/pdf/2402.05119" target="_blank" rel="noopener noreferrer">https://arxiv.org/pdf/2402.05119</a></li><li>SFT训练可能会产生更多的幻觉。<a href="https://arxiv.org/abs/2309.01219" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2309.01219</a></li></ul>
+<figure><img src="assets/learning-dynamics/fig03.webp" alt="图 03" loading="lazy" decoding="async" /><figcaption><span>图 03</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<p><strong>DPO-阶段：</strong></p>
+<ul><li>$\pi(y^+)$和$\pi(y^-)$的概率在训练过程中都会下降。</li><li>DPO训练steps数过多，容易产生重复。</li></ul>
+<figure><img src="assets/learning-dynamics/fig04.webp" alt="图 04" loading="lazy" decoding="async" /><figcaption><span>图 04</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<h2 id="h-2">二、Learning Dynamic</h2>
+<p>【什么是Learning Dynamic (学习动力学):】</p>
+<p>简而言之：训练一个样本(x, y_u)后，（x, y_o)的预测概率是如何变化的。</p>
+<figure class="fig-natural"><img src="assets/learning-dynamics/fig05.webp" alt="图 05" loading="lazy" decoding="async" /><figcaption><span>图 05</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<p><strong>【定义】：</strong>模型参数为$\theta$, $\Delta\theta$表示step一次后参数的更新变化量，f表示LLM，$\Delta f_\theta$表示模型输出的变化。</p>
+<div class="math-block">$$\Delta \theta \triangleq \theta^{t+1} - \theta^t = -\eta \cdot \nabla \mathcal{L}(f_\theta(\mathbf{x}_u), \mathbf{y}_u) \quad ; \quad \Delta f(\mathbf{x}_o) \triangleq f\theta^{t+1}(\mathbf{x}_o) - f\theta^t(\mathbf{x}_o)$$</div>
+<hr />
+<p><strong>【考虑一个简单的场景】：</strong></p>
+<ul><li>在一个监督学习场景下，模型学习将输入$\mathbf{x}$  映射到预测 $\mathbf{y} = \{y_1, \ldots, y_L\} \in \mathcal{V}^L$，其中 $\mathcal{V}$ 是大小为 V 的词表。模型通常会首先生成一个 logits 矩阵 $\mathbf{z} = h_\theta(\mathbf{x}) \in \mathbb{R}^{V \times L}$，这里假设L=1(单分类)，然后进行log-softmax = $\mathrm{log} \pi(\mathbf{y}|\mathbf{x}) \in R^{\mathcal{V}\times 1}$。我们可以通过观察 $\log \pi_\theta(\mathbf{y} \mid \mathbf{x})$来跟踪模型置信度的变化。</li></ul>
+<div class="math-block">$$\tag{2}\Delta \log \pi^t(\mathbf{y} \mid \mathbf{x}_o) \triangleq \log \pi_{\theta^{t+1}}(\mathbf{y} \mid \mathbf{x}_o) - \log \pi_{\theta^t}(\mathbf{y} \mid \mathbf{x}_o)$$</div>
+<hr />
+<ul><li>更进一步：<strong>Per-step influence decomposition</strong></li></ul>
+<p>首先对$\log\pi_{\theta^{t+1}}(\mathbf{y} \mid \mathbf{x}_o) $进行一阶泰勒展开，目的是将其用$\log\pi_{\theta^t}(\mathbf{y} \mid \mathbf{x}_o)$表示：</p>
+<div class="math-block">$$\tag{2.1}\log \pi^{t+1}(\mathbf{y} \mid \mathbf{x}_o) = \log \pi^{t}(\mathbf{y} \mid \mathbf{x}_o) + \left\langle \nabla \log \pi^{t}(\mathbf{y} \mid \mathbf{x}_o), \theta^{t+1} - \theta^{t} \right\rangle + O\left( \| \theta^{t+1} - \theta^{t} \|^2 \right).$$</div>
+<p>带回公式2：</p>
+<div class="math-block">$$\tag{2.2}\Delta \log \pi^{t}(\mathbf{y} \mid \mathbf{x}_o) = \log \pi^{t+1}(\mathbf{y} \mid \mathbf{x}_o) - \log \pi^{t}(\mathbf{y} \mid \mathbf{x}_o) = \nabla_{\theta} \log \pi^{t}(\mathbf{y} \mid \mathbf{x}_o) (\theta^{t+1} - \theta^{t}) + O(\| \theta^{t+1} - \theta^{t} \|^2).$$</div>
+<p>使用链式法则进一步整理：</p>
+<figure><img src="assets/learning-dynamics/fig06.webp" alt="图 06" loading="lazy" decoding="async" /><figcaption><span>图 06</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<p>由于$\theta^{t+1} - \theta^t = -\eta \nabla_\theta \mathbf{z}^t(\mathbf{x}_u) \big|_{\theta_t}^\top \mathcal{G}^t(\mathbf{x}_u, \hat{\mathbf{y}})$，且后者的值被clip，所以：</p>
+<div class="math-block">$$O(\|\theta^{t+1} - \theta^t\|^2) = O\left(\eta^2 \left\|(\nabla_\theta \mathbf{z}^t(\mathbf{x}_u) \big|_{\theta_t})^\top\right\|_{\mathrm{op}}^2 \|\mathcal{G}^t(\mathbf{x}_u, \hat{\mathbf{y}})\|_{\mathrm{op}}^2\right) = O(\eta^2 \|\nabla_\theta \mathbf{z}(\mathbf{x}_u)\|_{\mathrm{op}}^2).$$</div>
+<p>并且$\mathcal{A}$可被进一步化简（logsoftmax的导数）：</p>
+<div class="math-block">$$\mathcal{A}^t(\mathbf{x}_o) = I - \mathbf{1} (\pi^t)^\top$$</div>
+<p>【<strong>每一项的含义</strong>】</p>
+<figure><img src="assets/learning-dynamics/fig07.webp" alt="图 07" loading="lazy" decoding="async" /><figcaption><span>图 07</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li>$\mathcal{A}(x_o)$只跟当前模型在$x_o$上的预测结果有关，在本文中应该作用不大。</li><li>$\mathcal{K}^t(x_o, x_u)$在机器学习上叫做神经正切核(<em>NTK</em>,Neural TangentKernel)，他是在$x_u和x_o$上梯度的内积，当$x_u和x_o$相似时，$\mathcal{K}$的值会变得很大。需要注意的是，在传统机器学习中，$\mathcal{K}$在训练过程中会不停变化然后趋于稳定，但是LLM中$\mathcal{K}$一直保持稳定（eNKT, lazy NKT）.</li><li>$\mathcal{G}^t(\mathbf{x}_u, \hat{\mathbf{y}})$代表了梯度迭代的方向和能力（direction and energy），例如对CE-Loss，$\mathcal{L}_{\mathrm{CE}} \triangleq -\mathbf{y}_u^\top \log \pi(\mathbf{y} \mid \mathbf{x}_u),  \quad \mathcal{G}_{\mathrm{CE}}^t = \pi_{\theta_t}(\mathbf{y} \mid \mathbf{x}_u) - \mathbf{y}_u$(CE-Loss的导数，正负和大小代表了模型梯度更新的量和方向)</li></ul>
+<p>【<strong>在Mnist上的示例</strong>】</p>
+<ul><li>训练label=4的样本，观察对label=9样本的影响.<ul><li><strong>图2：</strong>当$x_o=4$时，y=4的概率被提升。（符合预期）；当$x_o=9$时，y=4的概率也被提升（从公式看，$\mathcal{K}$值较大，导致跟随$\mathcal{G}$将4的概率拉大）</li><li><strong>图3：</strong>在经过若干epoch的全量数据训练后，在预测number 4时，number=9的概率高于其他数字。</li><li><strong>图4：obeserve-class vs update-class</strong></li></ul></li></ul>
+<figure><img src="assets/learning-dynamics/fig08.webp" alt="图 08" loading="lazy" decoding="async" /><figcaption><span>图 08</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<h2 id="h-3">三、Learning Dynamic on LLM finetuning</h2>
+<p>【<strong>SFT</strong>】</p>
+<ul><li>SFT的Loss:</li></ul>
+<div class="math-block">$$\mathcal{L}_{\mathrm{SFT}}(\mathbf{x}_u, \mathbf{y}_u^+) \triangleq -\sum_{l=1}^L \log \pi(y = y_l^+ \mid \mathbf{y}_{&lt;l}^+, \mathbf{x}_u) = -\sum_{l=1}^L \mathbf{e}_{y_l^+} \cdot \log \pi(\mathbf{y} \mid \mathbf{x}_u, \mathbf{y}_{&lt;l}^+).$$</div>
+<ul><li>由于AR,$\pi(\mathbf{y} \mid \mathbf{x}) = \prod_l \pi(y_l \mid \mathbf{x}, \mathbf{y}_{&lt;l})$，为了不这么复杂，将AR近似为一个多标签分类任务（区别是每个标签需要依赖前面标签的预测结果）。L = len-of-y;  假设$x + y = \mathcal{X}$, 对y中所有token的预测可以简单表示为：</li></ul>
+<div class="math-block">$$\mathbf{z} = h_\theta(\mathbf{\mathcal{X}}); \quad \pi(\mathbf{y} \mid \mathbf{\mathcal{X}}) = \mathrm{Softmax\_column}(\mathbf{z}).$$</div>
+<ul><li>然后将该公式正例成公式3的模样（证明略）：</li></ul>
+<figure><img src="assets/learning-dynamics/fig09.webp" alt="图 09" loading="lazy" decoding="async" /><figcaption><span>图 09</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<p>该公式可以理解为对$\mathcal{X}_o$中第m个token的影响，是$\mathcal{X}_u$中所有token更新对$\mathcal{X}_o$的第m个token影响的叠加。该公式可以用来研究：</p>
+<figure class="fig-natural"><img src="assets/learning-dynamics/fig10.webp" alt="图 10" loading="lazy" decoding="async" /><figcaption><span>图 10</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<p><strong>关键：</strong>如何定义$y_u^+$和$y_u'$的相关性。</p>
+<p>【<strong>SFT-相关验证实验</strong>】</p>
+<ul><li>在Qwen1.5-0.5B/1.8B和pythia-410M/1B/1.4B/2.8B上实验，训练集是ultrafeedback和Antropic-HH（偏好数据集）</li><li>对于prompt $\mathbf{x}$定义一些符号：<ul><li>$\mathbf{y}^+$:  chosen样本</li><li>$\mathbf{y}^-$:  rejected样本</li><li>$\mathbf{y}^{gptf+}, \mathbf{y}^{gpts+}$:  通过chatgpt改写的两种类型的chosen样本</li><li>$\mathbf{y}^{gptf-}, \mathbf{y}^{gpts-}$:  通过chatgpt改写的两种类型的rejected样本</li><li>$\mathbf{y}^+_{test}$:  随机选择的另外一个chosen样本（不对应x）</li><li>$\mathbf{y}_{hum}$:  随机生成的一段语言片段。</li><li>$\mathbf{y}_{j!=u}^{+}$: 另外一个问题的chosen。</li></ul></li><li><strong>发现1：在训练正样本时，除</strong>$\mathbf{y}^+$<strong>外，其他类型的y的logits也在增加（增加后下降）。</strong><ul><li><strong>解释：从都是自然语言角度上来看，另外所有图中列出的y都与y+相似 （对logits表现为pull-up）。在训练后期G逐渐变小，pull-down逐渐占据主导。</strong></li></ul></li></ul>
+<figure class="fig-natural"><img src="assets/learning-dynamics/fig11.webp" alt="图 11" loading="lazy" decoding="async" /><figcaption><span>图 11</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li><strong>发现2：SFT中是否存在pull-down。</strong><ul><li>解释$\mathbf{y}_{rnd}$是随机生成的无语义片段，$\mathbf{y}_{urnd}^+$是原正样本打乱顺序。</li></ul></li></ul>
+<figure class="fig-natural"><img src="assets/learning-dynamics/fig12.webp" alt="图 12" loading="lazy" decoding="async" /><figcaption><span>图 12</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li><strong>发现3：模型在</strong>$\pi_\theta^t(\mathbf{y}_{j \neq u}^+ | \mathbf{x}_u)$<strong>上的预测将受到两种“上拉”压力的共同影响：一种来自学习</strong>$[\mathbf{x}_u; \mathbf{y}_u^+]$<strong>，另一种来自学习</strong>$[\mathbf{x}_{j \neq u}; \mathbf{y}_{j \neq u}^+]$<strong>，其中后一种压力甚至可能更强。</strong><ul><li>这一定程度上解释了幻觉的来源，SFT的训练过程会上拉幻觉输出的logits.</li></ul></li></ul>
+<figure class="fig-natural"><img src="assets/learning-dynamics/fig13.webp" alt="图 13" loading="lazy" decoding="async" /><figcaption><span>图 13</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li><strong>发现4：什么样的y是相似的。</strong><ul><li>对角线部分的颜色最深，chatgpt生成的内容不管语义是否相似，其相似程度都很强。</li><li>DPO的情境下，所有种类的reponse的logits都是下降态（对角线处于维持不变。）</li></ul></li></ul>
+<figure class="fig-natural"><img src="assets/learning-dynamics/fig14.webp" alt="图 14" loading="lazy" decoding="async" /><figcaption><span>图 14</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<p>【<strong>DPO</strong>】</p>
+<ul><li><strong>DPO的原公式：</strong></li></ul>
+<div class="math-block">$$\mathcal{L}_{\text{DPO}}(\theta) = -\mathbb{E}_{(x_u, y_u^+, y_u^-) \sim \mathcal{D}} \left[ \log \sigma\left( \beta \log \frac{\pi_{\theta_t}(y_u^+ \mid x_u^+)}{\pi_{\text{ref}}(y_u^+ \mid x_u^+)} - \beta \log \frac{\pi_{\theta_t}(y_u^- \mid x_u^-)}{\pi_{\text{ref}}(y_u^- \mid x_u^-)} \right) \right]$$</div>
+<div class="math-block">$$\mathcal{L}_{\text{DPO}}(\theta) = -\mathbb{E}_{(x_u, y_u^+, y_u^-) \sim \mathcal{D}} \left[ \log \sigma\left( \beta\left( \log \pi_{\theta_t}(y_u^+ \mid x_u^+) - \log \pi_{\theta_t}(y_u^- \mid x_u^-) \right) - \beta\left( \log \pi_{\text{ref}}(y_u^+ \mid x_u^+) - \log \pi_{\text{ref}}(y_u^- \mid x_u^-) \right) \right) \right]$$</div>
+<ul><li><strong>DPO的动力学形式（推导略）：</strong></li></ul>
+<div class="math-block">$$[\Delta \log \pi^t(\mathbf{y} \mid \mathcal{X}_o)]_m = -\sum_{l=1}^L \eta [\mathcal{A}^t(\mathcal{X}_o)]_m \left( [\mathcal{K}^t(\mathcal{X}_o, \mathcal{X}_u^+)]_l [\mathcal{G}^t_{\text{DPO+}}]_l - [\mathcal{K}^t(\mathcal{X}_o, \mathcal{X}_u^-)]_l [\mathcal{G}^t_{\text{DPO-}}]_l \right) + \mathcal{O}(\eta^2)$$</div>
+<div class="math-block">$$\mathcal{G}^t_{\text{DPO+}} = \beta (1-a) \left( \pi_{\theta_t}(\mathbf{y} \mid \mathcal{X}_u^+) - \mathbf{y}_u^+ \right) ; \quad \mathcal{G}^t_{\text{DPO-}} = \beta (1-a) \left( \pi_{\theta_t}(\mathbf{y} \mid \mathcal{X}_u^-) - \mathbf{y}_u^- \right)$$</div>
+<p>其中a = sigmoid(margin)</p>
+<ul><li><strong>从动力学角度看DPO：</strong><ul><li><strong>Margin:</strong>当margin较大时，由于sigmoid是一个单调递增的函数，G的值会变得很小，模型的更新能量较低（即当前模型已经可以区分y+, y-）.</li><li><strong>Beta:</strong><ul><li>当margin为负时，$\mathcal{L}_{\text{DPO}}(\theta) = -\mathbb{E}_{(x_u, y_u^+, y_u^-) \sim \mathcal{D}} \left[ \log \sigma\left( \beta\left( \log \pi_{\theta_t}(y_u^+ \mid x_u^+) - \log \pi_{\theta_t}(y_u^- \mid x_u^-) \right) - \beta\left( \log \pi_{\text{ref}}(y_u^+ \mid x_u^+) - \log \pi_{\text{ref}}(y_u^- \mid x_u^-) \right) \right) \right] $代表ref-model对正例和负例的区分能力更好，加大beta，可以加快policy模型向reference模型靠近。</li><li>当margin为正时，当较大的Beta，会让1-a变得很小，导致模型更新较小。</li><li>整体上看，Beta使得模型不会离reference-modal太远 （『draw $\pi_\theta$ back towards $\pi_{\mathrm{ref}}$』）</li></ul></li></ul></li></ul>
+<p>【<strong>DPO-挤压效应（SQUEEZING EFFECT）</strong>】</p>
+<ul><li>如果DPO前进行了很长时间的SFT，在off-DPO阶段的正负例样本logits都会处于下降状态。 如果logits都处于下降状态，那么消失的logits都去哪了</li></ul>
+<figure class="fig-natural"><img src="assets/learning-dynamics/fig15.webp" alt="图 15" loading="lazy" decoding="async" /><figcaption><span>图 15</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-natural"><img src="assets/learning-dynamics/fig16.webp" alt="图 16" loading="lazy" decoding="async" /><figcaption><span>图 16</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-natural"><img src="assets/learning-dynamics/fig17.webp" alt="图 17" loading="lazy" decoding="async" /><figcaption><span>图 17</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li><strong>负梯度惹的祸</strong>，当打压负例样本时，会发生以下事情。<ul><li>非常离谱的负例会对DPO训练造成损害</li><li>如果正例不是当前的most-confident，正例的logits会难以上升或者下降。</li></ul></li><li><strong>证明了：</strong><ul><li>负例的logits一定下降。</li><li>负例损失的logits，大部分会被挤压到y*</li><li>the richer get richer and the poorer get poorer</li><li>logits尖峰越尖，挤压越严重。</li><li>y-越低，挤压越严重。</li></ul></li></ul>
+<figure><img src="assets/learning-dynamics/fig18.webp" alt="图 18" loading="lazy" decoding="async" /><figcaption><span>图 18</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li>**可视化：在off-policy的场景下，负例很可能出在低谷位置，进而导致出y^<em>外的所有y都出现logits下降。</em>*</li></ul>
+<div class="fig-grid-2">
+<figure><img src="assets/learning-dynamics/fig19.webp" alt="Interesting" loading="lazy" decoding="async" /><figcaption><span>Interesting</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/learning-dynamics/fig20.webp" alt="图 20" loading="lazy" decoding="async" /><figcaption><span>图 20</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<p>【<strong>DPO-实验</strong>】</p>
+<ul><li><strong>Panel1:</strong>DPO训练过程中正例$\mathbf{y}^+$和正例的改写$\mathbf{y}^+_{gpts}, \mathbf{y}^+_{gptf}$的logits一直在下降。</li><li><strong>Panel2:</strong>DPO训练过程中负例和负例的改写的logits一直在下降。</li><li><strong>Panel3:</strong>在改写case上，正例的下降速度慢于负例。</li><li><strong>Panel4</strong>：正例的logits和负例的logits一直下降，但是前者下降越慢。</li><li><strong>Panel5</strong>: 下降的logits全部被挤压到argmax上（当前confidence最高的token上），<strong>随着训练步数的增加，模型可能会出现重复模式。</strong></li></ul>
+<figure><img src="assets/learning-dynamics/fig21.webp" alt="图 21" loading="lazy" decoding="async" /><figcaption><span>图 21</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<p>【<strong>一种可能的拯救DPO的方式</strong>】</p>
+<ul><li><strong>做法 (extend)</strong>：在SFT阶段对DPO训练的正例和负例样本都进行微调，提升负例样本的概率，防止其logits处于谷底。</li><li><strong>结果：</strong>挤压效应减小，但未完全消失；在下游结果上，extend的胜率 高于baseline.</li></ul>
+<figure><img src="assets/learning-dynamics/fig22.webp" alt="图 22" loading="lazy" decoding="async" /><figcaption><span>图 22</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/learning-dynamics/fig23.webp" alt="图 23" loading="lazy" decoding="async" /><figcaption><span>图 23</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li>其他的方式online-DPO, SFT-Loss。</li></ul>
+<h2 id="h-4">Appendix：</h2>
+<ul><li>LLM动力学推导</li></ul>
+<div class="fig-grid-2">
+<figure><img src="assets/learning-dynamics/fig24.webp" alt="图 24" loading="lazy" decoding="async" /><figcaption><span>图 24</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/learning-dynamics/fig25.webp" alt="链式法则" loading="lazy" decoding="async" /><figcaption><span>链式法则</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<div class="fig-grid-2">
+<figure><img src="assets/learning-dynamics/fig26.webp" alt="一阶泰勒展开" loading="lazy" decoding="async" /><figcaption><span>一阶泰勒展开</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/learning-dynamics/fig27.webp" alt="logsoftmax的梯度" loading="lazy" decoding="async" /><figcaption><span>logsoftmax的梯度</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<ul><li><strong>CE-Loss求导</strong></li></ul>
+<figure class="fig-natural"><img src="assets/learning-dynamics/fig28.webp" alt="图 28" loading="lazy" decoding="async" /><figcaption><span>图 28</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+      </div>
+
+    </article>
+
+    <aside class="toc-rail" aria-label="文章目录">
+      <div class="toc-inner">
+        <div class="toc-head">ON THIS PAGE</div>
+        <nav class="toc-nav" id="toc-nav">
+          <a class="active" href="#h-1">一、背景</a>
+<a href="#h-2">二、Learning Dynamic</a>
+<a href="#h-3">三、Learning Dynamic on LLM finetuning</a>
+<a href="#h-4">Appendix：</a>
+        </nav>
+      </div>
+    </aside>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" hidden>
+    <img id="lightbox-img" alt="" />
+    <p class="lightbox-cap" id="lightbox-cap"></p>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" defer></script>
+  <script>
+    (function () {
+      const embedded = window.self !== window.top;
+      if (embedded) document.documentElement.classList.add("dz-embedded");
+
+      function applyDeskLight(light) {
+        const theme = light === "night" || light === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("btn-standalone-theme");
+        if (btn) btn.textContent = theme === "dark" ? "☾" : "☀";
+      }
+      const urlTheme = new URLSearchParams(location.search).get("theme");
+      const saved = localStorage.getItem("dz_desk_light");
+      applyDeskLight(urlTheme || saved || "day");
+
+      window.addEventListener("message", (e) => {
+        if (!e.data) return;
+        if (e.data.type === "dz-theme") applyDeskLight(e.data.light);
+        if (e.data.type === "dz-widget-height" && e.data.id) {
+          const frame = document.querySelector(`iframe.exhibit-frame[data-wid="${e.data.id}"]`);
+          if (frame) {
+            const clamped = Math.max(260, Math.min(720, Number(e.data.height) + 18));
+            frame.style.height = clamped + "px";
+          }
+        }
+      });
+
+      document.getElementById("btn-standalone-theme")?.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "day" : "night";
+        localStorage.setItem("dz_desk_light", next);
+        applyDeskLight(next);
+      });
+
+      document.querySelectorAll(".code-wrap").forEach((wrap) => {
+        const btn = wrap.querySelector(".copy-btn");
+        const code = wrap.querySelector("pre code");
+        if (!btn || !code) return;
+        btn.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(code.textContent); btn.textContent = "已复制"; }
+          catch { btn.textContent = "复制失败"; }
+          setTimeout(() => (btn.textContent = "复制"), 1500);
+        });
+      });
+
+      function openExhibit(card) {
+        if (card.classList.contains("is-open")) return;
+        card.classList.add("is-open");
+        const frame = card.querySelector("iframe.exhibit-frame");
+        const src = card.dataset.src;
+        if (frame && src && !frame.getAttribute("src")) {
+          frame.dataset.wid = src.split("/").pop();
+          frame.setAttribute("src", src);
+        }
+        const btn = card.querySelector(".toggle-exhibit");
+        if (btn) btn.textContent = "收起";
+      }
+      function closeExhibit(card) {
+        card.classList.remove("is-open");
+        const btn = card.querySelector(".toggle-exhibit");
+        if (btn) btn.textContent = card.dataset.auto === "1" ? "展开" : "展开查看";
+      }
+      document.querySelectorAll(".exhibit-card").forEach((card) => {
+        const btn = card.querySelector(".toggle-exhibit");
+        btn?.addEventListener("click", () => {
+          if (card.classList.contains("is-open")) closeExhibit(card);
+          else openExhibit(card);
+        });
+      });
+
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((ent) => {
+            if (ent.isIntersecting) { openExhibit(ent.target); io.unobserve(ent.target); }
+          });
+        }, { rootMargin: "240px 0px" });
+        document.querySelectorAll('.exhibit-card[data-auto="1"]').forEach((c) => io.observe(c));
+      }
+
+      const lb = document.getElementById("lightbox");
+      const lbImg = document.getElementById("lightbox-img");
+      const lbCap = document.getElementById("lightbox-cap");
+      document.querySelectorAll("figure img").forEach((img) => {
+        img.addEventListener("click", () => {
+          lbImg.src = img.src;
+          lbImg.alt = img.alt;
+          lbCap.textContent = img.closest("figure")?.querySelector("figcaption span")?.textContent || img.alt;
+          lb.hidden = false;
+        });
+      });
+      lb.addEventListener("click", () => (lb.hidden = true));
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        if (!lb.hidden) { lb.hidden = true; return; }
+        if (embedded) window.parent.postMessage({ type: "dz-close-reader" }, "*");
+      });
+
+      const prog = document.getElementById("read-progress");
+      const anchors = Array.from(document.querySelectorAll("#toc-nav a")).map((a) => ({
+        a,
+        el: document.getElementById(a.getAttribute("href").slice(1)),
+      })).filter((x) => x.el);
+      function onScroll() {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0).toFixed(1) + "%";
+        let cur = anchors[0]?.a;
+        for (const item of anchors) {
+          if (item.el.getBoundingClientRect().top <= 130) cur = item.a;
+        }
+        anchors.forEach((item) => item.a.classList.toggle("active", item.a === cur));
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      window.addEventListener("DOMContentLoaded", () => {
+        if (typeof window.renderMathInElement === "function") {
+          window.renderMathInElement(document.body, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+            ],
+            throwOnError: false,
+          });
+        }
+      });
+    })();
+  </script>
+
+</body>
+</html>

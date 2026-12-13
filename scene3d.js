@@ -103,10 +103,12 @@ function init3DBackdrop() {
   function makeSlateTextures() {
     const W = 2560;
     const H = 1600;
+    const scale = window.innerWidth <= 900 ? 0.5 : 0.75;
     const c = document.createElement("canvas");
-    c.width = W;
-    c.height = H;
+    c.width = Math.round(W * scale);
+    c.height = Math.round(H * scale);
     const ctx = c.getContext("2d");
+    ctx.scale(scale, scale);
 
     // Calm matte lecture-hall green-slate gradient
     const bg = ctx.createRadialGradient(W * 0.5, H * 0.44, 80, W * 0.5, H * 0.5, W * 0.72);
@@ -136,9 +138,9 @@ function init3DBackdrop() {
     }
 
     // Fine powdery slate grain
-    ctx.fillStyle = "rgba(240, 244, 238, 0.028)";
-    for (let i = 0; i < 8500; i++) {
-      ctx.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5);
+    ctx.fillStyle = "rgba(240, 244, 238, 0.032)";
+    for (let i = 0; i < 2800; i++) {
+      ctx.fillRect(Math.random() * W, Math.random() * H, 1.8, 1.8);
     }
 
     // Authentic 4-color lecture chalk palette (balanced alpha so cards still pop 100% cleanly!)
@@ -428,18 +430,19 @@ function init3DBackdrop() {
     colorTex.colorSpace = THREE.SRGBColorSpace;
     colorTex.anisotropy = maxAniso;
 
-    // Matching subtle micro-slate bump texture so 3D gallery light glides realistically
+    // Matching subtle micro-slate bump texture (fast ImageData generation, zero fillStyle churn)
     const bc = document.createElement("canvas");
-    bc.width = 512;
-    bc.height = 512;
+    bc.width = 256;
+    bc.height = 256;
     const bctx = bc.getContext("2d");
-    bctx.fillStyle = "#808080";
-    bctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 4200; i++) {
-      const v = 112 + Math.floor(Math.random() * 32);
-      bctx.fillStyle = `rgb(${v},${v},${v})`;
-      bctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+    const img = bctx.createImageData(256, 256);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = 116 + ((Math.random() * 24) | 0);
+      d[i] = d[i + 1] = d[i + 2] = v;
+      d[i + 3] = 255;
     }
+    bctx.putImageData(img, 0, 0);
     const bumpTex = new THREE.CanvasTexture(bc);
     bumpTex.wrapS = THREE.RepeatWrapping;
     bumpTex.wrapT = THREE.RepeatWrapping;
@@ -1181,6 +1184,7 @@ function init3DBackdrop() {
   const clock = new THREE.Clock();
   function animate() {
     requestAnimationFrame(animate);
+    if (document.hidden || document.body.classList.contains("blog-open")) return;
     const world = getWorld(activeScene);
     if (!world) return;
 
@@ -1201,4 +1205,5 @@ function init3DBackdrop() {
   animate();
 }
 
-init3DBackdrop();
+// Defer WebGL setup by 1 frame after First Paint so the desk cards render instantaneously
+requestAnimationFrame(() => setTimeout(init3DBackdrop, 0));

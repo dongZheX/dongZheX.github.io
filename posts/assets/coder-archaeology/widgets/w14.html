@@ -1,0 +1,365 @@
+
+<style id="dz-widget-tokens">
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --border-radius-md: 8px;
+  --border-radius-lg: 12px;
+  --color-background-primary: #fcfaf5;
+  --color-background-secondary: #f3ede2;
+  --color-background-tertiary: #ebe4d6;
+  --color-background-info: #eaf2fb;
+  --color-background-success: #eaf5ee;
+  --color-background-warning: #fdf4e3;
+  --color-background-danger: #fceceb;
+  --color-border-secondary: rgba(34, 30, 24, 0.22);
+  --color-border-tertiary: rgba(34, 30, 24, 0.13);
+  --color-border-info: rgba(45, 108, 178, 0.35);
+  --color-border-success: rgba(43, 122, 75, 0.35);
+  --color-border-warning: rgba(176, 114, 24, 0.35);
+  --color-border-danger: rgba(182, 62, 48, 0.35);
+  --color-text-primary: #1e1d1a;
+  --color-text-secondary: #565148;
+  --color-text-tertiary: #847d72;
+  --color-text-info: #1f5c9c;
+  --color-text-success: #22663c;
+  --color-text-warning: #995d10;
+  --color-text-danger: #a33327;
+}
+html, body {
+  background: var(--color-background-primary);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+}
+body { padding: 18px 20px; margin: 0; }
+</style>
+<style>
+.root { padding: 1.5rem 0 1rem; font-family: var(--font-sans); }
+
+.section-label {
+  font-size: 10px; font-weight: 500; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--color-text-tertiary);
+  margin: 0 0 8px;
+}
+.section-title {
+  font-size: 16px; font-weight: 500; color: var(--color-text-primary);
+  margin: 0 0 12px; line-height: 1.3;
+}
+
+.divider { border: none; border-top: 0.5px solid var(--color-border-tertiary); margin: 1.5rem 0; }
+
+.card {
+  background: var(--color-background-primary);
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-lg);
+  padding: 1rem 1.25rem;
+}
+
+.card-sm {
+  background: var(--color-background-secondary);
+  border-radius: var(--border-radius-md);
+  padding: 0.625rem 0.875rem;
+  font-size: 13px; color: var(--color-text-secondary); line-height: 1.5;
+}
+
+code {
+  font-family: var(--font-mono); font-size: 11.5px;
+  background: var(--color-background-tertiary);
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: 4px; padding: 1px 5px;
+  color: var(--color-text-primary);
+}
+
+.pill {
+  display: inline-block; font-size: 10px; font-weight: 500;
+  padding: 2px 8px; border-radius: 20px;
+  border: 0.5px solid var(--color-border-secondary);
+  color: var(--color-text-secondary);
+  margin-bottom: 6px;
+}
+.pill-ok   { background: var(--color-background-success); color: var(--color-text-success); border-color: var(--color-border-success); }
+.pill-warn { background: var(--color-background-warning); color: var(--color-text-warning); border-color: var(--color-border-warning); }
+.pill-err  { background: var(--color-background-danger);  color: var(--color-text-danger);  border-color: var(--color-border-danger); }
+.pill-info { background: var(--color-background-info);    color: var(--color-text-info);    border-color: var(--color-border-info); }
+
+.agent-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+.agent-chip {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 500;
+  background: var(--color-background-secondary);
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-md);
+  padding: 4px 10px; color: var(--color-text-secondary);
+}
+.agent-chip i { font-size: 13px; }
+.agent-chip.teal  { background: #E1F5EE; color: #085041; border-color: #5DCAA5; }
+.agent-chip.amber { background: #FAEEDA; color: #633806; border-color: #EF9F27; }
+.agent-chip.purple{ background: #EEEDFE; color: #3C3489; border-color: #AFA9EC; }
+@media (prefers-color-scheme: dark) {
+  .agent-chip.teal   { background: #085041; color: #9FE1CB; border-color: #0F6E56; }
+  .agent-chip.amber  { background: #412402; color: #FAC775; border-color: #BA7517; }
+  .agent-chip.purple { background: #26215C; color: #CECBF6; border-color: #534AB7; }
+}
+
+.flow-row {
+  display: flex; align-items: center; gap: 0; margin: 8px 0;
+}
+.flow-box {
+  flex: 1; font-size: 12px; font-weight: 500; text-align: center;
+  padding: 7px 4px; border-radius: var(--border-radius-md);
+  background: var(--color-background-secondary);
+  border: 0.5px solid var(--color-border-tertiary);
+  color: var(--color-text-primary);
+  line-height: 1.3;
+}
+.flow-arrow {
+  font-size: 14px; color: var(--color-text-tertiary);
+  padding: 0 4px; flex-shrink: 0;
+}
+.flow-box.active {
+  background: #E1F5EE; color: #085041; border-color: #5DCAA5;
+}
+@media (prefers-color-scheme: dark) {
+  .flow-box.active { background: #085041; color: #9FE1CB; border-color: #0F6E56; }
+}
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+.phase-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 500; padding: 3px 10px;
+  border-radius: 20px; margin-bottom: 8px;
+}
+
+.crash-block {
+  border: 0.5px solid var(--color-border-danger);
+  border-radius: var(--border-radius-md);
+  background: var(--color-background-danger);
+  padding: 0.75rem 1rem;
+}
+.crash-title { font-size: 13px; font-weight: 500; color: var(--color-text-danger); margin: 0 0 4px; }
+.crash-body  { font-size: 12px; color: var(--color-text-secondary); line-height: 1.5; margin: 0; }
+
+.solve-block {
+  border: 0.5px solid var(--color-border-success);
+  border-radius: var(--border-radius-md);
+  background: var(--color-background-success);
+  padding: 0.75rem 1rem;
+}
+.solve-title { font-size: 13px; font-weight: 500; color: var(--color-text-success); margin: 0 0 4px; }
+.solve-body  { font-size: 12px; color: var(--color-text-secondary); line-height: 1.5; margin: 0; }
+
+.insight {
+  background: var(--color-background-secondary);
+  border-radius: var(--border-radius-md);
+  padding: 0.875rem 1.125rem;
+  display: flex; gap: 12px; align-items: flex-start; margin-top: 10px;
+}
+.insight i { font-size: 18px; color: var(--color-text-tertiary); flex-shrink: 0; margin-top: 1px; }
+.insight p { font-size: 13px; color: var(--color-text-secondary); line-height: 1.6; margin: 0; }
+.insight strong { font-weight: 500; color: var(--color-text-primary); }
+</style>
+
+<div class="root">
+  <h2 class="sr-only">Agent Team 如何构建 C 编译器 — 架构、测试与 Linux 内核卡顿分析</h2>
+
+  <p class="section-label">Part 1 · 基础架构</p>
+  <p class="section-title">Agent Team 是怎么工作的</p>
+
+  <div class="card" style="margin-bottom:10px">
+    <div style="font-size:12px;color:var(--color-text-tertiary);margin-bottom:8px;font-weight:500">基础循环结构（每个 Agent）</div>
+    <div style="background:var(--color-background-tertiary);border-radius:var(--border-radius-md);padding:10px 14px;font-family:var(--font-mono);font-size:12px;color:var(--color-text-secondary);line-height:1.7">
+      while true; do<br>
+      &nbsp;&nbsp;claude --dangerously-skip-permissions \<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; -p "$(cat AGENT_PROMPT.md)"<br>
+      done
+    </div>
+    <p style="font-size:12px;color:var(--color-text-secondary);margin:8px 0 0;line-height:1.5">一个任务完成后立即开始下一个，无需人工介入。每个 Agent 跑在独立 Docker 容器里，共享同一个 bare git repo。</p>
+  </div>
+
+  <div class="grid2" style="margin-bottom:10px">
+    <div class="card">
+      <div style="font-size:12px;font-weight:500;color:var(--color-text-primary);margin-bottom:6px">
+        <i class="ti ti-lock" style="font-size:14px;vertical-align:-2px;margin-right:4px" aria-hidden="true"></i>任务认领（分布式锁）
+      </div>
+      <p style="font-size:12px;color:var(--color-text-secondary);line-height:1.6;margin:0 0 8px">
+        Agent 通过向 <code>current_tasks/</code> 写锁文件来认领任务。git 同步机制保证第二个写同一个文件的 Agent 会被迫换任务——利用 git 本身实现分布式锁。
+      </p>
+      <div class="card-sm" style="font-family:var(--font-mono);font-size:11px">
+        current_tasks/parse_if_statement.txt<br>
+        current_tasks/codegen_function.txt
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-size:12px;font-weight:500;color:var(--color-text-primary);margin-bottom:6px">
+        <i class="ti ti-users" style="font-size:14px;vertical-align:-2px;margin-right:4px" aria-hidden="true"></i>专职 Agent 分工
+      </div>
+      <div class="agent-row">
+        <span class="agent-chip teal"><i class="ti ti-code"></i>词法/语法分析</span>
+        <span class="agent-chip teal"><i class="ti ti-cpu"></i>x86 代码生成</span>
+        <span class="agent-chip teal"><i class="ti ti-cpu"></i>ARM 代码生成</span>
+        <span class="agent-chip purple"><i class="ti ti-refresh"></i>代码去重</span>
+        <span class="agent-chip purple"><i class="ti ti-gauge"></i>性能优化</span>
+        <span class="agent-chip amber"><i class="ti ti-file-text"></i>文档维护</span>
+      </div>
+      <p style="font-size:12px;color:var(--color-text-secondary);line-height:1.5;margin:4px 0 0">模块接口独立，天然可并行。</p>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <p class="section-label">Part 2 · 三阶段测试</p>
+  <p class="section-title">测试是如何逐步推进的</p>
+
+  <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px">
+
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <span class="phase-badge pill-ok"><i class="ti ti-check" style="font-size:12px" aria-hidden="true"></i>阶段一</span>
+        <span style="font-size:13px;font-weight:500;color:var(--color-text-primary)">标准测试套件（GCC torture test）</span>
+      </div>
+      <div class="flow-row">
+        <div class="flow-box">几千个独立<br>.c 文件</div>
+        <div class="flow-arrow"><i class="ti ti-arrow-right" aria-hidden="true"></i></div>
+        <div class="flow-box">每个 Agent<br>认领不同用例</div>
+        <div class="flow-arrow"><i class="ti ti-arrow-right" aria-hidden="true"></i></div>
+        <div class="flow-box active">天然并行<br>效果最佳</div>
+      </div>
+      <p style="font-size:12px;color:var(--color-text-secondary);margin:6px 0 0;line-height:1.5">1000 个失败用例 → 16 个 Agent 各认领不同的去修，互不干扰。最终达到 99% 通过率。</p>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <span class="phase-badge pill-ok"><i class="ti ti-check" style="font-size:12px" aria-hidden="true"></i>阶段二</span>
+        <span style="font-size:13px;font-weight:500;color:var(--color-text-primary)">编译真实开源项目</span>
+      </div>
+      <div class="agent-row" style="margin:0 0 8px">
+        <span class="agent-chip teal">SQLite</span>
+        <span class="agent-chip teal">Redis</span>
+        <span class="agent-chip teal">FFmpeg</span>
+        <span class="agent-chip teal">QEMU</span>
+        <span class="agent-chip teal">PostgreSQL</span>
+        <span class="agent-chip teal">Doom</span>
+      </div>
+      <p style="font-size:12px;color:var(--color-text-secondary);margin:0;line-height:1.5">每个项目是独立任务，Agent 各认领一个。仍然可以并行推进。</p>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <span class="phase-badge pill-err"><i class="ti ti-alert-triangle" style="font-size:12px" aria-hidden="true"></i>阶段三</span>
+        <span style="font-size:13px;font-weight:500;color:var(--color-text-primary)">编译 Linux 内核 — 问题出现</span>
+      </div>
+      <div class="crash-block">
+        <p class="crash-title"><i class="ti ti-x" style="font-size:13px;vertical-align:-2px;margin-right:4px" aria-hidden="true"></i>并行完全失效</p>
+        <p class="crash-body">Linux 内核不是一堆独立文件，而是一个整体构建目标。<code>make</code> 在第一个失败处就停下，后面的文件轮不到。16 个 Agent 全部发现同一个入口错误，全部扑向同一处修复，互相覆盖。</p>
+      </div>
+    </div>
+
+  </div>
+
+  <hr class="divider">
+
+  <p class="section-label">Part 3 · 根因分析</p>
+  <p class="section-title">为什么 16 个 Agent 会卡在同一个 bug</p>
+
+  <div class="grid2" style="margin-bottom:10px">
+    <div class="card">
+      <div style="font-size:12px;font-weight:500;color:var(--color-text-primary);margin-bottom:8px">单体构建的串行性</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--color-text-secondary)">
+          <span style="color:var(--color-text-danger);margin-top:1px;flex-shrink:0"><i class="ti ti-circle-x" style="font-size:14px" aria-hidden="true"></i></span>
+          <span><code>make</code> 遇到第一个失败文件 X.c → 停止 → 所有 Agent 同时看到 X.c 报错</span>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--color-text-secondary)">
+          <span style="color:var(--color-text-danger);margin-top:1px;flex-shrink:0"><i class="ti ti-circle-x" style="font-size:14px" aria-hidden="true"></i></span>
+          <span>16 个 Agent 各自修完 X.c → push → 互相覆盖 merge conflict</span>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--color-text-secondary)">
+          <span style="color:var(--color-text-danger);margin-top:1px;flex-shrink:0"><i class="ti ti-circle-x" style="font-size:14px" aria-hidden="true"></i></span>
+          <span>X.c 修好后 → make 停在 Y.c → 16 个 Agent 又全部扑向 Y.c</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-size:12px;font-weight:500;color:var(--color-text-primary);margin-bottom:8px">为什么不只用 1 个 Agent？</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--color-text-secondary)">
+          <span style="color:var(--color-text-warning);margin-top:1px;flex-shrink:0"><i class="ti ti-clock" style="font-size:14px" aria-hidden="true"></i></span>
+          <span>串行修 bug 极慢，整个项目已花 $20,000</span>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--color-text-secondary)">
+          <span style="color:var(--color-text-warning);margin-top:1px;flex-shrink:0"><i class="ti ti-layout-sidebar" style="font-size:14px" aria-hidden="true"></i></span>
+          <span>上下文窗口撑不住：几十个编译错误 + 代码 + 历史记录同时装不下</span>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--color-text-secondary)">
+          <span style="color:var(--color-text-info);margin-top:1px;flex-shrink:0"><i class="ti ti-flask" style="font-size:14px" aria-hidden="true"></i></span>
+          <span>本项目本身是 Agent Team 能力压测，暴露限制本身就是实验价值</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <p class="section-label">Part 4 · 解决方案</p>
+  <p class="section-title">用 GCC 作 Oracle 重新切分任务</p>
+
+  <div class="card" style="margin-bottom:10px">
+    <div class="solve-block" style="margin-bottom:10px">
+      <p class="solve-title"><i class="ti ti-check" style="font-size:13px;vertical-align:-2px;margin-right:4px" aria-hidden="true"></i>核心思路：从"哪里出错"分任务 → 改为"哪些文件由谁编译"分任务</p>
+      <p class="solve-body">引入 GCC 作为已知正确的 oracle，随机把内核所有 .c 文件分成 16 份。每个 Agent 只负责让自己那份用 Claude 编译器编译，其余文件仍用 GCC。互相不干扰，并行恢复。</p>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box">内核所有<br>.c 文件</div>
+      <div class="flow-arrow"><i class="ti ti-arrow-right" aria-hidden="true"></i></div>
+      <div class="flow-box">随机分成<br>16 份 slice</div>
+      <div class="flow-arrow"><i class="ti ti-arrow-right" aria-hidden="true"></i></div>
+      <div class="flow-box active">每 Agent 负责<br>自己的 slice</div>
+      <div class="flow-arrow"><i class="ti ti-arrow-right" aria-hidden="true"></i></div>
+      <div class="flow-box active">并行恢复</div>
+    </div>
+    <div class="card-sm" style="margin-top:10px">
+      <strong style="font-size:12px;color:var(--color-text-primary)">Delta Debugging</strong>：某个 slice 仍有 bug 时，把 slice 内一半文件换回 GCC，看问题是否消失。不断二分定位，直到找到具体的问题文件对。
+    </div>
+  </div>
+
+  <div class="grid3">
+    <div class="card-sm" style="text-align:center">
+      <div style="font-size:20px;font-weight:500;color:var(--color-text-primary)">2,000</div>
+      <div style="font-size:11px;color:var(--color-text-tertiary);margin-top:2px">Claude Code sessions</div>
+    </div>
+    <div class="card-sm" style="text-align:center">
+      <div style="font-size:20px;font-weight:500;color:var(--color-text-primary)">$20,000</div>
+      <div style="font-size:11px;color:var(--color-text-tertiary);margin-top:2px">总 API 成本</div>
+    </div>
+    <div class="card-sm" style="text-align:center">
+      <div style="font-size:20px;font-weight:500;color:var(--color-text-primary)">99%</div>
+      <div style="font-size:11px;color:var(--color-text-tertiary);margin-top:2px">GCC torture 通过率</div>
+    </div>
+  </div>
+
+  <div class="insight" style="margin-top:12px">
+    <i class="ti ti-bulb" aria-hidden="true"></i>
+    <p><strong>根本结论：</strong>并行效率取决于任务能否被切分成独立子问题。标准测试套件天生独立，Linux 内核构建天生串行依赖——不是"用几个 Agent"的问题，而是<strong>任务本身是否可分解</strong>。这个矛盾的暴露，正是整个实验最有价值的结论之一。</p>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  function postH(){
+    var h = Math.max(document.documentElement.scrollHeight || 0, document.body ? document.body.scrollHeight : 0);
+    if (h > 80 && window.parent !== window) {
+      window.parent.postMessage({ type: "dz-widget-height", id: location.pathname.split("/").pop(), height: h }, "*");
+    }
+  }
+  window.addEventListener("load", postH);
+  window.addEventListener("resize", postH);
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(postH).observe(document.documentElement);
+  }
+  setTimeout(postH, 120);
+  setTimeout(postH, 600);
+})();
+</script>

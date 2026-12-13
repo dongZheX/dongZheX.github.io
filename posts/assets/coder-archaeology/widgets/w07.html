@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SWE-smith Pipeline 示例详解</title>
+<style>
+:root{--bg:#fff;--bg-2:#f5f5f0;--bg-3:#eeede8;--text:#1a1a1a;--muted:#6b6b6b;--faint:#9b9b9b;--border:rgba(0,0,0,.10);--border-2:rgba(0,0,0,.18);--ok-bg:#e8f5e9;--ok-text:#1e7e34;--err-bg:#fde8e8;--err-text:#c81e1e;--warn-bg:#fff8e1;--warn-text:#b45309;--info-bg:#e8f0fe;--info-text:#1a56db;--mono:'Berkeley Mono','Fira Code',monospace;--sans:'Anthropic Sans','DM Sans',system-ui,sans-serif;--radius-md:8px;--radius-lg:12px}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1a1a;--bg-2:#242424;--bg-3:#2e2e2e;--text:#ebebeb;--muted:#9b9b9b;--faint:#6b6b6b;--border:rgba(255,255,255,.10);--border-2:rgba(255,255,255,.18);--ok-bg:#1a2e1a;--ok-text:#5cdb95;--err-bg:#2e1a1a;--err-text:#ff6b6b;--warn-bg:#2e2010;--warn-text:#ffb84d;--info-bg:#1a2744;--info-text:#7eaaff}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);padding:24px;max-width:960px;margin:0 auto}
+h1{font-size:20px;font-weight:500;margin-bottom:4px}
+.subtitle{font-size:13px;color:var(--muted);margin-bottom:20px}
+.tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.tab{padding:6px 14px;border-radius:20px;font-size:13px;cursor:pointer;border:1px solid var(--border-2);color:var(--muted);background:var(--bg-2);transition:all .15s;font-family:var(--sans)}
+.tab:hover{color:var(--text)}
+.tab.active{background:var(--bg-3);color:var(--text);border-color:var(--border-2);font-weight:500}
+.panel{display:none}.panel.active{display:block}
+.panel-title{font-size:15px;font-weight:500;margin-bottom:6px}
+.panel-desc{font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.6}
+.code-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+@media(max-width:640px){.code-row{grid-template-columns:1fr}}
+.code-box{border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden}
+.code-hdr{padding:5px 12px;font-size:11px;font-weight:500;border-bottom:1px solid var(--border)}
+.hdr-before{color:#854F0B;background:#FAEEDA} .hdr-after{color:#0F6E56;background:#E1F5EE}
+.hdr-patch{color:#185FA5;background:#E6F1FB} .hdr-issue{color:#534AB7;background:#EEEDFE}
+@media(prefers-color-scheme:dark){
+.hdr-before{color:#ffb84d;background:#2e2010} .hdr-after{color:#5cdb95;background:#1a2e1a}
+.hdr-patch{color:#7eaaff;background:#1a2744} .hdr-issue{color:#AFA9EC;background:#26215C}}
+pre{margin:0;padding:10px 12px;font-size:11.5px;line-height:1.65;font-family:var(--mono);overflow-x:auto;color:var(--text);background:var(--bg-2);white-space:pre}
+.d-add{color:#0F6E56} .d-del{color:#A32D2D}
+@media(prefers-color-scheme:dark){.d-add{color:#5cdb95} .d-del{color:#ff6b6b}}
+.note{font-size:12px;color:var(--muted);margin:10px 0;padding:9px 12px;background:var(--bg-2);border-left:3px solid var(--border-2);border-radius:0 var(--radius-md) var(--radius-md) 0;line-height:1.6}
+.note b{color:var(--text)}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:500;margin-left:6px;vertical-align:middle}
+.b-amber{background:#FAEEDA;color:#854F0B} .b-green{background:#EAF3DE;color:#3B6D11}
+.b-blue{background:#E6F1FB;color:#185FA5} .b-red{background:#FCEBEB;color:#A32D2D}
+@media(prefers-color-scheme:dark){
+.b-amber{background:#2e2010;color:#ffb84d} .b-green{background:#1a2e1a;color:#5cdb95}
+.b-blue{background:#1a2744;color:#7eaaff} .b-red{background:#2e1a1a;color:#ff6b6b}}
+</style>
+</head>
+<body>
+<h1>SWE-smith Pipeline — 各策略代码示例详解</h1>
+<div class="subtitle">点击标签切换策略，每个策略包含真实代码级示例</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="show('lm-modify',this)">LM Modify</div>
+  <div class="tab" onclick="show('lm-rewrite',this)">LM Rewrite</div>
+  <div class="tab" onclick="show('procedural',this)">Procedural</div>
+  <div class="tab" onclick="show('pr-mirror',this)">PR Mirror</div>
+  <div class="tab" onclick="show('combine',this)">Combine Bugs</div>
+  <div class="tab" onclick="show('validation',this)">执行验证</div>
+  <div class="tab" onclick="show('issue-gen',this)">Issue 生成</div>
+</div>
+
+<!-- LM Modify -->
+<div id="lm-modify" class="panel active">
+<div class="panel-title">LM Modify <span class="badge b-amber">显式要求写 bug</span></div>
+<div class="panel-desc">给 LM 完整函数体 + 提示词，明确要求引入错误修改。LM 知道自己在故意破坏代码，因此产出率高（56%），但 bug 往往过于显眼，训练效果最差（5.7%）。</div>
+<div class="note">以 <b>requests</b> 库为例，目标函数是 HTTP 响应状态码检查。</div>
+<div class="code-row">
+  <div class="code-box">
+    <div class="code-hdr hdr-before">原始代码（正确）</div>
+    <pre>def raise_for_status(self):
+    """Raises HTTPError if status
+    indicates an error."""
+    http_error_msg = ""
+    reason = self.reason
+
+    if isinstance(self.reason, bytes):
+        try:
+            reason = self.reason.decode(
+                "utf-8")
+        except UnicodeDecodeError:
+            reason = self.reason.decode(
+                "iso-8859-1")
+
+    if 400 &lt;= self.status_code &lt; 500:
+        http_error_msg = (
+            f"{self.status_code} "
+            f"Client Error: {reason}"
+        )
+    elif 500 &lt;= self.status_code &lt; 600:
+        http_error_msg = (
+            f"{self.status_code} "
+            f"Server Error: {reason}"
+        )
+
+    if http_error_msg:
+        raise HTTPError(
+            http_error_msg, response=self
+        )</pre>
+  </div>
+  <div class="code-box">
+    <div class="code-hdr hdr-after">LM Modify 注入 bug 后</div>
+    <pre>def raise_for_status(self):
+    """Raises HTTPError if status
+    indicates an error."""
+    http_error_msg = ""
+    reason = self.reason
+
+    if isinstance(self.reason, bytes):
+        try:
+            reason = self.reason.decode(
+                "utf-8")
+        except UnicodeDecodeError:
+            reason = self.reason.decode(
+                "iso-8859-1")
+
+    <span class="d-del">if 400 &lt;= self.status_code &lt;= 500:</span>
+        http_error_msg = (
+            f"{self.status_code} "
+            f"Client Error: {reason}"
+        )
+    elif 500 &lt;= self.status_code &lt; 600:
+        http_error_msg = (
+            f"{self.status_code} "
+            f"Server Error: {reason}"
+        )
+
+    if http_error_msg:
+        raise HTTPError(
+            http_error_msg, response=self
+        )</pre>
+  </div>
+</div>
+<div class="note"><b>Bug 点：</b><code>&lt; 500</code> 被改成 <code>&lt;= 500</code>，导致状态码恰好为 500 时被误判为 4xx Client Error 而非 5xx Server Error。这是典型的 off-by-one 错误——LM 被明确要求写 bug 时倾向于选最简单的改法，导致 bug 过于"显眼"，agent 容易一眼定位，训练价值低。</div>
+</div>
+
+<!-- LM Rewrite -->
+<div id="lm-rewrite" class="panel">
+<div class="panel-title">LM Rewrite <span class="badge b-green">只给签名，盲写实现</span></div>
+<div class="panel-desc">只给 LM 函数签名 + docstring，隐藏函数体。LM 不知道要"制造 bug"，但往往遗漏边界条件和特殊情形，产生更自然、更隐蔽的 bug。训练效果 8.8%，接近 PR Mirror。</div>
+<div class="note">以 <b>sympy</b> 符号运算库的多项式 GCD 为例。</div>
+<div class="code-row">
+  <div class="code-box">
+    <div class="code-hdr hdr-before">给 LM 看到的（仅签名+文档）</div>
+    <pre>def gcd(f, g, *gens, **args):
+    """Compute GCD of f and g.
+
+    Examples
+    ========
+    >>> from sympy import gcd, x
+    >>> gcd(x**2 - 1, x - 1)
+    x - 1
+    >>> gcd(12, 15)
+    3
+
+    See Also
+    ========
+    lcm : Computes LCM of f and g.
+    """
+    # 函数体被完全隐藏
+    # LM 只有上面这些信息来重写</pre>
+  </div>
+  <div class="code-box">
+    <div class="code-hdr hdr-after">LM Rewrite 后（遗漏多项式情形）</div>
+    <pre>def gcd(f, g, *gens, **args):
+    """Compute GCD of f and g."""
+    options.build_options(gens, args)
+    F, G = map(sympify, (f, g))
+
+    # LM 正确处理了纯数值情形
+    if not F.free_symbols and \
+       not G.free_symbols:
+        return _sympify(
+            igcd(int(F), int(G)))
+
+    <span class="d-del"># 多项式 GCD 情形被完全遗漏</span>
+    <span class="d-del"># 原实现调用 groebner 算法</span>
+    <span class="d-del"># LM 没有这个上下文，直接返回 1</span>
+    <span class="d-del">return S.One  # BUG: 错误的默认值</span></pre>
+  </div>
+</div>
+<div class="note"><b>为什么更好：</b>LM 并没有被要求"写 bug"，它是真的尝试实现这个函数，但因为缺少上下文而犯了"功能遗漏"类错误——这和真实开发者忘记处理边界情形的错误模式高度一致。修改涉及 <b>中位数 24 行</b>，远多于 LM Modify 的 3 行。代价是产出率更低（35%），因为有时 LM 恰好写对了。</div>
+</div>
+
+<!-- Procedural -->
+<div id="procedural" class="panel">
+<div class="panel-title">Procedural Modification <span class="badge b-blue">AST 随机变换，零成本</span></div>
+<div class="panel-desc">对函数 AST 执行 13 种 mutation 操作，不调用 LM，速度最快，成本为零。产出率 40.2%，F2P 中位数最高（7个）。训练效果 8.6%，与 LM Rewrite 相当。</div>
+<div class="note">以 <b>flask</b> 路由匹配函数为例，展示"删除条件判断块"操作。</div>
+<div class="code-row">
+  <div class="code-box">
+    <div class="code-hdr hdr-before">原始代码（正确）</div>
+    <pre>def match(self, path):
+    m = self._regex.search(path)
+    if m is None:
+        return None
+    groups = m.groupdict()
+    result = {}
+    for name, value in groups.items():
+        if value is None:
+            <span class="d-add">if name in self.defaults:</span>
+                <span class="d-add">result[name] = \</span>
+                <span class="d-add">    self.defaults[name]</span>
+            <span class="d-add">else:</span>
+                <span class="d-add">    return None</span>
+        else:
+            result[name] = (
+                self.converters[name]
+                .to_python(value)
+            )
+    return result</pre>
+  </div>
+  <div class="code-box">
+    <div class="code-hdr hdr-after">删除 if-name-in-defaults 块后</div>
+    <pre>def match(self, path):
+    m = self._regex.search(path)
+    if m is None:
+        return None
+    groups = m.groupdict()
+    result = {}
+    for name, value in groups.items():
+        if value is None:
+            <span class="d-del"># AST Transformer 删除了整个</span>
+            <span class="d-del"># if-else 块，用 pass 替代</span>
+            pass
+        else:
+            result[name] = (
+                self.converters[name]
+                .to_python(value)
+            )
+    return result</pre>
+  </div>
+</div>
+<div class="note"><b>13 种 AST 变换（Table 8）：</b>① 删除 if 块 ② 删除 else 块 ③ 删除 loop 体 ④ 翻转比较符（> → >=）⑤ 翻转布尔运算（and → or）⑥ 删除 return ⑦ 替换常量为随机值 ⑧ 删除 try/except ⑨ 删除赋值语句 ⑩ 交换函数参数顺序 ⑪ 删除 break/continue ⑫ 插入空 return ⑬ 修改切片索引（[:n] → [:n-1]）。<br>F2P 中位数 7 个（最高），因为一次变换常常破坏多个依赖该逻辑的测试。</div>
+</div>
+
+<!-- PR Mirror -->
+<div id="pr-mirror" class="panel">
+<div class="panel-title">PR Mirror <span class="badge b-blue">最接近真实 bug 分布</span></div>
+<div class="panel-desc">收集仓库所有 PR 的 diff，让 LM 在最新代码上"反向应用"——把修复好的代码改回有 bug 的状态。训练效果最好（9.2%），因为最接近 SWE-bench 真实分布。</div>
+<div class="note">以 <b>pandas</b> 的一个真实 PR 为例，修复了 groupby 空组情形的处理错误。</div>
+<div class="code-row">
+  <div class="code-box">
+    <div class="code-hdr hdr-patch">给 LM 的原始 PR diff（这是"修复"）</div>
+    <pre><span class="d-del">- def _wrap_applied_output(</span>
+<span class="d-del">-         self, data, values):</span>
+<span class="d-del">-     if not values:</span>
+<span class="d-del">-         return self.obj.iloc[:0]</span>
+<span class="d-add">+ def _wrap_applied_output(</span>
+<span class="d-add">+         self, data, values, not_indexed):</span>
+<span class="d-add">+     if not values:</span>
+<span class="d-add">+         if not_indexed:</span>
+<span class="d-add">+             return DataFrame()</span>
+<span class="d-add">+         return self.obj.iloc[:0]</span>
+
+# Prompt 给 LM：
+# "请在当前版本代码中撤销上面的修改，
+#  将代码改回修改前的状态，但不要
+#  检出旧的 commit，直接编辑最新代码。"</pre>
+  </div>
+  <div class="code-box">
+    <div class="code-hdr hdr-after">LM 在最新代码上撤销后（还原 bug）</div>
+    <pre># LM 将最新代码改回旧逻辑：
+def _wrap_applied_output(
+        self, data, values, not_indexed):
+    if not values:
+        <span class="d-del"># LM 删除了 not_indexed 判断分支</span>
+        <span class="d-del"># 还原为旧的有 bug 的行为：</span>
+        return self.obj.iloc[:0]
+        # 当 not_indexed=True 时
+        # 正确行为应返回 DataFrame()
+        # 但现在错误地返回 iloc[:0]
+        # 导致 groupby 空结果类型错误</pre>
+  </div>
+</div>
+<div class="note"><b>关键设计：</b>不检出 PR 的原始 commit（只针对最新代码搭了一个 Docker 环境），而是让 LM 阅读 diff 文本后在当前代码里"逆向操作"。需要重写整个被修改的文件，成本最高（5.53¢）。论文收集 2023 年以后的 PR，确保 bug 来自真实开发实践。</div>
+</div>
+
+<!-- Combine -->
+<div id="combine" class="panel">
+<div class="panel-title">Combine Bugs <span class="badge b-red">多 bug 叠加，难度最高</span></div>
+<div class="panel-desc">将同一文件/模块中已通过执行验证的多个单函数 bug patch 合并，生成需要同时定位并修复多处的复杂任务。产出率 96.9%，F2P 中位数 15 个。</div>
+<div class="note">以 <b>httpx</b> 的 <code>_models.py</code> 为例，合并两个来自不同策略的已验证 bug。</div>
+<div class="code-box">
+  <div class="code-hdr hdr-patch">合并后的复合 diff（Combine 最终输出）</div>
+  <pre><span class="d-del">--- a/httpx/_models.py</span>
+<span class="d-add">+++ b/httpx/_models.py</span>
+
+ # ========== Bug 1（来自 Procedural）：URL.copy_with ==========
+ class URL:
+     def copy_with(self, **kwargs):
+         ...
+         # AST 变换：翻转了 params 的存在性检查
+<span class="d-del">-        if "params" in kwargs:</span>
+<span class="d-del">-            params = QueryParams(</span>
+<span class="d-del">-                kwargs.pop("params"))</span>
+<span class="d-add">+        if "params" not in kwargs:  # BUG: 条件翻转</span>
+<span class="d-add">+            params = QueryParams(</span>
+<span class="d-add">+                kwargs.pop("params", {}))</span>
+
+ # ========== Bug 2（来自 LM Modify）：Response.text ==========
+ class Response:
+     @property
+     def text(self) -> str:
+         # LM 删除了 utf-8 fallback
+<span class="d-del">-        encoding = self.encoding or "utf-8"</span>
+<span class="d-add">+        encoding = self.encoding  # BUG: 无 fallback，None 时报错</span>
+         return self.content.decode(encoding)</pre>
+</div>
+<div class="note"><b>合并规则：</b>来自同一文件或模块的 patch 才能合并（每次聚合 2~5 个）。因为在已验证 patch 上操作，产出率高达 96.9%。F2P 中位数达 15 个（是单函数策略的 2~4 倍），要求 agent 同时定位并修复两处不相关的 bug，是训练多文件编辑能力的核心数据。</div>
+</div>
+
+<!-- Validation -->
+<div id="validation" class="panel">
+<div class="panel-title">执行验证 <span class="badge b-green">自动质检门控</span></div>
+<div class="panel-desc">每个候选 patch 都进入统一的验证流水线：在 Docker 容器中运行完整测试套件，只保留真正破坏现有测试的 patch。这是整个 pipeline 的质量保证核心。</div>
+<div class="code-row">
+  <div class="code-box">
+    <div class="code-hdr hdr-patch">验证流水线（伪代码）</div>
+    <pre>def validate_candidate(repo, patch):
+    # 1. 应用 bug patch
+    apply_patch(repo, patch)
+
+    # 2. 运行测试套件，超时 120s
+    result = run_tests(timeout=120)
+
+    # 3. 计算 Fail-to-Pass 集合
+    f2p = [
+        t for t in result.tests
+        if t.passed_before  # 原本通过
+        and t.fails_now     # 现在失败
+    ]
+
+    # 4. 判断是否保留
+    if len(f2p) >= 1:
+        return TaskInstance(
+            patch=patch,
+            f2p_tests=f2p,
+        )
+    else:
+        return None  # 丢弃</pre>
+  </div>
+  <div class="code-box">
+    <div class="code-hdr hdr-after">三种被丢弃的情形</div>
+    <pre># 情形 A：无测试覆盖
+# 改动的代码路径没有对应测试
+# → f2p 为空，丢弃
+# 产生原因：LM Rewrite 重写的函数
+# 恰好没有被任何测试调用
+
+# 情形 B：Bug 太"浅"
+# 改动没有实际破坏任何行为
+# 例如：只改了注释或字符串格式
+# → f2p 为空，丢弃
+
+# 情形 C：测试超时
+# 某些改动引入了死循环或死锁
+# 测试在 120s 内未完成
+# → 丢弃（避免无限等待）
+# 例：while 循环的终止条件被删除</pre>
+  </div>
+</div>
+<div class="note"><b>综合产出率 50.1%：</b>即平均每生成 2 个候选，约 1 个通过验证。执行验证把"写了什么"和"破坏了什么"彻底解耦——不管 bug 来自哪种策略，测试套件都是唯一的质量标准。这是 SWE-smith 最核心的工程洞察：<b>测试套件可以既是训练信号的验证者，也是 bug 质量的自动裁判</b>。</div>
+</div>
+
+<!-- Issue Generation -->
+<div id="issue-gen" class="panel">
+<div class="panel-title">GitHub Issue 生成 <span class="badge b-blue">LM 生成效果 ≈ 真实 issue</span></div>
+<div class="panel-desc">给 LM 三样东西：bug diff + 随机 F2P 测试代码 + 测试执行日志，生成 GitHub issue 风格的自然语言描述。实验表明 LM 生成效果（7.7%）接近原始真实 issue（7.8%）。</div>
+<div class="code-row">
+  <div class="code-box">
+    <div class="code-hdr hdr-patch">LM 的输入（三段信息拼接）</div>
+    <pre>## [1] Bug patch（diff）:
+--- a/requests/models.py
++++ b/requests/models.py
+- if 400 &lt;= self.status_code &lt; 500:
++ if 400 &lt;= self.status_code &lt;= 500:
+
+## [2] 随机选取的 F2P 测试代码:
+def test_500_raises_server_error():
+    r = Response()
+    r.status_code = 500
+    r.url = "https://example.com"
+    with pytest.raises(HTTPError) as e:
+        r.raise_for_status()
+    assert "Server Error" in str(e.value)
+
+## [3] 测试执行日志:
+FAILED tests/test_models.py::
+  test_500_raises_server_error
+AssertionError: assert "Server Error"
+  in "500 Client Error: Internal
+  Server Error for url: ..."</pre>
+  </div>
+  <div class="code-box">
+    <div class="code-hdr hdr-issue">LM 生成的 GitHub issue（输出）</div>
+    <pre>**Title**: raise_for_status() incorrectly
+classifies 500 as Client Error
+
+**Description**:
+`raise_for_status()` on a 500 response
+raises `HTTPError` with "Client Error"
+instead of "Server Error".
+
+**Steps to Reproduce**:
+```python
+import requests
+r = requests.models.Response()
+r.status_code = 500
+r.url = "https://example.com"
+r.raise_for_status()
+```
+
+**Expected**:
+HTTPError: 500 Server Error: ...
+
+**Actual**:
+HTTPError: 500 Client Error: ...
+
+**Note**: Only affects status code
+exactly 500; 501-599 are unaffected.</pre>
+  </div>
+</div>
+<div class="note"><b>四种 issue 文本的对比实验（Table 5）：</b><br>
+① 固定模板 → 6.4%（最差，agent 行为同质化，比 LM 生成少 31% 的 unique 操作）<br>
+② 直接给 F2P 测试代码 → 7.3%（虽然更多 expert 成功，但"泄露答案"导致 agent 跳过复现步骤）<br>
+③ LM 生成 issue → <b>7.7%</b>（最佳平衡：既有足够信息量，又不泄露验证标准）<br>
+④ 原始真实 PR issue → 7.8%（基准，与 LM 生成几乎持平）<br><br>
+每个 issue 生成平均成本 2.54¢，整个 SWE-smith 的 issue 生成部分花费约 $200。</div>
+</div>
+
+<script>
+function show(id, el) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+}
+</script>
+
+<script>
+(function(){
+  function postH(){
+    var h = Math.max(document.documentElement.scrollHeight || 0, document.body ? document.body.scrollHeight : 0);
+    if (h > 80 && window.parent !== window) {
+      window.parent.postMessage({ type: "dz-widget-height", id: location.pathname.split("/").pop(), height: h }, "*");
+    }
+  }
+  window.addEventListener("load", postH);
+  window.addEventListener("resize", postH);
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(postH).observe(document.documentElement);
+  }
+  setTimeout(postH, 120);
+  setTimeout(postH, 600);
+})();
+</script>
+
+</body>
+</html>

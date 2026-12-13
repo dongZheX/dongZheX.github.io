@@ -1,0 +1,312 @@
+
+<style>
+:root{--bg:#fff;--bg2:#f5f5f0;--bg3:#eeede8;--text:#1a1a1a;--muted:#6b6b6b;--faint:#9b9b9b;--border:rgba(0,0,0,.10);--border2:rgba(0,0,0,.18)}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1a1a;--bg2:#242424;--bg3:#2e2e2e;--text:#ebebeb;--muted:#9b9b9b;--faint:#6b6b6b;--border:rgba(255,255,255,.10);--border2:rgba(255,255,255,.18)}}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+.wrap{padding:1rem 0 1.5rem}
+.top-row{display:flex;gap:1rem;align-items:flex-start;flex-wrap:wrap}
+.graph-area{flex:1;min-width:240px}
+.side-area{flex:0 0 190px;min-width:150px}
+svg{display:block;width:100%}
+.panel{background:var(--bg2);border:0.5px solid var(--border2);border-radius:10px;padding:.75rem .9rem;margin-bottom:.65rem}
+.panel-title{font-size:11px;font-weight:500;color:var(--faint);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.5rem}
+.queue-list{display:flex;flex-direction:column;gap:4px;min-height:24px}
+.q-item{border-radius:6px;padding:3px 10px;font-size:12px;font-weight:500;text-align:center}
+.q-teal{background:#E1F5EE;border:0.5px solid #5DCAA5;color:#0F6E56}
+.q-done{background:#EEEDFE;border:0.5px solid #AFA9EC;color:#3C3489}
+@media(prefers-color-scheme:dark){.q-teal{background:#04342C;border-color:#1D9E75;color:#9FE1CB}.q-done{background:#26215C;border-color:#534AB7;color:#CCC9F6}}
+.indeg-table{width:100%;border-collapse:collapse;font-size:12px}
+.indeg-table td{padding:3px 4px;border-bottom:0.5px solid var(--border)}
+.indeg-table td:first-child{color:var(--muted);font-weight:500}
+.indeg-table td:last-child{text-align:right;font-weight:500;color:var(--text)}
+.stuck{color:#A32D2D !important}
+.result-list{display:flex;flex-wrap:wrap;gap:4px;min-height:22px}
+.r-item{background:#EEEDFE;border:0.5px solid #AFA9EC;border-radius:20px;padding:2px 9px;font-size:12px;font-weight:500;color:#3C3489}
+@media(prefers-color-scheme:dark){.r-item{background:#26215C;border-color:#534AB7;color:#CCC9F6}}
+.log-box{border-radius:8px;padding:.65rem .85rem;font-size:12px;line-height:1.7;min-height:52px;border:0.5px solid var(--border);margin-top:.75rem;color:var(--muted);background:var(--bg3)}
+.log-box.alarm{background:#FCEBEB;border-color:#F09595;color:#791F1F}
+@media(prefers-color-scheme:dark){.log-box.alarm{background:#2e1a1a;border-color:#A32D2D;color:#ff6b6b}}
+.btn-row{display:flex;gap:.6rem;margin-top:.75rem;flex-wrap:wrap}
+button{padding:6px 16px;border-radius:8px;border:0.5px solid var(--border2);background:transparent;color:var(--text);font-size:13px;cursor:pointer;transition:background .15s}
+button:hover{background:var(--bg2)}
+button:disabled{opacity:.35;cursor:default}
+button.primary{background:#EEEDFE;border-color:#AFA9EC;color:#3C3489}
+button.primary:hover:not(:disabled){background:#AFA9EC;color:#fff}
+@media(prefers-color-scheme:dark){button.primary{background:#26215C;border-color:#534AB7;color:#CCC9F6}}
+.verdict{font-size:13px;font-weight:500;margin-top:.6rem}
+.verdict.bad{color:#A32D2D}
+@media(prefers-color-scheme:dark){.verdict.bad{color:#ff6b6b}}
+.section-label{font-size:11px;color:var(--faint);margin:.9rem 0 .3rem;font-weight:500;letter-spacing:.3px}
+.why-box{background:var(--bg2);border-radius:10px;padding:.85rem 1rem;border:0.5px solid var(--border2);font-size:13px;color:var(--muted);line-height:1.7;margin-top:.5rem}
+.why-box strong{color:var(--text);font-weight:500}
+</style>
+
+<div class="wrap">
+<div class="top-row">
+  <div class="graph-area">
+    <svg id="svg" viewBox="0 0 300 240"></svg>
+  </div>
+  <div class="side-area">
+    <div class="panel">
+      <div class="panel-title">队列（入度=0）</div>
+      <div class="queue-list" id="queue-display"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">入度表</div>
+      <table class="indeg-table" id="indeg-display"></table>
+    </div>
+    <div class="panel">
+      <div class="panel-title">已输出</div>
+      <div class="result-list" id="result-display"></div>
+    </div>
+  </div>
+</div>
+<div class="log-box" id="log">图中有一个环：B → C → D → B。点击「下一步」观察算法如何卡住。</div>
+<div id="verdict"></div>
+<div class="btn-row">
+  <button class="primary" id="btn-next">下一步</button>
+  <button id="btn-reset">重置</button>
+</div>
+
+<div class="section-label">为什么会卡住</div>
+<div class="why-box">
+  环中每个节点都<strong>互相依赖</strong>：B 等 D 先完成，D 等 C 先完成，C 等 B 先完成。没有任何一个节点能先开始。这三个节点的入度永远 ≥ 1，所以它们永远进不了队列。队列一旦空了，算法就停下来——<strong>剩余节点被"死锁"在环里</strong>，永远无法输出。
+</div>
+</div>
+
+<script>
+const NODES = {
+  A: {x:60,  y:120, label:'A'},
+  B: {x:160, y:50,  label:'B'},
+  C: {x:250, y:120, label:'C'},
+  D: {x:160, y:190, label:'D'},
+};
+const EDGES = [
+  {from:'A', to:'B'},
+  {from:'B', to:'C'},
+  {from:'C', to:'D'},
+  {from:'D', to:'B'},
+];
+const CYCLE_NODES = new Set(['B','C','D']);
+
+const R = 24;
+const CLR = {
+  default: {fill:'#F1EFE8', stroke:'#B4B2A9', text:'#5F5E5A'},
+  done:    {fill:'#EEEDFE', stroke:'#AFA9EC', text:'#3C3489'},
+  queued:  {fill:'#E1F5EE', stroke:'#5DCAA5', text:'#0F6E56'},
+  active:  {fill:'#FAEEDA', stroke:'#EF9F27', text:'#854F0B'},
+  stuck:   {fill:'#FCEBEB', stroke:'#F09595', text:'#791F1F'},
+};
+const CLR_DARK = {
+  default: {fill:'#2C2C2A', stroke:'#5F5E5A', text:'#9b9b9b'},
+  done:    {fill:'#26215C', stroke:'#534AB7', text:'#CCC9F6'},
+  queued:  {fill:'#04342C', stroke:'#1D9E75', text:'#9FE1CB'},
+  active:  {fill:'#412402', stroke:'#BA7517', text:'#FAC775'},
+  stuck:   {fill:'#2e1a1a', stroke:'#A32D2D', text:'#ff6b6b'},
+};
+const dark = matchMedia('(prefers-color-scheme:dark)').matches;
+const C = dark ? CLR_DARK : CLR;
+
+let inDeg={}, adj={}, queue=[], result=[], nodeState={}, done=false, stuck=false;
+
+function build(){
+  inDeg={A:0,B:0,C:0,D:0};
+  adj={A:[],B:[],C:[],D:[]};
+  EDGES.forEach(({from,to})=>{adj[from].push(to); inDeg[to]++;});
+}
+
+function init(){
+  nodeState={A:'default',B:'default',C:'default',D:'default'};
+  queue=[]; result=[]; done=false; stuck=false;
+  document.getElementById('verdict').textContent='';
+  document.getElementById('log').className='log-box';
+  document.getElementById('btn-next').disabled=false;
+  Object.keys(inDeg).forEach(n=>{if(inDeg[n]===0){queue.push(n);nodeState[n]='queued';}});
+  log('A 的入度为 0，进入队列。B、C、D 互相依赖（有环），入度均 ≥ 1。');
+  render();
+}
+
+function log(msg, alarm){
+  const el=document.getElementById('log');
+  el.textContent=msg;
+  el.className='log-box'+(alarm?' alarm':'');
+}
+
+function next(){
+  if(done||stuck) return;
+  if(queue.length===0){
+    stuck=true;
+    CYCLE_NODES.forEach(n=>nodeState[n]='stuck');
+    log('队列为空！但 B、C、D 还未处理——它们困在环里，入度永远不会降到 0。算法在此停止。', true);
+    document.getElementById('verdict').innerHTML='<div class="verdict bad">检测到环：输出序列不完整（仅 '+result.length+'/'+Object.keys(NODES).length+' 个节点）</div>';
+    document.getElementById('btn-next').disabled=true;
+    render(); return;
+  }
+  const node=queue.shift();
+  nodeState[node]='active';
+  log('弹出「'+node+'」→ 加入输出，将其后继入度减 1。');
+  render();
+  setTimeout(()=>{
+    result.push(node);
+    nodeState[node]='done';
+    adj[node].forEach(nb=>{
+      inDeg[nb]--;
+      if(inDeg[nb]===0){queue.push(nb);nodeState[nb]='queued';}
+    });
+    if(queue.length===0 && result.length<Object.keys(NODES).length){
+      log('「'+node+'」处理完毕。队列现在为空，但 B、C、D 入度仍 ≥ 1，下一步将展示算法卡死。');
+    } else {
+      log('「'+node+'」处理完毕。后继节点入度更新。');
+    }
+    render();
+  },280);
+}
+
+function render(){
+  renderSVG();
+  renderSide();
+}
+
+function renderSVG(){
+  const svg=document.getElementById('svg');
+  svg.innerHTML='';
+  const ns='http://www.w3.org/2000/svg';
+  const defs=document.createElementNS(ns,'defs');
+  ['arr','arr-cycle'].forEach((id,i)=>{
+    const mk=document.createElementNS(ns,'marker');
+    mk.setAttribute('id',id); mk.setAttribute('viewBox','0 0 10 10');
+    mk.setAttribute('refX','8'); mk.setAttribute('refY','5');
+    mk.setAttribute('markerWidth','5'); mk.setAttribute('markerHeight','5');
+    mk.setAttribute('orient','auto-start-reverse');
+    const mp=document.createElementNS(ns,'path');
+    mp.setAttribute('d','M2 1L8 5L2 9'); mp.setAttribute('fill','none');
+    mp.setAttribute('stroke', i===0 ? 'var(--faint)' : '#F09595');
+    if(dark && i===1) mp.setAttribute('stroke','#A32D2D');
+    mp.setAttribute('stroke-width','1.5');
+    mp.setAttribute('stroke-linecap','round'); mp.setAttribute('stroke-linejoin','round');
+    mk.appendChild(mp); defs.appendChild(mk);
+  });
+  svg.appendChild(defs);
+
+  const W=300, H=240;
+  function sx(v){return v*(W/300);}
+  function sy(v){return v*(H/240);}
+
+  EDGES.forEach(({from,to})=>{
+    const na=NODES[from], nb=NODES[to];
+    const dx=nb.x-na.x, dy=nb.y-na.y;
+    const dist=Math.sqrt(dx*dx+dy*dy);
+    const ux=dx/dist, uy=dy/dist;
+    const isCycle=CYCLE_NODES.has(from)&&CYCLE_NODES.has(to);
+    const x1=sx(na.x+ux*R), y1=sy(na.y+uy*R);
+    const x2=sx(nb.x-ux*(R+3)), y2=sy(nb.y-uy*(R+3));
+    const line=document.createElementNS(ns,'line');
+    line.setAttribute('x1',x1); line.setAttribute('y1',y1);
+    line.setAttribute('x2',x2); line.setAttribute('y2',y2);
+    const col = isCycle ? (dark?'#A32D2D':'#F09595') : 'var(--faint)';
+    const mid = isCycle ? 'arr-cycle' : 'arr';
+    line.setAttribute('stroke',col);
+    line.setAttribute('stroke-width', isCycle ? (stuck?'2':'1.5') : '1');
+    line.setAttribute('stroke-dasharray', isCycle ? '4 3' : 'none');
+    line.setAttribute('marker-end','url(#'+mid+')');
+    svg.appendChild(line);
+  });
+
+  Object.entries(NODES).forEach(([name,pos])=>{
+    const state=nodeState[name]||'default';
+    const c=C[state];
+    const cx=sx(pos.x), cy=sy(pos.y);
+    const circ=document.createElementNS(ns,'circle');
+    circ.setAttribute('cx',cx); circ.setAttribute('cy',cy); circ.setAttribute('r',R);
+    circ.setAttribute('fill',c.fill); circ.setAttribute('stroke',c.stroke);
+    circ.setAttribute('stroke-width', state==='stuck'?'2':'1.5');
+    svg.appendChild(circ);
+
+    const lbl=document.createElementNS(ns,'text');
+    lbl.setAttribute('x',cx); lbl.setAttribute('y',cy);
+    lbl.setAttribute('text-anchor','middle'); lbl.setAttribute('dominant-baseline','central');
+    lbl.setAttribute('font-size','13'); lbl.setAttribute('font-weight','500');
+    lbl.setAttribute('fill',c.text); lbl.textContent=name;
+    svg.appendChild(lbl);
+
+    const badge=document.createElementNS(ns,'text');
+    badge.setAttribute('x',cx+R-4); badge.setAttribute('y',cy-R+4);
+    badge.setAttribute('text-anchor','middle'); badge.setAttribute('dominant-baseline','central');
+    badge.setAttribute('font-size','9'); badge.setAttribute('font-weight','500');
+    badge.setAttribute('fill',c.text); badge.textContent=inDeg[name];
+    svg.appendChild(badge);
+  });
+
+  if(stuck){
+    const arrow=document.createElementNS(ns,'text');
+    arrow.setAttribute('x',sx(155)); arrow.setAttribute('y',sy(120));
+    arrow.setAttribute('text-anchor','middle'); arrow.setAttribute('dominant-baseline','central');
+    arrow.setAttribute('font-size','11'); arrow.setAttribute('font-weight','500');
+    arrow.setAttribute('fill', dark?'#ff6b6b':'#A32D2D');
+    arrow.textContent='死锁';
+    svg.appendChild(arrow);
+  }
+}
+
+function renderSide(){
+  const qd=document.getElementById('queue-display');
+  qd.innerHTML='';
+  if(queue.length===0){
+    const e=document.createElement('div');
+    e.style.cssText='font-size:12px;color:var(--faint)';
+    e.textContent=stuck?'空（已死锁）':'（空）';
+    qd.appendChild(e);
+  } else {
+    queue.forEach(n=>{
+      const d=document.createElement('div');
+      d.className='q-item q-teal'; d.textContent=n; qd.appendChild(d);
+    });
+  }
+
+  const id=document.getElementById('indeg-display');
+  id.innerHTML='';
+  Object.entries(inDeg).forEach(([n,v])=>{
+    const tr=document.createElement('tr');
+    const td1=document.createElement('td'); td1.textContent=n;
+    const td2=document.createElement('td'); td2.textContent=v;
+    if(CYCLE_NODES.has(n)&&stuck) td2.className='stuck';
+    tr.appendChild(td1); tr.appendChild(td2); id.appendChild(tr);
+  });
+
+  const rd=document.getElementById('result-display');
+  rd.innerHTML='';
+  if(result.length===0){
+    const e=document.createElement('div');
+    e.style.cssText='font-size:12px;color:var(--faint)';
+    e.textContent='（空）';
+    rd.appendChild(e);
+  } else {
+    result.forEach(n=>{
+      const d=document.createElement('div');
+      d.className='r-item'; d.textContent=n; rd.appendChild(d);
+    });
+  }
+}
+
+document.getElementById('btn-next').addEventListener('click',next);
+document.getElementById('btn-reset').addEventListener('click',()=>{build();init();});
+build(); init();
+</script>
+
+<script>
+(function(){
+  function postH(){
+    var h = Math.max(document.documentElement.scrollHeight || 0, document.body ? document.body.scrollHeight : 0);
+    if (h > 80 && window.parent !== window) {
+      window.parent.postMessage({ type: "dz-widget-height", id: location.pathname.split("/").pop(), height: h }, "*");
+    }
+  }
+  window.addEventListener("load", postH);
+  window.addEventListener("resize", postH);
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(postH).observe(document.documentElement);
+  }
+  setTimeout(postH, 120);
+  setTimeout(postH, 600);
+})();
+</script>

@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GLM-5V-Turbo 技术解析</title>
+<style>
+  :root {
+    --bg:#fff;--bg-2:#f5f5f0;--bg-3:#eeede8;--text:#1a1a1a;--muted:#6b6b6b;--faint:#9b9b9b;
+    --border:rgba(0,0,0,.10);--border-2:rgba(0,0,0,.18);
+    --ok-bg:#e8f5e9;--ok-text:#1e7e34;--err-bg:#fde8e8;--err-text:#c81e1e;
+    --warn-bg:#fff8e1;--warn-text:#b45309;--info-bg:#e8f0fe;--info-text:#1a56db;
+    --mono:'Berkeley Mono','Fira Code',monospace;--sans:'Anthropic Sans','DM Sans',system-ui,sans-serif;
+    --radius-md:8px;--radius-lg:12px;
+    --blue-bg:#E6F1FB;--blue:#0C447C;--blue-border:#B5D4F4;
+    --teal-bg:#E1F5EE;--teal:#085041;--teal-border:#9FE1CB;
+    --amber-bg:#FAEEDA;--amber:#633806;--amber-border:#FAC775;
+    --purple-bg:#EEEDFE;--purple:#3C3489;--purple-border:#CECBF6;
+    --coral-bg:#FAECE7;--coral:#712B13;--coral-border:#F5C4B3;
+    --green-bg:#EAF3DE;--green:#27500A;--green-border:#B8DCA0;
+    --gray-bg:#F1EFE8;--gray:#444441;
+  }
+  @media(prefers-color-scheme:dark){:root{
+    --bg:#1a1a1a;--bg-2:#242424;--bg-3:#2e2e2e;--text:#ebebeb;--muted:#9b9b9b;--faint:#6b6b6b;
+    --border:rgba(255,255,255,.10);--border-2:rgba(255,255,255,.18);
+    --ok-bg:#1a2e1a;--ok-text:#5cdb95;--err-bg:#2e1a1a;--err-text:#ff6b6b;
+    --warn-bg:#2e2010;--warn-text:#ffb84d;--info-bg:#1a2744;--info-text:#7eaaff;
+    --blue-bg:rgba(14,71,163,.18);--blue:#7eb8f7;--blue-border:rgba(14,71,163,.35);
+    --teal-bg:rgba(8,80,65,.18);--teal:#5ecfb0;--teal-border:rgba(8,80,65,.35);
+    --amber-bg:rgba(99,56,6,.22);--amber:#fbbf6a;--amber-border:rgba(99,56,6,.4);
+    --purple-bg:rgba(60,52,137,.18);--purple:#b5aeff;--purple-border:rgba(60,52,137,.35);
+    --coral-bg:rgba(113,43,19,.2);--coral:#f5a07a;--coral-border:rgba(113,43,19,.4);
+    --green-bg:rgba(39,80,10,.18);--green:#96d464;--green-border:rgba(39,80,10,.35);
+    --gray-bg:rgba(68,68,65,.2);--gray:#b5b5b0;
+  }}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.7;padding:24px}
+  .wrap{max-width:1000px;margin:0 auto}
+
+  .hero{background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px 22px;margin-bottom:14px}
+  .hero-label{font-size:10.5px;font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-bottom:6px}
+  .hero-title{font-size:18px;font-weight:600;margin-bottom:6px}
+  .hero-sub{font-size:13px;color:var(--muted);line-height:1.6}
+
+  .pipeline-bar{display:flex;border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden;margin-bottom:14px}
+  .pb{flex:1;padding:8px 10px;text-align:center;border-right:1px solid var(--border);font-size:11px;line-height:1.3}
+  .pb:last-child{border-right:none}
+  .pb-t{font-weight:600;font-size:11px}
+  .pb-s{color:var(--muted);font-size:10.5px;margin-top:2px}
+
+  .stage-header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--radius-md);margin-bottom:12px;margin-top:24px;border:1px solid var(--border);background:var(--bg-2)}
+  .stage-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+  .stage-title{font-size:15px;font-weight:600}
+  .stage-meta{font-size:11px;color:var(--muted);margin-left:auto;font-family:var(--mono)}
+
+  .card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);margin-bottom:10px;overflow:hidden}
+  .card-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border);background:var(--bg-2)}
+  .card-title{font-size:13px;font-weight:600}
+  .card-sub{font-size:11px;color:var(--muted);margin-top:1px}
+  .card-body{padding:14px 16px}
+
+  .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+
+  .item{display:flex;gap:8px;margin-bottom:8px;font-size:12.5px;line-height:1.55}
+  .item:last-child{margin-bottom:0}
+  .dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;margin-top:6px}
+
+  .q{border-left:2px solid var(--border-2);padding:8px 12px;margin-top:10px;font-size:11.5px;color:var(--muted);line-height:1.55;border-radius:0 var(--radius-md) var(--radius-md) 0;background:var(--bg-2)}
+  .q-src{font-size:10.5px;color:var(--faint);margin-top:4px}
+
+  .tag{display:inline-block;padding:2px 9px;border-radius:var(--radius-md);font-size:11px;font-weight:600}
+  .t-blue{background:var(--blue-bg);color:var(--blue)}
+  .t-teal{background:var(--teal-bg);color:var(--teal)}
+  .t-amber{background:var(--amber-bg);color:var(--amber)}
+  .t-purple{background:var(--purple-bg);color:var(--purple)}
+  .t-green{background:var(--green-bg);color:var(--green)}
+  .t-gray{background:var(--gray-bg);color:var(--gray)}
+  .t-coral{background:var(--coral-bg);color:var(--coral)}
+
+  .mini{background:var(--bg-2);border-radius:var(--radius-md);padding:10px 12px;font-size:12px;color:var(--muted);line-height:1.5;border:1px solid var(--border)}
+  .mini b{color:var(--text);font-weight:600}
+
+  .step-row{display:flex;margin-bottom:7px;border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden}
+  .step-row:last-child{margin-bottom:0}
+  .step-n{min-width:32px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--muted);border-right:1px solid var(--border);flex-shrink:0;background:var(--bg-2)}
+  .step-body{padding:9px 13px;flex:1}
+  .step-title{font-size:12.5px;font-weight:600;margin-bottom:3px}
+  .step-desc{font-size:12px;color:var(--muted);line-height:1.5}
+
+  .divider{border:none;border-top:1px solid var(--border);margin:14px 0}
+
+  .vs-row{display:flex;border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden;margin-bottom:7px;font-size:12px}
+  .vs-row:last-child{margin-bottom:0}
+  .vs-lbl{min-width:120px;padding:9px 11px;background:var(--bg-2);border-right:1px solid var(--border);color:var(--muted);flex-shrink:0;font-size:11.5px;display:flex;align-items:center;font-weight:600}
+  .vs-val{flex:1;padding:9px 11px;font-size:12px;line-height:1.45}
+  .vs-head{background:var(--bg-3);font-weight:600;font-size:11px;color:var(--muted)}
+
+  .metric-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+  .metric{background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius-md);padding:11px;text-align:center}
+  .metric-val{font-size:18px;font-weight:700}
+  .metric-label{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.3}
+
+  .lens{border:1px solid var(--border);border-radius:var(--radius-md);padding:12px 15px;margin-bottom:8px;background:var(--bg-2)}
+  .lens:last-child{margin-bottom:0}
+  .lens-num{font-size:10.5px;font-family:var(--mono);color:var(--faint);margin-bottom:4px;letter-spacing:.06em;text-transform:uppercase}
+  .lens-title{font-size:13px;font-weight:600;margin-bottom:6px}
+  .lens-body{font-size:12.5px;color:var(--muted);line-height:1.6}
+  .lens-body b{color:var(--text);font-weight:600}
+
+  .footer{margin-top:24px;font-size:11px;color:var(--faint);font-family:var(--mono);text-align:center;border-top:1px solid var(--border);padding-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- Hero -->
+<div class="hero">
+  <div class="hero-label">arXiv 2604.26752 · 2026.04.29 · Z.ai & Tsinghua</div>
+  <div class="hero-title">GLM-5V-Turbo：原生多模态 Agent 基础模型</div>
+  <div class="hero-sub">核心主张：多模态感知不是语言模型的"附加接口"，而是推理、规划、工具调用和执行的<b>内生核心组件</b>。以 GLM-5-Turbo 为语言基底，从预训练起深度融合视觉与语言，在 30+ 类任务上做联合多模态 RL，最终在多模态 coding（Design2Code 94.8 超越 Claude Opus 4.6）和 GUI agent（AndroidWorld 75.7）均达到 SOTA，且纯文本 coding 能力不退化。</div>
+</div>
+
+<!-- Pipeline bar -->
+<div class="pipeline-bar">
+  <div class="pb" style="background:var(--blue-bg)"><div class="pb-t" style="color:var(--blue)">CogViT Stage 1</div><div class="pb-s">蒸馏 MIM · 双教师</div></div>
+  <div class="pb" style="background:var(--blue-bg)"><div class="pb-t" style="color:var(--blue)">CogViT Stage 2</div><div class="pb-s">对比图文 · NaFlex</div></div>
+  <div class="pb" style="background:var(--purple-bg)"><div class="pb-t" style="color:var(--purple)">多模态预训练</div><div class="pb-s">文本+10类多模态</div></div>
+  <div class="pb" style="background:var(--amber-bg)"><div class="pb-t" style="color:var(--amber)">SFT 分层优化</div><div class="pb-s">感知→动作→轨迹</div></div>
+  <div class="pb" style="background:var(--green-bg)"><div class="pb-t" style="color:var(--green)">30+ 任务联合 RL</div><div class="pb-s">统一 Gym · 四维基础设施</div></div>
+  <div class="pb" style="background:var(--coral-bg)"><div class="pb-t" style="color:var(--coral)">工具链 & 生态</div><div class="pb-s">Claude Code / AutoClaw</div></div>
+</div>
+
+<!-- ══ A. CogViT ══ -->
+<div class="stage-header">
+  <div class="stage-dot" style="background:#378ADD"></div>
+  <span class="stage-title">A. CogViT 视觉编码器：两阶段预训练</span>
+  <span class="stage-meta">§2.1</span>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div><div class="card-title">Stage 1：蒸馏式 Masked Image Modeling</div><div class="card-sub">目标：独立建立强健视觉表示，细粒度理解 + 空间感知</div></div>
+    <span class="tag t-blue" style="margin-left:auto">35% mask · 224²</span>
+  </div>
+  <div class="card-body">
+    <div class="g2" style="margin-bottom:10px">
+      <div class="mini"><b>双教师蒸馏（核心设计）</b><br>两个互补教师同时监督：<b>SigLIP2</b>（语义——"这是一只猫"）负责语义表示；<b>DINOv3</b>（纹理/结构——"这里有细腻纹路"）负责低级特征。Student ViT 在 mask 区域同时拟合两种特征空间，兼顾语义抽象和纹理细节，比单教师全面。</div>
+      <div class="mini"><b>训练数据 Quality-Aware 混合</b><br>80% 高质量自然图像（通用感知基础）；10% instruction-following 图像（理解含指令上下文的图像）；10% 科学图像（公式、图表、显微镜图，为 STEM agent 打基础）。</div>
+    </div>
+    <div class="item"><div class="dot" style="background:#185FA5"></div><div><b>QK-Norm 稳定大规模训练：</b>在 attention 计算前对 query/key 向量归一化，抑制 attention logit 爆炸（logit explosion）——MIM 大规模训练中 ViT 的常见不稳定来源。Muon 优化器 + cosine decay。</div></div>
+    <div class="q">"We train the student ViT to reconstruct the masked regions (35% masking ratio, 224×224 resolution) in the feature spaces of dual teacher models: SigLIP2 for semantic representations and DINOv3 for texture features."<div class="q-src">— GLM-5V-Turbo §2.1</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div><div class="card-title">Stage 2：对比图文预训练（三项升级）</div><div class="card-sub">目标：视觉-语言共享嵌入空间对齐；从固定分辨率升级为可变分辨率</div></div>
+    <span class="tag t-blue" style="margin-left:auto">NaFlex · batch 64K · 8B 双语</span>
+  </div>
+  <div class="card-body">
+    <div class="item"><div class="dot" style="background:#185FA5"></div><div><b>升级①：NaFlex 可变分辨率</b>——Stage 1 固定 224×224 会裁剪/压缩原始图像，丢失细节。NaFlex 处理任意尺寸同时保持长宽比，对文档、截图、海报（宽高比特殊）尤为重要——而这些恰是 agent 任务核心场景。</div></div>
+    <div class="item"><div class="dot" style="background:#185FA5"></div><div><b>升级②：SigLIP sigmoid loss + global batch 64K</b>——标准 CLIP softmax 需对所有负样本归一化，大 batch 通信开销极高。SigLIP 改用 sigmoid 逐对分类，可无缝扩展到 batch 64K，配合双向分布式实现提升效率。</div></div>
+    <div class="item"><div class="dot" style="background:#185FA5"></div><div><b>升级③：8B 双语（中英）图文语料</b>——强化中英跨语言理解，对中文 GUI、中文文档的 agent 任务尤其关键。视觉/文本/投影三组件分配不同 LR 和衰减策略。</div></div>
+  </div>
+</div>
+
+<!-- ══ B. MM-MTP ══ -->
+<div class="stage-header">
+  <div class="stage-dot" style="background:#534AB7"></div>
+  <span class="stage-title">B. 多模态多 Token 预测（MM-MTP）</span>
+  <span class="stage-meta">§2.2</span>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div><div class="card-title">三种方案对比 → 采用方案③：&lt;|image|&gt; 特殊 Token</div><div class="card-sub">核心问题：多模态输入时图像 token 如何传入 MTP head？</div></div>
+  </div>
+  <div class="card-body">
+    <div class="vs-row vs-head"><div class="vs-lbl">方案</div><div class="vs-val">设计 & 问题</div></div>
+    <div class="vs-row">
+      <div class="vs-lbl">① 直接传 visual embedding</div>
+      <div class="vs-val">将 LLM backbone 输入的视觉 embedding 直接传给 MTP head。<b>问题：</b>需跨 pipeline 并行 stage 传播视觉 embedding，通信复杂度高；MTP head 较轻量，难以吸收分布与文本差异悬殊的视觉表示，loss 不稳定。</div>
+    </div>
+    <div class="vs-row">
+      <div class="vs-lbl">② mask 所有 visual token</div>
+      <div class="vs-val">MTP head 输入时完全遮蔽视觉 token，退化为纯文本 MTP。<b>问题：</b>丢失视觉位置信息；与 sequence parallelism / context parallelism 分区方案兼容性差，需额外 offset mapping 处理。</div>
+    </div>
+    <div class="vs-row" style="border-color:var(--teal-border)">
+      <div class="vs-lbl" style="background:var(--teal-bg);color:var(--teal)">③ &lt;|image|&gt; 特殊 token ✓ 采用</div>
+      <div class="vs-val">保留视觉位置信息，但将所有视觉 token 替换为共享可学习 &lt;|image|&gt; 特殊 token 作为 MTP head 输入。<b>优点：</b>无需跨 stage 传播 visual embedding；输入更均匀（特殊 token 与文本 embedding 分布接近），0.5B 消融验证 loss 更低且收敛更稳定；天然兼容 SP/CP 分区策略，无额外工程复杂度。</div>
+    </div>
+    <div class="q">"The &lt;|image|&gt; token presents the input in a more uniform form and thus alleviates this optimization difficulty... naturally compatible with existing partitioning strategies such as sequence parallelism and context parallelism."<div class="q-src">— GLM-5V-Turbo §2.2</div></div>
+  </div>
+</div>
+
+<!-- ══ C. 预训练数据 & SFT ══ -->
+<div class="stage-header">
+  <div class="stage-dot" style="background:#BA7517"></div>
+  <span class="stage-title">C. 多模态预训练数据 & SFT 分层优化</span>
+  <span class="stage-meta">§2.3</span>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div><div class="card-title">预训练：10 大多模态类别数据，特别强调 multimodal coding</div></div>
+  </div>
+  <div class="card-body">
+    <div class="g3" style="margin-bottom:12px">
+      <div class="mini"><b>世界知识 / 交错图文</b><br>百科图文混合，建立视觉与知识的基础关联。</div>
+      <div class="mini"><b>OCR / 文档</b><br>扫描文档、PDF、表格、公式，为文档 agent 任务奠基。</div>
+      <div class="mini"><b>代码（重点强调）</b><br><b>特别强调多模态编码数据</b>——对齐视觉理解与代码生成，提升多模态 agentic 任务性能。</div>
+      <div class="mini"><b>GUI</b><br>网页截图、应用界面，教模型理解数字环境视觉布局。</div>
+      <div class="mini"><b>视频</b><br>视频帧序列，建立时序视觉理解能力。</div>
+      <div class="mini"><b>空间感知 / Grounding</b><br>物体定位、深度关系、3D 空间，对 GUI agent 至关重要。</div>
+      <div class="mini"><b>多模态工具使用</b><br>工具调用结合视觉输入的示例轨迹。</div>
+      <div class="mini"><b>STEM 学术图像</b><br>科学图表、公式图示，提升 STEM 推理能力。</div>
+      <div class="mini"><b>SVG ↔ 图像配对（关键发现）</b><br>图像与 SVG 表示的配对数据——预训练时加入，正向迁移到 STEM 解题（感知精度提升）。</div>
+    </div>
+    <div class="item"><div class="dot" style="background:#BA7517"></div><div><b>SVG 配对数据的正迁移效应：</b>前端/SVG coding 任务要求模型精准捕捉布局、结构、相对位置，而非依赖粗粒度语义。实验发现这种细粒度感知训练正向迁移到 STEM 图形解题——"看精准了"才能"算对了"。</div></div>
+    <div class="q">"We found that adding paired data between subject-specific images and their SVG representations during pretraining contributed positively to downstream STEM problem solving."<div class="q-src">— GLM-5V-Turbo §4 Lens 1</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div><div class="card-title">SFT：分层优化策略（以 GUI Agent 为例）</div><div class="card-sub">不直接堆高层任务，从底层感知逐层建设 agent 能力</div></div>
+    <span class="tag t-amber" style="margin-left:auto">核心方法论</span>
+  </div>
+  <div class="card-body">
+    <div class="item"><div class="dot" style="background:#BA7517"></div><div><b>为什么需要分层：</b>直接在复杂长时序 agent 任务上训练效率极低。底层感知不到位时，推高层任务往往产生不稳定梯度，甚至无法获得可靠增益。资源约束下，低层任务构建/标注/验证更容易。</div></div>
+    <div style="margin-top:10px">
+      <div class="step-row">
+        <div class="step-n" style="background:var(--amber-bg);color:var(--amber)">L1</div>
+        <div class="step-body"><div class="step-title">元素感知（Element Perception）</div><div class="step-desc">识别 GUI 界面中的单个元素（按钮/输入框/图标）。数据易标注，验证简单（对/错），是所有更高层能力的感知基础。</div></div>
+      </div>
+      <div class="step-row">
+        <div class="step-n" style="background:var(--amber-bg);color:var(--amber)">L2</div>
+        <div class="step-body"><div class="step-title">GUI Grounding</div><div class="step-desc">给定自然语言描述，定位界面对应元素（如"找到提交按钮"）。需语言-视觉联合理解，单步任务可程序化验证。RL 在此层的增益直接传导到 GUI agent 性能（OSWorld +4.9%）。</div></div>
+      </div>
+      <div class="step-row">
+        <div class="step-n" style="background:var(--amber-bg);color:var(--amber)">L3</div>
+        <div class="step-body"><div class="step-title">单步动作预测</div><div class="step-desc">给定当前屏幕状态，预测最优操作（点击/输入/滑动）。引入时序决策但只优化单步，reward 设计相对简单。</div></div>
+      </div>
+      <div class="step-row">
+        <div class="step-n" style="background:var(--amber-bg);color:var(--amber)">L4</div>
+        <div class="step-body"><div class="step-title">轨迹级动作预测</div><div class="step-desc">完整多步 agent 任务。底层三层充分强化后，此层的优化才能稳定高效。SFT 和 RL 阶段均使用此四级层次结构。</div></div>
+      </div>
+    </div>
+    <div class="q">"Agent capability is developed more effectively when optimization is distributed across multiple levels of the capability hierarchy... lower-level tasks are usually easier to construct, annotate, and verify than long-horizon ones under the same resource constraints."<div class="q-src">— GLM-5V-Turbo §4 Lens 2</div></div>
+  </div>
+</div>
+
+<!-- ══ D. 多模态 RL ══ -->
+<div class="stage-header">
+  <div class="stage-dot" style="background:#639922"></div>
+  <span class="stage-title">D. 多模态 RL at Scale：30+ 任务联合优化</span>
+  <span class="stage-meta">§2.3 / §2.4</span>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div><div class="card-title">30+ 任务类别联合 RL：三层全覆盖</div><div class="card-sub">RL 跨域干扰比 SFT 更弱，多任务同时提升，且有策略迁移效应</div></div>
+  </div>
+  <div class="card-body">
+    <div class="g3" style="margin-bottom:12px">
+      <div class="mini"><b>感知层</b><br>2D grounding/pointing（RefCOCO +4.8%，PointBench +3.2%）；视频理解（MVBench +5.6%）；3D grounding（SUNRGBD +7.7%）；OCR（+4.2%）；图表（CharXiv +7.7%）。</div>
+      <div class="mini"><b>推理层</b><br>STEM 多学科（MMMU/MathVista/LogicVista +1.8%）。窄分布任务单独 RL 易震荡，多任务协同使优化更稳定——暴露模型于更丰富策略分布，引导更鲁棒解。</div>
+      <div class="mini"><b>Agent 层</b><br>GUI agent（OSWorld +4.9%）；coding agent（CC-Backend +0.2%）；通用工具使用（MMSearch +3.5%）。每个领域联合训练，规划和执行能力一并提升。</div>
+    </div>
+    <div class="item"><div class="dot" style="background:#639922"></div><div><b>策略迁移效应：</b>一个域习得的推理行为（如数学中分步验证）有时自发迁移到其他域并产生可测量增益。多任务 RL 的价值不只是"覆盖更多任务"，而是在策略层面促进深度共享，形成更统一的能力结构。</div></div>
+    <div class="item"><div class="dot" style="background:#639922"></div><div><b>「跷跷板效应」缓解：</b>提升视觉识别会降低编程逻辑（经典 VLM 难题）。30+ 任务联合 RL 同时优化两类能力，让模型在不同任务分布中找到更鲁棒解，而非在两端之间取舍。</div></div>
+    <div class="item"><div class="dot" style="background:#639922"></div><div><b>注意 RL 覆盖边界：</b>未被 RL 覆盖的能力在后训练后有时退化。即使无法直接构造 RL 任务，结构/语义相关的代理任务也能提供有效信号（如单轮 UI-to-code RL 支撑多轮复杂 coding）。</div></div>
+    <div class="q">"RL tends to show weaker interference across domains, allowing multiple domains to improve together... reasoning behaviors acquired in one domain can sometimes carry over to another and produce measurable benefits there as well."<div class="q-src">— GLM-5V-Turbo §2.3</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div><div class="card-title">多模态 RL 基础设施：四维系统重设计</div><div class="card-sub">多模态 RL 特有挑战：变长视觉序列、多步任务、多 verifier 协调</div></div>
+  </div>
+  <div class="card-body">
+    <div class="step-row">
+      <div class="step-n">①</div>
+      <div class="step-body"><div class="step-title">统一任务 & Reward 抽象（VLM RL Gym）</div><div class="step-desc">统一接口同时支持单步/多步任务，所有异构任务类型在同一训练框架处理。Rule-based verifier 本地同步执行；model-based judge 通过 API 异步调用；输出通过可配置聚合策略合并，不污染主训练逻辑。每样本携带 data-source tag，可按源追踪 reward/pass@k 指标。</div></div>
+    </div>
+    <div class="step-row">
+      <div class="step-n">②</div>
+      <div class="step-body"><div class="step-title">全流程解耦 + 异步 + 阶段 Overlap</div><div class="step-desc">Rollout 推理/reward 评估/batch 构建/权重传输四阶段完全解耦并行。每个推理请求注册 completion callback，reward 在请求完成时立即触发（不等整批结束），减少长尾等待。Batch 构建与旧策略权重 CPU→GPU 传输并行。Reference model 参数常驻 CPU，forward 前异步预取，用完立即释放，与主训练步 overlap。支持完成数/时间双止模式，中止 prompt 可缓存复用。</div></div>
+    </div>
+    <div class="step-row">
+      <div class="step-n">③</div>
+      <div class="step-body"><div class="step-title">多模态负载细粒度内存管理</div><div class="step-desc">标准 recomputation 方案为纯文本设计，不处理多模态内存瓶颈。为 ViT 和 projector 设计独立策略：targeted recomputation + CPU offloading 组合，防止 activation 内存随图像数量线性增长，大幅降低运行时内存压力。</div></div>
+    </div>
+    <div class="step-row">
+      <div class="step-n">④</div>
+      <div class="step-body"><div class="step-title">拓扑感知分区 + 动态负载均衡（视觉输入）</div><div class="step-desc">CP/TP 分区移到数据加载阶段（而非 forward pass），分区边界与 downsample group 对齐，消除跨 rank patch 聚合。DP group 间负载均衡后异步 all-to-all 精确 dispatch，每 rank 只接收它实际需要的分区。大 Python 对象从 GPU 通信路径移至 CPU 路径，GPU 通信缓冲区开销减少约 7GB。Rollout 变长序列做 sequence length + ViT token count 联合 bin-packing，micro-batch 更均衡。</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ E. Agent 生态 ══ -->
+<div class="stage-header">
+  <div class="stage-dot" style="background:#D85A30"></div>
+  <span class="stage-title">E. 多模态 Agent 工具链与生态系统</span>
+  <span class="stage-meta">§3</span>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div><div class="card-title">多模态工具链：感知→规划→执行完整闭环</div></div>
+  </div>
+  <div class="card-body">
+    <div class="g2" style="margin-bottom:10px">
+      <div class="mini"><b>视觉感知工具</b><br>通用识别（植物/地点/人物）；图像裁剪/标注/3D bounding box；视频目标追踪。裁剪工具在视觉搜索中尤其重要——放大图像细节后再发起搜索，这是 ImageMining 的核心范式。</div>
+      <div class="mini"><b>多模态搜索工具</b><br>文本搜索/图像搜索（以图搜图）/相似图像搜索/学术搜索；从 URL 加载图像并理解；读取含图像的网页（multimodal webpage reading）。</div>
+      <div class="mini"><b>Creation 工具</b><br>Web 创作（HTML 生成/编辑/outline）；Slide 创作（PPT outline + HTML slides）；PRD-to-App 端到端流程。</div>
+      <div class="mini"><b>Deep Research 工具</b><br>多模态深度搜索（zai_dr_*）；从 URL 读取图像并理解后继续搜索（zai_dr_visit_img）；Python 执行（zai_dr_python）。</div>
+    </div>
+    <div class="item"><div class="dot" style="background:#D85A30"></div><div><b>工具协同长时序任务示例：</b>复现真实网站时，先用多模态 GUI agent 截图探索网站（理解布局/功能/交互流），再用 UI-to-code 能力复现，遇到图像素材时用裁剪工具处理后嵌入——视觉感知和代码执行持续交替，而非线性单向流程。</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div><div class="card-title">框架集成：Claude Code + AutoClaw + OpenClaw</div><div class="card-sub">GLM-5V-Turbo 作为"视觉语言控制器"嵌入现有 agent 框架</div></div>
+  </div>
+  <div class="card-body">
+    <div class="g2" style="margin-bottom:10px">
+      <div class="mini"><b>Claude Code 集成</b><br>Claude Code 负责逻辑和环境管理，GLM-5V-Turbo 贡献多模态感知——读取终端截图、理解本地文件系统视觉布局，将视觉上下文注入代码生成决策。结果：CC-Backend/Frontend/RepoExploration 三项指标甚至<b>略超纯文本 GLM-5-Turbo</b>（22.8 / 68.4 / 72.2）。</div>
+      <div class="mini"><b>AutoClaw / OpenClaw</b><br>AutoClaw 提供浏览器和 GUI 自动化的"执行之手"。GLM-5V-Turbo 作为 vision-language controller，赋予 AutoClaw 高层视觉理解能力，实现 perceive→plan→execute 完整闭环。技能（Skill）可封装为 MaaS API 供 Claude Code 等调用。</div>
+    </div>
+    <div class="item"><div class="dot" style="background:#D85A30"></div><div><b>分工原则：</b>高层推理由 GLM-5V-Turbo 负责，具体执行逻辑卸载给 Claude Code/AutoClaw。模型角色从"文本助手"转变为"多模态 actor"——扎根于真实数字环境，在多种界面上自主完成任务。</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div><div class="card-title">ImageMining：自建视觉中心深度搜索基准</div><div class="card-sub">核心范式：以图思考 + 以图深度搜索（Vision Jump 约束）</div></div>
+    <span class="tag t-gray" style="margin-left:auto">217 cases · 7 域 · 5 推理类型</span>
+  </div>
+  <div class="card-body">
+    <div class="item"><div class="dot" style="background:#888780"></div><div><b>「Visual Jump」核心约束：</b>知识发现过程中，每个中间推理跳转必须涉及视觉转换——模型必须解析图像才能继续，不能走文本捷径或依赖参数记忆。强制模型真正"看"而非"猜"。</div></div>
+    <div class="item"><div class="dot" style="background:#888780"></div><div><b>数据构建 Pipeline：</b>多阶段自动化——知识发现（含 Visual Jump 约束）→ QA 重构（从 trace 反向构造问题）→ 质量过滤。另构建专项 OCR 搜索数据（图表/地图/海报），要求模型先做实体隔离和局部裁剪，再启动搜索链——图像从静态输入变为可交互的探索环境。</div></div>
+    <div class="item"><div class="dot" style="background:#888780"></div><div><b>五类推理维度：</b>Universal Recognition（细粒度识别）/ Spatio-Temporal Reasoning（空间时间推断）/ Event Reasoning（新闻/产品事件）/ Text-based Reasoning（图内富文本）/ Visual Search（跨图检索）。</div></div>
+  </div>
+</div>
+
+<!-- ══ F. Benchmark ══ -->
+<div class="stage-header">
+  <div class="stage-dot" style="background:#888780"></div>
+  <span class="stage-title">F. 关键 Benchmark 结果</span>
+  <span class="stage-meta">§1 / §5</span>
+</div>
+
+<div class="metric-row">
+  <div class="metric"><div class="metric-val" style="color:var(--green)">94.8</div><div class="metric-label">Design2Code<br><span style="color:var(--teal)">超越 Claude Opus 4.6</span></div></div>
+  <div class="metric"><div class="metric-val">75.7</div><div class="metric-label">AndroidWorld<br>GUI Agent</div></div>
+  <div class="metric"><div class="metric-val">62.3</div><div class="metric-label">OSWorld<br>GUI Agent</div></div>
+  <div class="metric"><div class="metric-val">51.9</div><div class="metric-label">BrowseComp-VL<br>视觉深度搜索</div></div>
+</div>
+<div class="metric-row">
+  <div class="metric"><div class="metric-val">72.9</div><div class="metric-label">MMSearch<br>多模态搜索</div></div>
+  <div class="metric"><div class="metric-val">30.7</div><div class="metric-label">ImageMining<br>视觉中心搜索</div></div>
+  <div class="metric"><div class="metric-val">30.0</div><div class="metric-label">MMSearch-Plus<br>较上代 <b style="color:var(--teal)">提升 8×</b></div></div>
+  <div class="metric"><div class="metric-val">22.8 / 68.4 / 72.2</div><div class="metric-label">CC-Backend / Frontend<br>/ RepoExploration<br><span style="font-size:10.5px;color:var(--teal)">略超纯文本 GLM-5-Turbo</span></div></div>
+</div>
+
+<!-- ══ G. Design Lenses ══ -->
+<div class="stage-header">
+  <div class="stage-dot" style="background:#7F77DD"></div>
+  <span class="stage-title">G. 三条开发洞见（Design Lenses）</span>
+  <span class="stage-meta">§4</span>
+</div>
+
+<div class="lens">
+  <div class="lens-num">LENS 01</div>
+  <div class="lens-title">感知是高层多模态能力的基础，不是已解决的底层模块</div>
+  <div class="lens-body">即使在最强 VLM 中，细粒度感知和空间理解错误仍然普遍，并向下游推理/执行传播。很多看似"高层推理失误"本质是"看错了"。<b>多模态 coding 和 grounding 是有效的感知代理任务</b>——前端/SVG coding 要求精准捕捉布局和相对位置，这种细粒度感知正向迁移到 STEM 解题。在 GUI-agent SFT 中引入 critic 数据（专门针对错误感知过程），可减少界面细节误读、目标元素误识等反复失败模式。感知不是低层模块，它持续决定高层能力的上限。</div>
+</div>
+<div class="lens">
+  <div class="lens-num">LENS 02</div>
+  <div class="lens-title">分层优化比直接推高层任务更高效，也更稳定</div>
+  <div class="lens-body">Agent 任务资源密集，长时序任务优化极不稳定。<b>在能力层次的多个层级分配优化</b>（元素感知→Grounding→单步动作→轨迹级）效果优于只堆高层。低层任务构建/标注/验证更容易，且底层不足时强推高层不仅无效，还会使训练不稳定。SFT 和 RL 均采用此四级层次结构。分层优化既提升效率，也是更稳定 agent 训练的实践路径。</div>
+</div>
+<div class="lens">
+  <div class="lens-num">LENS 03</div>
+  <div class="lens-title">端到端长时序任务的关键是规格清晰、验证可靠、评估受控</div>
+  <div class="lens-body">很多真实 agent 场景本质上是开放端的——目标欠规格化、执行边界模糊、结果依赖中间决策——难以一致比较，更难转化为可复用优化信号。<b>任务价值不仅取决于真实性，还取决于是否能清晰规格化、可靠验证和受控评估</b>。任务构建（specification）、验证（verification）、评估（evaluation）三者与 RL 训练本身一样重要，需要共同迭代设计。</div>
+</div>
+
+<div class="footer">数据来源：GLM-5V-Turbo arXiv:2604.26752v1 · 生成日期：2026-05-17</div>
+</div>
+
+<script>
+(function(){
+  function postH(){
+    var h = Math.max(document.documentElement.scrollHeight || 0, document.body ? document.body.scrollHeight : 0);
+    if (h > 80 && window.parent !== window) {
+      window.parent.postMessage({ type: "dz-widget-height", id: location.pathname.split("/").pop(), height: h }, "*");
+    }
+  }
+  window.addEventListener("load", postH);
+  window.addEventListener("resize", postH);
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(postH).observe(document.documentElement);
+  }
+  setTimeout(postH, 120);
+  setTimeout(postH, 600);
+})();
+</script>
+
+</body>
+</html>

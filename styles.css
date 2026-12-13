@@ -41,8 +41,8 @@
 
   --bar-bg: rgba(252, 250, 245, 0.82);
 
-  --font-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-serif: "Cormorant Garamond", "Noto Serif SC", Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", sans-serif;
+  --font-serif: "Cormorant Garamond", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -149,6 +149,17 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   height: 100%;
   z-index: 0;
   pointer-events: none;
+  background: radial-gradient(64% 58% at 50% 44%, #293932 0%, #1f2d27 58%, #16211d 100%);
+}
+
+[data-scene="gta6"] #scene-canvas,
+[data-scene="tokyo"] #scene-canvas,
+[data-scene="orbit"] #scene-canvas {
+  background: #14171c;
+}
+
+[data-scene="kyoto"] #scene-canvas {
+  background: #232d22;
 }
 
 #weather-canvas {
@@ -1740,9 +1751,8 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 /* Desk Platformer Climber Canvas & Minimal Floating HUD */
 #climber-canvas {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  top: 0;
+  left: 0;
   z-index: 9999;
   pointer-events: none;
 }
@@ -1943,7 +1953,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s, transform 0.2s;
-  z-index: 100;
+  z-index: 160;
 }
 
 .toast.show {

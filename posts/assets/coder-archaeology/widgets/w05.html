@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SWE-bench 改进版 Benchmark 全景图</title>
+<style>
+:root {
+  --bg:#fff;--bg-2:#f5f5f0;--bg-3:#eeede8;--text:#1a1a1a;--muted:#6b6b6b;--faint:#9b9b9b;--border:rgba(0,0,0,.10);--border-2:rgba(0,0,0,.18);--ok-bg:#e8f5e9;--ok-text:#1e7e34;--err-bg:#fde8e8;--err-text:#c81e1e;--warn-bg:#fff8e1;--warn-text:#b45309;--info-bg:#e8f0fe;--info-text:#1a56db;--mono:'Berkeley Mono','Fira Code',monospace;--sans:'Anthropic Sans','DM Sans',system-ui,sans-serif;--radius-md:8px;--radius-lg:12px;
+
+  /* dimension colors */
+  --dim-anti:  #0f4c81; /* 抗污染 */
+  --dim-scale: #065f46; /* 规模扩展 */
+  --dim-lang:  #7c2d12; /* 多语言 */
+  --dim-task:  #4c1d95; /* 任务扩展 */
+  --dim-live:  #1e3a5f; /* 动态更新 */
+  --dim-train: #713f12; /* 训练数据 */
+  --dim-hard:  #831843; /* 难度提升 */
+  --dim-eval:  #134e4a; /* 评估方式 */
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#1a1a1a;--bg-2:#242424;--bg-3:#2e2e2e;--text:#ebebeb;--muted:#9b9b9b;--faint:#6b6b6b;--border:rgba(255,255,255,.10);--border-2:rgba(255,255,255,.18);--ok-bg:#1a2e1a;--ok-text:#5cdb95;--err-bg:#2e1a1a;--err-text:#ff6b6b;--warn-bg:#2e2010;--warn-text:#ffb84d;--info-bg:#1a2744;--info-text:#7eaaff;
+  --dim-anti:  #60a5fa;
+  --dim-scale: #34d399;
+  --dim-lang:  #fb923c;
+  --dim-task:  #c084fc;
+  --dim-live:  #7dd3fc;
+  --dim-train: #fbbf24;
+  --dim-hard:  #f472b6;
+  --dim-eval:  #2dd4bf;
+}}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+
+body {
+  font-family: 'Georgia', 'Noto Serif SC', serif;
+  background: var(--bg-2);
+  color: var(--text);
+  padding: 28px 16px 60px;
+}
+
+/* ── HEADER ── */
+.page-hero {
+  text-align: center;
+  margin-bottom: 36px;
+}
+.page-hero h1 {
+  font-family: 'Palatino Linotype','Book Antiqua',Palatino,serif;
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.page-hero .subtitle {
+  font-family: var(--sans);
+  font-size: 0.83rem;
+  color: var(--muted);
+  max-width: 560px;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+/* ── LEGEND ── */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 28px;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--sans);
+  font-size: 0.73rem;
+  color: var(--muted);
+}
+.legend-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ── TIMELINE ── */
+.timeline-wrap {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.year-group {
+  margin-bottom: 32px;
+}
+.year-label {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: var(--faint);
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  padding-left: 2px;
+  border-left: 3px solid var(--border-2);
+  padding-left: 10px;
+}
+
+.bench-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ── BENCH CARD ── */
+.bench-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+  transition: box-shadow 0.2s;
+}
+.bench-card:hover { box-shadow: 0 4px 18px rgba(0,0,0,0.10); }
+
+.bench-card-inner {
+  display: grid;
+  grid-template-columns: 5px 1fr;
+}
+.bench-accent-bar { width: 5px; flex-shrink: 0; }
+
+.bench-body { padding: 16px 20px; }
+
+.bench-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.bench-name {
+  font-family: 'Palatino Linotype','Book Antiqua',Palatino,serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.bench-paper {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--faint);
+  margin-top: 2px;
+}
+.bench-tags {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.tag {
+  font-family: var(--sans);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 100px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #fff;
+}
+
+.bench-desc {
+  font-family: var(--sans);
+  font-size: 0.83rem;
+  line-height: 1.6;
+  color: var(--text);
+  margin: 10px 0 12px;
+}
+
+.bench-meta-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.bench-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.bench-meta-key {
+  font-family: var(--sans);
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--faint);
+}
+.bench-meta-val {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* ── INNOVATION PILLS ── */
+.innovations {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.innovation-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.inno-icon {
+  font-size: 0.75rem;
+  flex-shrink: 0;
+  margin-top: 2px;
+  opacity: 0.6;
+}
+.inno-text {
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text);
+}
+.inno-text strong { font-weight: 700; }
+
+/* ── SCORES ── */
+.score-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.score-chip {
+  font-family: var(--sans);
+  font-size: 0.74rem;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--bg-3);
+  color: var(--text);
+}
+.score-chip .model { color: var(--muted); }
+.score-chip .pct { font-weight: 700; }
+
+/* ── DIVIDER SECTION ── */
+.section-divider {
+  text-align: center;
+  margin: 36px 0 24px;
+  position: relative;
+}
+.section-divider::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 50%;
+  height: 1px;
+  background: var(--border-2);
+}
+.section-divider span {
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--bg-2);
+  padding: 0 16px;
+  position: relative;
+}
+
+/* ── COMPARISON TABLE ── */
+.comparison-wrap {
+  max-width: 900px;
+  margin: 0 auto 36px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+}
+.comparison-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--sans);
+  font-size: 0.8rem;
+}
+.comparison-table th {
+  background: var(--bg-3);
+  padding: 9px 12px;
+  text-align: left;
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border-2);
+  white-space: nowrap;
+}
+.comparison-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+  color: var(--text);
+}
+.comparison-table tr:last-child td { border-bottom: none; }
+.comparison-table tr:nth-child(even) td { background: var(--bg-2); }
+.bench-name-cell { font-weight: 700; white-space: nowrap; }
+.check-yes { color: #16a34a; font-size: 0.9rem; }
+.check-no  { color: var(--faint); font-size: 0.9rem; }
+.check-part { color: var(--warn-text); font-size: 0.9rem; }
+
+/* ── DIMENSION SUMMARY ── */
+.dim-grid {
+  max-width: 900px;
+  margin: 0 auto 36px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+.dim-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+}
+.dim-card .dim-title {
+  font-family: var(--sans);
+  font-size: 0.73rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 6px;
+}
+.dim-card .dim-items {
+  font-family: var(--sans);
+  font-size: 0.77rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+/* ── RESPONSIVE ── */
+@media(max-width:600px){
+  .bench-top { flex-direction: column; }
+  .bench-meta-row { gap: 10px; }
+  .comparison-table { font-size: 0.7rem; }
+  .comparison-table th, .comparison-table td { padding: 6px 8px; }
+}
+</style>
+</head>
+<body>
+
+<div class="page-hero">
+  <h1>SWE-bench 改进版 Benchmark 全景</h1>
+  <p class="subtitle">从原版 SWE-bench（2023）至今，各维度的系统性改进与扩展，截止 2026 年 5 月</p>
+</div>
+
+<!-- ── LEGEND ── -->
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:var(--dim-anti)"></div>抗污染</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--dim-scale)"></div>规模扩展</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--dim-lang)"></div>多语言</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--dim-task)"></div>任务扩展</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--dim-live)"></div>动态更新</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--dim-train)"></div>训练数据</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--dim-hard)"></div>难度提升</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--dim-eval)"></div>评估方式</div>
+</div>
+
+<div class="timeline-wrap">
+
+<!-- ═══════════════ 2023–2024 ═══════════════ -->
+<div class="year-group">
+<div class="year-label">起点：2023 – 2024</div>
+<div class="bench-cards">
+
+<!-- SWE-bench Original -->
+<div class="bench-card">
+<div class="bench-card-inner">
+<div class="bench-accent-bar" style="background:#6b6b6b"></div>
+<div class="bench-body">
+  <div class="bench-top">
+    <div>
+      <div class="bench-name">SWE-bench（原版）</div>
+      <div class="bench-paper">arXiv 2310.06770 · Princeton NLP · ICLR 2024</div>
+    </div>
+    <div class="bench-tags">
+      <span class="tag" style="background:#6b6b6b">基准起点</span>
+    </div>
+  </div>
+  <div class="bench-desc">
+    定义了"给定代码库 + Issue 描述 → 生成修复 Patch"这一任务范式。从 GitHub 的 12 个 Python 仓库中抽取 2,294 个真实 Issue，以 pass/fail 单测为评判标准。奠定了整个 SWE-bench 生态的核心框架。
+  </div>
+  <div class="bench-meta-row">
+    <div class="bench-meta-item"><div class="bench-meta-key">题目数</div><div class="bench-meta-val">2,294</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">仓库数</div><div class="bench-meta-val">12</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">语言</div><div class="bench-meta-val">Python only</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">策划方式</div><div class="bench-meta-val">自动化抽取</div></div>
+  </div>
+  <div class="innovations">
+    <div class="innovation-row"><span class="inno-icon">⚠️</span><div class="inno-text"><strong>已知问题</strong>：仅 Python / 12 个热门仓库；训练数据高度污染；部分 Issue 描述不清晰；测试套件质量参差不齐；静态数据集，发布后未更新</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- SWE-bench Lite -->
+<div class="bench-card">
+<div class="bench-card-inner">
+<div class="bench-accent-bar" style="background:#475569"></div>
+<div class="bench-body">
+  <div class="bench-top">
+    <div>
+      <div class="bench-name">SWE-bench Lite</div>
+      <div class="bench-paper">官方 · Princeton NLP · 2024-04</div>
+    </div>
+    <div class="bench-tags">
+      <span class="tag" style="background:#475569">质量过滤</span>
+    </div>
+  </div>
+  <div class="bench-desc">
+    从原版中精选 300 道专注于 bug 修复的题目，排除过于简单或歧义问题，降低评测成本，便于快速迭代。是当时使用最广泛的子集。
+  </div>
+  <div class="bench-meta-row">
+    <div class="bench-meta-item"><div class="bench-meta-key">题目数</div><div class="bench-meta-val">300</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">仓库数</div><div class="bench-meta-val">12</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">优化点</div><div class="bench-meta-val">成本↓，质量↑</div></div>
+  </div>
+  <div class="innovations">
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>优化</strong>：聚焦 bug fix，降低评测成本，减少低质题目噪声</div></div>
+    <div class="innovation-row"><span class="inno-icon">⚠️</span><div class="inno-text"><strong>局限</strong>：仍为静态、Python-only；未解决污染问题</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- SWE-bench Verified -->
+<div class="bench-card">
+<div class="bench-card-inner">
+<div class="bench-accent-bar" style="background:#0f4c81"></div>
+<div class="bench-body">
+  <div class="bench-top">
+    <div>
+      <div class="bench-name">SWE-bench Verified</div>
+      <div class="bench-paper">官方 + OpenAI Preparedness · 2024-08</div>
+    </div>
+    <div class="bench-tags">
+      <span class="tag" style="background:var(--dim-anti)">质量验证</span>
+    </div>
+  </div>
+  <div class="bench-desc">
+    与 OpenAI Preparedness 团队合作，由真实软件工程师人工确认所选 500 题均可被解决、描述清晰、测试套件有效。引入 Docker 容器化评估保证复现性。成为此后最主流的评测集。
+  </div>
+  <div class="bench-meta-row">
+    <div class="bench-meta-item"><div class="bench-meta-key">题目数</div><div class="bench-meta-val">500</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">验证方式</div><div class="bench-meta-val">SWE 人工确认</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">SOTA</div><div class="bench-meta-val">~94% (2026)</div></div>
+  </div>
+  <div class="innovations">
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>人工验证</strong>：每题经真实工程师确认可解、描述无歧义、测试套件有效</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>Docker 化</strong>：引入容器化评估环境，保证跨机器可复现性</div></div>
+    <div class="innovation-row"><span class="inno-icon">⚠️</span><div class="inno-text"><strong>局限</strong>：SWE-bench+（ICLR 2026 投稿）发现 22.6% 题目存在答案泄漏（Answer Leakage），15.2% 测试套件偏弱；仍接近饱和</div></div>
+  </div>
+  <div class="score-row">
+    <span class="score-chip"><span class="model">Claude Opus 4.5 </span><span class="pct">80.9%</span></span>
+    <span class="score-chip"><span class="model">Claude Mythos Preview </span><span class="pct">93.9%</span></span>
+  </div>
+</div>
+</div>
+</div>
+
+</div><!-- /bench-cards -->
+</div><!-- /year-group -->
+
+<!-- ═══════════════ 2024 Q4 – 2025 上半年 ═══════════════ -->
+<div class="year-group">
+<div class="year-label">快速扩展期：2024 Q4 – 2025 上半年</div>
+<div class="bench-cards">
+
+<!-- SWE-bench Multimodal -->
+<div class="bench-card">
+<div class="bench-card-inner">
+<div class="bench-accent-bar" style="background:var(--dim-task)"></div>
+<div class="bench-body">
+  <div class="bench-top">
+    <div>
+      <div class="bench-name">SWE-bench Multimodal</div>
+      <div class="bench-paper">arXiv 2410.03859 · Princeton / Stanford · ICLR 2025</div>
+    </div>
+    <div class="bench-tags">
+      <span class="tag" style="background:var(--dim-task)">任务扩展</span>
+    </div>
+  </div>
+  <div class="bench-desc">
+    将 SWE-bench 扩展到视觉软件工程领域：前端 UI 框架、图像处理库、可视化工具等。任务涉及截图/界面修复，要求模型处理视觉上下文（图像输入）并生成正确 patch，测试多模态推理与代码修复的结合。
+  </div>
+  <div class="bench-meta-row">
+    <div class="bench-meta-item"><div class="bench-meta-key">仓库类型</div><div class="bench-meta-val">视觉/UI 库</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">输入类型</div><div class="bench-meta-val">代码+图像</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">评测集</div><div class="bench-meta-val">私有（提交评测）</div></div>
+  </div>
+  <div class="innovations">
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>视觉模态引入</strong>：Issue 中含截图/图表，测试多模态理解能力</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>仓库多样性</strong>：涵盖 JavaScript/TypeScript 前端生态，突破 Python 限制</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>私有评测集</strong>：测试集不公开，通过 sb-cli 提交，减少数据污染风险</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- SWE-Gym -->
+<div class="bench-card">
+<div class="bench-card-inner">
+<div class="bench-accent-bar" style="background:var(--dim-train)"></div>
+<div class="bench-body">
+  <div class="bench-top">
+    <div>
+      <div class="bench-name">SWE-Gym</div>
+      <div class="bench-paper">Princeton NLP · 2024-12</div>
+    </div>
+    <div class="bench-tags">
+      <span class="tag" style="background:var(--dim-train)">训练环境</span>
+    </div>
+  </div>
+  <div class="bench-desc">
+    将 SWE-bench 框架改造为强化学习训练环境（Gym），提供 2,438 个 Python 可执行任务作为 RL 训练信号。核心贡献是为 SWE-agent 提供了可扩展的 RL training substrate，推动 agent 从单纯 prompting 走向 policy 训练。
+  </div>
+  <div class="bench-meta-row">
+    <div class="bench-meta-item"><div class="bench-meta-key">任务数</div><div class="bench-meta-val">2,438</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">用途</div><div class="bench-meta-val">RL 训练环境</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">语言</div><div class="bench-meta-val">Python</div></div>
+  </div>
+  <div class="innovations">
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>RL Gym 化</strong>：将 issue-fix 转为 step-wise RL 训练信号，支持 policy 迭代</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>执行环境</strong>：每步可获 pass/fail 奖励，支持多轮轨迹采样</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- SWE-smith -->
+<div class="bench-card">
+<div class="bench-card-inner">
+<div class="bench-accent-bar" style="background:var(--dim-train)"></div>
+<div class="bench-body">
+  <div class="bench-top">
+    <div>
+      <div class="bench-name">SWE-smith</div>
+      <div class="bench-paper">arXiv 2504.21798 · Princeton NLP · NeurIPS 2025 D&amp;B Spotlight</div>
+    </div>
+    <div class="bench-tags">
+      <span class="tag" style="background:var(--dim-train)">训练数据</span>
+      <span class="tag" style="background:var(--dim-scale)">大规模</span>
+    </div>
+  </div>
+  <div class="bench-desc">
+    面向 SWE-agent 训练数据短缺问题，提供可扩展的合成数据生成工具包。可将任意 GitHub 仓库转化为 SWE-Gym，自动生成 bug-inject / fix 任务对，支持大批量轨迹采样。初始发布 50,000+ 任务，来自 128 个仓库。在此基础上训练的 SWE-agent-LM-32B 显著超越同规模基线。
+  </div>
+  <div class="bench-meta-row">
+    <div class="bench-meta-item"><div class="bench-meta-key">任务数</div><div class="bench-meta-val">50,000+</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">仓库数</div><div class="bench-meta-val">128</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">生成方式</div><div class="bench-meta-val">半自动合成</div></div>
+  </div>
+  <div class="innovations">
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>工具包化</strong>：任何仓库→SWE-Gym，支持任意语言的任务生成</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>规模突破</strong>：50K 任务 vs 原版 2,294，训练数据量提升 ~22 倍</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>多任务类型</strong>：支持 file localization、program repair、完整 SWE-bench 格式等多种任务</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- Multi-SWE-bench -->
+<div class="bench-card">
+<div class="bench-card-inner">
+<div class="bench-accent-bar" style="background:var(--dim-lang)"></div>
+<div class="bench-body">
+  <div class="bench-top">
+    <div>
+      <div class="bench-name">Multi-SWE-bench</div>
+      <div class="bench-paper">arXiv 2504.02605 · Douban AI + 多机构 · NeurIPS 2025 D&amp;B</div>
+    </div>
+    <div class="bench-tags">
+      <span class="tag" style="background:var(--dim-lang)">多语言</span>
+    </div>
+  </div>
+  <div class="bench-desc">
+    首个系统性多语言 SWE-bench 扩展，覆盖 Java、TypeScript、JavaScript、Go、Rust、C、C++ 共 7 种语言（加 Python 共 8 种），1,632 个专家精心筛选实例，来自 39 个仓库。同时发布 Multi-SWE-RL（初始 4,723 实例）供 RL 训练。
+  </div>
+  <div class="bench-meta-row">
+    <div class="bench-meta-item"><div class="bench-meta-key">总实例数</div><div class="bench-meta-val">1,632</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">语言数</div><div class="bench-meta-val">7+1（+Python）</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">仓库数</div><div class="bench-meta-val">39</div></div>
+  </div>
+  <div class="innovations">
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>多语言覆盖</strong>：Java / Rust / Go / TS / JS / C / C++ 首次纳入统一评测框架</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>配套轻量版</strong>：Multi-SWE-bench Mini（400 题）和 Flash（300 题），节省评测算力</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>跨语言分析</strong>：揭示不同语言 agent 解题率差异及失败模式（Go/Python 最高，Rust 最难）</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>Multi-SWE-RL</strong>：同步开源 RL 社区数据集，推动多语言 RL 研究</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- SWE-bench-Live -->
+<div class="bench-card">
+<div class="bench-card-inner">
+<div class="bench-accent-bar" style="background:var(--dim-live)"></div>
+<div class="bench-body">
+  <div class="bench-top">
+    <div>
+      <div class="bench-name">SWE-bench-Live</div>
+      <div class="bench-paper">arXiv 2505.23419 · Microsoft · NeurIPS 2025 D&amp;B</div>
+    </div>
+    <div class="bench-tags">
+      <span class="tag" style="background:var(--dim-live)">动态更新</span>
+      <span class="tag" style="background:var(--dim-anti)">抗污染</span>
+    </div>
+  </div>
+  <div class="bench-desc">
+    核心贡献是"持续更新"设计：通过全自动 RepoLaunch Pipeline 从 GitHub 实时收集 2024 年以来的新 Issue，无需人工即可扩充数据集。初始 1,319 题（93 个仓库），后扩至 1,890 题（223 仓库）；已延伸至 Multi-Language 和 Windows 版本。
+  </div>
+  <div class="bench-meta-row">
+    <div class="bench-meta-item"><div class="bench-meta-key">初始题目</div><div class="bench-meta-val">1,319 → 1,890+</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">仓库数</div><div class="bench-meta-val">93 → 223+</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">数据时间</div><div class="bench-meta-val">2024.01 – 至今</div></div>
+  </div>
+  <div class="innovations">
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>全自动 Pipeline（RepoLaunch）</strong>：GitHub API→Issue 筛选→Docker 环境构建→测试验证，全程无人工干预</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>时间抗污染</strong>：仅纳入 2024 年后的 Issue，模型训练截止日前的数据无法覆盖</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>持续扩展</strong>：已推出 Multi-Language 版（多语言）和 Windows 版（PowerShell 环境）</div></div>
+    <div class="innovation-row"><span class="inno-icon">⚠️</span><div class="inno-text"><strong>注意</strong>：仅自动筛选，质量验证依赖执行测试，无人工审核，可能含噪声题</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+</div>
+</div>
+
+<!-- ═══════════════ 2025 中后期 ═══════════════ -->
+<div class="year-group">
+<div class="year-label">深度扩展期：2025 中后期</div>
+<div class="bench-cards">
+
+<!-- SWE-bench Pro -->
+<div class="bench-card">
+<div class="bench-card-inner">
+<div class="bench-accent-bar" style="background:var(--dim-hard)"></div>
+<div class="bench-body">
+  <div class="bench-top">
+    <div>
+      <div class="bench-name">SWE-bench Pro</div>
+      <div class="bench-paper">arXiv 2509.16941 · Scale AI · ICLR 2026 投稿</div>
+    </div>
+    <div class="bench-tags">
+      <span class="tag" style="background:var(--dim-hard)">难度提升</span>
+      <span class="tag" style="background:var(--dim-anti)">抗污染</span>
+    </div>
+  </div>
+  <div class="bench-desc">
+    （已详细介绍）企业级 patch 生成，平均改动 107 行 / 4.1 文件，三集设计（Public/Commercial/Held-Out）。引入 GPL 协议 + 商业私有仓库双重抗污染机制，人工增强 Requirements + Interface 规格。
+  </div>
+  <div class="bench-meta-row">
+    <div class="bench-meta-item"><div class="bench-meta-key">总题数</div><div class="bench-meta-val">1,865</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">仓库数</div><div class="bench-meta-val">41（4 语言）</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">SOTA</div><div class="bench-meta-val">43.6% Pass@1</div></div>
+  </div>
+  <div class="innovations">
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>GPL 协议 + 商业仓库</strong>：法律+访问控制双重隔离训练数据</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>人工增强三件套</strong>：Problem Statement + Requirements + Interface，减少假阴性</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>三集 held-out 设计</strong>：防止对 public 集过拟合，长期维护评测信度</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>企业域覆盖</strong>：Consumer App / B2B 平台 / Developer Tools 三类领域</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- SWE-bench++ -->
+<div class="bench-card">
+<div class="bench-card-inner">
+<div class="bench-accent-bar" style="background:var(--dim-scale)"></div>
+<div class="bench-body">
+  <div class="bench-top">
+    <div>
+      <div class="bench-name">SWE-bench++</div>
+      <div class="bench-paper">arXiv 2512.17419 · 2025-12</div>
+    </div>
+    <div class="bench-tags">
+      <span class="tag" style="background:var(--dim-scale)">规模扩展</span>
+      <span class="tag" style="background:var(--dim-lang)">多语言</span>
+    </div>
+  </div>
+  <div class="bench-desc">
+    全自动化生成框架，将 GitHub PR 转换为可执行评测任务，突破原版手工策划的规模瓶颈。初始包含 11,133 实例（3,971 个仓库，11 种语言），同时自动生成 hint-guided 训练轨迹。核心技术创新是三态测试 Oracle 和神经网络辅助日志解析。
+  </div>
+  <div class="bench-meta-row">
+    <div class="bench-meta-item"><div class="bench-meta-key">实例数</div><div class="bench-meta-val">11,133</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">仓库数</div><div class="bench-meta-val">3,971</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">语言数</div><div class="bench-meta-val">11</div></div>
+  </div>
+  <div class="innovations">
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>三态测试 Oracle</strong>：Before/After/Neutral 三状态区分 bug fix 和 feature request，解决原有二态 Oracle 无法处理 new API 的问题</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>神经网络日志解析</strong>：替代静态正则表达式，支持长尾语言和非标准日志格式</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>Hint-Guided 训练轨迹</strong>：对强模型失败实例自动合成带提示的训练样本，兼顾评测和训练</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>规模量级跃升</strong>：11K 实例 vs 原版 2.3K，覆盖仓库提升 ~330 倍</div></div>
+  </div>
+  <div class="score-row">
+    <span class="score-chip"><span class="model">Claude Sonnet 4.5 Pass@10 </span><span class="pct">36.2%</span></span>
+    <span class="score-chip"><span class="model">GPT-4o Pass@10 </span><span class="pct">16.9%</span></span>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- SWE-bench+ (质量问题分析) -->
+<div class="bench-card">
+<div class="bench-card-inner">
+<div class="bench-accent-bar" style="background:#dc2626"></div>
+<div class="bench-body">
+  <div class="bench-top">
+    <div>
+      <div class="bench-name">SWE-bench+（质量审计）</div>
+      <div class="bench-paper">ICLR 2026 投稿 · 多机构</div>
+    </div>
+    <div class="bench-tags">
+      <span class="tag" style="background:#dc2626">质量审计</span>
+      <span class="tag" style="background:var(--dim-eval)">评估方式</span>
+    </div>
+  </div>
+  <div class="bench-desc">
+    对 SWE-bench Lite 和 Verified 进行系统性质量审计，发现并量化了两类主要缺陷：Answer Leakage（Issue 描述中直接包含解法线索）和 Weak Test Cases（测试套件无法有效区分正误解）。研究揭示现有评测分数可能被高估。
+  </div>
+  <div class="bench-meta-row">
+    <div class="bench-meta-item"><div class="bench-meta-key">Lite 答案泄漏</div><div class="bench-meta-val">15.67%</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">Verified 答案泄漏</div><div class="bench-meta-val">22.6%</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">Lite 弱测试</div><div class="bench-meta-val">13.33%</div></div>
+  </div>
+  <div class="innovations">
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>Answer Leakage 分类</strong>：区分 Direct Leak（代码直接出现在 Issue 中）和 Hint-based（含强烈指向线索）</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>测试强度量化</strong>：提出弱测试套件识别方法，为后续基准设计提供参考</div></div>
+    <div class="innovation-row"><span class="inno-icon">⚠️</span><div class="inno-text"><strong>意义</strong>：解释了为何部分模型"能解 SWE-bench 但真实表现差"——现有分数存在系统性高估</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- SWE-EVO -->
+<div class="bench-card">
+<div class="bench-card-inner">
+<div class="bench-accent-bar" style="background:var(--dim-hard)"></div>
+<div class="bench-body">
+  <div class="bench-top">
+    <div>
+      <div class="bench-name">SWE-EVO</div>
+      <div class="bench-paper">arXiv 2512.18470 · FPT Software AI · 2025-12</div>
+    </div>
+    <div class="bench-tags">
+      <span class="tag" style="background:var(--dim-hard)">长时序</span>
+      <span class="tag" style="background:var(--dim-task)">任务扩展</span>
+    </div>
+  </div>
+  <div class="bench-desc">
+    将 SWE-bench 从"单 Issue 修复"扩展到"软件持续演化"：给定版本 Release Notes，要求模型规划并实现跨多个文件、多步骤的代码演化，平均涉及 21 个文件，需通过平均 874 个测试。引入 Fix Rate 指标衡量部分完成度。
+  </div>
+  <div class="bench-meta-row">
+    <div class="bench-meta-item"><div class="bench-meta-key">任务数</div><div class="bench-meta-val">48</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">平均文件数</div><div class="bench-meta-val">21 个文件</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">测试数/任务</div><div class="bench-meta-val">平均 874</div></div>
+  </div>
+  <div class="innovations">
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>Release-Note 驱动</strong>：输入为版本发布说明（需求文档），而非单一 Issue，更贴近真实开发工作流</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>Fix Rate 指标</strong>：衡量部分解决进度（通过测试数/总测试数），而非仅 Pass/Fail 二值</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>极端能力差距揭示</strong>：GPT-5.4+OpenHands 仅 25%，而同模型在 SWE-bench Verified 达 72.8%</div></div>
+  </div>
+  <div class="score-row">
+    <span class="score-chip"><span class="model">GPT-5.4 + OpenHands </span><span class="pct">25%</span></span>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- SWE-QA -->
+<div class="bench-card">
+<div class="bench-card-inner">
+<div class="bench-accent-bar" style="background:var(--dim-eval)"></div>
+<div class="bench-body">
+  <div class="bench-top">
+    <div>
+      <div class="bench-name">SWE-QA</div>
+      <div class="bench-paper">arXiv 2509.14635 · 2025-09</div>
+    </div>
+    <div class="bench-tags">
+      <span class="tag" style="background:var(--dim-eval)">代码理解</span>
+      <span class="tag" style="background:var(--dim-task)">任务扩展</span>
+    </div>
+  </div>
+  <div class="bench-desc">
+    从"代码修复"转向"代码问答"：测试 LM 对真实 repo 级别代码库的语义理解能力，涵盖意图理解、跨文件推理、多跳依赖分析等。SWE-QA-Pro 是其升级版，系统解决了长尾覆盖和工具必要性证明问题。
+  </div>
+  <div class="bench-meta-row">
+    <div class="bench-meta-item"><div class="bench-meta-key">QA 对数</div><div class="bench-meta-val">576</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">任务类型</div><div class="bench-meta-val">问答（非修复）</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">评测维度</div><div class="bench-meta-val">多跳推理</div></div>
+  </div>
+  <div class="innovations">
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>范式转换</strong>：从代码生成/修复转向代码语义理解，测量模型能否"读懂"大型代码库</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>多跳推理</strong>：跨文件依赖分析、控制流/数据流追踪，非单文件局部问题</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+</div>
+</div>
+
+<!-- ═══════════════ 2026 ═══════════════ -->
+<div class="year-group">
+<div class="year-label">前沿探索：2026</div>
+<div class="bench-cards">
+
+<!-- SWE-Atlas -->
+<div class="bench-card">
+<div class="bench-card-inner">
+<div class="bench-accent-bar" style="background:var(--dim-task)"></div>
+<div class="bench-body">
+  <div class="bench-top">
+    <div>
+      <div class="bench-name">SWE Atlas</div>
+      <div class="bench-paper">arXiv 2605.08366 · Scale AI · 2026-05</div>
+    </div>
+    <div class="bench-tags">
+      <span class="tag" style="background:var(--dim-task)">任务扩展</span>
+      <span class="tag" style="background:var(--dim-eval)">多维评估</span>
+    </div>
+  </div>
+  <div class="bench-desc">
+    SWE-bench Pro 的姊妹作，将 SWE agent 评测扩展到 Issue Resolution 之外的三类真实开发工作流：代码库问答（Codebase Q&amp;A）、测试用例编写（Test Writing）、代码重构（Refactoring）。每类独立评测规程，结合程序化检查和 rubric-based 打分。
+  </div>
+  <div class="bench-meta-row">
+    <div class="bench-meta-item"><div class="bench-meta-key">Codebase Q&A</div><div class="bench-meta-val">124 tasks</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">Test Writing</div><div class="bench-meta-val">90 tasks</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">Refactoring</div><div class="bench-meta-val">70 tasks</div></div>
+  </div>
+  <div class="innovations">
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>工作流全谱覆盖</strong>：补充了原版只测"修 bug"的盲区——Q&amp;A（理解）、测试写作（验证）、重构（维护）</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>Under-specified 任务</strong>：任务描述故意不完整，要求 agent 主动探索确定方向，更贴近真实需求</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>混合评测协议</strong>：程序化验证 + Rubric 打分，每类工作流独立评估规程，避免一刀切指标</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>纵向跟踪</strong>：对 Claude Opus 4.1→4.7 八个月连续评测，验证各工作流能力单调提升</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- SWE-QA-Pro -->
+<div class="bench-card">
+<div class="bench-card-inner">
+<div class="bench-accent-bar" style="background:#7c3aed"></div>
+<div class="bench-body">
+  <div class="bench-top">
+    <div>
+      <div class="bench-name">SWE-QA-Pro</div>
+      <div class="bench-paper">arXiv 2603.16124 · University of Waterloo · ACL 2026</div>
+    </div>
+    <div class="bench-tags">
+      <span class="tag" style="background:#7c3aed">代码理解</span>
+      <span class="tag" style="background:var(--dim-train)">训练方案</span>
+      <span class="tag" style="background:var(--dim-anti)">抗污染</span>
+    </div>
+  </div>
+  <div class="bench-desc">
+    （已详细介绍）SWE-QA 的系统升级，引入 Issue 驱动聚类保障长尾覆盖，难度标定过滤确保 agent 工作流必要性，并配套 SFT→RLAIF 两阶段训练 recipe。Qwen3-8B 训后超越 GPT-4o +2.3 分。
+  </div>
+  <div class="bench-meta-row">
+    <div class="bench-meta-item"><div class="bench-meta-key">优化点</div><div class="bench-meta-val">长尾 + 难度标定</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">Agent 增益</div><div class="bench-meta-val">~13pt vs direct</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">训练成果</div><div class="bench-meta-val">8B > GPT-4o</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ProgramBench -->
+<div class="bench-card">
+<div class="bench-card-inner">
+<div class="bench-accent-bar" style="background:var(--dim-hard)"></div>
+<div class="bench-body">
+  <div class="bench-top">
+    <div>
+      <div class="bench-name">ProgramBench</div>
+      <div class="bench-paper">arXiv 2605.03546 · 2026-05</div>
+    </div>
+    <div class="bench-tags">
+      <span class="tag" style="background:var(--dim-hard)">超高难度</span>
+      <span class="tag" style="background:var(--dim-task)">任务扩展</span>
+    </div>
+  </div>
+  <div class="bench-desc">
+    将任务难度推到极致：不给代码，只给二进制可执行文件 + 文档，要求 agent 从头重建完整软件项目并通过行为等效性验证。测试模型的"逆向工程+架构设计+模块化实现"综合能力。当前最强模型仅在 3% 任务上全部通过测试。
+  </div>
+  <div class="bench-meta-row">
+    <div class="bench-meta-item"><div class="bench-meta-key">输入</div><div class="bench-meta-val">Binary + Docs</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">目标</div><div class="bench-meta-val">完整项目重建</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">SOTA 全通过</div><div class="bench-meta-val">~3%</div></div>
+  </div>
+  <div class="innovations">
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>规格恢复挑战</strong>：不提供 spec，模型需从可观测行为推断规格再实现——超越"给 spec 写代码"</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>行为等效验证</strong>：不要求代码一致，只要求生成程序行为等效（类似归纳程序合成）</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>仅需可执行文件</strong>：采集 pipeline 极简（无需测试套件/语言特定 AST），易于大规模扩展</div></div>
+    <div class="innovation-row"><span class="inno-icon">⚠️</span><div class="inno-text"><strong>现状</strong>：顶级模型全通过率仅 ~3%，揭示"整体架构推理"能力的巨大空白</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- SWE-Cycle -->
+<div class="bench-card">
+<div class="bench-card-inner">
+<div class="bench-accent-bar" style="background:var(--dim-eval)"></div>
+<div class="bench-body">
+  <div class="bench-top">
+    <div>
+      <div class="bench-name">SWE-Cycle</div>
+      <div class="bench-paper">arXiv 2605.13139 · 2026-05</div>
+    </div>
+    <div class="bench-tags">
+      <span class="tag" style="background:var(--dim-eval)">完整周期</span>
+      <span class="tag" style="background:var(--dim-task)">任务扩展</span>
+    </div>
+  </div>
+  <div class="bench-desc">
+    将 Issue Resolution 拆解为三个独立子任务评测：①环境重建（Environment Reconstruction）、②代码实现（Code Implementation）、③验证测试生成（Verification Test Generation），并提供端到端 FullCycle 联合评测（裸仓库出发，无任何先验）。
+  </div>
+  <div class="bench-meta-row">
+    <div class="bench-meta-item"><div class="bench-meta-key">子任务</div><div class="bench-meta-val">3 个独立 + FullCycle</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">起点</div><div class="bench-meta-val">裸仓库（无环境）</div></div>
+  </div>
+  <div class="innovations">
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>能力分解评测</strong>：独立测量"搭环境""写代码""写测试"三种能力，精确定位瓶颈</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>零先验 FullCycle</strong>：不提供预搭建环境，agent 需从裸仓库出发完整走完开发闭环</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- SWE-bench-CL -->
+<div class="bench-card">
+<div class="bench-card-inner">
+<div class="bench-accent-bar" style="background:var(--dim-eval)"></div>
+<div class="bench-body">
+  <div class="bench-top">
+    <div>
+      <div class="bench-name">SWE-bench-CL</div>
+      <div class="bench-paper">arXiv 2507.00014 · Columbia University · 2025/2026</div>
+    </div>
+    <div class="bench-tags">
+      <span class="tag" style="background:var(--dim-eval)">持续学习</span>
+    </div>
+  </div>
+  <div class="bench-desc">
+    基于 SWE-bench Verified，按仓库演化时间序将 Issue 组织为时序链，专门测量 agent 的持续学习能力：跨任务知识迁移、历史经验积累、抗灾难性遗忘。填补了现有 benchmark 缺乏时序结构的空白。
+  </div>
+  <div class="bench-meta-row">
+    <div class="bench-meta-item"><div class="bench-meta-key">数据来源</div><div class="bench-meta-val">SWE-bench Verified</div></div>
+    <div class="bench-meta-item"><div class="bench-meta-key">新增维度</div><div class="bench-meta-val">时序 / CL 评测</div></div>
+  </div>
+  <div class="innovations">
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>时序 Issue 链</strong>：按仓库演化时间排序，评测模型在持续任务流中的知识积累与迁移</div></div>
+    <div class="innovation-row"><span class="inno-icon">✦</span><div class="inno-text"><strong>抗遗忘评测</strong>：测量解决新任务后是否仍能解决历史任务（灾难性遗忘问题）</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+</div>
+</div>
+
+</div><!-- /timeline-wrap -->
+
+<!-- ── 对比表 ── -->
+<div class="section-divider"><span>维度对比矩阵</span></div>
+
+<div class="comparison-wrap">
+<table class="comparison-table">
+<thead>
+<tr>
+  <th>Benchmark</th>
+  <th>规模扩展</th>
+  <th>多语言</th>
+  <th>抗污染</th>
+  <th>动态更新</th>
+  <th>任务超出修复</th>
+  <th>人工验证</th>
+  <th>训练友好</th>
+  <th>难度极限</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td class="bench-name-cell">SWE-bench 原版</td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-part">△</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+</tr>
+<tr>
+  <td class="bench-name-cell">SWE-bench Verified</td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-yes">✓</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+</tr>
+<tr>
+  <td class="bench-name-cell">SWE-bench Multimodal</td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-part">△</span></td>
+  <td><span class="check-part">△</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-yes">✓</span></td>
+  <td><span class="check-part">△</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+</tr>
+<tr>
+  <td class="bench-name-cell">SWE-Gym / SWE-smith</td>
+  <td><span class="check-yes">✓</span></td>
+  <td><span class="check-part">△</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-yes">✓✓</span></td>
+  <td><span class="check-no">✗</span></td>
+</tr>
+<tr>
+  <td class="bench-name-cell">Multi-SWE-bench</td>
+  <td><span class="check-part">△</span></td>
+  <td><span class="check-yes">✓✓</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-yes">✓</span></td>
+  <td><span class="check-part">△</span></td>
+  <td><span class="check-no">✗</span></td>
+</tr>
+<tr>
+  <td class="bench-name-cell">SWE-bench-Live</td>
+  <td><span class="check-yes">✓</span></td>
+  <td><span class="check-part">△</span></td>
+  <td><span class="check-yes">✓</span></td>
+  <td><span class="check-yes">✓✓</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+</tr>
+<tr>
+  <td class="bench-name-cell">SWE-bench Pro</td>
+  <td><span class="check-part">△</span></td>
+  <td><span class="check-part">△</span></td>
+  <td><span class="check-yes">✓✓</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-yes">✓✓</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-yes">✓</span></td>
+</tr>
+<tr>
+  <td class="bench-name-cell">SWE-bench++</td>
+  <td><span class="check-yes">✓✓</span></td>
+  <td><span class="check-yes">✓✓</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-part">△</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-yes">✓</span></td>
+  <td><span class="check-no">✗</span></td>
+</tr>
+<tr>
+  <td class="bench-name-cell">SWE-EVO</td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-yes">✓</span></td>
+  <td><span class="check-part">△</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-yes">✓</span></td>
+</tr>
+<tr>
+  <td class="bench-name-cell">SWE-QA / SWE-QA-Pro</td>
+  <td><span class="check-part">△</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-yes">✓</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-yes">✓✓</span></td>
+  <td><span class="check-yes">✓</span></td>
+  <td><span class="check-yes">✓</span></td>
+  <td><span class="check-no">✗</span></td>
+</tr>
+<tr>
+  <td class="bench-name-cell">SWE Atlas</td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-part">△</span></td>
+  <td><span class="check-yes">✓</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-yes">✓✓</span></td>
+  <td><span class="check-yes">✓✓</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+</tr>
+<tr>
+  <td class="bench-name-cell">ProgramBench</td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-part">△</span></td>
+  <td><span class="check-yes">✓</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-yes">✓✓</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-yes">✓✓</span></td>
+</tr>
+<tr>
+  <td class="bench-name-cell">SWE-Cycle</td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-yes">✓✓</span></td>
+  <td><span class="check-part">△</span></td>
+  <td><span class="check-no">✗</span></td>
+  <td><span class="check-yes">✓</span></td>
+</tr>
+</tbody>
+</table>
+<div style="padding:10px 14px;font-family:var(--sans);font-size:0.72rem;color:var(--muted);border-top:1px solid var(--border)">
+  ✓✓ 核心贡献 &nbsp;·&nbsp; ✓ 有支持 &nbsp;·&nbsp; △ 部分支持 &nbsp;·&nbsp; ✗ 不涉及
+</div>
+</div>
+
+<!-- ── 优化维度总结 ── -->
+<div class="section-divider"><span>六大优化维度总结</span></div>
+
+<div class="dim-grid">
+  <div class="dim-card">
+    <div class="dim-title" style="color:var(--dim-anti)">① 抗数据污染</div>
+    <div class="dim-items">• GPL/Copyleft 协议仓库（Pro）<br>• 商业私有仓库（Pro Commercial）<br>• 时间窗口隔离（Live，2024 后）<br>• 私有测试集（Multimodal，Held-Out）</div>
+  </div>
+  <div class="dim-card">
+    <div class="dim-title" style="color:var(--dim-scale)">② 规模与自动化</div>
+    <div class="dim-items">• SWE-bench++：11K 任务 / 3,971 仓库<br>• SWE-smith：50K 合成任务<br>• SWE-bench-Live：自动 Pipeline 持续更新<br>• 无需手工 → 神经网络日志解析</div>
+  </div>
+  <div class="dim-card">
+    <div class="dim-title" style="color:var(--dim-lang)">③ 多语言扩展</div>
+    <div class="dim-items">• Multi-SWE-bench：Java/Rust/Go/TS/JS/C/C++<br>• SWE-bench++：11 种语言<br>• SWE-bench-Live：Multi-Language + Windows<br>• SWE-bench Pro：Python/Go/JS/TS</div>
+  </div>
+  <div class="dim-card">
+    <div class="dim-title" style="color:var(--dim-task)">④ 任务类型扩展</div>
+    <div class="dim-items">• 视觉软件（Multimodal）<br>• 代码问答（SWE-QA / SWE-QA-Pro）<br>• 测试写作 + 重构（SWE Atlas）<br>• 软件演化（SWE-EVO）<br>• 完整周期（SWE-Cycle）<br>• 逆向重建（ProgramBench）</div>
+  </div>
+  <div class="dim-card">
+    <div class="dim-title" style="color:var(--dim-hard)">⑤ 难度与现实性</div>
+    <div class="dim-items">• 多文件 / 多百行（SWE Pro，平均 107 行）<br>• 长时序演化（SWE-EVO，21 文件）<br>• Release Notes 驱动（SWE-EVO）<br>• 无 spec 逆向（ProgramBench）<br>• 企业私有代码库（Pro Commercial）</div>
+  </div>
+  <div class="dim-card">
+    <div class="dim-title" style="color:var(--dim-eval)">⑥ 评估方式改进</div>
+    <div class="dim-items">• 人工 Requirements + Interface（Pro）<br>• Fix Rate 部分进度指标（EVO）<br>• Rubric + 程序化混合（SWE Atlas）<br>• 难度标定过滤（SWE-QA-Pro）<br>• 时序 CL 评测（SWE-bench-CL）<br>• 质量审计暴露 Answer Leakage（SWE-bench+）</div>
+  </div>
+</div>
+
+
+<script>
+(function(){
+  function postH(){
+    var h = Math.max(document.documentElement.scrollHeight || 0, document.body ? document.body.scrollHeight : 0);
+    if (h > 80 && window.parent !== window) {
+      window.parent.postMessage({ type: "dz-widget-height", id: location.pathname.split("/").pop(), height: h }, "*");
+    }
+  }
+  window.addEventListener("load", postH);
+  window.addEventListener("resize", postH);
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(postH).observe(document.documentElement);
+  }
+  setTimeout(postH, 120);
+  setTimeout(postH, 600);
+})();
+</script>
+
+</body>
+</html>

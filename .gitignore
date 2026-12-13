@@ -1,0 +1,4 @@
+# Local tools & editor checkpoints (never publish to GitHub Pages)
+ku-doc-manage.zip
+.ipynb_checkpoints/
+.DS_Store

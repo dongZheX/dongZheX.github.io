@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SWE-bench 开源脚手架全景对比</title>
+<style>
+:root {
+  --bg:#fff;--bg-2:#f5f5f0;--bg-3:#eeede8;--text:#1a1a1a;--muted:#6b6b6b;--faint:#9b9b9b;
+  --border:rgba(0,0,0,.10);--border-2:rgba(0,0,0,.18);
+  --ok-bg:#e8f5e9;--ok-text:#1e7e34;--err-bg:#fde8e8;--err-text:#c81e1e;
+  --warn-bg:#fff8e1;--warn-text:#b45309;--info-bg:#e8f0fe;--info-text:#1a56db;
+  --mono:'Berkeley Mono','Fira Code',monospace;
+  --sans:'Anthropic Sans','DM Sans',system-ui,sans-serif;
+
+  /* Paradigm colors */
+  --c-agentic:   #1e40af;   /* ReAct/agentic */
+  --c-workflow:  #065f46;   /* pipeline/agentless */
+  --c-hybrid:    #7c2d12;   /* hybrid */
+  --c-train:     #4c1d95;   /* training gym */
+  --c-self:      #831843;   /* self-evolving */
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#1a1a1a;--bg-2:#242424;--bg-3:#2e2e2e;--text:#ebebeb;--muted:#9b9b9b;--faint:#6b6b6b;
+  --border:rgba(255,255,255,.10);--border-2:rgba(255,255,255,.18);
+  --ok-bg:#1a2e1a;--ok-text:#5cdb95;--err-bg:#2e1a1a;--err-text:#ff6b6b;
+  --warn-bg:#2e2010;--warn-text:#ffb84d;--info-bg:#1a2744;--info-text:#7eaaff;
+  --c-agentic:   #60a5fa;
+  --c-workflow:  #34d399;
+  --c-hybrid:    #fb923c;
+  --c-train:     #c084fc;
+  --c-self:      #f472b6;
+}}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Georgia','Noto Serif SC',serif;background:var(--bg-2);color:var(--text);padding:28px 16px 64px;}
+
+/* ─ HERO ─ */
+.hero{text-align:center;margin-bottom:32px;}
+.hero h1{font-family:'Palatino Linotype','Book Antiqua',Palatino,serif;font-size:1.65rem;font-weight:700;letter-spacing:.02em;margin-bottom:6px;}
+.hero p{font-family:var(--sans);font-size:.83rem;color:var(--muted);max-width:580px;margin:0 auto;line-height:1.6;}
+
+/* ─ PARADIGM LEGEND ─ */
+.legend{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:28px;}
+.legend-item{display:flex;align-items:center;gap:5px;font-family:var(--sans);font-size:.72rem;color:var(--muted);}
+.ldot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+
+/* ─ PARADIGM SECTION ─ */
+.section-div{text-align:center;margin:36px 0 20px;position:relative;}
+.section-div::before{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:var(--border-2);}
+.section-div span{font-family:var(--sans);font-size:.73rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);background:var(--bg-2);padding:0 16px;position:relative;}
+
+.max-wrap{max-width:940px;margin:0 auto;}
+
+/* ─ SCAFFOLD CARD ─ */
+.scaffold-card{background:var(--bg);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:18px;box-shadow:0 1px 6px rgba(0,0,0,.06);transition:box-shadow .2s;}
+.scaffold-card:hover{box-shadow:0 4px 18px rgba(0,0,0,.10);}
+
+.card-stripe{display:grid;grid-template-columns:5px 1fr;}
+.accent-bar{width:5px;}
+
+.card-body{padding:18px 22px 20px;}
+
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px;}
+.card-name{font-family:'Palatino Linotype','Book Antiqua',Palatino,serif;font-size:1.1rem;font-weight:700;color:var(--text);}
+.card-sub{font-family:var(--sans);font-size:.72rem;color:var(--faint);margin-top:2px;}
+.tag-row{display:flex;gap:5px;flex-wrap:wrap;flex-shrink:0;}
+.tag{font-family:var(--sans);font-size:.65rem;font-weight:700;padding:2px 8px;border-radius:100px;color:#fff;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;}
+
+/* ─ DESCRIPTION ─ */
+.card-desc{font-family:var(--sans);font-size:.83rem;line-height:1.6;color:var(--text);margin-bottom:14px;}
+
+/* ─ TWO-COL DETAIL ─ */
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+.detail-box{background:var(--bg-2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;}
+.detail-label{font-family:var(--sans);font-size:.67rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--faint);margin-bottom:6px;}
+.detail-items{display:flex;flex-direction:column;gap:4px;}
+.di{display:flex;gap:7px;align-items:flex-start;font-family:var(--sans);font-size:.78rem;line-height:1.5;color:var(--text);}
+.di-icon{flex-shrink:0;font-size:.7rem;opacity:.65;margin-top:2px;}
+
+/* ─ META ROW ─ */
+.meta-row{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px;}
+.meta-item{display:flex;flex-direction:column;gap:1px;}
+.meta-key{font-family:var(--sans);font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--faint);}
+.meta-val{font-family:var(--mono);font-size:.78rem;font-weight:600;color:var(--text);}
+
+/* ─ SCORE BAR ─ */
+.score-box{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;}
+.score-chip{font-family:var(--sans);font-size:.73rem;padding:3px 10px;border-radius:6px;background:var(--bg-3);color:var(--text);display:inline-flex;gap:5px;align-items:center;}
+.score-chip .sc-label{color:var(--muted);}
+.score-chip .sc-val{font-weight:700;}
+
+/* ─ COMPARISON TABLE ─ */
+.cmp-wrap{background:var(--bg);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,.06);margin-bottom:28px;}
+.cmp-table{width:100%;border-collapse:collapse;font-family:var(--sans);font-size:.77rem;}
+.cmp-table th{background:var(--bg-3);padding:8px 10px;text-align:left;font-weight:700;font-size:.67rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border-2);white-space:nowrap;}
+.cmp-table td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.cmp-table tr:last-child td{border-bottom:none;}
+.cmp-table tr:nth-child(even) td{background:var(--bg-2);}
+.cmp-name{font-weight:700;white-space:nowrap;}
+.yes{color:#16a34a;font-size:.9rem;} .no{color:var(--faint);font-size:.9rem;} .part{color:var(--warn-text);font-size:.9rem;}
+.paradigm-chip{font-family:var(--sans);font-size:.65rem;font-weight:700;padding:2px 8px;border-radius:100px;color:#fff;white-space:nowrap;}
+.cost-low{color:#16a34a;font-weight:700;} .cost-med{color:var(--warn-text);font-weight:700;} .cost-high{color:#dc2626;font-weight:700;}
+
+/* ─ KEY INSIGHT BOX ─ */
+.insight-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:28px;}
+.insight-card{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px;}
+.insight-title{font-family:var(--sans);font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.1em;margin-bottom:7px;}
+.insight-body{font-family:var(--sans);font-size:.79rem;color:var(--muted);line-height:1.55;}
+.insight-body strong{color:var(--text);font-weight:700;}
+
+@media(max-width:600px){
+  .detail-grid{grid-template-columns:1fr;}
+  .cmp-table{font-size:.68rem;}
+  .cmp-table th,.cmp-table td{padding:5px 7px;}
+  .card-top{flex-direction:column;}
+}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>SWE-bench 开源脚手架全景对比</h1>
+  <p>从 SWE-Agent 到 Live-SWE-agent，梳理主流开源脚手架的架构范式、核心优化点与适用场景，截止 2026 年 5 月</p>
+</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="ldot" style="background:var(--c-agentic)"></div>Agentic（自主交互）</div>
+  <div class="legend-item"><div class="ldot" style="background:var(--c-workflow)"></div>Pipeline / Agentless（固定流程）</div>
+  <div class="legend-item"><div class="ldot" style="background:var(--c-hybrid)"></div>Hybrid（混合）</div>
+  <div class="legend-item"><div class="ldot" style="background:var(--c-train)"></div>Training Gym（训练环境）</div>
+  <div class="legend-item"><div class="ldot" style="background:var(--c-self)"></div>Self-Evolving（运行时自进化）</div>
+</div>
+
+<div class="max-wrap">
+
+<!-- ══════════════════════════════════════════
+  PARADIGM 1: Agentic / ReAct
+══════════════════════════════════════════ -->
+<div class="section-div"><span>范式一：Agentic 自主交互（ReAct Loop）</span></div>
+
+<!-- SWE-Agent -->
+<div class="scaffold-card">
+<div class="card-stripe">
+<div class="accent-bar" style="background:var(--c-agentic)"></div>
+<div class="card-body">
+  <div class="card-top">
+    <div>
+      <div class="card-name">SWE-Agent</div>
+      <div class="card-sub">Princeton NLP / Stanford · 2024-04 · arXiv 2405.15793</div>
+    </div>
+    <div class="tag-row">
+      <span class="tag" style="background:var(--c-agentic)">Agentic</span>
+      <span class="tag" style="background:#475569">开创性</span>
+    </div>
+  </div>
+  <div class="card-desc">
+    SWE-bench 生态的奠基脚手架。核心创新是 <strong>Agent-Computer Interface（ACI）</strong>——专为代码操作设计的自定义工具集（文件浏览、搜索、编辑、测试执行），让 LM 以类人方式与代码仓库交互。首次将 LM-as-SWE-agent 带到可用水准，确立了此后的 ReAct Loop 范式。
+  </div>
+  <div class="detail-grid">
+    <div class="detail-box">
+      <div class="detail-label">✅ 核心优势</div>
+      <div class="detail-items">
+        <div class="di"><span class="di-icon">▸</span>自定义 ACI 工具集，覆盖 read / search / edit / execute 四类能力</div>
+        <div class="di"><span class="di-icon">▸</span>完全自主决策，agent 自行规划下一步动作</div>
+        <div class="di"><span class="di-icon">▸</span>生态齐全：轨迹记录、可视化、多模型支持</div>
+        <div class="di"><span class="di-icon">▸</span>SWE-bench 官方评测默认脚手架，社区基准</div>
+        <div class="di"><span class="di-icon">▸</span>开源完善，文档详尽，研究友好</div>
+      </div>
+    </div>
+    <div class="detail-box">
+      <div class="detail-label">⚠️ 主要缺陷</div>
+      <div class="detail-items">
+        <div class="di"><span class="di-icon">▸</span><strong>Prompt 线性增长</strong>：每步将所有历史追加到 context，长任务极易溢出</div>
+        <div class="di"><span class="di-icon">▸</span>依赖特定 ACI 工具格式，部分小模型工具调用失败率高</div>
+        <div class="di"><span class="di-icon">▸</span>多文件复杂任务下易陷入循环（SWE Pro 分析：Sonnet 4 达 57.4% stuck in loop）</div>
+        <div class="di"><span class="di-icon">▸</span>框架较重，自定义成本相对较高</div>
+      </div>
+    </div>
+  </div>
+  <div class="meta-row">
+    <div class="meta-item"><div class="meta-key">SWE-bench Verified</div><div class="meta-val">~55%（Claude Sonnet）</div></div>
+    <div class="meta-item"><div class="meta-key">每题成本</div><div class="meta-val">中等（~$1–3）</div></div>
+    <div class="meta-item"><div class="meta-key">API 调用数</div><div class="meta-val">~35.5（Qwen3-32B）</div></div>
+    <div class="meta-item"><div class="meta-key">适合场景</div><div class="meta-val">研究基准 / 单文件任务</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- OpenHands -->
+<div class="scaffold-card">
+<div class="card-stripe">
+<div class="accent-bar" style="background:var(--c-agentic)"></div>
+<div class="card-body">
+  <div class="card-top">
+    <div>
+      <div class="card-name">OpenHands（原 OpenDevin）</div>
+      <div class="card-sub">All-Hands AI · 2024 · arXiv 2407.16741</div>
+    </div>
+    <div class="tag-row">
+      <span class="tag" style="background:var(--c-agentic)">Agentic</span>
+      <span class="tag" style="background:#0f4c81">平台级</span>
+    </div>
+  </div>
+  <div class="card-desc">
+    定位为"AI 软件开发者通用平台"，提供 <strong>CodeAct</strong> 统一动作空间（可执行 Python 代码作为 action，比 JSON/文本 action 提升 ~20%）。支持多 agent 类型（CodeAct、SWE-Agent、BrowsingAgent 等）协作，配备 IPython Server、Web 浏览器、文件编辑等丰富工具集，具备 Web UI 和 Human-in-the-loop 交互能力。
+  </div>
+  <div class="detail-grid">
+    <div class="detail-box">
+      <div class="detail-label">✅ 核心优势</div>
+      <div class="detail-items">
+        <div class="di"><span class="di-icon">▸</span><strong>CodeAct</strong>：以可执行 Python 作为 action，统一工具调用，适配所有模型</div>
+        <div class="di"><span class="di-icon">▸</span>最丰富的工具集：IPython、浏览器、编辑器、人工介入入口</div>
+        <div class="di"><span class="di-icon">▸</span>多 agent 架构，支持 agent 间协作与专业化分工</div>
+        <div class="di"><span class="di-icon">▸</span>Web UI，产品化程度高，适合企业部署</div>
+        <div class="di"><span class="di-icon">▸</span>最广被用作 SFT/RL 训练数据收集的脚手架（SWE-Gym、R2E-Gym 均基于此）</div>
+        <div class="di"><span class="di-icon">▸</span>15+ benchmark 上评测，泛化性最强</div>
+      </div>
+    </div>
+    <div class="detail-box">
+      <div class="detail-label">⚠️ 主要缺陷</div>
+      <div class="detail-items">
+        <div class="di"><span class="di-icon">▸</span><strong>最高 CPU/测试执行成本</strong>：默认运行回归测试，CPU 时间极长（727.9s/题）</div>
+        <div class="di"><span class="di-icon">▸</span>重量级平台，启动配置复杂，不如 mini-SWE-agent 轻量</div>
+        <div class="di"><span class="di-icon">▸</span>与弱模型配合时性能下滑显著（模型-脚手架耦合问题）</div>
+        <div class="di"><span class="di-icon">▸</span>Prompt 同样存在线性增长问题，长任务 context 溢出风险</div>
+      </div>
+    </div>
+  </div>
+  <div class="meta-row">
+    <div class="meta-item"><div class="meta-key">SWE-bench Verified</div><div class="meta-val">~55%（Claude Sonnet 4）</div></div>
+    <div class="meta-item"><div class="meta-key">每题成本</div><div class="meta-val">中高（CPU 时间最长）</div></div>
+    <div class="meta-item"><div class="meta-key">训练用途</div><div class="meta-val">SWE-Gym / R2E-Gym 首选</div></div>
+    <div class="meta-item"><div class="meta-key">适合场景</div><div class="meta-val">产品化部署 / 训练数据收集</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- Moatless Tools -->
+<div class="scaffold-card">
+<div class="card-stripe">
+<div class="accent-bar" style="background:var(--c-agentic)"></div>
+<div class="card-body">
+  <div class="card-top">
+    <div>
+      <div class="card-name">Moatless Tools</div>
+      <div class="card-sub">Albert Örwall · 2024 · github.com/aorwall/moatless-tools</div>
+    </div>
+    <div class="tag-row">
+      <span class="tag" style="background:var(--c-agentic)">Agentic</span>
+      <span class="tag" style="background:#065f46">语义检索</span>
+    </div>
+  </div>
+  <div class="card-desc">
+    以 <strong>语义搜索强化的文件定位</strong> 为核心，工具集最为细粒度（37 种 action 类别，含独立的 FindClass、FindFunction、FindCodeSnippet、SemanticSearch、GrepTool 等），并额外提供 <strong>validate</strong> 类工具（专用测试运行 / lint）。基于有限状态机（FSM）结构管理 agent 状态，支持回滚到历史状态。以极低成本（$0.14/题，Claude 3.5 Sonnet 39%）著称。
+  </div>
+  <div class="detail-grid">
+    <div class="detail-box">
+      <div class="detail-label">✅ 核心优势</div>
+      <div class="detail-items">
+        <div class="di"><span class="di-icon">▸</span><strong>细粒度语义搜索</strong>：精确定位类/函数/代码片段，比全文检索更精准</div>
+        <div class="di"><span class="di-icon">▸</span><strong>极低成本</strong>：$0.14/题（DeepSeek V3 $0.01/题），性价比最优</div>
+        <div class="di"><span class="di-icon">▸</span>唯一提供独立 validate 工具的脚手架，测试反馈更直接</div>
+        <div class="di"><span class="di-icon">▸</span>FSM 状态管理，支持轨迹回滚，减少不可逆错误</div>
+        <div class="di"><span class="di-icon">▸</span>SWE-Search（ICLR 2025）在其基础上加入 MCTS 树搜索，进一步提升</div>
+      </div>
+    </div>
+    <div class="detail-box">
+      <div class="detail-label">⚠️ 主要缺陷</div>
+      <div class="detail-items">
+        <div class="di"><span class="di-icon">▸</span>FSM 灵活性受限，模型难以"越轨"探索，复杂多步任务受限</div>
+        <div class="di"><span class="di-icon">▸</span>无显式循环检测机制，agent 有陷入无限循环的风险</div>
+        <div class="di"><span class="di-icon">▸</span>37 类工具对弱模型选择负担过重</div>
+        <div class="di"><span class="di-icon">▸</span>社区维护者为个人开发者，更新频率不稳定</div>
+      </div>
+    </div>
+  </div>
+  <div class="meta-row">
+    <div class="meta-item"><div class="meta-key">SWE-bench Verified</div><div class="meta-val">~55%（Claude 3.5 Sonnet）</div></div>
+    <div class="meta-item"><div class="meta-key">每题成本</div><div class="meta-val">$0.14（最低）</div></div>
+    <div class="meta-item"><div class="meta-key">工具数</div><div class="meta-val">37 类 action</div></div>
+    <div class="meta-item"><div class="meta-key">适合场景</div><div class="meta-val">成本敏感 / 精准定位任务</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- AutoCodeRover -->
+<div class="scaffold-card">
+<div class="card-stripe">
+<div class="accent-bar" style="background:var(--c-hybrid)"></div>
+<div class="card-body">
+  <div class="card-top">
+    <div>
+      <div class="card-name">AutoCodeRover</div>
+      <div class="card-sub">NUS · 2024-04 · arXiv 2404.05427</div>
+    </div>
+    <div class="tag-row">
+      <span class="tag" style="background:var(--c-hybrid)">Hybrid</span>
+      <span class="tag" style="background:#065f46">AST 分析</span>
+    </div>
+  </div>
+  <div class="card-desc">
+    结合 <strong>AST 静态分析</strong> 与 LLM 推理的混合方案：先通过 AST 工具精确定位相关代码结构（类/函数/调用链），再调用 LLM 生成 patch。工具集刻意精简（仅针对定位和修复两类），降低模型负担。在资源约束评测中，以极少 API 调用（仅 14.7 次）实现 38% 解决率（Qwen3-32B），效率最高。
+  </div>
+  <div class="detail-grid">
+    <div class="detail-box">
+      <div class="detail-label">✅ 核心优势</div>
+      <div class="detail-items">
+        <div class="di"><span class="di-icon">▸</span><strong>AST 分析</strong>：静态结构分析比纯 LLM 搜索更精准，定位误差低</div>
+        <div class="di"><span class="di-icon">▸</span><strong>API 调用极少（14.7 次）</strong>，Token 消耗最低（55.5K input tokens）</div>
+        <div class="di"><span class="di-icon">▸</span>与弱模型兼容性最佳：GPT-4o-mini 下仍保持 12% 解决率</div>
+        <div class="di"><span class="di-icon">▸</span>约 $0.7/题，性价比高</div>
+        <div class="di"><span class="di-icon">▸</span>模块化设计，易于集成到 CI/CD 流程</div>
+      </div>
+    </div>
+    <div class="detail-box">
+      <div class="detail-label">⚠️ 主要缺陷</div>
+      <div class="detail-items">
+        <div class="di"><span class="di-icon">▸</span>AST 分析强依赖 Python 生态，多语言支持弱</div>
+        <div class="di"><span class="di-icon">▸</span>固定两阶段流程（定位→修复），缺乏动态调整能力</div>
+        <div class="di"><span class="di-icon">▸</span>对非结构化 / 脚本类代码（无明确 class/func）效果较差</div>
+        <div class="di"><span class="di-icon">▸</span>多文件联动修改场景下局限性明显</div>
+      </div>
+    </div>
+  </div>
+  <div class="meta-row">
+    <div class="meta-item"><div class="meta-key">SWE-bench Verified</div><div class="meta-val">38%（Qwen3-32B）</div></div>
+    <div class="meta-item"><div class="meta-key">API 调用数</div><div class="meta-val">14.7 次（最少）</div></div>
+    <div class="meta-item"><div class="meta-key">每题成本</div><div class="meta-val">~$0.70</div></div>
+    <div class="meta-item"><div class="meta-key">适合场景</div><div class="meta-val">低成本 / 弱模型适配</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+  PARADIGM 2: Pipeline / Agentless
+══════════════════════════════════════════ -->
+<div class="section-div"><span>范式二：Pipeline / Agentless（固定流程）</span></div>
+
+<!-- Agentless -->
+<div class="scaffold-card">
+<div class="card-stripe">
+<div class="accent-bar" style="background:var(--c-workflow)"></div>
+<div class="card-body">
+  <div class="card-top">
+    <div>
+      <div class="card-name">Agentless</div>
+      <div class="card-sub">UIUC · 2024-07 · arXiv 2407.01489</div>
+    </div>
+    <div class="tag-row">
+      <span class="tag" style="background:var(--c-workflow)">Pipeline</span>
+      <span class="tag" style="background:#475569">Workflow-based</span>
+    </div>
+  </div>
+  <div class="card-desc">
+    以"<strong>反直觉的简单</strong>"著称：完全不让 LLM 自主决策下一步动作，而是将 SWE 任务分解为三个确定性阶段——<strong>① Localization</strong>（层级检索定位故障文件/函数/行）→ <strong>② Repair</strong>（采样多个候选 Patch）→ <strong>③ Patch Validation</strong>（执行测试选最优 Patch）。发布时以 $0.70/题 超越所有 agentic 方案，颠覆"复杂 agent 更好"的认知。
+  </div>
+  <div class="detail-grid">
+    <div class="detail-box">
+      <div class="detail-label">✅ 核心优势</div>
+      <div class="detail-items">
+        <div class="di"><span class="di-icon">▸</span><strong>可解释性最高</strong>：固定三阶段流程，每步可独立调试和优化</div>
+        <div class="di"><span class="di-icon">▸</span>多候选 Patch + 测试选最优，天然具备 Best-of-N 效果</div>
+        <div class="di"><span class="di-icon">▸</span>每步为单轮问题，天然适合 RL / SFT 训练（可验证奖励）</div>
+        <div class="di"><span class="di-icon">▸</span>与任意模型解耦，不依赖特定工具调用格式</div>
+        <div class="di"><span class="di-icon">▸</span>层级定位（仓库→文件→函数→行）控制 context 大小</div>
+        <div class="di"><span class="di-icon">▸</span>Agentless-1.5 / Agentless Mini（SWE-RL）持续迭代，生态活跃</div>
+      </div>
+    </div>
+    <div class="detail-box">
+      <div class="detail-label">⚠️ 主要缺陷</div>
+      <div class="detail-items">
+        <div class="di"><span class="di-icon">▸</span><strong>多文件修改能力弱</strong>：SWE-bench Pro 中因多文件编辑差被排除在默认评测之外</div>
+        <div class="di"><span class="di-icon">▸</span>采样多 Patch + 批量执行测试 → <strong>CPU 时间极长（727.9s/题）</strong>，API 调用也多（83.1 次）</div>
+        <div class="di"><span class="di-icon">▸</span>固定流程缺乏动态恢复能力，定位阶段失败则全盘失败</div>
+        <div class="di"><span class="di-icon">▸</span>不具备交互式探索能力，无法根据执行反馈调整策略</div>
+      </div>
+    </div>
+  </div>
+  <div class="meta-row">
+    <div class="meta-item"><div class="meta-key">SWE-bench Verified</div><div class="meta-val">48%（Qwen3-32B）— 最高</div></div>
+    <div class="meta-item"><div class="meta-key">API 调用数</div><div class="meta-val">83.1 次（最多）</div></div>
+    <div class="meta-item"><div class="meta-key">CPU 时间</div><div class="meta-val">727.9s/题（最长）</div></div>
+    <div class="meta-item"><div class="meta-key">适合场景</div><div class="meta-val">单文件 Bug Fix / RL 训练信号</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+  PARADIGM 3: Minimalist / Bash-only
+══════════════════════════════════════════ -->
+<div class="section-div"><span>范式三：极简主义（Bash-Only）</span></div>
+
+<!-- mini-SWE-agent -->
+<div class="scaffold-card">
+<div class="card-stripe">
+<div class="accent-bar" style="background:#64748b"></div>
+<div class="card-body">
+  <div class="card-top">
+    <div>
+      <div class="card-name">mini-SWE-agent</div>
+      <div class="card-sub">Princeton / Stanford（SWE-bench 原班人马）· 2025-08</div>
+    </div>
+    <div class="tag-row">
+      <span class="tag" style="background:#64748b">极简</span>
+      <span class="tag" style="background:var(--c-agentic)">Bash-Only</span>
+    </div>
+  </div>
+  <div class="card-desc">
+    核心命题：<strong>"当 LLM 足够强时，复杂脚手架是否多余？"</strong> 仅 ~100 行 Python，唯一工具是 Bash（通过 subprocess.run 执行，无状态 Shell），无工具调用接口，无特殊 ACI——让模型完全依赖 Shell 能力完成任务。Gemini 3 Pro 使用 mini-SWE-agent 达到 74% on SWE-bench Verified。被 Meta、NVIDIA、Princeton 等机构广泛使用。
+  </div>
+  <div class="detail-grid">
+    <div class="detail-box">
+      <div class="detail-label">✅ 核心优势</div>
+      <div class="detail-items">
+        <div class="di"><span class="di-icon">▸</span><strong>100 行 Python</strong>，启动比 Claude Code 更快，零依赖</div>
+        <div class="di"><span class="di-icon">▸</span>兼容任意模型（无需工具调用接口，文本输入即可）</div>
+        <div class="di"><span class="di-icon">▸</span>完全透明：轨迹即消息历史，无隐式逻辑</div>
+        <div class="di"><span class="di-icon">▸</span>研究基线价值极高，排除脚手架干扰，聚焦模型能力差异</div>
+        <div class="di"><span class="di-icon">▸</span>Live-SWE-agent 的底层框架，具有良好可扩展性</div>
+      </div>
+    </div>
+    <div class="detail-box">
+      <div class="detail-label">⚠️ 主要缺陷</div>
+      <div class="detail-items">
+        <div class="di"><span class="di-icon">▸</span>强依赖模型自身 Shell 操作能力，弱模型效果很差</div>
+        <div class="di"><span class="di-icon">▸</span>无状态 Shell：每条 Bash 命令完全独立，无法保持 session 状态（不能 cd 后再操作）</div>
+        <div class="di"><span class="di-icon">▸</span>Context 线性增长问题同样存在，无压缩机制</div>
+        <div class="di"><span class="di-icon">▸</span>缺乏高级语义搜索能力，复杂代码库定位效率低</div>
+      </div>
+    </div>
+  </div>
+  <div class="meta-row">
+    <div class="meta-item"><div class="meta-key">SWE-bench Verified</div><div class="meta-val">&gt;74%（Claude/Gemini 顶模）</div></div>
+    <div class="meta-item"><div class="meta-key">代码量</div><div class="meta-val">~100 行 Python</div></div>
+    <div class="meta-item"><div class="meta-key">工具数</div><div class="meta-val">1（Bash only）</div></div>
+    <div class="meta-item"><div class="meta-key">适合场景</div><div class="meta-val">研究基线 / 强模型 / 快速实验</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+  PARADIGM 4: Self-Evolving
+══════════════════════════════════════════ -->
+<div class="section-div"><span>范式四：运行时自进化（Self-Evolving）</span></div>
+
+<!-- Live-SWE-agent -->
+<div class="scaffold-card">
+<div class="card-stripe">
+<div class="accent-bar" style="background:var(--c-self)"></div>
+<div class="card-body">
+  <div class="card-top">
+    <div>
+      <div class="card-name">Live-SWE-agent</div>
+      <div class="card-sub">arXiv 2511.13646 · 2025-11（基于 mini-SWE-agent）</div>
+    </div>
+    <div class="tag-row">
+      <span class="tag" style="background:var(--c-self)">Self-Evolving</span>
+      <span class="tag" style="background:var(--c-agentic)">运行时</span>
+    </div>
+  </div>
+  <div class="card-desc">
+    首个在<strong>运行时（runtime）自主进化</strong>自身脚手架的 agent。起点是最简 Bash-only 框架（mini-SWE-agent），在解题过程中自主编写新 Python 工具并写入磁盘，后续步骤直接调用这些自创工具。每步后插入"反思提示"（reflection prompt）触发轨迹剪枝与策略调整。无需离线训练，兼容任意 LLM，设计极简但效果超越精心设计的静态脚手架。
+  </div>
+  <div class="detail-grid">
+    <div class="detail-box">
+      <div class="detail-label">✅ 核心优势</div>
+      <div class="detail-items">
+        <div class="di"><span class="di-icon">▸</span><strong>动态工具创建</strong>：agent 自行为当前任务定制工具，无设计者预期局限</div>
+        <div class="di"><span class="di-icon">▸</span>无需离线训练，避免 benchmark 过拟合风险</div>
+        <div class="di"><span class="di-icon">▸</span>reflection prompt 机制：主动检测循环并剪枝，减少无效轨迹</div>
+        <div class="di"><span class="di-icon">▸</span>SWE-bench Verified 77.4%、Pro 45.8%，开源脚手架 SOTA（当时）</div>
+        <div class="di"><span class="di-icon">▸</span>在 mini-SWE-agent 上极小改动实现，可移植性强</div>
+      </div>
+    </div>
+    <div class="detail-box">
+      <div class="detail-label">⚠️ 主要缺陷</div>
+      <div class="detail-items">
+        <div class="di"><span class="di-icon">▸</span>自创工具质量不稳定，依赖模型代码生成能力，弱模型易生成无效工具</div>
+        <div class="di"><span class="di-icon">▸</span>工具写磁盘 + 反思步骤增加轮次开销，成本高于静态脚手架</div>
+        <div class="di"><span class="di-icon">▸</span>自进化过程不可预测，调试困难</div>
+        <div class="di"><span class="di-icon">▸</span>强依赖顶级模型（Claude/Gemini），在弱模型上优势不明显</div>
+      </div>
+    </div>
+  </div>
+  <div class="meta-row">
+    <div class="meta-item"><div class="meta-key">SWE-bench Verified</div><div class="meta-val">77.4%（无 TTS）· 79.2%</div></div>
+    <div class="meta-item"><div class="meta-key">SWE-bench Pro</div><div class="meta-val">45.8%（开源 SOTA）</div></div>
+    <div class="meta-item"><div class="meta-key">训练需求</div><div class="meta-val">无（纯推理时）</div></div>
+    <div class="meta-item"><div class="meta-key">适合场景</div><div class="meta-val">顶模 + 最高性能需求</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+  PARADIGM 5: Training Gym
+══════════════════════════════════════════ -->
+<div class="section-div"><span>范式五：训练 Gym（Training Environment）</span></div>
+
+<!-- R2E-Gym -->
+<div class="scaffold-card">
+<div class="card-stripe">
+<div class="accent-bar" style="background:var(--c-train)"></div>
+<div class="card-body">
+  <div class="card-top">
+    <div>
+      <div class="card-name">R2E-Gym</div>
+      <div class="card-sub">UC Berkeley / COLM 2025 · arXiv 2504.07164</div>
+    </div>
+    <div class="tag-row">
+      <span class="tag" style="background:var(--c-train)">Training Gym</span>
+      <span class="tag" style="background:#065f46">SFT + RL</span>
+    </div>
+  </div>
+  <div class="card-desc">
+    定位为"<strong>开源模型的 SWE Agent 训练基础设施</strong>"，而非仅评测脚手架。两大核心贡献：① <strong>SWE-GEN</strong>：不依赖人工 PR / 测试即可自动生成可执行训练环境的合成数据方案（back-translation + 测试生成）；② <strong>Hybrid 验证器</strong>：执行型验证（run tests）与无执行型验证（LLM judge）互补，支持 test-time scaling。在此框架上训练 Qwen-2.5-Coder-32B，在 SWE-bench Verified 达 51%，并衍生出 DeepSWE（纯 RL，Qwen3-32B，59%）。
+  </div>
+  <div class="detail-grid">
+    <div class="detail-box">
+      <div class="detail-label">✅ 核心优势</div>
+      <div class="detail-items">
+        <div class="di"><span class="di-icon">▸</span><strong>最大训练 Gym</strong>：8,100+ 可执行任务环境，13 个仓库</div>
+        <div class="di"><span class="di-icon">▸</span>SWE-GEN：无需人工 PR/测试，合成数据即可产生高质量训练环境</div>
+        <div class="di"><span class="di-icon">▸</span>Hybrid 验证器：执行型 + 无执行型互补，适配 test-time scaling</div>
+        <div class="di"><span class="di-icon">▸</span>完整开源（数据 + 代码 + 模型权重），DeepSWE 首个完全可复现 SOTA agent</div>
+        <div class="di"><span class="di-icon">▸</span>可与 OpenHands / SWE-Agent 等脚手架无缝组合</div>
+      </div>
+    </div>
+    <div class="detail-box">
+      <div class="detail-label">⚠️ 主要缺陷</div>
+      <div class="detail-items">
+        <div class="di"><span class="di-icon">▸</span>定位是训练基础设施，本身不直接用于评测，需配合其他脚手架</div>
+        <div class="di"><span class="di-icon">▸</span>环境构建（Docker）计算成本高，基础设施要求较高</div>
+        <div class="di"><span class="di-icon">▸</span>训练效果依赖轨迹质量，SFT 数据收集需用强模型（Sonnet 3.5）生成</div>
+        <div class="di"><span class="di-icon">▸</span>目前仅支持 Python，多语言扩展仍在进行中</div>
+      </div>
+    </div>
+  </div>
+  <div class="meta-row">
+    <div class="meta-item"><div class="meta-key">训练后模型</div><div class="meta-val">Qwen-32B → 51% Verified</div></div>
+    <div class="meta-item"><div class="meta-key">DeepSWE（RL）</div><div class="meta-val">Qwen3-32B → 59%</div></div>
+    <div class="meta-item"><div class="meta-key">Gym 规模</div><div class="meta-val">8,100+ 环境 / 13 仓库</div></div>
+    <div class="meta-item"><div class="meta-key">适合场景</div><div class="meta-val">开源模型 SFT / RL 训练</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- SWE-smith (mention) -->
+<div class="scaffold-card">
+<div class="card-stripe">
+<div class="accent-bar" style="background:var(--c-train)"></div>
+<div class="card-body">
+  <div class="card-top">
+    <div>
+      <div class="card-name">SWE-smith</div>
+      <div class="card-sub">Princeton NLP · NeurIPS 2025 D&amp;B Spotlight · arXiv 2504.21798</div>
+    </div>
+    <div class="tag-row">
+      <span class="tag" style="background:var(--c-train)">Training Toolkit</span>
+      <span class="tag" style="background:var(--c-workflow)">任意仓库→Gym</span>
+    </div>
+  </div>
+  <div class="card-desc">
+    SWE-smith 是<strong>通用 SWE agent 训练工具包</strong>，而非单一脚手架：任意 GitHub 仓库可通过 SWE-smith 转变为 SWE-Gym（可执行任务环境）。初始发布 50,000+ 任务（128 仓库）。核心能力包括：Bug Injection（注入合成 bug 生成任务）、多种任务格式（file localization、patch repair、完整 SWE-bench 格式）、SWE-agent-LM-32B 训练（显著超越同规模基线）。
+  </div>
+  <div class="detail-grid">
+    <div class="detail-box">
+      <div class="detail-label">✅ 核心优势</div>
+      <div class="detail-items">
+        <div class="di"><span class="di-icon">▸</span><strong>50K 任务规模</strong>，是原版 SWE-bench 的 ~22 倍</div>
+        <div class="di"><span class="di-icon">▸</span>工具包化：任意 repo → SWE-Gym，支持多种任务类型</div>
+        <div class="di"><span class="di-icon">▸</span>Bug Injection 策略确保任务多样性和可验证性</div>
+        <div class="di"><span class="di-icon">▸</span>与 SWE-Agent / OpenHands 原生兼容，轨迹收集无缝对接</div>
+      </div>
+    </div>
+    <div class="detail-box">
+      <div class="detail-label">⚠️ 主要缺陷</div>
+      <div class="detail-items">
+        <div class="di"><span class="di-icon">▸</span>合成 bug 质量不均，部分任务过于简单或不自然</div>
+        <div class="di"><span class="di-icon">▸</span>依赖 Docker，环境构建资源消耗大</div>
+        <div class="di"><span class="di-icon">▸</span>Python 主导，多语言支持仍不完善</div>
+      </div>
+    </div>
+  </div>
+  <div class="meta-row">
+    <div class="meta-item"><div class="meta-key">任务规模</div><div class="meta-val">50,000+ 任务</div></div>
+    <div class="meta-item"><div class="meta-key">仓库数</div><div class="meta-val">128</div></div>
+    <div class="meta-item"><div class="meta-key">适合场景</div><div class="meta-val">大规模 SFT 数据生产</div></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+  COMPARISON TABLE
+══════════════════════════════════════════ -->
+<div class="section-div"><span>综合对比矩阵</span></div>
+
+<div class="cmp-wrap">
+<table class="cmp-table">
+<thead>
+<tr>
+  <th>脚手架</th>
+  <th>范式</th>
+  <th>Verified 最高</th>
+  <th>每题成本</th>
+  <th>API 调用</th>
+  <th>多文件</th>
+  <th>弱模型友好</th>
+  <th>训练数据</th>
+  <th>可扩展</th>
+  <th>核心优化点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td class="cmp-name">SWE-Agent</td>
+  <td><span class="paradigm-chip" style="background:var(--c-agentic)">Agentic</span></td>
+  <td>~55%</td>
+  <td class="cost-med">中</td>
+  <td>~35</td>
+  <td><span class="yes">✓</span></td>
+  <td><span class="part">△</span></td>
+  <td><span class="part">△</span></td>
+  <td><span class="yes">✓</span></td>
+  <td>自定义 ACI / 研究基准</td>
+</tr>
+<tr>
+  <td class="cmp-name">OpenHands</td>
+  <td><span class="paradigm-chip" style="background:var(--c-agentic)">Agentic</span></td>
+  <td>~55%</td>
+  <td class="cost-high">高（CPU）</td>
+  <td>~40</td>
+  <td><span class="yes">✓</span></td>
+  <td><span class="part">△</span></td>
+  <td><span class="yes">✓✓</span></td>
+  <td><span class="yes">✓✓</span></td>
+  <td>CodeAct / 平台化 / 训练友好</td>
+</tr>
+<tr>
+  <td class="cmp-name">Moatless Tools</td>
+  <td><span class="paradigm-chip" style="background:var(--c-agentic)">Agentic</span></td>
+  <td>~55%</td>
+  <td class="cost-low">$0.14（最低）</td>
+  <td>细粒度</td>
+  <td><span class="part">△</span></td>
+  <td><span class="yes">✓</span></td>
+  <td><span class="no">✗</span></td>
+  <td><span class="part">△</span></td>
+  <td>语义搜索 / FSM / 极低成本</td>
+</tr>
+<tr>
+  <td class="cmp-name">AutoCodeRover</td>
+  <td><span class="paradigm-chip" style="background:var(--c-hybrid)">Hybrid</span></td>
+  <td>38%（Qwen3）</td>
+  <td class="cost-low">~$0.70</td>
+  <td>14.7（最少）</td>
+  <td><span class="no">✗</span></td>
+  <td><span class="yes">✓✓</span></td>
+  <td><span class="no">✗</span></td>
+  <td><span class="part">△</span></td>
+  <td>AST 分析 / Token 效率最高</td>
+</tr>
+<tr>
+  <td class="cmp-name">Agentless</td>
+  <td><span class="paradigm-chip" style="background:var(--c-workflow)">Pipeline</span></td>
+  <td>48%（Qwen3）</td>
+  <td class="cost-med">中（API×83）</td>
+  <td>83.1（最多）</td>
+  <td><span class="no">✗</span></td>
+  <td><span class="yes">✓</span></td>
+  <td><span class="yes">✓✓</span></td>
+  <td><span class="yes">✓</span></td>
+  <td>三阶段固定流程 / 可解释 / RL 友好</td>
+</tr>
+<tr>
+  <td class="cmp-name">mini-SWE-agent</td>
+  <td><span class="paradigm-chip" style="background:#64748b">极简</span></td>
+  <td>&gt;74%（顶模）</td>
+  <td class="cost-low">最低</td>
+  <td>线性</td>
+  <td><span class="yes">✓</span></td>
+  <td><span class="no">✗</span></td>
+  <td><span class="no">✗</span></td>
+  <td><span class="yes">✓✓</span></td>
+  <td>100 行 / Bash-only / 研究基线</td>
+</tr>
+<tr>
+  <td class="cmp-name">Live-SWE-agent</td>
+  <td><span class="paradigm-chip" style="background:var(--c-self)">Self-Evolving</span></td>
+  <td>77–79%</td>
+  <td class="cost-high">高</td>
+  <td>动态</td>
+  <td><span class="yes">✓</span></td>
+  <td><span class="no">✗</span></td>
+  <td><span class="no">✗</span></td>
+  <td><span class="yes">✓</span></td>
+  <td>运行时自创工具 / 开源 SOTA</td>
+</tr>
+<tr>
+  <td class="cmp-name">R2E-Gym</td>
+  <td><span class="paradigm-chip" style="background:var(--c-train)">Gym</span></td>
+  <td>51%（SFT）/59%（RL）</td>
+  <td>—（训练用）</td>
+  <td>—</td>
+  <td><span class="part">△</span></td>
+  <td><span class="yes">✓</span></td>
+  <td><span class="yes">✓✓</span></td>
+  <td><span class="yes">✓</span></td>
+  <td>合成环境 / Hybrid 验证器 / RL</td>
+</tr>
+<tr>
+  <td class="cmp-name">SWE-smith</td>
+  <td><span class="paradigm-chip" style="background:var(--c-train)">Gym</span></td>
+  <td>—（训练工具包）</td>
+  <td>—（训练用）</td>
+  <td>—</td>
+  <td><span class="part">△</span></td>
+  <td><span class="yes">✓</span></td>
+  <td><span class="yes">✓✓</span></td>
+  <td><span class="yes">✓✓</span></td>
+  <td>任意 repo→Gym / 50K 任务</td>
+</tr>
+</tbody>
+</table>
+<div style="padding:8px 12px;font-family:var(--sans);font-size:.7rem;color:var(--muted);border-top:1px solid var(--border);">
+✓✓ 核心优势 · ✓ 有支持 · △ 部分支持 · ✗ 不涉及 | 性能数据来源：SWE-Effi 论文、各原始论文、SWE-bench 排行榜（2025–2026）
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+  KEY INSIGHTS
+══════════════════════════════════════════ -->
+<div class="section-div"><span>关键洞察与选型建议</span></div>
+
+<div class="insight-grid">
+  <div class="insight-card">
+    <div class="insight-title" style="color:var(--c-agentic)">🔑 模型 > 脚手架</div>
+    <div class="insight-body">SWE-Effi 实证：<strong>底层模型选择对最终性能的影响远大于脚手架设计</strong>。同一脚手架配不同模型分数差异可达 15pp 以上。选择脚手架前先确定模型。</div>
+  </div>
+  <div class="insight-card">
+    <div class="insight-title" style="color:var(--c-workflow)">🔑 简单不等于弱</div>
+    <div class="insight-body">Agentless 在资源充分时（83 次 API 调用）解决率最高（48%）；mini-SWE-agent（100 行）配顶模达 74%+。<strong>脚手架复杂度与性能不成正比</strong>，2025 后尤为明显。</div>
+  </div>
+  <div class="insight-card">
+    <div class="insight-title" style="color:var(--c-hybrid)">🔑 多文件是分水岭</div>
+    <div class="insight-body">Agentless、AutoCodeRover 在<strong>多文件修改场景下显著劣于 Agentic 方案</strong>。SWE Pro（平均 4.1 文件）中 Agentless 被排除。选型前务必评估目标任务的文件数分布。</div>
+  </div>
+  <div class="insight-card">
+    <div class="insight-title" style="color:var(--c-train)">🔑 训练 vs. 推理脚手架</div>
+    <div class="insight-body">R2E-Gym / SWE-smith 是<strong>训练基础设施</strong>，本身不用于直接评测；OpenHands / mini-SWE-agent 两用（评测 + 轨迹收集）。追求开源模型 SOTA 必须考虑训练侧投入。</div>
+  </div>
+  <div class="insight-card">
+    <div class="insight-title" style="color:var(--c-self)">🔑 自进化开新范式</div>
+    <div class="insight-body">Live-SWE-agent 证明<strong>运行时自创工具可超越精心设计的静态脚手架</strong>，无需离线训练。未来脚手架研究的新方向：如何让 agent 在解题过程中持续改善自身能力。</div>
+  </div>
+  <div class="insight-card">
+    <div class="insight-title" style="color:#7c3aed">🔑 成本效率矩阵</div>
+    <div class="insight-body"><strong>Moatless（$0.14）</strong>成本最低；<strong>AutoCodeRover（14.7 API 调用）</strong>Token 最省；<strong>Agentless</strong> CPU 最贵（727.9s）但 API 解决率最高。根据预算选择不同权衡点。</div>
+  </div>
+  <div class="insight-card">
+    <div class="insight-title" style="color:var(--c-workflow)">🔑 Pipeline 的 RL 优势</div>
+    <div class="insight-body">Agentless 的固定三阶段将 SWE 任务分解为<strong>单轮可验证问题</strong>，天然适合 RL 训练（每步有明确奖励）。Kimi-Dev 等工作将 Agentless training 视为 skill prior，再泛化到 agentic 框架。</div>
+  </div>
+  <div class="insight-card">
+    <div class="insight-title" style="color:#065f46">🔑 Context 管理是通病</div>
+    <div class="insight-body">所有主流脚手架（SWE-Agent、OpenHands、mini-SWE-agent）均存在<strong>消息历史线性增长</strong>问题，长任务 context 溢出是主要失败模式之一（Sonnet 4 上 35.6% 失败归因于此）。</div>
+  </div>
+</div>
+
+</div><!-- /max-wrap -->
+
+<script>
+(function(){
+  function postH(){
+    var h = Math.max(document.documentElement.scrollHeight || 0, document.body ? document.body.scrollHeight : 0);
+    if (h > 80 && window.parent !== window) {
+      window.parent.postMessage({ type: "dz-widget-height", id: location.pathname.split("/").pop(), height: h }, "*");
+    }
+  }
+  window.addEventListener("load", postH);
+  window.addEventListener("resize", postH);
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(postH).observe(document.documentElement);
+  }
+  setTimeout(postH, 120);
+  setTimeout(postH, 600);
+})();
+</script>
+
+</body>
+</html>

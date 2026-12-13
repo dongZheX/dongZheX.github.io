@@ -1,0 +1,564 @@
+
+<h2 class="sr-only">GLM-4.5 数据策略详解：从预训练到后训练的完整数据方法</h2>
+
+<style id="dz-widget-tokens">
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --border-radius-md: 8px;
+  --border-radius-lg: 12px;
+  --color-background-primary: #fcfaf5;
+  --color-background-secondary: #f3ede2;
+  --color-background-tertiary: #ebe4d6;
+  --color-background-info: #eaf2fb;
+  --color-background-success: #eaf5ee;
+  --color-background-warning: #fdf4e3;
+  --color-background-danger: #fceceb;
+  --color-border-secondary: rgba(34, 30, 24, 0.22);
+  --color-border-tertiary: rgba(34, 30, 24, 0.13);
+  --color-border-info: rgba(45, 108, 178, 0.35);
+  --color-border-success: rgba(43, 122, 75, 0.35);
+  --color-border-warning: rgba(176, 114, 24, 0.35);
+  --color-border-danger: rgba(182, 62, 48, 0.35);
+  --color-text-primary: #1e1d1a;
+  --color-text-secondary: #565148;
+  --color-text-tertiary: #847d72;
+  --color-text-info: #1f5c9c;
+  --color-text-success: #22663c;
+  --color-text-warning: #995d10;
+  --color-text-danger: #a33327;
+}
+html, body {
+  background: var(--color-background-primary);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+}
+body { padding: 18px 20px; margin: 0; }
+</style>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+
+.page { padding: 0 0 2rem; }
+
+.stage-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0.75rem 1rem;
+  border-radius: var(--border-radius-md);
+  margin-bottom: 1rem;
+  border: 0.5px solid var(--color-border-tertiary);
+}
+.stage-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.stage-label { font-size: 11px; font-weight: 500; color: var(--color-text-secondary); letter-spacing: 0.06em; text-transform: uppercase; margin-left: auto; }
+.stage-title { font-size: 16px; font-weight: 500; }
+
+.pipeline-bar {
+  display: flex; align-items: center; gap: 0; margin-bottom: 1.5rem;
+  border-radius: var(--border-radius-md); overflow: hidden;
+  border: 0.5px solid var(--color-border-tertiary);
+  font-size: 12px;
+}
+.pb-seg {
+  padding: 8px 12px; flex: 1; text-align: center;
+  border-right: 0.5px solid var(--color-border-tertiary);
+  line-height: 1.3;
+}
+.pb-seg:last-child { border-right: none; }
+.pb-top { font-weight: 500; font-size: 11px; }
+.pb-bot { color: var(--color-text-secondary); font-size: 11px; margin-top: 2px; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; margin-bottom: 1.25rem; }
+.cards-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cards-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.card {
+  background: var(--color-background-primary);
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-lg);
+  padding: 14px 16px;
+}
+.card-head {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+  padding-bottom: 10px; border-bottom: 0.5px solid var(--color-border-tertiary);
+}
+.card-icon { font-size: 18px; color: var(--color-text-secondary); }
+.card-title { font-size: 13px; font-weight: 500; }
+.card-sub { font-size: 11px; color: var(--color-text-secondary); margin-top: 1px; }
+
+.item { display: flex; gap: 8px; margin-bottom: 8px; font-size: 12.5px; line-height: 1.5; }
+.item-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+.item-text { color: var(--color-text-primary); }
+.item-text em { color: var(--color-text-secondary); font-style: normal; font-size: 12px; }
+
+.quote {
+  background: var(--color-background-secondary);
+  border-left: 2px solid var(--color-border-secondary);
+  border-radius: 0 var(--border-radius-md) var(--border-radius-md) 0;
+  padding: 8px 12px; margin-top: 10px;
+  font-size: 11.5px; color: var(--color-text-secondary); line-height: 1.55;
+}
+.quote-src { font-size: 10.5px; margin-top: 5px; color: var(--color-text-tertiary); }
+
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: var(--border-radius-md);
+  font-size: 10.5px; font-weight: 500; margin-bottom: 6px;
+}
+.badge-blue { background: #E6F1FB; color: #0C447C; }
+.badge-amber { background: #FAEEDA; color: #633806; }
+.badge-teal { background: #E1F5EE; color: #085041; }
+.badge-purple { background: #EEEDFE; color: #3C3489; }
+.badge-coral { background: #FAECE7; color: #712B13; }
+.badge-gray { background: #F1EFE8; color: #444441; }
+
+.step-row {
+  display: flex; gap: 0; margin: 12px 0;
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-md); overflow: hidden;
+}
+.step-n {
+  background: var(--color-background-secondary);
+  min-width: 32px; display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 500; color: var(--color-text-secondary);
+  border-right: 0.5px solid var(--color-border-tertiary);
+  flex-shrink: 0;
+}
+.step-body { padding: 10px 12px; flex: 1; }
+.step-title { font-size: 12.5px; font-weight: 500; margin-bottom: 3px; }
+.step-desc { font-size: 12px; color: var(--color-text-secondary); line-height: 1.5; }
+
+.divider { border: none; border-top: 0.5px solid var(--color-border-tertiary); margin: 1.25rem 0; }
+
+.metric { text-align: center; padding: 10px 8px; background: var(--color-background-secondary); border-radius: var(--border-radius-md); }
+.metric-val { font-size: 18px; font-weight: 500; }
+.metric-label { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+
+.seq-arrow {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 11px; color: var(--color-text-secondary); margin: 8px 0;
+}
+
+.full-width-card {
+  background: var(--color-background-primary);
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-lg);
+  padding: 14px 16px; margin-bottom: 10px;
+}
+</style>
+
+<div class="page">
+
+<!-- ── PIPELINE BAR ── -->
+<div class="pipeline-bar">
+  <div class="pb-seg" style="background:#E6F1FB">
+    <div class="pb-top" style="color:#185FA5">预训练 Stage 1</div>
+    <div class="pb-bot">通用语料 15T · seq 4K</div>
+  </div>
+  <div class="pb-seg" style="background:#EAF3DE">
+    <div class="pb-top" style="color:#3B6D11">预训练 Stage 2</div>
+    <div class="pb-bot">Code/Math 上采样 7T · seq 4K</div>
+  </div>
+  <div class="pb-seg" style="background:#EEEDFE">
+    <div class="pb-top" style="color:#534AB7">Mid-training ①</div>
+    <div class="pb-bot">Repo-level 500B · seq→32K</div>
+  </div>
+  <div class="pb-seg" style="background:#EEEDFE">
+    <div class="pb-top" style="color:#534AB7">Mid-training ②</div>
+    <div class="pb-bot">Synthetic Reasoning 500B</div>
+  </div>
+  <div class="pb-seg" style="background:#EEEDFE">
+    <div class="pb-top" style="color:#534AB7">Mid-training ③</div>
+    <div class="pb-bot">Long-ctx & Agent 100B · seq→128K</div>
+  </div>
+  <div class="pb-seg" style="background:#FAEEDA">
+    <div class="pb-top" style="color:#854F0B">SFT + RL</div>
+    <div class="pb-bot">Expert Iteration</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     SECTION A: 预训练数据
+══════════════════════════════ -->
+<div class="stage-header" style="background:var(--color-background-secondary)">
+  <div class="stage-dot" style="background:#378ADD"></div>
+  <span class="stage-title">A. 预训练数据策略（Pre-training · 总计 23T tokens）</span>
+  <span class="stage-label">§2.2</span>
+</div>
+
+<div class="cards cards-2">
+
+<!-- Web -->
+<div class="card">
+  <div class="card-head">
+    <i class="ti ti-world card-icon" aria-hidden="true"></i>
+    <div>
+      <div class="card-title">Web 网页质量分桶</div>
+      <div class="card-sub">英中网页 · 主体数据来源</div>
+    </div>
+    <span class="badge badge-blue" style="margin-left:auto;margin-bottom:0">Nemotron-CC</span>
+  </div>
+  <div class="item"><div class="item-dot" style="background:#378ADD"></div><div class="item-text"><b>质量打分分桶：</b>对爬取网页按质量评分，划分为多个桶。高分桶数据重复超过 3.2 个 epoch，最低分桶直接丢弃。这样既强化了推理任务所需的高频知识，也保留了长尾世界知识的覆盖率。</div></div>
+  <div class="item"><div class="item-dot" style="background:#378ADD"></div><div class="item-text"><b>SemDedup 语义去重：</b>MinHash 无法去除"模板化生成的相似网页"（内容雷同但 shingle 不同），额外使用基于文档 embedding 的 SemDedup pipeline 去重，防止这些页面虚假获得高质量分。</div></div>
+  <div class="quote">"The bucket with the highest quality scores contributes over 3.2 epochs during pre-training... We additionally apply the SemDedup pipeline to remove those similar webpages based on document embeddings."<div class="quote-src">— GLM-4.5 §2.2</div></div>
+</div>
+
+<!-- Code -->
+<div class="card">
+  <div class="card-head">
+    <i class="ti ti-code card-icon" aria-hidden="true"></i>
+    <div>
+      <div class="card-title">代码数据双通道策略</div>
+      <div class="card-sub">GitHub + 代码托管平台 + Web 抽取</div>
+    </div>
+    <span class="badge badge-teal" style="margin-left:auto;margin-bottom:0">FIM</span>
+  </div>
+  <div class="item"><div class="item-dot" style="background:#1D9E75"></div><div class="item-text"><b>语言级质量分类器：</b>对每种编程语言分别训练质量模型，将样本分 high/medium/low 三级。训练时上采样 high，完全丢弃 low，不同语言单独控制质量。</div></div>
+  <div class="item"><div class="item-dot" style="background:#1D9E75"></div><div class="item-text"><b>Fill-in-the-Middle (FIM)：</b>对所有源码数据应用 FIM 训练目标，让模型学会补全代码中间部分，增强代码补全和理解能力，而非只做 next-token prediction。</div></div>
+  <div class="item"><div class="item-dot" style="background:#1D9E75"></div><div class="item-text"><b>Web 代码文档两阶段检索：</b>① FastText 分类器识别代码相关 Web 页面（补充 HTML code tag 规则）；② 用专门的质量模型再次过滤，fine-grained parser 重解析保留代码格式。</div></div>
+  <div class="quote">"The Fill-In-the-Middle training objective is applied to all source code data. For code-related web documents, we employ a two-stage retrieval process."<div class="quote-src">— GLM-4.5 §2.2</div></div>
+</div>
+
+<!-- Math & Science -->
+<div class="card">
+  <div class="card-head">
+    <i class="ti ti-math card-icon" aria-hidden="true"></i>
+    <div>
+      <div class="card-title">数学 & 科学：LLM 教育分打分</div>
+      <div class="card-sub">网页 + 书籍 + 论文</div>
+    </div>
+    <span class="badge badge-amber" style="margin-left:auto;margin-bottom:0">蒸馏打分</span>
+  </div>
+  <div class="item"><div class="item-dot" style="background:#BA7517"></div><div class="item-text"><b>LLM 教育内容比例打分：</b>用大模型对候选文档按"数学/科学教育内容占比"打分，得分代表文档对推理能力的教育价值。</div></div>
+  <div class="item"><div class="item-dot" style="background:#BA7517"></div><div class="item-text"><b>蒸馏小分类器：</b>用 LLM 评分结果训练一个轻量分类器，在全量语料上做高效推断，超过阈值的文档上采样进入训练集。</div></div>
+  <div class="quote">"We apply a large language model to score candidate documents based on the ratio of educational content about mathematics and science, and train a small-scale classifier to predict the scores."<div class="quote-src">— GLM-4.5 §2.2</div></div>
+</div>
+
+<!-- Multilingual -->
+<div class="card">
+  <div class="card-head">
+    <i class="ti ti-language card-icon" aria-hidden="true"></i>
+    <div>
+      <div class="card-title">多语言：教育效用分类器</div>
+      <div class="card-sub">自爬 + Fineweb-2</div>
+    </div>
+    <span class="badge badge-gray" style="margin-left:auto;margin-bottom:0">Fineweb-2</span>
+  </div>
+  <div class="item"><div class="item-dot" style="background:#888780"></div><div class="item-text"><b>教育效用质量过滤：</b>用判断"文档教育效用"的专用质量分类器，对多语言文档打分，上采样高质量多语言内容，保证非英/中语言数据不拉低整体质量。</div></div>
+  <div class="item"><div class="item-dot" style="background:#888780"></div><div class="item-text"><b>数据来源混合：</b>自爬多语言网页 + Fineweb-2 开源多语言数据集，两路互补，扩大语言覆盖。</div></div>
+</div>
+
+</div><!-- /cards-2 -->
+
+<!-- PT 两阶段说明 -->
+<div class="full-width-card">
+  <div class="card-head" style="margin-bottom:8px;padding-bottom:8px">
+    <i class="ti ti-layers-subtract card-icon" aria-hidden="true"></i>
+    <div class="card-title">预训练内部两阶段：通用→Code/Math 上采样</div>
+  </div>
+  <div class="cards cards-2" style="margin-bottom:0">
+    <div class="item"><div class="item-dot" style="background:#378ADD;margin-top:5px"></div><div class="item-text"><b>Stage 1：通用语料主训练（15T）</b>以网页通用文档为主，建立基础语言能力，seq 4K。</div></div>
+    <div class="item"><div class="item-dot" style="background:#3B6D11;margin-top:5px"></div><div class="item-text"><b>Stage 2：Code/Math/Science 强化上采样（7T）</b>在通用训练的基础上，显著提升 GitHub 代码、数学/科学网页的采样权重，强化专项能力，seq 4K 不变。</div></div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ══════════════════════════════
+     SECTION B: Mid-Training
+══════════════════════════════ -->
+<div class="stage-header" style="background:var(--color-background-secondary)">
+  <div class="stage-dot" style="background:#7F77DD"></div>
+  <span class="stage-title">B. Mid-Training：提升推理 & Agentic 能力（三阶段）</span>
+  <span class="stage-label">§2.3</span>
+</div>
+
+<div style="margin-bottom:10px;font-size:12px;color:var(--color-text-secondary)">Mid-training 与 pre-training 的关键区别：使用中等规模的<b>领域专属数据集</b>（含指令数据），且对 mid-training 数据使用 best-fit packing，避免截断 reasoning 过程或 repo-level 代码。</div>
+
+<!-- Stage B1 -->
+<div class="full-width-card" style="margin-bottom:10px;border-left: 3px solid #7F77DD">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+    <span class="badge badge-purple">Stage B1 · Repo-level Code · 500B · seq 4K→32K</span>
+  </div>
+  <div class="cards cards-2" style="margin-bottom:8px">
+    <div class="item"><div class="item-dot" style="background:#7F77DD;margin-top:5px"></div><div class="item-text"><b>跨文件依赖学习：</b>将同一 repo 的多个代码文件拼接为一个上下文，让模型学习文件间的引用关系、接口约定、共享数据结构——这是单文件训练根本学不到的能力，也是 SWE-bench 类任务的关键前提。</div></div>
+    <div class="item"><div class="item-dot" style="background:#7F77DD;margin-top:5px"></div><div class="item-text"><b>GitHub Issues/PRs/Commits 三元组：</b>将同一变更相关的 issue（问题描述）、PR（代码讨论）、commits（具体改动）拼入同一上下文，commits 按 diff 格式组织，让模型理解"问题→讨论→代码变更"的完整软件工程流程。</div></div>
+  </div>
+  <div class="quote">"We add concatenated code files from the same repository to learn cross-file dependency... we also include model-filtered issues, pull requests (PRs), and commits from GitHub, with related issues, PRs, and commits concatenated into one context and commits organized in a diff-like format."<div class="quote-src">— GLM-4.5 §2.3</div></div>
+</div>
+
+<!-- Stage B2 -->
+<div class="full-width-card" style="margin-bottom:10px;border-left: 3px solid #7F77DD">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+    <span class="badge badge-purple">Stage B2 · Synthetic Reasoning Data · 500B · seq 32K</span>
+  </div>
+  <div class="item"><div class="item-dot" style="background:#7F77DD;margin-top:5px"></div><div class="item-text"><b>Reasoning Model 合成解题过程：</b>从网页和书籍中收集大量数学/科学/代码竞赛的题目和答案，用 reasoning model（已具备 CoT 能力的模型）为每道题合成完整的推理过程，而非只用最终答案。这样模型学到的不只是结论，而是解题思路本身。</div></div>
+  <div class="item"><div class="item-dot" style="background:#7F77DD;margin-top:5px"></div><div class="item-text"><b>覆盖范围：</b>数学竞赛题（AMC/AIME 风格）、科学推理（物理/化学/生物）、代码竞赛（算法题），三类共同作用于后续 RL 前的基础能力建设。</div></div>
+</div>
+
+<!-- Stage B3 -->
+<div class="full-width-card" style="margin-bottom:0;border-left: 3px solid #7F77DD">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+    <span class="badge badge-purple">Stage B3 · Long-context & Agent Data · 100B · seq 32K→128K</span>
+  </div>
+  <div class="cards cards-2" style="margin-bottom:8px">
+    <div class="item"><div class="item-dot" style="background:#7F77DD;margin-top:5px"></div><div class="item-text"><b>长文档上采样：</b>从预训练语料中上采样超长文档，配合 seq 从 32K 扩展到 128K，让模型真正处理过长上下文，而非仅靠 RoPE 外推；RoPE base 频率同步从 10,000 调整到 1,000,000 以支持 128K 建模。</div></div>
+    <div class="item"><div class="item-dot" style="background:#7F77DD;margin-top:5px"></div><div class="item-text"><b>大规模合成 Agent Trajectories：</b>在此阶段加入大规模合成的 agent 交互轨迹（具体生成方式在 post-training §3.1 详述）。将 agent 数据放在 mid-training 而非仅 SFT，目的是让 agent 行为模式在权重层面有更深的编码，而非只在指令层面。</div></div>
+  </div>
+  <div class="quote">"Large-scale synthetic agent trajectories are also incorporated at this stage."<div class="quote-src">— GLM-4.5 §2.3</div></div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ══════════════════════════════
+     SECTION C: SFT
+══════════════════════════════ -->
+<div class="stage-header" style="background:var(--color-background-secondary)">
+  <div class="stage-dot" style="background:#BA7517"></div>
+  <span class="stage-title">C. 后训练 SFT：专家模型迭代 + 统一蒸馏</span>
+  <span class="stage-label">§3.1</span>
+</div>
+
+<!-- Expert Model Structure -->
+<div class="full-width-card" style="margin-bottom:10px">
+  <div class="card-head" style="margin-bottom:10px;padding-bottom:10px">
+    <i class="ti ti-users card-icon" aria-hidden="true"></i>
+    <div class="card-title">两阶段结构：Expert Training → Unified Training</div>
+  </div>
+  <div class="cards cards-3" style="margin-bottom:0">
+    <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px;text-align:center">
+      <div style="font-size:12px;font-weight:500;margin-bottom:4px">Reasoning Expert</div>
+      <div style="font-size:11px;color:var(--color-text-secondary)">数学 · 代码 · 科学推理</div>
+    </div>
+    <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px;text-align:center">
+      <div style="font-size:12px;font-weight:500;margin-bottom:4px">Agent Expert</div>
+      <div style="font-size:11px;color:var(--color-text-secondary)">工具调用 · 多轮执行</div>
+    </div>
+    <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px;text-align:center">
+      <div style="font-size:12px;font-weight:500;margin-bottom:4px">General Chat Expert</div>
+      <div style="font-size:11px;color:var(--color-text-secondary)">写作 · 翻译 · 对话</div>
+    </div>
+  </div>
+  <div class="seq-arrow"><i class="ti ti-arrow-down" aria-hidden="true"></i> 三个专家做完 RL 后，通过 Overall SFT 进行自蒸馏，合并为一个 hybrid reasoning 统一模型</div>
+</div>
+
+<div class="cards cards-2">
+
+<!-- Cold Start SFT -->
+<div class="card">
+  <div class="card-head">
+    <i class="ti ti-bolt card-icon" aria-hidden="true"></i>
+    <div>
+      <div class="card-title">冷启动 SFT（Cold Start）</div>
+      <div class="card-sub">每个专家模型的 RL 起点</div>
+    </div>
+  </div>
+  <div class="item"><div class="item-dot" style="background:#BA7517"></div><div class="item-text"><b>为什么需要冷启动：</b>Base model 直接做 RL 极不稳定。冷启动 SFT 用少量长 CoT 数据给模型建立"反思推理"的基本格式，让它知道何时输出 &lt;think&gt;...&lt;/think&gt;，RL 才能有效地强化这种行为。</div></div>
+  <div class="item"><div class="item-dot" style="background:#BA7517"></div><div class="item-text"><b>数据特征：</b>小规模、高质量，包含扩展 CoT 回答的样本，覆盖基础 chat / reasoning / tool-use 三类能力。</div></div>
+</div>
+
+<!-- Overall SFT -->
+<div class="card">
+  <div class="card-head">
+    <i class="ti ti-stack card-icon" aria-hidden="true"></i>
+    <div>
+      <div class="card-title">Overall SFT（专家蒸馏统一）</div>
+      <div class="card-sub">ctx 128K · 数百万样本</div>
+    </div>
+  </div>
+  <div class="item"><div class="item-dot" style="background:#BA7517"></div><div class="item-text"><b>从三专家蒸馏：</b>收集三个专家模型生成的回答，覆盖 reasoning（math/code/science）、general chat（写作/翻译/摘要/闲聊）、agentic tasks（tool use + 真实项目开发）、长上下文理解，ctx 128K。</div></div>
+  <div class="item"><div class="item-dot" style="background:#BA7517"></div><div class="item-text"><b>Thinking/Non-thinking 混合平衡：</b>对需要深度推理的任务（数学/代码/agent）保留完整 CoT 过程，对快速响应场景（闲聊）用无显式思考过程的数据，让模型同时具备两种模式，避免所有任务都产生不必要的长思考。</div></div>
+</div>
+
+</div>
+
+<!-- Function Call Template -->
+<div class="full-width-card" style="margin:10px 0">
+  <div class="card-head" style="margin-bottom:10px;padding-bottom:10px">
+    <i class="ti ti-code-asterisk card-icon" aria-hidden="true"></i>
+    <div>
+      <div class="card-title">Function Call 模板优化：XML-like 标签减少 escape</div>
+      <div class="card-sub">专针对 agentic 模型的 SFT 数据格式创新</div>
+    </div>
+    <span class="badge badge-coral" style="margin-left:auto;margin-bottom:0">工程创新</span>
+  </div>
+  <div class="item"><div class="item-dot" style="background:#D85A30"></div><div class="item-text"><b>问题根源：</b>传统 JSON 格式的 function call 中，参数值如果包含代码（含 \、"、换行等），需要大量 escape 字符（\"、\\n、\\t 等）。这对 agentic 模型是额外的学习负担——模型需要记忆"什么时候 escape 什么字符"，而这与实际任务完全无关。</div></div>
+  <div class="item"><div class="item-dot" style="background:#D85A30"></div><div class="item-text"><b>解决方案：</b>设计 XML-like 特殊 token 标签封装 function call 的 key 和 value（如 &lt;arg_key&gt;city&lt;/arg_key&gt;&lt;arg_value&gt;Beijing&lt;/arg_value&gt;），代码内容在 &lt;arg_value&gt; 标签内可以原样写入，无需任何 escape。实验证明这不影响 function call 执行性能，但显著降低 SFT 复杂度。</div></div>
+  <div class="quote">"A significant challenge emerges when these parameters contain code segments. In such cases, a substantial proportion of characters within the code require escaping... we propose a novel function call template that encapsulates function call keys and values within XML-like special token tags."<div class="quote-src">— GLM-4.5 §3.1</div></div>
+</div>
+
+<!-- Rejection Sampling -->
+<div class="full-width-card" style="margin-bottom:10px">
+  <div class="card-head" style="margin-bottom:10px;padding-bottom:10px">
+    <i class="ti ti-filter card-icon" aria-hidden="true"></i>
+    <div class="card-title">Rejection Sampling：四级过滤流水线</div>
+    <div class="card-sub">从专家模型采样后执行</div>
+  </div>
+  <div class="step-row">
+    <div class="step-n">①</div>
+    <div class="step-body">
+      <div class="step-title">格式过滤</div>
+      <div class="step-desc">去除重复样本、过短样本、截断样本，以及不符合有效 reasoning 格式（如 &lt;think&gt; 标签缺失/损坏）的样本。保证 SFT 数据的基本结构完整性。</div>
+    </div>
+  </div>
+  <div class="step-row">
+    <div class="step-n">②</div>
+    <div class="step-body">
+      <div class="step-title">客观题正确性验证</div>
+      <div class="step-desc">对有标准答案的样本（数学/代码/逻辑题）做程序化正确性验证，直接执行代码或比对答案，确保 SFT 的正样本真的是正确的，防止模型学到错误推理路径。</div>
+    </div>
+  </div>
+  <div class="step-row">
+    <div class="step-n">③</div>
+    <div class="step-body">
+      <div class="step-title">主观题 Reward Model 过滤</div>
+      <div class="step-desc">对无标准答案的主观问题（写作/翻译/通用 chat），用训练好的 reward model 评分，过滤低质量响应，保证蒸馏数据的偏好对齐。</div>
+    </div>
+  </div>
+  <div class="step-row" style="margin-bottom:0">
+    <div class="step-n">④</div>
+    <div class="step-body">
+      <div class="step-title">Tool-call 轨迹终态验证</div>
+      <div class="step-desc">对 agent/tool-call 场景，验证两点：① 工具调用格式合规（调用协议正确）；② 轨迹到达预期终态（任务真正完成，而非中途卡住或假性完成）。这是 agentic SFT 数据最关键的质量门槛。</div>
+    </div>
+  </div>
+</div>
+
+<!-- Prompt Selection + Response Scaling -->
+<div class="cards cards-2">
+<div class="card">
+  <div class="card-head">
+    <i class="ti ti-adjustments-horizontal card-icon" aria-hidden="true"></i>
+    <div>
+      <div class="card-title">难题筛选 + Response Scaling</div>
+      <div class="card-sub">数据效率技巧</div>
+    </div>
+  </div>
+  <div class="item"><div class="item-dot" style="background:#BA7517"></div><div class="item-text"><b>去掉底 50% 简单 prompt：</b>按回答长度排序，移除底 50%（通常是过于简单的题），数学/科学任务提升 2–4%，同时只用了一半数据。直觉：简单题贡献的梯度信号极弱，不如把算力留给难题。</div></div>
+  <div class="item"><div class="item-dot" style="background:#BA7517"></div><div class="item-text"><b>难题 Response Scaling：</b>对保留的难题，每题生成 4 个回答（而非 1 个），额外提升 1–2%。更多样本帮助模型见识同一问题的不同正确解法，形成更鲁棒的表示。</div></div>
+  <div class="quote">"Removing the prompts in the bottom 50% based on response lengths, resulting in a 2%-4% improvement... Generating four responses for each prompt brought an additional 1%-2% improvement."<div class="quote-src">— GLM-4.5 §3.1</div></div>
+</div>
+
+<!-- Agentic SFT Pipeline -->
+<div class="card">
+  <div class="card-head">
+    <i class="ti ti-robot card-icon" aria-hidden="true"></i>
+    <div>
+      <div class="card-title">自动化 Agentic SFT 数据构建</div>
+      <div class="card-sub">4 步自动化流程</div>
+    </div>
+  </div>
+  <div class="step-row"><div class="step-n">1</div><div class="step-body"><div class="step-title">框架 & 工具收集</div><div class="step-desc">汇集真实 agentic 框架、tool API、MCP servers；LLM 自动构造仿真工具补充稀缺领域。</div></div></div>
+  <div class="step-row"><div class="step-n">2</div><div class="step-body"><div class="step-title">任务合成</div><div class="step-desc">对成熟框架：LLM 理解功能自动生成 query；对碎片化工具：先选代表性子集再由 LLM 构造任务。单步 & 多步 tool call 兼顾。</div></div></div>
+  <div class="step-row"><div class="step-n">3</div><div class="step-body"><div class="step-title">轨迹生成</div><div class="step-desc">LLM 为每个任务生成 tool-call 轨迹；用 LLM 作 user simulator，将多步任务转为多轮对话轨迹。</div></div></div>
+  <div class="step-row" style="margin-bottom:0"><div class="step-n">4</div><div class="step-body"><div class="step-title">多 Judge 质量过滤</div><div class="step-desc">多个 judge agent 独立评估任务完成度，仅保留成功轨迹，确保 SFT 正样本的真实有效性。</div></div></div>
+</div>
+
+</div><!-- /cards-2 -->
+
+<div class="divider"></div>
+
+<!-- ══════════════════════════════
+     SECTION D: RL
+══════════════════════════════ -->
+<div class="stage-header" style="background:var(--color-background-secondary)">
+  <div class="stage-dot" style="background:#D85A30"></div>
+  <span class="stage-title">D. 后训练 RL：四类强化学习策略</span>
+  <span class="stage-label">§3.2–3.4</span>
+</div>
+
+<!-- Reasoning RL -->
+<div class="full-width-card" style="margin-bottom:10px;border-left:3px solid #BA7517">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+    <span class="badge badge-amber">Reasoning RL · §3.2 · 数学/代码/科学</span>
+  </div>
+  <div class="cards cards-2" style="margin-bottom:10px">
+    <div>
+      <div style="font-size:12px;font-weight:500;margin-bottom:6px">难度课程学习（两阶段）</div>
+      <div class="item"><div class="item-dot" style="background:#BA7517"></div><div class="item-text">Stage 1 用中等难度题（pass@8 > 0），建立梯度信号；Stage 2 切换到极难题（pass@8=0 但 pass@512>0），继续推进性能上限。AIME24 从 81.8% 提升到 83.4%。<em> 原因：中等题在 Stage 2 全部正确，reward 方差为 0，梯度消失。</em></div></div>
+    </div>
+    <div>
+      <div style="font-size:12px;font-weight:500;margin-bottom:6px">直接 64K 输出长度单阶段 RL</div>
+      <div class="item"><div class="item-dot" style="background:#BA7517"></div><div class="item-text">先前研究建议渐进式增加输出长度（16K→32K→64K 多阶段），但实验发现这反而会让模型"遗忘"长 CoT 能力，且难以恢复。直接在 64K 下做 RL 效果更优（80.6% vs 83.4%）。<em> 原因：冷启动 SFT 已训练 64K 输出，短长度 RL 阶段会破坏这一能力。</em></div></div>
+    </div>
+  </div>
+  <div class="cards cards-2" style="margin-bottom:8px">
+    <div>
+      <div style="font-size:12px;font-weight:500;margin-bottom:6px">动态采样温度</div>
+      <div class="item"><div class="item-dot" style="background:#BA7517"></div><div class="item-text">固定温度在训练后期探索不足（policy 熵降低后多样性不够）。当 rollout 平均 reward 稳定时识别为收敛，提高温度促进探索；定期在 held-out 集上评估，取不导致 &gt;1% 性能下降的最大温度。</div></div>
+    </div>
+    <div>
+      <div style="font-size:12px;font-weight:500;margin-bottom:6px">Code RL：token-weighted loss / Science RL：专家验证数据</div>
+      <div class="item"><div class="item-dot" style="background:#BA7517"></div><div class="item-text">代码 RL 用 token-weighted mean loss（而非 sequence-mean），提供更细粒度梯度，加速收敛（LCB 46.3% vs 46.5%）。科学 RL 只用专家验证的选择题（GPQA 65.8% vs 62.9%），混入低质量数据反而变差。</div></div>
+    </div>
+  </div>
+  <div class="quote">"In the second stage, all problems used are strictly sourced from a pool with verified correct answers... Applying RL directly at the full 64K-length continually pushes the model's limits and yields better performance."<div class="quote-src">— GLM-4.5 §3.2</div></div>
+</div>
+
+<!-- Agentic RL -->
+<div class="full-width-card" style="margin-bottom:10px;border-left:3px solid #D85A30">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+    <span class="badge badge-coral">Agentic RL · §3.3 · Web Search + Code Agent</span>
+  </div>
+  <div class="cards cards-2" style="margin-bottom:8px">
+    <div>
+      <div style="font-size:12px;font-weight:500;margin-bottom:6px">Web Search Agent 数据</div>
+      <div class="item"><div class="item-dot" style="background:#D85A30"></div><div class="item-text"><b>知识图谱多跳推理自动化 pipeline：</b>从知识图谱生成需要跨多个 Web 来源、多步推理才能回答的困难问题，专门磨砺搜索代理的深度挖掘能力。</div></div>
+      <div class="item"><div class="item-dot" style="background:#D85A30"></div><div class="item-text"><b>Human-in-the-loop 内容遮蔽：</b>人工从多个网页选取内容并做选择性遮蔽，构造 RL 训练信号，保证问题真实且难以通过捷径回答。</div></div>
+    </div>
+    <div>
+      <div style="font-size:12px;font-weight:500;margin-bottom:6px">软件工程 Agent 数据</div>
+      <div class="item"><div class="item-dot" style="background:#D85A30"></div><div class="item-text"><b>GitHub PR & Issues 真实 SE 沙箱：</b>收集 GitHub PR 和 issue 构建用户 prompt + 可执行单元测试的 SE benchmark，在有水平扩展能力和强隔离保证的 hardened sandbox 分布式系统中运行，execution-based reward。</div></div>
+    </div>
+  </div>
+  <div class="cards cards-2" style="margin-bottom:8px">
+    <div>
+      <div style="font-size:12px;font-weight:500;margin-bottom:6px">Outcome Supervision + Process Format Penalty</div>
+      <div class="item"><div class="item-dot" style="background:#D85A30"></div><div class="item-text">Web search 用最终答案准确率作整体 reward；代码 agent 用 SWE 可验证测试。同时施加 process format penalty：如果模型在生成轨迹过程中产生格式错误的 tool call，立即中止该 trace 并给零 reward，强制模型学习正确工具调用格式。</div></div>
+    </div>
+    <div>
+      <div style="font-size:12px;font-weight:500;margin-bottom:6px">Iterative Self-distillation + 交互轮次 Scaling</div>
+      <div class="item"><div class="item-dot" style="background:#D85A30"></div><div class="item-text">RL 训练成本高，用迭代自蒸馏：RL 训到一定步数后，用 RL 模型的输出替换冷启动数据做新一轮 SFT，再接着做更难的 RL，逐步推进上限。BrowseComp 上随交互轮次增加（8→128）accuracy 平滑提升（对数尺度正相关）。</div></div>
+    </div>
+  </div>
+  <div class="quote">"We adopt a self-distillation approach to iteratively enhance the performance of the SFT cold-start model before resuming RL training... we observe significant performance gains given increasing interaction turns with the environment."<div class="quote-src">— GLM-4.5 §3.3</div></div>
+</div>
+
+<!-- General RL -->
+<div class="full-width-card" style="margin-bottom:0;border-left:3px solid #1D9E75">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+    <span class="badge badge-teal">General RL · §3.4 · 三类 Function Calling RL</span>
+  </div>
+  <div class="cards cards-3" style="margin-bottom:8px">
+    <div>
+      <div style="font-size:12px;font-weight:500;margin-bottom:6px">Holistic RL</div>
+      <div class="item"><div class="item-dot" style="background:#1D9E75"></div><div class="item-text">~5000 个 prompt 覆盖 7 一级/33 二级/139 三级类别，Human 偏好标注 + AI 打分双信号融合，防止单一来源的局限性。</div></div>
+    </div>
+    <div>
+      <div style="font-size:12px;font-weight:500;margin-bottom:6px">Instruction Following RL</div>
+      <div class="item"><div class="item-dot" style="background:#1D9E75"></div><div class="item-text">7 大类/151 小类约束类型（内容要求/格式规则等），rule-based verifier + reward model + critique model 三源混合 feedback，有效抑制 reward hacking，SysBench-ISR 稳步提升到 77.2。</div></div>
+    </div>
+    <div>
+      <div style="font-size:12px;font-weight:500;margin-bottom:6px">Function Calling RL</div>
+      <div class="item"><div class="item-dot" style="background:#1D9E75"></div><div class="item-text">Step-wise rule-based RL（在每一步标注 ground truth function call，连续多轮奖励正确调用）+ 端到端多轮 RL（先训专家模型再蒸馏），两阶段互补覆盖短和长工具调用链。</div></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /page -->
+
+<script>
+(function(){
+  function postH(){
+    var h = Math.max(document.documentElement.scrollHeight || 0, document.body ? document.body.scrollHeight : 0);
+    if (h > 80 && window.parent !== window) {
+      window.parent.postMessage({ type: "dz-widget-height", id: location.pathname.split("/").pop(), height: h }, "*");
+    }
+  }
+  window.addEventListener("load", postH);
+  window.addEventListener("resize", postH);
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(postH).observe(document.documentElement);
+  }
+  setTimeout(postH, 120);
+  setTimeout(postH, 600);
+})();
+</script>

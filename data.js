@@ -14,7 +14,7 @@ window.DESK_DATA = {
     email: "dongzheee@gmail.com",
     github: "https://github.com/dongZheX",
     scholar: "https://scholar.google.com/citations?user=1BHopqAAAAAJ&hl=zh-CN",
-    avatar: "https://avatars.githubusercontent.com/u/36361726?v=4",
+    avatar: "assets/avatar.webp",
     bio: {
       zh: "做多模态大模型。业余用 Rust 和 TypeScript 写自己每天用得上的小工具，最近在琢磨 Computer-Use。",
       en: "Working on multimodal models. Building Rust and TypeScript tools I actually use every day, lately exploring Computer-Use.",
@@ -67,6 +67,7 @@ window.DESK_DATA = {
     copiedEmail: { zh: "已复制邮箱", en: "Email copied" },
     copiedBib: { zh: "已复制 BibTeX", en: "BibTeX copied" },
     papersLabel: { zh: "论文", en: "Papers" },
+    blogLabel: { zh: "博客橱窗", en: "Blog Shelf" },
     journeyLabel: { zh: "经历", en: "Background" },
     directionsLabel: { zh: "研究方向", en: "Research" },
     interestsLabel: { zh: "喜好", en: "Interests" },

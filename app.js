@@ -213,22 +213,44 @@
   }
 
   /* ------------------------------------------------------------------------
-     Curated Zero-Overlap Knolling Layout
+     Curated Zero-Overlap Knolling Layout (4-Column Desk with Blog Vitrine)
      ------------------------------------------------------------------------ */
+  const DESK_W = 1556;
+  const DESK_H = 776;
+
+  function computeFitViewport() {
+    if (isMobile()) return { zoom: 1, panX: 0, panY: 0 };
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const ox = Math.max(24, Math.round((vw - DESK_W) / 2));
+    const oy = Math.max(38, Math.round((vh - DESK_H) / 2));
+
+    const availW = Math.max(320, vw - 64);
+    const availH = Math.max(320, vh - 114);
+    const fitZoom = Math.min(1, availW / DESK_W, availH / (DESK_H + 14));
+    const zoom = Math.max(0.68, Math.round(fitZoom * 1000) / 1000);
+
+    const contentCx = ox + DESK_W / 2;
+    const contentCy = oy + 16 + DESK_H / 2;
+    const panX = Math.round((vw / 2 - contentCx) * zoom);
+    const panY = Math.round((vh / 2 - 4 - contentCy) * zoom);
+    return { zoom, panX, panY };
+  }
+
   function computeTidyPositions() {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const ox = Math.max(20, Math.round((vw - 1204) / 2));
-    const oy = Math.max(38, Math.round((vh - 760) / 2));
+    const ox = Math.max(24, Math.round((vw - DESK_W) / 2));
+    const oy = Math.max(38, Math.round((vh - DESK_H) / 2));
 
     // Position the compact 2x2 Arcade Tray (Col 2 bottom) & Open Source zone label (Col 3 bottom)
-    const trayX = ox + 380;
+    const trayX = ox + 378;
     const trayY = oy + 566;
     const trayEl = $("#arcade-tray");
     if (trayEl) trayEl.style.transform = `translate3d(${trayX}px, ${trayY}px, 0)`;
 
     const ossLabelEl = $("#oss-zone-label");
-    if (ossLabelEl) ossLabelEl.style.transform = `translate3d(${ox + 812}px, ${oy + 528}px, 0)`;
+    if (ossLabelEl) ossLabelEl.style.transform = `translate3d(${ox + 808}px, ${oy + 528}px, 0)`;
 
     const pos = {
       identity: { x: ox, y: oy + 16, rot: -0.7 },
@@ -236,14 +258,15 @@
       cup: { x: ox + 8, y: oy + 584, rot: 0 },
       doodle: { x: ox + 134, y: oy + 576, rot: 1.6 },
       ruler: { x: ox + 28, y: oy + 736, rot: -0.4 },
-      papers: { x: ox + 380, y: oy + 16, rot: 0.5 },
-      interests: { x: ox + 380, y: oy + 298, rot: -0.8 },
-      monitor: { x: ox + 812, y: oy + 16, rot: 0.3 },
+      papers: { x: ox + 378, y: oy + 16, rot: 0.5 },
+      interests: { x: ox + 378, y: oy + 298, rot: -0.8 },
+      monitor: { x: ox + 808, y: oy + 16, rot: 0.3 },
+      blog: { x: ox + 1220, y: oy + 16, rot: -0.35 },
     };
 
     // Place 4 Game Cartridges in 2x2 inside the recessed Arcade Tray, and 6 OSS Cartridges in 2x3 under Monitor!
     // Every physical cartridge keeps a permanent fixed home slot (CU-00 is built into the Monitor ROM).
-    const cartOriginX = ox + 814;
+    const cartOriginX = ox + 810;
     const cartOriginY = oy + 548;
     let ossIdx = 0;
     let gameIdx = 0;
@@ -282,9 +305,10 @@
   }
 
   function layoutDesk(mode = "tidy") {
-    state.panX = 0;
-    state.panY = 0;
-    state.zoom = 1;
+    const fit = computeFitViewport();
+    state.panX = fit.panX;
+    state.panY = fit.panY;
+    state.zoom = fit.zoom;
     state.rulerAngleIdx = 0;
     $("#ruler-etch").textContent = "150 mm · 0°";
     applySurfaceTransform(true);
@@ -396,6 +420,10 @@
     $("#label-doodle").textContent = t(DATA.ui.doodleLabel);
     $("#btn-doodle-clear").textContent = t(DATA.ui.doodleClear);
     $("#label-papers").textContent = `${t(DATA.ui.papersLabel)} · ${DATA.publications.length}`;
+    if ($("#label-blog")) {
+      const n = Array.isArray(window.BLOG_POSTS) ? window.BLOG_POSTS.length : 0;
+      $("#label-blog").textContent = `${t(DATA.ui.blogLabel)} · ${n}`;
+    }
     $("#eject-label").textContent = t(DATA.ui.eject);
     $("#screen-open-label").textContent = t(DATA.ui.openRepo);
     $("#slot-hint").textContent = t(DATA.ui.dropHint);
@@ -1922,7 +1950,7 @@
 
     item.el.addEventListener("pointerdown", (e) => {
       if (isMobile()) return; // Allow smooth native vertical touch scroll on mobile!
-      if (e.target.closest("a, button, canvas")) return;
+      if (e.target.closest("a, button, canvas, input, .blog-scroll")) return;
       e.stopPropagation();
 
       active = true;
@@ -2062,8 +2090,8 @@
 
     window.addEventListener("pointermove", (e) => {
       if (!panning) return;
-      state.panX = Math.max(-420, Math.min(420, ox + (e.clientX - sx)));
-      state.panY = Math.max(-300, Math.min(300, oy + (e.clientY - sy)));
+      state.panX = Math.max(-560, Math.min(560, ox + (e.clientX - sx)));
+      state.panY = Math.max(-340, Math.min(340, oy + (e.clientY - sy)));
       applySurfaceTransform(false);
     });
 
@@ -2077,8 +2105,12 @@
       "wheel",
       (e) => {
         if (isMobile()) return;
+        const scrollEl = e.target.closest(".blog-scroll");
+        if (scrollEl) {
+          return; // Always allow smooth up/down wheel scrolling inside the Blog Bookshelf Vitrine
+        }
         e.preventDefault();
-        state.zoom = Math.max(0.76, Math.min(1.24, state.zoom - e.deltaY * 0.00055));
+        state.zoom = Math.max(0.66, Math.min(1.24, state.zoom - e.deltaY * 0.00055));
         applySurfaceTransform(false);
       },
       { passive: false }
@@ -2132,19 +2164,57 @@
     document.documentElement.setAttribute("data-light", mode);
     localStorage.setItem("dz_desk_light", mode);
     $("#btn-light").textContent = mode === "day" ? "☀" : "☾";
+    window.dispatchEvent(new CustomEvent("dz-light-change", { detail: mode }));
   }
+
+  function setLang(next) {
+    if (next === state.lang || (next !== "en" && next !== "zh")) return;
+    state.lang = next;
+    localStorage.setItem("dz_desk_lang_v2", state.lang);
+    playClick(760);
+    renderStaticContent();
+    window.dispatchEvent(new CustomEvent("dz-lang-change", { detail: state.lang }));
+  }
+
+  window.DESK_BRIDGE = {
+    getLang: () => state.lang,
+    getLight: () => state.light,
+    setLang,
+    toggleLight: () => {
+      applyLight(state.light === "day" ? "night" : "day");
+      playClick(540);
+    },
+    showToast,
+    playClick,
+    playPaperRustle,
+    copyText,
+  };
 
   function init() {
     applyLight(state.light);
     buildBrassRulerMarks();
 
+    const fit = computeFitViewport();
+    state.panX = fit.panX;
+    state.panY = fit.panY;
+    state.zoom = fit.zoom;
+    applySurfaceTransform(false);
+
     const initPos = computeTidyPositions();
-    ["identity", "journey", "papers", "interests", "monitor", "ruler", "doodle", "cup"].forEach((id) => {
+    ["identity", "journey", "papers", "interests", "monitor", "blog", "ruler", "doodle", "cup"].forEach((id) => {
       const el = $(`[data-item="${id}"]`);
       if (el) {
         registerItem(id, el, initPos[id]);
         bindDraggable(items.get(id));
       }
+    });
+
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (!isMobile()) layoutDesk("tidy");
+      }, 160);
     });
 
     buildCartridges();
@@ -2153,7 +2223,12 @@
     initDoodlePad();
     initDeskPanAndZoom();
     physicsLoop();
-    hydrateStars();
+    const deferStars = () => hydrateStars();
+    if ("requestIdleCallback" in window) {
+      requestIdleCallback(deferStars, { timeout: 2200 });
+    } else {
+      setTimeout(deferStars, 1600);
+    }
 
     // 3D Card Flip buttons
     $$("[data-flip]").forEach((btn) => {
@@ -2186,14 +2261,7 @@
       copyText(DATA.profile.email, t(DATA.ui.copiedEmail))
     );
     $$("[data-set-lang]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const next = btn.dataset.setLang;
-        if (next === state.lang) return;
-        state.lang = next;
-        localStorage.setItem("dz_desk_lang_v2", state.lang);
-        playClick(760);
-        renderStaticContent();
-      });
+      btn.addEventListener("click", () => setLang(btn.dataset.setLang));
     });
     $("#btn-light").addEventListener("click", () => {
       applyLight(state.light === "day" ? "night" : "day");
@@ -2206,9 +2274,9 @@
       syncAmbientAudio();
     });
 
-    // Arrow keys flip papers effortlessly (when Desk Platformer is not active)
+    // Arrow keys flip papers effortlessly (when Desk Platformer & Blog Reader are not active)
     window.addEventListener("keydown", (e) => {
-      if (state.deskClimberActive) return;
+      if (state.deskClimberActive || document.body.classList.contains("blog-open")) return;
       if (e.key === "ArrowRight") {
         state.paperIdx = (state.paperIdx + 1) % DATA.publications.length;
         playPaperRustle();
@@ -2356,6 +2424,12 @@
         const pub = DATA.publications[state.paperIdx];
         tagEl.textContent = `PAPER // ${pub.year} · ${pub.venue}`;
         txtEl.innerHTML = `<strong>${t(pub.tag)}</strong> — ${t(pub.note)}`;
+      } else if (hitId === "blog") {
+        const count = Array.isArray(window.BLOG_POSTS) ? window.BLOG_POSTS.length : 0;
+        tagEl.textContent = `BLOG // ${count}`;
+        txtEl.innerHTML = zh
+          ? "博客封面入口列表：点击任意封面即可展开阅读。"
+          : "Editorial blog list — click any cover card to read.";
       } else if (hitId === "identity") {
         tagEl.textContent = "PROFILE // ZHE DONG";
         txtEl.innerHTML = zh
@@ -2510,6 +2584,7 @@
 
     function drawWeather(now) {
       requestAnimationFrame(drawWeather);
+      if (document.hidden || document.body.classList.contains("blog-open")) return;
       const tSec = now * 0.001;
       const isNight = state.light === "night";
       const sc = state.scene;
@@ -2689,13 +2764,15 @@
     const btnExit = $("#btn-climb-exit");
     const btnBreakout = $("#btn-breakout");
 
-    let cw = window.innerWidth;
-    let ch = window.innerHeight;
+    let cw = Math.max(window.innerWidth, DESK_W + 80);
+    let ch = Math.max(window.innerHeight, DESK_H + 120);
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     function resize() {
-      cw = window.innerWidth;
-      ch = window.innerHeight;
+      cw = Math.max(window.innerWidth, DESK_W + 80);
+      ch = Math.max(window.innerHeight, DESK_H + 120);
+      canvas.style.width = `${cw}px`;
+      canvas.style.height = `${ch}px`;
       canvas.width = Math.floor(cw * dpr);
       canvas.height = Math.floor(ch * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2772,14 +2849,14 @@
     }
 
     function spawnGoals() {
-      const ox = Math.max(20, Math.round((cw - 1340) / 2));
-      const oy = Math.max(24, Math.round((ch - 760) / 2));
+      const ox = Math.max(24, Math.round((window.innerWidth - DESK_W) / 2));
+      const oy = Math.max(38, Math.round((window.innerHeight - DESK_H) / 2));
       const spots = [
         { x: ox + 590, y: oy + 12 },
         { x: ox + 200, y: oy + 260 },
         { x: ox + 560, y: oy + 322 },
-        { x: ox + 800, y: oy + 398 },
-        { x: ox + 1090, y: oy + 498 },
+        { x: ox + 980, y: oy + 498 },
+        { x: ox + 1380, y: oy + 10 },
       ];
       player.stars = spots.map((s, i) => ({
         x: s.x + (Math.random() - 0.5) * 40,
@@ -2787,7 +2864,7 @@
         got: false,
         phase: i * 1.1,
       }));
-      const summitXs = [ox + 190, ox + 600, ox + 1080];
+      const summitXs = [ox + 190, ox + 600, ox + 1020, ox + 1388];
       player.summit = {
         x: summitXs[player.summits % summitXs.length],
         y: Math.max(58, oy + 4),
@@ -2908,7 +2985,7 @@
     });
 
     window.addEventListener("keydown", (e) => {
-      if (!state.deskClimberActive) return;
+      if (!state.deskClimberActive || document.body.classList.contains("blog-open")) return;
       const k = e.key.toLowerCase();
       if (k === "a" || e.key === "ArrowLeft") {
         e.preventDefault();
@@ -2984,7 +3061,7 @@
 
     function stepClimber(now) {
       requestAnimationFrame(stepClimber);
-      if (player.mode === "off" || isMobile()) return;
+      if (player.mode === "off" || isMobile() || document.hidden || document.body.classList.contains("blog-open")) return;
 
       const tSec = now * 0.001;
       const isPlay = player.mode === "play";
@@ -3130,7 +3207,8 @@
       }
 
       // Desk safety bottom edge
-      const deskFloor = ch - 72;
+      const oyBase = Math.max(38, Math.round((window.innerHeight - DESK_H) / 2));
+      const deskFloor = Math.max(window.innerHeight - 72, oyBase + DESK_H + 16);
       if (!player.grounded && player.y >= deskFloor) {
         player.y = deskFloor;
         player.vy = 0;

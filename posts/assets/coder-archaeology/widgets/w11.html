@@ -1,0 +1,280 @@
+
+<h2 class="sr-only">GLM-5 预训练两个新分类器详解：DCLM sentence-embedding 分类器与 World Knowledge 分类器</h2>
+<style id="dz-widget-tokens">
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --border-radius-md: 8px;
+  --border-radius-lg: 12px;
+  --color-background-primary: #fcfaf5;
+  --color-background-secondary: #f3ede2;
+  --color-background-tertiary: #ebe4d6;
+  --color-background-info: #eaf2fb;
+  --color-background-success: #eaf5ee;
+  --color-background-warning: #fdf4e3;
+  --color-background-danger: #fceceb;
+  --color-border-secondary: rgba(34, 30, 24, 0.22);
+  --color-border-tertiary: rgba(34, 30, 24, 0.13);
+  --color-border-info: rgba(45, 108, 178, 0.35);
+  --color-border-success: rgba(43, 122, 75, 0.35);
+  --color-border-warning: rgba(176, 114, 24, 0.35);
+  --color-border-danger: rgba(182, 62, 48, 0.35);
+  --color-text-primary: #1e1d1a;
+  --color-text-secondary: #565148;
+  --color-text-tertiary: #847d72;
+  --color-text-info: #1f5c9c;
+  --color-text-success: #22663c;
+  --color-text-warning: #995d10;
+  --color-text-danger: #a33327;
+}
+html, body {
+  background: var(--color-background-primary);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+}
+body { padding: 18px 20px; margin: 0; }
+</style>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.wrap{padding:0 0 1.5rem;font-family:var(--font-sans)}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);margin-bottom:12px;overflow:hidden}
+.card-head{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:0.5px solid var(--color-border-tertiary);background:var(--color-background-secondary)}
+.card-title{font-size:14px;font-weight:500}
+.card-sub{font-size:11px;color:var(--color-text-secondary);margin-top:2px}
+.card-body{padding:14px 16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.item{display:flex;gap:8px;margin-bottom:9px;font-size:12.5px;line-height:1.55}
+.item:last-child{margin-bottom:0}
+.dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.it{color:var(--color-text-primary)}
+.it em{color:var(--color-text-secondary);font-style:normal;font-size:12px}
+.q{border-left:2px solid var(--color-border-secondary);padding:8px 12px;margin-top:10px;font-size:11.5px;color:var(--color-text-secondary);line-height:1.55;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;background:var(--color-background-secondary)}
+.q-src{font-size:10.5px;color:var(--color-text-tertiary);margin-top:4px}
+.tag{display:inline-block;padding:2px 8px;border-radius:var(--border-radius-md);font-size:11px;font-weight:500}
+.t-blue{background:#E6F1FB;color:#0C447C}
+.t-teal{background:#E1F5EE;color:#085041}
+.t-amber{background:#FAEEDA;color:#633806}
+.t-gray{background:#F1EFE8;color:#444441}
+.t-purple{background:#EEEDFE;color:#3C3489}
+.t-coral{background:#FAECE7;color:#712B13}
+.mini{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px;font-size:12px;color:var(--color-text-secondary);line-height:1.55}
+.mini b{color:var(--color-text-primary);font-weight:500}
+.divider{border:none;border-top:0.5px solid var(--color-border-tertiary);margin:12px 0}
+.step-row{display:flex;gap:0;margin-bottom:7px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);overflow:hidden}
+.step-n{min-width:30px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;color:var(--color-text-secondary);border-right:0.5px solid var(--color-border-tertiary);flex-shrink:0;background:var(--color-background-secondary)}
+.step-body{padding:9px 12px;flex:1}
+.step-title{font-size:12.5px;font-weight:500;margin-bottom:3px}
+.step-desc{font-size:12px;color:var(--color-text-secondary);line-height:1.5}
+.anno{font-size:11px;color:var(--color-text-tertiary);padding:6px 10px;border-radius:var(--border-radius-md);background:var(--color-background-secondary);margin-top:8px}
+.vs-row{display:flex;gap:0;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);overflow:hidden;margin-bottom:8px;font-size:12px}
+.vs-lbl{min-width:100px;padding:8px 10px;background:var(--color-background-secondary);border-right:0.5px solid var(--color-border-tertiary);color:var(--color-text-secondary);flex-shrink:0;font-size:11.5px;display:flex;align-items:center;font-weight:500}
+.vs-a{flex:1;padding:8px 10px;border-right:0.5px solid var(--color-border-tertiary);color:var(--color-text-secondary);font-size:11.5px}
+.vs-b{flex:1;padding:8px 10px;color:var(--color-text-primary);font-size:11.5px}
+.head-row{background:var(--color-background-secondary);font-weight:500;font-size:11px;color:var(--color-text-secondary)}
+</style>
+
+<div class="wrap">
+
+<!-- 导言 -->
+<div style="font-size:12.5px;color:var(--color-text-secondary);line-height:1.6;margin-bottom:14px;padding:10px 14px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary)">
+GLM-4.5 的 Web 数据过滤依赖 Nemotron-CC 风格的<b style="color:var(--color-text-primary)">质量分桶</b>（单一维度打分）。GLM-5 新增两个互补分类器，分别解决两个不同的问题：DCLM 分类器解决"<b style="color:var(--color-text-primary)">标准分类器有盲区</b>"，World Knowledge 分类器解决"<b style="color:var(--color-text-primary)">中低质量文档里埋着长尾知识</b>"。两者针对不同数据空间，不是替代关系。
+</div>
+
+<!-- ══════════════════════════════
+     分类器一：DCLM
+══════════════════════════════ -->
+<div class="card">
+  <div class="card-head">
+    <i class="ti ti-filter" style="font-size:16px;color:var(--color-text-secondary)" aria-hidden="true"></i>
+    <div>
+      <div class="card-title">分类器①：DCLM sentence-embedding 分类器</div>
+      <div class="card-sub">目标：捞出标准分类器遗漏的高质量文档</div>
+    </div>
+    <span class="tag t-blue" style="margin-left:auto">补盲区</span>
+  </div>
+  <div class="card-body">
+
+    <!-- 什么是原始 DCLM -->
+    <div style="font-size:12.5px;font-weight:500;margin-bottom:8px">先理解：原始 DCLM 分类器是什么</div>
+    <div class="item"><div class="dot" style="background:#185FA5"></div><div class="it">DCLM（DataComp for Language Models）是 Apple/华盛顿大学等机构 2024 年发布的大规模数据过滤基准。其核心产物是一个 <b>fastText 二元分类器</b>，正样本 = OpenHermes-2.5（高质量指令数据）+ Reddit r/ExplainLikeImFive（通俗易懂的科普讨论），负样本 = 原始 Common Crawl 爬取数据。分类器对每篇文档打 hq（high-quality）分，只保留得分 Top 10% 的文档，从 240T 原始 token 过滤到约 3.8T。</div></div>
+    <div class="item"><div class="dot" style="background:#185FA5"></div><div class="it"><b>fastText 的特点</b>：词袋 n-gram 特征，极快（CPU 级），但感知能力有限——它识别"像好文章的词汇分布"，而非真正理解语义。</div></div>
+    <div class="q">"Documents are quality ranked using a fastText-based binary classifier trained on a mixture of OH-2.5 instruction-formatted samples and high-quality data from r/ExplainLikeImFive. Only the top ~10% (by classifier score) of documents are selected."<div class="q-src">— DCLM-Baseline 官方描述</div></div>
+
+    <div class="divider"></div>
+
+    <!-- GLM-5 的改进 -->
+    <div style="font-size:12.5px;font-weight:500;margin-bottom:8px">GLM-5 的改进：sentence-embedding 替代 fastText 特征</div>
+    <div class="item"><div class="dot" style="background:#185FA5"></div><div class="it"><b>问题根源：</b>fastText 用 n-gram 表征，本质是词频统计。某类文档——专业技术论文、非英语高质量内容、格式特殊的学术资料——词汇分布和 OH-2.5/ELI5 差异大，fastText 会给低分，但这些文档对预训练其实很有价值。即标准 DCLM 过滤存在系统性盲区。</div></div>
+    <div class="item"><div class="dot" style="background:#185FA5"></div><div class="it"><b>GLM-5 的解法：</b>用 <b>sentence embedding</b>（语义向量）代替 n-gram 特征训练新分类器。Sentence embedding 能捕捉语义层面的质量信号——即使措辞与正样本不同，只要语义内容类似（严谨、信息密集、逻辑清晰），分类器也能识别为高质量。这让它能发现 fastText 盲区里的高质量文档。</div></div>
+    <div class="item"><div class="dot" style="background:#185FA5"></div><div class="it"><b>定位是"补充"而非"替代"：</b>GLM-5 原文说 "beyond standard classifiers"，即两个分类器并联运行——标准分类器过的继续保留，新分类器额外捞出被遗漏的文档，扩大高质量数据的召回。</div></div>
+
+    <div class="divider"></div>
+
+    <!-- fastText vs sentence embedding 对比 -->
+    <div class="vs-row head-row">
+      <div class="vs-lbl">对比维度</div>
+      <div class="vs-a">fastText（标准 DCLM）</div>
+      <div class="vs-b">Sentence Embedding（GLM-5 新增）</div>
+    </div>
+    <div class="vs-row">
+      <div class="vs-lbl">特征类型</div>
+      <div class="vs-a">n-gram 词袋，词频统计</div>
+      <div class="vs-b">稠密语义向量，理解句意</div>
+    </div>
+    <div class="vs-row">
+      <div class="vs-lbl">识别能力</div>
+      <div class="vs-a">"像好文章的词汇"</div>
+      <div class="vs-b">"语义上类似高质量内容"</div>
+    </div>
+    <div class="vs-row">
+      <div class="vs-lbl">盲区</div>
+      <div class="vs-a">专业/非英语/格式特殊的高质量文档</div>
+      <div class="vs-b">覆盖更广，语义理解不受措辞限制</div>
+    </div>
+    <div class="vs-row" style="margin-bottom:0">
+      <div class="vs-lbl">推断速度</div>
+      <div class="vs-a">极快，CPU 级毫秒推断</div>
+      <div class="vs-b">较慢（需 embedding 模型），但工业级可接受</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     分类器二：World Knowledge
+══════════════════════════════ -->
+<div class="card">
+  <div class="card-head">
+    <i class="ti ti-world" style="font-size:16px;color:var(--color-text-secondary)" aria-hidden="true"></i>
+    <div>
+      <div class="card-title">分类器②：World Knowledge 分类器</div>
+      <div class="card-sub">目标：从中低质量文档中蒸馏长尾知识</div>
+    </div>
+    <span class="tag t-amber" style="margin-left:auto">蒸馏长尾</span>
+  </div>
+  <div class="card-body">
+
+    <div style="font-size:12.5px;font-weight:500;margin-bottom:8px">解决什么问题</div>
+    <div class="item"><div class="dot" style="background:#BA7517"></div><div class="it"><b>长尾知识困境：</b>包含罕见主题（冷门学科、小众地区、特定人物、小语种文化）的文档，往往也含有大量广告、噪声、低质量写作。整体质量打分低，被标准分类器丢弃。但这些文档里<b>有真实的知识信息</b>，丢掉它们导致模型在长尾问题上出现幻觉。</div></div>
+    <div class="item"><div class="dot" style="background:#BA7517"></div><div class="it"><b>关键洞察：</b>质量（写作好不好）和知识量（含不含有用事实）不完全相关。一篇写得乱但包含罕见事实的文档，值得特殊对待——不整体保留（质量太低），但里面的知识成分值得提取。</div></div>
+
+    <div class="divider"></div>
+
+    <div style="font-size:12.5px;font-weight:500;margin-bottom:8px">训练数据：Wikipedia + LLM 标注</div>
+    <div class="grid2" style="margin-bottom:10px">
+      <div class="mini"><b>正样本锚点：Wikipedia</b><br>Wikipedia 是公认的高质量世界知识库——事实密度高、覆盖广、中立。用 Wikipedia 条目作为"什么叫含有世界知识"的定义，训练分类器学会识别"知识密集型内容"的语言特征。</div>
+      <div class="mini"><b>负/软标注：LLM 标注数据</b><br>Wikipedia 覆盖有限，无法覆盖所有知识形态。用 LLM 对大量候选文档打"知识含量"标注分，提供比简单正负样本更丰富的监督信号，让分类器学到更泛化的知识密度特征。</div>
+    </div>
+
+    <div style="font-size:12.5px;font-weight:500;margin-bottom:8px">如何"蒸馏"长尾知识（推断阶段）</div>
+    <div class="step-row">
+      <div class="step-n">①</div>
+      <div class="step-body"><div class="step-title">对全量语料运行 World Knowledge 分类器</div><div class="step-desc">包括已被标准质量分类器评为中低分的文档——这些文档此前被质量过滤器降权或丢弃。</div></div>
+    </div>
+    <div class="step-row">
+      <div class="step-n">②</div>
+      <div class="step-body"><div class="step-title">识别"知识含量高但写作质量低"的文档</div><div class="step-desc">World Knowledge 分类器给出高分的文档，哪怕整体写作质量平庸，也被标记为值得保留。</div></div>
+    </div>
+    <div class="step-row" style="margin-bottom:10px">
+      <div class="step-n">③</div>
+      <div class="step-body"><div class="step-title">低质量容器中的高价值片段进入训练集</div><div class="step-desc">不是整篇保留，而是把知识密集的文档从"被丢弃的中低质量桶"里救回来，与高质量数据以适当比例混合，防止引入过多噪声。</div></div>
+    </div>
+
+    <div class="q">"To address the challenge of long-tail knowledge, we utilized a World Knowledge classifier—optimized via Wikipedia entries and LLM-labeled data—to distill valuable information from otherwise medium-low-quality data."<div class="q-src">— GLM-5 §2.2</div></div>
+
+    <div class="divider"></div>
+
+    <div style="font-size:12.5px;font-weight:500;margin-bottom:8px">为什么这对 LLM 预训练特别重要</div>
+    <div class="item"><div class="dot" style="background:#BA7517"></div><div class="it"><b>长尾知识直接影响幻觉率：</b>模型在常见知识上训练充分（Wikipedia 本来就在训练集里），但冷门事实几乎只出现在质量参差的页面里。如果把这些页面整体丢弃，模型在被问到罕见事实时没有任何依据，只能"编"。</div></div>
+    <div class="item"><div class="dot" style="background:#BA7517"></div><div class="it"><b>知识覆盖 vs. 数据洁净度之间的权衡：</b>纯粹追求高质量会导致训练集偏向常见、主流内容（英文、热门话题、知名机构），World Knowledge 分类器在不引入大量噪声的前提下，把这个分布拉回来，覆盖更多长尾。</div></div>
+    <div class="item"><div class="dot" style="background:#BA7517"></div><div class="it"><b>与 DCLM 分类器的分工：</b>DCLM 分类器关注的是被标准过滤遗漏的<b>高质量文档</b>（质量被低估）；World Knowledge 分类器关注的是<b>中低质量文档里的知识片段</b>（质量确实不高但有价值）。两者解决不同的召回问题。</div></div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     整体流程示意
+══════════════════════════════ -->
+<div class="card">
+  <div class="card-head">
+    <i class="ti ti-sitemap" style="font-size:16px;color:var(--color-text-secondary)" aria-hidden="true"></i>
+    <div>
+      <div class="card-title">两个分类器在 GLM-5 Web 数据管线中的位置</div>
+    </div>
+  </div>
+  <div class="card-body">
+    <div style="display:flex;flex-direction:column;gap:8px">
+
+      <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary)">
+        <i class="ti ti-globe" style="font-size:16px;color:var(--color-text-secondary)" aria-hidden="true"></i>
+        <div style="flex:1">
+          <div style="font-size:12.5px;font-weight:500">原始 Common Crawl 爬取语料</div>
+          <div style="font-size:11.5px;color:var(--color-text-secondary)">数百 TB，大量噪声、广告、低质量内容混杂</div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:center"><i class="ti ti-arrow-down" style="color:var(--color-text-tertiary)" aria-hidden="true"></i></div>
+
+      <div style="padding:10px 12px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary)">
+        <div style="font-size:12px;font-weight:500;margin-bottom:6px;color:var(--color-text-secondary)">规则过滤 + 去重（GLM-4.5 已有）</div>
+        <div style="font-size:11.5px;color:var(--color-text-secondary)">语言检测、Bloom filter / MinHash 去重、boilerplate 去除</div>
+      </div>
+
+      <div style="display:flex;justify-content:center"><i class="ti ti-arrow-down" style="color:var(--color-text-tertiary)" aria-hidden="true"></i></div>
+
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+        <div style="padding:10px 12px;border-radius:var(--border-radius-md);border:0.5px solid #B5D4F4;background:#E6F1FB">
+          <div style="font-size:11px;font-weight:500;color:#0C447C;margin-bottom:4px">标准质量分类器</div>
+          <div style="font-size:11px;color:#185FA5">Nemotron-CC 分桶打分（GLM-4.5 已有），保留高分桶文档</div>
+        </div>
+        <div style="padding:10px 12px;border-radius:var(--border-radius-md);border:0.5px solid #9FE1CB;background:#E1F5EE">
+          <div style="font-size:11px;font-weight:500;color:#085041;margin-bottom:4px">DCLM sentence-embedding 分类器 <span class="tag t-teal" style="font-size:10px;padding:1px 5px">GLM-5 新增</span></div>
+          <div style="font-size:11px;color:#0F6E56">从标准分类器打低分的池子里，用语义向量再捞一遍被低估的高质量文档</div>
+        </div>
+        <div style="padding:10px 12px;border-radius:var(--border-radius-md);border:0.5px solid #FAC775;background:#FAEEDA">
+          <div style="font-size:11px;font-weight:500;color:#633806;margin-bottom:4px">World Knowledge 分类器 <span class="tag t-amber" style="font-size:10px;padding:1px 5px">GLM-5 新增</span></div>
+          <div style="font-size:11px;color:#854F0B">对中低质量文档打知识密度分，救回含长尾事实的文档</div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:center"><i class="ti ti-arrow-down" style="color:var(--color-text-tertiary)" aria-hidden="true"></i></div>
+
+      <div style="padding:10px 12px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary)">
+        <div style="font-size:12px;font-weight:500;margin-bottom:4px">SemDedup 语义去重（GLM-4.5 已有）</div>
+        <div style="font-size:11.5px;color:var(--color-text-secondary)">新增进来的文档与原有数据再做一轮基于 embedding 的去重</div>
+      </div>
+
+      <div style="display:flex;justify-content:center"><i class="ti ti-arrow-down" style="color:var(--color-text-tertiary)" aria-hidden="true"></i></div>
+
+      <div style="padding:10px 12px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-success);background:var(--color-background-success)">
+        <div style="font-size:12px;font-weight:500;color:var(--color-text-success);margin-bottom:4px">最终 Web 预训练语料</div>
+        <div style="font-size:11.5px;color:var(--color-text-success)">相比 GLM-4.5：覆盖更广（补盲区）+ 长尾知识更丰富（救回中低质量知识文档）</div>
+      </div>
+
+    </div>
+
+    <div style="margin-top:12px;font-size:12px;color:var(--color-text-secondary);padding:8px 12px;background:var(--color-background-secondary);border-radius:var(--border-radius-md)">
+      <b style="color:var(--color-text-primary)">注：</b>GLM-5 原文未披露两个新分类器各自捞回的 token 数量，也未说明知识密度高但质量低的文档在最终混合中的具体权重。"适当比例混合"是从通用数据 curation 实践推断，原文只说 "distill valuable information"。
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+(function(){
+  function postH(){
+    var h = Math.max(document.documentElement.scrollHeight || 0, document.body ? document.body.scrollHeight : 0);
+    if (h > 80 && window.parent !== window) {
+      window.parent.postMessage({ type: "dz-widget-height", id: location.pathname.split("/").pop(), height: h }, "*");
+    }
+  }
+  window.addEventListener("load", postH);
+  window.addEventListener("resize", postH);
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(postH).observe(document.documentElement);
+  }
+  setTimeout(postH, 120);
+  setTimeout(postH, 600);
+})();
+</script>

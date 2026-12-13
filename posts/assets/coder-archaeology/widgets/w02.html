@@ -1,0 +1,273 @@
+
+<style>
+:root{--bg:#fff;--bg2:#f5f5f0;--bg3:#eeede8;--text:#1a1a1a;--muted:#6b6b6b;--faint:#9b9b9b;--border:rgba(0,0,0,.10);--border2:rgba(0,0,0,.18);--purple-fill:#EEEDFE;--purple-stroke:#AFA9EC;--purple-text:#3C3489;--teal-fill:#E1F5EE;--teal-stroke:#5DCAA5;--teal-text:#0F6E56;--amber-fill:#FAEEDA;--amber-stroke:#EF9F27;--amber-text:#854F0B;--gray-fill:#F1EFE8;--gray-stroke:#B4B2A9;--gray-text:#5F5E5A}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1a1a;--bg2:#242424;--bg3:#2e2e2e;--text:#ebebeb;--muted:#9b9b9b;--faint:#6b6b6b;--border:rgba(255,255,255,.10);--border2:rgba(255,255,255,.18);--purple-fill:#26215C;--purple-stroke:#534AB7;--purple-text:#CCC9F6;--teal-fill:#04342C;--teal-stroke:#1D9E75;--teal-text:#9FE1CB;--amber-fill:#412402;--amber-stroke:#BA7517;--amber-text:#FAC775;--gray-fill:#2C2C2A;--gray-stroke:#5F5E5A;--gray-text:#9b9b9b}}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+.wrap{padding:1rem 0 1.5rem}
+.top-row{display:flex;gap:1rem;align-items:flex-start;flex-wrap:wrap}
+.graph-area{flex:1;min-width:260px}
+.side-area{flex:0 0 200px;min-width:160px}
+svg{display:block;width:100%}
+.panel{background:var(--bg2);border:0.5px solid var(--border2);border-radius:10px;padding:.85rem 1rem;margin-bottom:.75rem}
+.panel-title{font-size:11px;font-weight:500;color:var(--faint);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.6rem}
+.queue-list{display:flex;flex-direction:column;gap:5px;min-height:28px}
+.q-item{background:var(--teal-fill);border:0.5px solid var(--teal-stroke);border-radius:6px;padding:3px 10px;font-size:12px;font-weight:500;color:var(--teal-text);text-align:center}
+.result-list{display:flex;flex-wrap:wrap;gap:5px;min-height:24px}
+.r-item{background:var(--purple-fill);border:0.5px solid var(--purple-stroke);border-radius:20px;padding:2px 10px;font-size:12px;font-weight:500;color:var(--purple-text)}
+.indeg-table{width:100%;border-collapse:collapse;font-size:12px}
+.indeg-table td{padding:3px 4px;border-bottom:0.5px solid var(--border)}
+.indeg-table td:first-child{color:var(--muted);font-weight:500}
+.indeg-table td:last-child{text-align:right;font-weight:500;color:var(--text)}
+.indeg-zero{color:var(--teal-text) !important}
+.log-box{background:var(--bg3);border-radius:8px;padding:.65rem .85rem;font-size:12px;color:var(--muted);line-height:1.7;min-height:56px;margin-top:.75rem;border:0.5px solid var(--border)}
+.btn-row{display:flex;gap:.6rem;margin-top:.75rem;flex-wrap:wrap}
+button{padding:6px 16px;border-radius:8px;border:0.5px solid var(--border2);background:transparent;color:var(--text);font-size:13px;cursor:pointer;transition:background .15s}
+button:hover{background:var(--bg2)}
+button:disabled{opacity:.35;cursor:default}
+button.primary{background:var(--purple-fill);border-color:var(--purple-stroke);color:var(--purple-text)}
+button.primary:hover{background:var(--purple-stroke);color:#fff}
+.done-msg{font-size:13px;color:var(--teal-text);font-weight:500;margin-top:.5rem}
+</style>
+
+<div class="wrap">
+<div class="top-row">
+  <div class="graph-area">
+    <svg id="svg" viewBox="0 0 340 260"></svg>
+  </div>
+  <div class="side-area">
+    <div class="panel">
+      <div class="panel-title">队列（入度=0）</div>
+      <div class="queue-list" id="queue-display"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">入度表</div>
+      <table class="indeg-table" id="indeg-display"></table>
+    </div>
+    <div class="panel">
+      <div class="panel-title">输出结果</div>
+      <div class="result-list" id="result-display"></div>
+    </div>
+  </div>
+</div>
+
+<div class="log-box" id="log">点击「下一步」开始演示拓扑排序。</div>
+
+<div class="btn-row">
+  <button class="primary" id="btn-next">下一步</button>
+  <button id="btn-reset">重置</button>
+</div>
+<div id="done-msg"></div>
+</div>
+
+<script>
+const NODES = {
+  'config.py': {x:50,  y:110},
+  'db.py':     {x:160, y:50},
+  'utils.py':  {x:160, y:170},
+  'api.py':    {x:255, y:110},
+  'main.py':   {x:335, y:110},
+};
+const EDGES = [
+  ['config.py','db.py'],
+  ['config.py','utils.py'],
+  ['db.py','api.py'],
+  ['utils.py','api.py'],
+  ['api.py','main.py'],
+];
+const R = 26;
+const COLORS = {
+  default: {fill:'var(--gray-fill)',stroke:'var(--gray-stroke)',text:'var(--gray-text)'},
+  active:  {fill:'var(--amber-fill)',stroke:'var(--amber-stroke)',text:'var(--amber-text)'},
+  done:    {fill:'var(--purple-fill)',stroke:'var(--purple-stroke)',text:'var(--purple-text)'},
+  queued:  {fill:'var(--teal-fill)',stroke:'var(--teal-stroke)',text:'var(--teal-text)'},
+};
+
+let inDeg={}, adj={}, queue=[], result=[], nodeState={}, step=0, done=false;
+
+function buildGraph(){
+  inDeg={}; adj={};
+  Object.keys(NODES).forEach(n=>{inDeg[n]=0; adj[n]=[];});
+  EDGES.forEach(([a,b])=>{adj[a].push(b); inDeg[b]++;});
+}
+
+function initState(){
+  nodeState={};
+  Object.keys(NODES).forEach(n=>nodeState[n]='default');
+  queue=[]; result=[]; step=0; done=false;
+  document.getElementById('done-msg').textContent='';
+  document.getElementById('btn-next').disabled=false;
+  log('初始化完成。找到所有入度为 0 的节点，放入队列。');
+  initQueue();
+  render();
+}
+
+function initQueue(){
+  Object.keys(inDeg).forEach(n=>{
+    if(inDeg[n]===0){queue.push(n); nodeState[n]='queued';}
+  });
+}
+
+const steps=[
+  ()=>{
+    if(queue.length===0){log('队列为空，排序完成！'); finish(); return;}
+    const node=queue.shift();
+    nodeState[node]='active';
+    log(`弹出节点「${node}」（入度为 0）→ 加入输出序列。`);
+    render();
+    setTimeout(()=>{
+      result.push(node);
+      nodeState[node]='done';
+      const neighbors=adj[node];
+      neighbors.forEach(nb=>{
+        inDeg[nb]--;
+        if(inDeg[nb]===0){queue.push(nb); nodeState[nb]='queued';}
+      });
+      const desc=neighbors.length?`将其邻居 [${neighbors.join(', ')}] 的入度各减 1。`:'无出边。';
+      const newInQ=neighbors.filter(nb=>inDeg[nb]===0);
+      const q2=newInQ.length?` 新入队：[${newInQ.join(', ')}]。`:'';
+      log(`处理「${node}」：${desc}${q2}`);
+      render();
+      if(result.length===Object.keys(NODES).length) finish();
+    },300);
+  }
+];
+
+function next(){
+  if(done) return;
+  steps[0]();
+}
+
+function finish(){
+  done=true;
+  document.getElementById('btn-next').disabled=true;
+  document.getElementById('done-msg').innerHTML=
+    `<span class="done-msg">排序完成 → ${result.join(' → ')}</span>`;
+}
+
+function log(msg){document.getElementById('log').textContent=msg;}
+
+function render(){
+  renderSVG();
+  renderSide();
+}
+
+function renderSVG(){
+  const svg=document.getElementById('svg');
+  svg.innerHTML='';
+  const defs=document.createElementNS('http://www.w3.org/2000/svg','defs');
+  const mk=document.createElementNS('http://www.w3.org/2000/svg','marker');
+  mk.setAttribute('id','arr'); mk.setAttribute('viewBox','0 0 10 10');
+  mk.setAttribute('refX','8'); mk.setAttribute('refY','5');
+  mk.setAttribute('markerWidth','5'); mk.setAttribute('markerHeight','5');
+  mk.setAttribute('orient','auto-start-reverse');
+  const mp=document.createElementNS('http://www.w3.org/2000/svg','path');
+  mp.setAttribute('d','M2 1L8 5L2 9'); mp.setAttribute('fill','none');
+  mp.setAttribute('stroke','var(--faint)'); mp.setAttribute('stroke-width','1.5');
+  mp.setAttribute('stroke-linecap','round'); mp.setAttribute('stroke-linejoin','round');
+  mk.appendChild(mp); defs.appendChild(mk); svg.appendChild(defs);
+
+  const scale=340/380;
+  function sx(v){return v*scale;}
+  function sy(v){return (v-10)*scale;}
+
+  EDGES.forEach(([a,b])=>{
+    const na=NODES[a], nb=NODES[b];
+    const dx=nb.x-na.x, dy=nb.y-na.y;
+    const dist=Math.sqrt(dx*dx+dy*dy);
+    const ux=dx/dist, uy=dy/dist;
+    const x1=sx(na.x+ux*R), y1=sy(na.y+uy*R);
+    const x2=sx(nb.x-ux*(R+4)), y2=sy(nb.y-uy*(R+4));
+    const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',x1); line.setAttribute('y1',y1);
+    line.setAttribute('x2',x2); line.setAttribute('y2',y2);
+    line.setAttribute('stroke','var(--faint)'); line.setAttribute('stroke-width','1');
+    line.setAttribute('marker-end','url(#arr)');
+    svg.appendChild(line);
+  });
+
+  Object.entries(NODES).forEach(([name,pos])=>{
+    const c=COLORS[nodeState[name]||'default'];
+    const cx=sx(pos.x), cy=sy(pos.y);
+    const circ=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    circ.setAttribute('cx',cx); circ.setAttribute('cy',cy);
+    circ.setAttribute('r',R*scale);
+    circ.setAttribute('fill',c.fill); circ.setAttribute('stroke',c.stroke);
+    circ.setAttribute('stroke-width','1.5');
+    svg.appendChild(circ);
+
+    const short=name.replace('.py','');
+    const lbl=document.createElementNS('http://www.w3.org/2000/svg','text');
+    lbl.setAttribute('x',cx); lbl.setAttribute('y',cy);
+    lbl.setAttribute('text-anchor','middle'); lbl.setAttribute('dominant-baseline','central');
+    lbl.setAttribute('font-size','11'); lbl.setAttribute('font-weight','500');
+    lbl.setAttribute('fill',c.text);
+    lbl.textContent=short;
+    svg.appendChild(lbl);
+
+    const ideg=document.createElementNS('http://www.w3.org/2000/svg','text');
+    ideg.setAttribute('x',cx+R*scale-3); ideg.setAttribute('y',cy-R*scale+3);
+    ideg.setAttribute('text-anchor','middle'); ideg.setAttribute('dominant-baseline','central');
+    ideg.setAttribute('font-size','9'); ideg.setAttribute('fill',c.text);
+    ideg.textContent=inDeg[name]??'';
+    svg.appendChild(ideg);
+  });
+}
+
+function renderSide(){
+  const qd=document.getElementById('queue-display');
+  qd.innerHTML='';
+  if(queue.length===0){
+    const e=document.createElement('div');
+    e.style.cssText='font-size:12px;color:var(--faint)';
+    e.textContent='（空）';
+    qd.appendChild(e);
+  } else {
+    queue.forEach(n=>{
+      const d=document.createElement('div');
+      d.className='q-item'; d.textContent=n; qd.appendChild(d);
+    });
+  }
+
+  const id=document.getElementById('indeg-display');
+  id.innerHTML='';
+  Object.entries(inDeg).forEach(([n,v])=>{
+    const tr=document.createElement('tr');
+    const td1=document.createElement('td'); td1.textContent=n.replace('.py','');
+    const td2=document.createElement('td'); td2.textContent=v;
+    if(v===0 && nodeState[n]!=='done') td2.className='indeg-zero';
+    tr.appendChild(td1); tr.appendChild(td2); id.appendChild(tr);
+  });
+
+  const rd=document.getElementById('result-display');
+  rd.innerHTML='';
+  result.forEach(n=>{
+    const d=document.createElement('div');
+    d.className='r-item'; d.textContent=n.replace('.py',''); rd.appendChild(d);
+  });
+}
+
+document.getElementById('btn-next').addEventListener('click',next);
+document.getElementById('btn-reset').addEventListener('click',()=>{
+  buildGraph(); initState();
+});
+
+buildGraph(); initState();
+</script>
+
+<script>
+(function(){
+  function postH(){
+    var h = Math.max(document.documentElement.scrollHeight || 0, document.body ? document.body.scrollHeight : 0);
+    if (h > 80 && window.parent !== window) {
+      window.parent.postMessage({ type: "dz-widget-height", id: location.pathname.split("/").pop(), height: h }, "*");
+    }
+  }
+  window.addEventListener("load", postH);
+  window.addEventListener("resize", postH);
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(postH).observe(document.documentElement);
+  }
+  setTimeout(postH, 120);
+  setTimeout(postH, 600);
+})();
+</script>

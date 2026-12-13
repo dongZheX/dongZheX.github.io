@@ -1,0 +1,193 @@
+/**
+ * Zhe Dong (dongZheX.github.io) — Blog Posts Manifest
+ *
+ * Add new posts here (Markdown `.md` or interactive `.html`).
+ * Cover tones: "terracotta" | "oat" | "sage" | "ochre" | "slate"
+ * Cover art  : "agent-loop" | "system-one" | "coder-strata" | "visual-think" | "dynamics-curve" | "blocks" | "strata" | "compass" (or set `cover: "posts/assets/..."`)
+ */
+
+window.BLOG_POSTS = [
+  {
+    slug: "agent-dev-handbook",
+    date: "2026-12-13",
+    type: "html",
+    category: { zh: "Agent 工程", en: "Agent Engineering" },
+    lang: "zh",
+    readTime: 45,
+    featured: true,
+    tone: "terracotta",
+    art: "agent-loop",
+    title: {
+      zh: "Agent 开发学习手册：Agent 是怎么跑起来的",
+      en: "Agent Engineering Handbook: How Agents Run",
+    },
+    excerpt: {
+      zh: "20 章交互式原理读本，涵盖 Agent 循环、工具协议、MCP、上下文与缓存工程、多 Agent、评估与生产事件流。",
+      en: "A 20-chapter interactive guide covering agent loops, tool protocols, MCP, context & KV cache, multi-agent, evals, and production streams.",
+    },
+    file: "posts/agent-dev-handbook.html",
+  },
+  {
+    slug: "know-jev",
+    date: "2026-09-20",
+    type: "html",
+    category: { zh: "模型剖析", en: "Model Study" },
+    lang: "zh",
+    readTime: 10,
+    featured: false,
+    tone: "oat",
+    art: "system-one",
+    title: {
+      zh: "Know Jev: A System One Model",
+      en: "Know Jev: A System One Model",
+    },
+    excerpt: {
+      zh: "拆解 TypeSafe AI 的 System One 模型 Jev：起源与演示、NanoJev / Laya / Qwen-RLCD 架构、Browse-use 实战、RLCD 校准与社区正反讨论。",
+      en: "Deep dive into TypeSafe AI's System One model Jev: origins, NanoJev / Laya / Qwen-RLCD architectures, Browse-use integration, RLCD calibration, and community debate.",
+    },
+    file: "posts/know-jev.html",
+  },
+  {
+    slug: "coder-archaeology",
+    date: "2026-05-19",
+    updated: "2026-12-13",
+    type: "html",
+    category: { zh: "代码考古", en: "Code Archaeology" },
+    lang: "zh",
+    readTime: 25,
+    featured: false,
+    tone: "sage",
+    art: "coder-strata",
+    title: {
+      zh: "Vibe Reading：Coder 考古",
+      en: "Vibe Reading: Coding LLM Archaeology",
+    },
+    excerpt: {
+      zh: "2026-05 原稿复盘 Coding LLM 五年三段演进（单文件 → 多文件 → Agent 级，含 63 图解与 14 交互展板），2026-12 补充 Context Distillation（OPCD / SDPO / SWE-OPD）与 Harness 工程前沿。",
+      en: "May 2026 archaeology of Coding LLMs from single-file to repo-level to agentic data (63 figures & 14 interactive exhibits), updated Dec 2026 with Context Distillation (OPCD/SDPO/SWE-OPD) & Harness Engineering.",
+    },
+    file: "posts/coder-archaeology.html",
+  },
+  {
+    slug: "deepeyes-v2",
+    date: "2025-11-18",
+    type: "html",
+    category: { zh: "视觉推理", en: "Visual Reasoning" },
+    lang: "zh",
+    readTime: 12,
+    featured: false,
+    tone: "ochre",
+    art: "visual-think",
+    title: {
+      zh: "DeepEyes-v2 - Thinking with Images",
+      en: "DeepEyes-v2: Thinking with Images",
+    },
+    excerpt: {
+      zh: "从 OpenAI o3/o4-mini 的 Thinking with Images 切入，精读 DeepEyes (v1)、MMSearch-R1 与 DeepEyesV2（Code-Execution + 搜索工具冷启动、DAPO 与 RealX-Bench）。",
+      en: "Reading notes on OpenAI Thinking with Images, DeepEyes (v1), MMSearch-R1, and DeepEyesV2 covering code-execution + web/image search cold-start, DAPO RL, and RealX-Bench.",
+    },
+    file: "posts/deepeyes-v2.html",
+  },
+  {
+    slug: "learning-dynamics",
+    date: "2025-05-13",
+    type: "html",
+    category: { zh: "微调理论", en: "Finetuning Theory" },
+    lang: "zh",
+    readTime: 15,
+    featured: false,
+    tone: "slate",
+    art: "dynamics-curve",
+    title: {
+      zh: "Learning Dynamics of LLM Finetuning",
+      en: "Learning Dynamics of LLM Finetuning",
+    },
+    excerpt: {
+      zh: "精读 ICLR 2025 Outstanding Paper：用单步影响分解（A · K · G / NTK）解释 SFT 上拉幻觉与 DPO 负梯度挤压效应（Squeezing Effect）及完整推导。",
+      en: "Notes on the ICLR 2025 Outstanding Paper explaining SFT pull-up hallucinations and DPO negative-gradient squeezing effect via per-step influence decomposition (A · K · G / NTK).",
+    },
+    file: "posts/learning-dynamics.html",
+  },
+  {
+    slug: "transformer-gnn",
+    date: "2022-07-08",
+    type: "html",
+    category: { zh: "图网络 · 架构", en: "GNN & Architecture" },
+    lang: "zh",
+    readTime: 12,
+    featured: false,
+    tone: "terracotta",
+    art: "graph-attn",
+    title: {
+      zh: "Transformer & GNN",
+      en: "Transformer & GNN",
+    },
+    excerpt: {
+      zh: "梳理 Transformer 与 GNN 的内在联系：Transformer in Aggregator、Transformer GNN、Transformer in Pooling，以及 ViT 与 ViG 在视觉问题上的对照。",
+      en: "Connecting Transformers and Graph Neural Networks across aggregation, Graphormer-style architectures, pooling, and visual ViT vs ViG.",
+    },
+    file: "posts/transformer-gnn.html",
+  },
+  {
+    slug: "neural-fingerprints",
+    date: "2021-11-25",
+    type: "html",
+    category: { zh: "分子图学习", en: "Molecular GNN" },
+    lang: "zh",
+    readTime: 8,
+    featured: false,
+    tone: "sage",
+    art: "mol-fingerprint",
+    title: {
+      zh: "Convolutional Networks on Graphs for Learning Molecular Fingerprints",
+      en: "Convolutional Networks on Graphs for Learning Molecular Fingerprints",
+    },
+    excerpt: {
+      zh: "精读经典图卷积分子指纹论文：对比传统哈希分子指纹与可微 Neural Fingerprint 的编码流程、平滑哈希与实验分析。",
+      en: "Reading notes on Neural Molecular Fingerprints: from classical hash-based circular fingerprints to differentiable graph convolutional embeddings.",
+    },
+    file: "posts/neural-fingerprints.html",
+  },
+  {
+    slug: "gnn-papers-summary",
+    date: "2020-04-13",
+    updated: "2021-08-06",
+    type: "html",
+    category: { zh: "GNN 综述", en: "GNN Notes" },
+    lang: "zh",
+    readTime: 18,
+    featured: false,
+    tone: "ochre",
+    art: "gnn-message",
+    title: {
+      zh: "目前看的 GNN 论文的一些总结",
+      en: "Summary Notes on Graph Neural Network Papers",
+    },
+    excerpt: {
+      zh: "组会整理的图神经网络脉络笔记：发展历史、Basic Model、理论分析、效率优化、图池化 Pooling、实验与开放问题。",
+      en: "Group-meeting survey notes covering GNN history, core models, theoretical analysis, efficiency, graph pooling, benchmarks, and open problems.",
+    },
+    file: "posts/gnn-papers-summary.html",
+  },
+  {
+    slug: "isqrt-cov-backprop",
+    date: "2020-03-25",
+    updated: "2020-05-15",
+    type: "html",
+    category: { zh: "矩阵推导", en: "Matrix Backprop" },
+    lang: "zh",
+    readTime: 10,
+    featured: false,
+    tone: "slate",
+    art: "matrix-bp",
+    title: {
+      zh: "iSQRT-COV 中的矩阵反向传播",
+      en: "Matrix Backpropagation in iSQRT-COV",
+    },
+    excerpt: {
+      zh: "总结矩阵反向传播方法，并逐步推导协方差池化经典工作 iSQRT-COV（Newton-Schulz 迭代平方根）中的完整梯度公式。",
+      en: "Step-by-step derivation of matrix backpropagation through Newton-Schulz iterations in iSQRT-COV covariance pooling.",
+    },
+    file: "posts/isqrt-cov-backprop.html",
+  },
+];

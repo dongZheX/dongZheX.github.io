@@ -6,10 +6,22 @@
   <title>Zhe Dong · 董喆</title>
   <meta name="description" content="Zhe Dong — Multimodal LLM research, Computer-Use, open-source tools & tactile desk." />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500;600&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=32" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" />
+  <link rel="preload" as="image" href="assets/avatar.webp" type="image/webp" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  </noscript>
+  <link rel="stylesheet" href="styles.css?v=34" />
+  <link rel="stylesheet" href="blog.css?v=6" />
   <script type="importmap">
     {
       "imports": {
@@ -40,7 +52,7 @@
           <!-- Front -->
           <div class="flip-face front identity-face">
             <div class="id-row">
-              <img class="id-photo" src="https://avatars.githubusercontent.com/u/36361726?v=4" alt="董喆" draggable="false" />
+              <img class="id-photo" src="assets/avatar.webp" alt="董喆" width="54" height="54" decoding="async" fetchpriority="high" draggable="false" />
               <div>
                 <h1 class="id-title">
                   <span class="name-zh" id="name-primary">董喆</span>
@@ -228,6 +240,23 @@
       <!-- 9. PHYSICAL PROJECT & GAME CARTRIDGES -->
       <div id="cartridge-layer"></div>
 
+      <!-- 9B. FULL-HEIGHT SCROLLABLE BLOG BOOKSHELF VITRINE (Anthropic-Style Editorial Covers) -->
+      <aside class="desk-item card-blog" id="card-blog" data-item="blog" tabindex="0" aria-label="Blog Bookshelf">
+        <div class="shelf-cabinet-head">
+          <div class="shelf-title-group">
+            <span class="shelf-lamp-dot" aria-hidden="true"></span>
+            <span class="mono blog-kicker" id="label-blog">博客橱窗 · 1</span>
+          </div>
+          <div class="shelf-scroll-btns" id="shelf-scroll-btns" aria-hidden="true">
+            <button class="shelf-nudge mono" id="btn-shelf-up" type="button" title="上滑">↑</button>
+            <button class="shelf-nudge mono" id="btn-shelf-down" type="button" title="下滑">↓</button>
+          </div>
+        </div>
+        <div class="shelf-well">
+          <div class="blog-scroll" id="blog-list" role="list"></div>
+        </div>
+      </aside>
+
       <!-- 10. LIVE DESK PLATFORMER CLIMBER OVERLAY (rides 1:1 with desk pan/zoom, pointer-events:none!) -->
       <canvas id="climber-canvas" aria-hidden="true"></canvas>
     </div>
@@ -304,11 +333,70 @@
     <button class="bar-btn" id="btn-light" type="button" title="白昼窗光 / 深夜台灯">☀</button>
   </footer>
 
+  <!-- Full-Screen Archival Blog Editorial Reader & Archive Drawer -->
+  <div class="blog-overlay" id="blog-overlay" role="dialog" aria-modal="true" aria-labelledby="blog-reader-title" hidden>
+    <div class="blog-backdrop" id="blog-backdrop"></div>
+    <div class="blog-sheet" id="blog-sheet">
+      <div class="blog-progress" id="blog-progress" aria-hidden="true"></div>
+      <header class="blog-chrome">
+        <div class="blog-chrome-left">
+          <button class="blog-chrome-btn mono" id="btn-blog-close" type="button">
+            <span>←</span> <span id="blog-back-desk-label">Desk</span>
+          </button>
+        </div>
+        <div class="blog-chrome-crumb" id="blog-chrome-crumb"></div>
+        <div class="blog-chrome-right">
+          <a class="blog-chrome-btn mono" id="btn-blog-open-standalone" href="#" target="_blank" rel="noopener noreferrer" hidden>
+            <span id="blog-standalone-label">Full Tab</span> ↗
+          </a>
+          <button class="blog-chrome-btn mono" id="btn-blog-post-lang" type="button" hidden></button>
+          <button class="blog-chrome-btn mono" id="btn-blog-copy-link" type="button" hidden>
+            <span id="blog-copy-link-label">Copy Link</span>
+          </button>
+          <button class="blog-chrome-icon" id="btn-blog-light" type="button" title="Toggle Daylight / Night Lamp">☀</button>
+          <button class="blog-chrome-icon" id="btn-blog-x" type="button" aria-label="Close">✕</button>
+        </div>
+      </header>
+
+      <div class="blog-body-scroll" id="blog-body-scroll">
+        <!-- View 1: Editorial Article Reader -->
+        <div class="blog-reader-layout" id="blog-reader-view" hidden>
+          <article class="blog-article" id="blog-article"></article>
+          <aside class="blog-toc-rail" id="blog-toc-rail" aria-label="Table of Contents">
+            <div class="blog-toc-inner">
+              <div class="blog-toc-title mono" id="blog-toc-title">ON THIS PAGE</div>
+              <nav class="blog-toc-nav" id="blog-toc-nav"></nav>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- View 3: Seamless Interactive HTML Exhibit (for rich interactive essays & handbooks) -->
+      <div class="blog-iframe-wrap" id="blog-iframe-view" hidden>
+        <iframe id="blog-iframe" title="Interactive Article"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Lightbox inside Blog Reader -->
+  <div class="blog-lightbox" id="blog-lightbox" role="dialog" aria-modal="true" hidden>
+    <img id="blog-lightbox-img" alt="" />
+    <p class="blog-lightbox-cap mono" id="blog-lightbox-cap"></p>
+  </div>
+
   <!-- Quiet Toast -->
   <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="data.js?v=32"></script>
-  <script type="module" src="scene3d.js?v=32"></script>
-  <script src="app.js?v=32"></script>
+  <script src="data.js?v=35" defer></script>
+  <script src="posts/manifest.js?v=7" defer></script>
+  <script src="app.js?v=35" defer></script>
+  <script src="blog.js?v=10" defer></script>
+  <script>
+    window.addEventListener("DOMContentLoaded", function () {
+      requestAnimationFrame(function () {
+        import("./scene3d.js?v=33").catch(function () {});
+      });
+    });
+  </script>
 </body>
 </html>

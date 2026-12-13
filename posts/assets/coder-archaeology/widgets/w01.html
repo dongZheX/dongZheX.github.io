@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StarCoder Special Tokens — 训练数据格式</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+  :root {
+    --bg:        #ffffff;
+    --bg-2:      #f5f5f0;
+    --bg-3:      #eeede8;
+    --text:      #1a1a1a;
+    --muted:     #6b6b6b;
+    --faint:     #9b9b9b;
+    --border:    rgba(0,0,0,0.10);
+    --border-2:  rgba(0,0,0,0.18);
+    --border-3:  rgba(0,0,0,0.28);
+
+    --info-bg:   #e8f0fe;
+    --info-text: #1a56db;
+    --ok-bg:     #e8f5e9;
+    --ok-text:   #1e7e34;
+    --warn-bg:   #fff8e1;
+    --warn-text: #b45309;
+    --err-bg:    #fde8e8;
+    --err-text:  #c81e1e;
+
+    --purple:     #534AB7;
+    --purple-dim: #EEEDFE;
+    --purple-mid: #CECBF6;
+    --teal:       #0F6E56;
+    --teal-dim:   #E1F5EE;
+    --teal-mid:   #9FE1CB;
+    --amber:      #854F0B;
+    --amber-dim:  #FAEEDA;
+    --amber-mid:  #FAC775;
+    --green:      #3B6D11;
+    --green-dim:  #EAF3DE;
+    --green-mid:  #C0DD97;
+    --red:        #A32D2D;
+    --red-dim:    #FCEBEB;
+
+    --mono: 'Berkeley Mono', 'Fira Code', monospace;
+    --sans: 'Anthropic Sans', 'DM Sans', system-ui, sans-serif;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:        #1a1a1a;
+      --bg-2:      #242424;
+      --bg-3:      #2e2e2e;
+      --text:      #ebebeb;
+      --muted:     #9b9b9b;
+      --faint:     #6b6b6b;
+      --border:    rgba(255,255,255,0.10);
+      --border-2:  rgba(255,255,255,0.18);
+      --border-3:  rgba(255,255,255,0.28);
+
+      --info-bg:   #1a2744;
+      --info-text: #7eaaff;
+      --ok-bg:     #1a2e1a;
+      --ok-text:   #5cdb95;
+      --warn-bg:   #2e2010;
+      --warn-text: #ffb84d;
+      --err-bg:    #2e1a1a;
+      --err-text:  #ff6b6b;
+
+      --purple:     #9B7FFF;
+      --purple-dim: #26215C;
+      --purple-mid: #3C3489;
+      --teal:       #4ECDC4;
+      --teal-dim:   #04342C;
+      --teal-mid:   #085041;
+      --amber:      #FFB84D;
+      --amber-dim:  #412402;
+      --amber-mid:  #633806;
+      --green:      #5CDB95;
+      --green-dim:  #173404;
+      --green-mid:  #27500A;
+      --red:        #FF6B6B;
+      --red-dim:    #501313;
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  .page {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 36px 24px 60px;
+  }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--faint);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 24px;
+    letter-spacing: -0.01em;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+    padding: 12px 14px;
+    background: var(--bg-2);
+    border-radius: var(--radius-lg);
+    border: 0.5px solid var(--border);
+  }
+  .leg { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+
+  /* Token chips */
+  .tk {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    border: 0.5px solid;
+    margin: 0 1px;
+    white-space: nowrap;
+    vertical-align: middle;
+    line-height: 1.6;
+  }
+  .tk-meta { background: var(--purple-dim); color: var(--purple); border-color: var(--purple-mid); }
+  .tk-sep  { background: var(--teal-dim);   color: var(--teal);   border-color: var(--teal-mid);   }
+  .tk-fim  { background: var(--amber-dim);  color: var(--amber);  border-color: var(--amber-mid);  }
+  .tk-out  { background: var(--green-dim);  color: var(--green);  border-color: var(--green-mid);  }
+  .tk-eos  { background: var(--red-dim);    color: var(--red);    border-color: var(--red-dim);    }
+  .tk-data {
+    background: var(--bg-2);
+    color: var(--text);
+    border-color: var(--border-2);
+    font-style: italic;
+    font-weight: 400;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 18px;
+    background: var(--bg-2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 4px;
+  }
+  .tab {
+    flex: 1;
+    padding: 7px 5px;
+    border: none;
+    background: transparent;
+    border-radius: var(--radius-md);
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: var(--sans);
+    transition: all .15s;
+    white-space: nowrap;
+  }
+  .tab.on {
+    background: var(--bg);
+    color: var(--text);
+    font-weight: 500;
+    border: 0.5px solid var(--border-2);
+  }
+  .tab:hover:not(.on) { background: var(--bg-3); color: var(--text); }
+
+  .panel { display: none; }
+  .panel.on { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--bg);
+    border: 0.5px solid var(--border-2);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .card-head {
+    padding: 10px 14px;
+    border-bottom: 0.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--bg-2);
+  }
+  .card-head b { color: var(--text); font-weight: 500; }
+  .card-body { padding: 16px; }
+
+  .seq-line { font-size: 13px; line-height: 2.5; }
+
+  .note {
+    margin-top: 12px;
+    padding: 9px 12px;
+    background: var(--bg-2);
+    border-left: 2px solid var(--border-2);
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+  .note code {
+    font-family: var(--mono);
+    font-size: 10px;
+    background: var(--bg-3);
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: var(--text);
+  }
+  .note b { color: var(--text); font-weight: 500; }
+
+  /* Code block */
+  .ex {
+    background: var(--bg-2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 2.0;
+    margin-top: 12px;
+  }
+
+  /* Grid */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
+
+  /* Probability bars */
+  .prob-wrap { margin-top: 14px; }
+  .prob-lbl-row {
+    font-size: 10px;
+    color: var(--faint);
+    font-family: var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+  .prob-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+  .prob-key { min-width: 100px; }
+  .prob-track {
+    flex: 1;
+    background: var(--bg-3);
+    border-radius: 99px;
+    height: 5px;
+    overflow: hidden;
+    border: 0.5px solid var(--border);
+  }
+  .prob-fill { height: 100%; border-radius: 99px; }
+  .prob-num {
+    min-width: 34px;
+    text-align: right;
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  /* Token full table */
+  .token-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .token-table th {
+    text-align: left;
+    color: var(--faint);
+    font-weight: 500;
+    padding: 7px 12px;
+    border-bottom: 0.5px solid var(--border-2);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: var(--bg-2);
+  }
+  .token-table td {
+    padding: 7px 12px;
+    border-bottom: 0.5px solid var(--border);
+    vertical-align: middle;
+    color: var(--muted);
+  }
+  .token-table tr:last-child td { border: none; }
+  .token-table td:first-child { width: 185px; }
+  .token-table td:nth-child(2) { width: 80px; color: var(--faint); }
+
+  .section-lbl {
+    font-size: 10px;
+    color: var(--faint);
+    font-family: var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  /* diff */
+  .diff-wrap {
+    background: var(--bg-2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    margin-top: 10px;
+  }
+  .dl {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 12px;
+    line-height: 1.8;
+    display: flex;
+    gap: 8px;
+  }
+  .dl-add  { background: var(--ok-bg);   color: var(--ok-text);   }
+  .dl-del  { background: var(--err-bg);  color: var(--err-text);  }
+  .dl-meta { background: var(--bg-3);    color: var(--faint);     }
+  .dl-ctx  { color: var(--muted); }
+  .dl-pre  { min-width: 10px; opacity: .5; user-select: none; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="eyebrow">arXiv:2305.06161 · StarCoder · Section 5.1 & Table 10</div>
+  <h1>训练数据格式与 Special Tokens</h1>
+
+  <div class="legend">
+    <div class="leg"><span class="tk tk-meta">token</span> 元数据 sentinel</div>
+    <div class="leg"><span class="tk tk-sep">token</span> 分隔 sentinel</div>
+    <div class="leg"><span class="tk tk-fim">token</span> FIM token</div>
+    <div class="leg"><span class="tk tk-out">token</span> 输出 token</div>
+    <div class="leg"><span class="tk tk-data">value</span> 实际数据</div>
+    <div class="leg"><span class="tk tk-eos">&lt;|endoftext|&gt;</span> 序列结束</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" onclick="sw('code',this)">源代码</button>
+    <button class="tab" onclick="sw('commits',this)">Commits</button>
+    <button class="tab" onclick="sw('issues',this)">Issues</button>
+    <button class="tab" onclick="sw('jupyter',this)">Jupyter</button>
+    <button class="tab" onclick="sw('fim',this)">FIM 填充</button>
+    <button class="tab" onclick="sw('all',this)">全部 Tokens</button>
+  </div>
+
+  <!-- SOURCE CODE -->
+  <div id="code" class="panel on">
+    <div class="card">
+      <div class="card-head">&#128196; <b>源代码文件</b> — 基本格式（Section 5.1）</div>
+      <div class="card-body">
+        <div class="seq-line">
+          <span class="tk tk-meta">&lt;reponame&gt;</span>
+          <span class="tk tk-data">bigcode/starcoder</span>
+          <span class="tk tk-meta">&lt;filename&gt;</span>
+          <span class="tk tk-data">src/model.py</span>
+          <span class="tk tk-meta">&lt;gh_stars&gt;</span>
+          <span class="tk tk-data">1000+</span>
+          <span style="font-family:var(--mono);font-size:11px;color:var(--faint)">&nbsp;\n&nbsp;</span>
+          <span class="tk tk-data">code content…</span>
+          <span class="tk tk-eos">&lt;|endoftext|&gt;</span>
+        </div>
+        <div class="note">
+          三个元数据前缀<b>各自以 20% 概率独立附加</b>，推理时可省略任意组合。<br>
+          <code>&lt;gh_stars&gt;</code> 分 5 个桶：<b>0 / 1-10 / 10-100 / 100-1000 / 1000+</b>，防止过拟合到具体数字。
+        </div>
+
+        <div class="prob-wrap">
+          <div class="prob-lbl-row">元数据附加概率</div>
+          <div class="prob-row">
+            <span class="prob-key"><span class="tk tk-meta" style="font-size:10px">&lt;reponame&gt;</span></span>
+            <div class="prob-track"><div class="prob-fill" style="width:20%;background:var(--purple)"></div></div>
+            <span class="prob-num">20%</span>
+          </div>
+          <div class="prob-row">
+            <span class="prob-key"><span class="tk tk-meta" style="font-size:10px">&lt;filename&gt;</span></span>
+            <div class="prob-track"><div class="prob-fill" style="width:20%;background:var(--purple)"></div></div>
+            <span class="prob-num">20%</span>
+          </div>
+          <div class="prob-row">
+            <span class="prob-key"><span class="tk tk-meta" style="font-size:10px">&lt;gh_stars&gt;</span></span>
+            <div class="prob-track"><div class="prob-fill" style="width:20%;background:var(--purple)"></div></div>
+            <span class="prob-num">20%</span>
+          </div>
+          <div class="prob-row">
+            <span class="prob-key" style="color:var(--faint)">全部省略</span>
+            <div class="prob-track"><div class="prob-fill" style="width:51%;background:var(--border-3)"></div></div>
+            <span class="prob-num">~51%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMMITS -->
+  <div id="commits" class="panel">
+    <div class="card">
+      <div class="card-head">&#128190; <b>Git Commits</b> — 三段式格式</div>
+      <div class="card-body">
+        <div class="seq-line">
+          <span class="tk tk-sep">&lt;commit_before&gt;</span>
+          <span class="tk tk-data">修改前的代码</span>
+          <span class="tk tk-sep">&lt;commit_msg&gt;</span>
+          <span class="tk tk-data">commit message 文本</span>
+          <span class="tk tk-sep">&lt;commit_after&gt;</span>
+          <span class="tk tk-data">修改后的代码</span>
+          <span class="tk tk-eos">&lt;|endoftext|&gt;</span>
+        </div>
+        <div class="note">
+          <b>代码窗口策略：</b>20% 概率使用完整文件，80% 截取变更行周围 <b>0–32 行</b>窗口。<br>
+          可被提示为"指令跟随"模式：给定 <code>&lt;commit_before&gt;</code> + <code>&lt;commit_msg&gt;</code>，让模型预测 <code>&lt;commit_after&gt;</code>。
+        </div>
+
+        <div class="ex" style="margin-top:14px">
+          <span class="tk tk-sep" style="font-size:10px">&lt;commit_before&gt;</span><br>
+          <span style="color:var(--text)">if encoding is None:<br>&nbsp;&nbsp;&nbsp;&nbsp;encoding = "utf-8"</span><br><br>
+          <span class="tk tk-sep" style="font-size:10px">&lt;commit_msg&gt;</span><br>
+          <span style="color:var(--text)">fix UnicodeDecodeError on Windows by using locale encoding</span><br><br>
+          <span class="tk tk-sep" style="font-size:10px">&lt;commit_after&gt;</span><br>
+          <span style="color:var(--text)">if encoding is None:<br>&nbsp;&nbsp;&nbsp;&nbsp;encoding = locale.getpreferredencoding(False)<br>&nbsp;&nbsp;&nbsp;&nbsp;if encoding is None:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;encoding = "utf-8"</span><br><br>
+          <span class="tk tk-eos" style="font-size:10px">&lt;|endoftext|&gt;</span>
+        </div>
+
+        <div class="diff-wrap">
+          <div class="dl dl-meta"><span class="dl-pre"></span>--- a/pandas/io/parsers/readers.py</div>
+          <div class="dl dl-meta"><span class="dl-pre"></span>+++ b/pandas/io/parsers/readers.py</div>
+          <div class="dl dl-meta"><span class="dl-pre"></span>@@ -612,6 +612,9 @@</div>
+          <div class="dl dl-ctx"><span class="dl-pre">&nbsp;</span>if encoding is None:</div>
+          <div class="dl dl-del"><span class="dl-pre">−</span>    encoding = "utf-8"</div>
+          <div class="dl dl-add"><span class="dl-pre">+</span>    encoding = locale.getpreferredencoding(False)</div>
+          <div class="dl dl-add"><span class="dl-pre">+</span>    if encoding is None:</div>
+          <div class="dl dl-add"><span class="dl-pre">+</span>        encoding = "utf-8"</div>
+          <div class="dl dl-ctx"><span class="dl-pre">&nbsp;</span>return _read(filepath_or_buffer, kwds)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ISSUES -->
+  <div id="issues" class="panel">
+    <div class="card">
+      <div class="card-head">&#128172; <b>GitHub Issues</b> — 多轮对话格式</div>
+      <div class="card-body">
+        <div class="seq-line" style="line-height:2.8">
+          <span class="tk tk-sep">&lt;issue_start&gt;</span>
+          <span class="tk tk-data">issue 标题</span>
+          <span class="tk tk-sep">&lt;issue_comment&gt;</span>
+          <span class="tk tk-data">username_1: 正文</span>
+          <span class="tk tk-sep">&lt;issue_comment&gt;</span>
+          <span class="tk tk-data">username_2: 回复</span>
+          <span style="color:var(--faint)"> … </span>
+          <span class="tk tk-sep">&lt;issue_closed&gt;</span>
+          <span class="tk tk-eos">&lt;|endoftext|&gt;</span>
+        </div>
+        <div class="note">
+          <b>匿名化：</b>原用户名替换为 <code>username_N</code>（N 为该 issue 内的参与顺序编号）。<br>
+          <b>分隔：</b>每条评论前插入 <code>&lt;issue_comment&gt;</code>，用 comment_N / id_N 区分轮次和说话人。<br>
+          <b>结束：</b><code>&lt;issue_closed&gt;</code> 让模型学习对话的完整生命周期。
+        </div>
+
+        <div class="ex" style="margin-top:14px">
+          <span class="tk tk-sep" style="font-size:10px">&lt;issue_start&gt;</span>
+          <span style="color:var(--text)"> pd.read_csv raises UnicodeDecodeError on Windows</span><br><br>
+          <span class="tk tk-sep" style="font-size:10px">&lt;issue_comment&gt;</span><br>
+          <span style="color:var(--purple)">username_1</span><span style="color:var(--text)">: When reading a CSV on Windows I get UnicodeDecodeError. Using encoding='gbk' as workaround.</span><br><br>
+          <span class="tk tk-sep" style="font-size:10px">&lt;issue_comment&gt;</span><br>
+          <span style="color:var(--purple)">username_2</span><span style="color:var(--text)">: Can you share a minimal reproducible example?</span><br><br>
+          <span class="tk tk-sep" style="font-size:10px">&lt;issue_comment&gt;</span><br>
+          <span style="color:var(--purple)">username_3</span><span style="color:var(--text)">: Known issue on Windows. Closing as won't fix.</span><br><br>
+          <span class="tk tk-sep" style="font-size:10px">&lt;issue_closed&gt;</span>
+          <span class="tk tk-eos" style="font-size:10px">&lt;|endoftext|&gt;</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JUPYTER -->
+  <div id="jupyter" class="panel">
+    <div class="grid2" style="margin-bottom:14px">
+      <div class="card" style="margin-bottom:0">
+        <div class="card-head">&#128218; <b>Jupyter Scripts</b></div>
+        <div class="card-body">
+          <div class="section-lbl">与源代码格式相同</div>
+          <div class="seq-line" style="font-size:12px;line-height:2.6">
+            <span class="tk tk-meta">&lt;reponame&gt;</span><span class="tk tk-data">…</span>
+            <span class="tk tk-meta">&lt;filename&gt;</span><span class="tk tk-data">nb.py</span><br>
+            <span style="font-family:var(--mono);color:var(--faint);font-size:11px">\n</span>
+            <span class="tk tk-data">脚本全文</span>
+            <span class="tk tk-eos">&lt;|endoftext|&gt;</span>
+          </div>
+          <div class="note">Markdown 单元格转为行注释，整体视同普通代码文件。</div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="card-head">&#128203; <b>Jupyter Structured</b></div>
+        <div class="card-body">
+          <div class="section-lbl">text / code / output 交替</div>
+          <div class="seq-line" style="font-size:12px;line-height:2.8">
+            <span class="tk tk-sep">&lt;start_jupyter&gt;</span><br>
+            <span class="tk tk-sep">&lt;jupyter_text&gt;</span><span class="tk tk-data">markdown</span><br>
+            <span class="tk tk-sep">&lt;jupyter_code&gt;</span><span class="tk tk-data">代码块</span><br>
+            <span class="tk tk-out">&lt;jupyter_output&gt;</span><span class="tk tk-data">输出</span><br>
+            <span class="tk tk-sep">&lt;jupyter_text&gt;</span><span style="color:var(--faint)"> …</span>
+          </div>
+          <div class="note">无输出时插入 <code>&lt;empty_output&gt;</code> 占位符。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ex">
+      <span class="tk tk-sep" style="font-size:10px">&lt;start_jupyter&gt;</span><br>
+      <span class="tk tk-sep" style="font-size:10px">&lt;jupyter_text&gt;</span>
+      <span style="color:var(--text)"> ## Load Data — This step loads the CSV file.</span><br><br>
+      <span class="tk tk-sep" style="font-size:10px">&lt;jupyter_code&gt;</span><br>
+      <span style="color:var(--text)">import pandas as pd<br>df = pd.read_csv('data.csv')</span><br><br>
+      <span class="tk tk-out" style="font-size:10px">&lt;jupyter_output&gt;</span>
+      <span class="tk tk-out" style="font-size:10px">&lt;empty_output&gt;</span><br><br>
+      <span class="tk tk-sep" style="font-size:10px">&lt;jupyter_text&gt;</span>
+      <span style="color:var(--text)"> ## Preview — Check the first few rows.</span><br><br>
+      <span class="tk tk-sep" style="font-size:10px">&lt;jupyter_code&gt;</span><br>
+      <span style="color:var(--text)">df.head()</span><br><br>
+      <span class="tk tk-out" style="font-size:10px">&lt;jupyter_output&gt;</span>
+      <span style="color:var(--ok-text)">   age  name\n0   25  Alice\n1   30  Bob</span>
+    </div>
+  </div>
+
+  <!-- FIM -->
+  <div id="fim" class="panel">
+    <div class="card">
+      <div class="card-head">&#8651; <b>Fill-in-the-Middle (FIM)</b> — 代码填充训练目标</div>
+      <div class="card-body">
+        <div class="grid2" style="margin-bottom:12px">
+          <div>
+            <div class="section-lbl">PSM 模式（概率 50%）</div>
+            <div class="seq-line" style="font-size:12px;line-height:3.0">
+              <span class="tk tk-fim">&lt;fim_prefix&gt;</span><span class="tk tk-data">前缀代码</span><br>
+              <span class="tk tk-fim">&lt;fim_suffix&gt;</span><span class="tk tk-data">后缀代码</span><br>
+              <span class="tk tk-fim">&lt;fim_middle&gt;</span><span style="color:var(--green);font-family:var(--mono);font-size:11px"> ← 模型补全</span>
+            </div>
+          </div>
+          <div>
+            <div class="section-lbl">SPM v2 模式（概率 50%）</div>
+            <div class="seq-line" style="font-size:12px;line-height:3.0">
+              <span class="tk tk-fim">&lt;fim_suffix&gt;</span><span class="tk tk-data">后缀代码</span><br>
+              <span class="tk tk-fim">&lt;fim_prefix&gt;</span><span class="tk tk-data">前缀代码</span><br>
+              <span class="tk tk-fim">&lt;fim_middle&gt;</span><span style="color:var(--green);font-family:var(--mono);font-size:11px"> ← 模型补全</span>
+            </div>
+          </div>
+        </div>
+        <div class="note">
+          <b>FIM rate = 0.5</b>：50% 的源代码样本应用 FIM 变换，字符级切分。<br>
+          <code>&lt;fim_pad&gt;</code> 仅用于训练时序列 padding 对齐，推理时不使用。
+        </div>
+
+        <div class="ex" style="margin-top:14px">
+          <span class="tk tk-fim" style="font-size:10px">&lt;fim_prefix&gt;</span>
+          <span style="color:var(--text)">def print_hello_world():\n    </span>
+          <span class="tk tk-fim" style="font-size:10px">&lt;fim_suffix&gt;</span>
+          <span style="color:var(--text)">\n    print('Hello world!')</span>
+          <span class="tk tk-fim" style="font-size:10px">&lt;fim_middle&gt;</span>
+          <span style="color:var(--ok-text)"> &lt;-- 模型在此输出补全内容</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALL TOKENS -->
+  <div id="all" class="panel">
+    <div class="card">
+      <div class="card-head">&#128220; <b>全部 Sentinel Tokens</b> — Table 10（论文原文）</div>
+      <div class="card-body" style="padding:0">
+        <table class="token-table">
+          <tr><th>Token</th><th>类别</th><th>用途</th></tr>
+          <tr><td><span class="tk tk-meta" style="font-size:10px">&lt;reponame&gt;</span></td><td>源代码</td><td>仓库名前缀（20% 概率附加）</td></tr>
+          <tr><td><span class="tk tk-meta" style="font-size:10px">&lt;filename&gt;</span></td><td>源代码</td><td>文件路径前缀（20% 概率附加）</td></tr>
+          <tr><td><span class="tk tk-meta" style="font-size:10px">&lt;gh_stars&gt;</span></td><td>源代码</td><td>Star 数量桶，5 档（20% 概率附加）</td></tr>
+          <tr><td><span class="tk tk-sep" style="font-size:10px">&lt;commit_before&gt;</span></td><td>Commits</td><td>变更前代码起始标记</td></tr>
+          <tr><td><span class="tk tk-sep" style="font-size:10px">&lt;commit_msg&gt;</span></td><td>Commits</td><td>commit message 起始标记</td></tr>
+          <tr><td><span class="tk tk-sep" style="font-size:10px">&lt;commit_after&gt;</span></td><td>Commits</td><td>变更后代码起始标记</td></tr>
+          <tr><td><span class="tk tk-sep" style="font-size:10px">&lt;issue_start&gt;</span></td><td>Issues</td><td>issue 开头，包含标题</td></tr>
+          <tr><td><span class="tk tk-sep" style="font-size:10px">&lt;issue_comment&gt;</span></td><td>Issues</td><td>每条评论之间的分隔符</td></tr>
+          <tr><td><span class="tk tk-sep" style="font-size:10px">&lt;issue_closed&gt;</span></td><td>Issues</td><td>issue 关闭标志（序列终止）</td></tr>
+          <tr><td><span class="tk tk-sep" style="font-size:10px">&lt;start_jupyter&gt;</span></td><td>Jupyter</td><td>Notebook 序列起始</td></tr>
+          <tr><td><span class="tk tk-sep" style="font-size:10px">&lt;jupyter_text&gt;</span></td><td>Jupyter</td><td>Markdown 单元格分隔</td></tr>
+          <tr><td><span class="tk tk-sep" style="font-size:10px">&lt;jupyter_code&gt;</span></td><td>Jupyter</td><td>代码单元格分隔</td></tr>
+          <tr><td><span class="tk tk-out" style="font-size:10px">&lt;jupyter_output&gt;</span></td><td>Jupyter</td><td>代码单元格输出内容</td></tr>
+          <tr><td><span class="tk tk-out" style="font-size:10px">&lt;empty_output&gt;</span></td><td>Jupyter</td><td>无输出时的占位符</td></tr>
+          <tr><td><span class="tk tk-fim" style="font-size:10px">&lt;fim_prefix&gt;</span></td><td>FIM</td><td>填充任务前缀标记</td></tr>
+          <tr><td><span class="tk tk-fim" style="font-size:10px">&lt;fim_suffix&gt;</span></td><td>FIM</td><td>填充任务后缀标记</td></tr>
+          <tr><td><span class="tk tk-fim" style="font-size:10px">&lt;fim_middle&gt;</span></td><td>FIM</td><td>待填充区域起始，模型在此补全</td></tr>
+          <tr><td><span class="tk tk-fim" style="font-size:10px">&lt;fim_pad&gt;</span></td><td>FIM</td><td>训练时序列 padding 对齐（推理不用）</td></tr>
+          <tr><td><span class="tk tk-eos" style="font-size:10px">&lt;|endoftext|&gt;</span></td><td>通用</td><td>序列结束符，所有格式均使用</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+function sw(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  btn.classList.add('on');
+}
+</script>
+
+<script>
+(function(){
+  function postH(){
+    var h = Math.max(document.documentElement.scrollHeight || 0, document.body ? document.body.scrollHeight : 0);
+    if (h > 80 && window.parent !== window) {
+      window.parent.postMessage({ type: "dz-widget-height", id: location.pathname.split("/").pop(), height: h }, "*");
+    }
+  }
+  window.addEventListener("load", postH);
+  window.addEventListener("resize", postH);
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(postH).observe(document.documentElement);
+  }
+  setTimeout(postH, 120);
+  setTimeout(postH, 600);
+})();
+</script>
+
+</body>
+</html>

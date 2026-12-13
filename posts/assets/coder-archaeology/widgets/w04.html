@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SWE Benchmark Papers</title>
+<style>
+  :root {
+    --bg:#fff;--bg-2:#f5f5f0;--bg-3:#eeede8;--text:#1a1a1a;--muted:#6b6b6b;--faint:#9b9b9b;--border:rgba(0,0,0,.10);--border-2:rgba(0,0,0,.18);--ok-bg:#e8f5e9;--ok-text:#1e7e34;--err-bg:#fde8e8;--err-text:#c81e1e;--warn-bg:#fff8e1;--warn-text:#b45309;--info-bg:#e8f0fe;--info-text:#1a56db;--mono:'Berkeley Mono','Fira Code',monospace;--sans:'Anthropic Sans','DM Sans',system-ui,sans-serif;--radius-md:8px;--radius-lg:12px;
+
+    --pro-accent: #1a3a5c;
+    --pro-accent-light: #2563a8;
+    --pro-accent-muted: #e8f0fb;
+    --pro-tag: #0f4c81;
+
+    --qa-accent: #2d1a4a;
+    --qa-accent-light: #7c3aed;
+    --qa-accent-muted: #f0ebff;
+    --qa-tag: #5b21b6;
+
+    --card-shadow: 0 2px 16px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.06);
+    --card-radius: 16px;
+  }
+  @media(prefers-color-scheme:dark){:root{
+    --bg:#1a1a1a;--bg-2:#242424;--bg-3:#2e2e2e;--text:#ebebeb;--muted:#9b9b9b;--faint:#6b6b6b;--border:rgba(255,255,255,.10);--border-2:rgba(255,255,255,.18);--ok-bg:#1a2e1a;--ok-text:#5cdb95;--err-bg:#2e1a1a;--err-text:#ff6b6b;--warn-bg:#2e2010;--warn-text:#ffb84d;--info-bg:#1a2744;--info-text:#7eaaff;
+    --pro-accent: #4a9eff;--pro-accent-light: #7bbfff;--pro-accent-muted: #0d1f35;--pro-tag: #4a9eff;
+    --qa-accent: #a78bfa;--qa-accent-light: #c4b5fd;--qa-accent-muted: #1a1030;--qa-tag: #a78bfa;
+    --card-shadow: 0 2px 20px rgba(0,0,0,0.3);
+  }}
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Georgia', 'Noto Serif SC', serif;
+    background: var(--bg-2);
+    color: var(--text);
+    padding: 32px 20px 60px;
+    min-height: 100vh;
+  }
+
+  .page-header {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+  .page-header h1 {
+    font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 0.03em;
+    margin-bottom: 6px;
+  }
+  .page-header p {
+    font-family: var(--sans);
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .cards-container {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  /* ─── CARD BASE ─── */
+  .paper-card {
+    background: var(--bg);
+    border-radius: var(--card-radius);
+    box-shadow: var(--card-shadow);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    animation: fadeUp 0.5s ease both;
+  }
+  .paper-card:nth-child(2) { animation-delay: 0.12s; }
+
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(18px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+
+  /* ─── CARD HEADER ─── */
+  .card-header {
+    padding: 28px 32px 22px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+  .card-header.pro-theme {
+    background: linear-gradient(135deg, var(--pro-accent) 0%, var(--pro-accent-light) 100%);
+  }
+  .card-header.qa-theme {
+    background: linear-gradient(135deg, var(--qa-accent) 0%, var(--qa-accent-light) 100%);
+  }
+
+  .paper-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 100px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .badge-arxiv { background: rgba(255,255,255,0.18); color: #fff; }
+  .badge-acl   { background: rgba(255,255,255,0.18); color: #fff; }
+  .badge-venue { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.85); border: 1px solid rgba(255,255,255,0.25); }
+  .badge-year  { background: rgba(255,255,255,0.10); color: rgba(255,255,255,0.75); }
+
+  .card-title {
+    font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.35;
+    margin-bottom: 8px;
+  }
+  .card-subtitle {
+    font-family: var(--sans);
+    font-size: 0.82rem;
+    color: rgba(255,255,255,0.72);
+    line-height: 1.5;
+  }
+
+  .authors-line {
+    margin-top: 10px;
+    font-family: var(--sans);
+    font-size: 0.78rem;
+    color: rgba(255,255,255,0.6);
+  }
+  .authors-line strong { color: rgba(255,255,255,0.85); }
+
+  /* ─── TL;DR STRIP ─── */
+  .tldr-strip {
+    padding: 14px 32px;
+    font-family: var(--sans);
+    font-size: 0.85rem;
+    line-height: 1.6;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .tldr-strip.pro-bg { background: var(--pro-accent-muted); }
+  .tldr-strip.qa-bg  { background: var(--qa-accent-muted); }
+
+  .tldr-label {
+    font-weight: 800;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+    margin-top: 2px;
+  }
+  .pro-theme .tldr-label, .tldr-strip.pro-bg .tldr-label { background: var(--pro-tag); color: #fff; }
+  .qa-theme  .tldr-label, .tldr-strip.qa-bg  .tldr-label { background: var(--qa-tag); color: #fff; }
+
+  .tldr-text { color: var(--text); }
+
+  /* ─── CARD BODY ─── */
+  .card-body { padding: 0 32px 28px; }
+
+  .section {
+    margin-top: 24px;
+  }
+
+  .section-title {
+    font-family: var(--sans);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ─── STAT GRID ─── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+  }
+  .stat-box {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    text-align: center;
+  }
+  .stat-num {
+    font-family: 'Palatino Linotype', Palatino, serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.1;
+    display: block;
+  }
+  .stat-num.pro-color { color: var(--pro-accent-light); }
+  .stat-num.qa-color  { color: var(--qa-accent-light); }
+  .stat-label {
+    font-family: var(--sans);
+    font-size: 0.73rem;
+    color: var(--muted);
+    margin-top: 4px;
+    line-height: 1.3;
+  }
+
+  /* ─── FEATURE LIST ─── */
+  .feature-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .feature-item {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-family: var(--sans);
+    font-size: 0.84rem;
+    line-height: 1.55;
+    color: var(--text);
+  }
+  .feature-icon {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .pro-icon { background: var(--pro-accent-muted); color: var(--pro-tag); font-weight: 700; }
+  .qa-icon  { background: var(--qa-accent-muted);  color: var(--qa-tag);  font-weight: 700; }
+
+  .feature-item strong { font-weight: 600; }
+
+  /* ─── PIPELINE STEPS ─── */
+  .pipeline {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .pipeline-step {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .step-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .step-num.pro { background: var(--pro-accent); color: #fff; }
+  .step-num.qa  { background: var(--qa-accent-light); color: #fff; }
+  .step-text {
+    font-family: var(--sans);
+    font-size: 0.83rem;
+    line-height: 1.55;
+    color: var(--text);
+  }
+
+  /* ─── RESULTS TABLE ─── */
+  .results-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--sans);
+    font-size: 0.82rem;
+  }
+  .results-table th {
+    text-align: left;
+    padding: 7px 10px;
+    background: var(--bg-3);
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border-2);
+  }
+  .results-table td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    vertical-align: middle;
+  }
+  .results-table tr:last-child td { border-bottom: none; }
+  .results-table tr:nth-child(even) td { background: var(--bg-2); }
+
+  .score-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .score-bar {
+    height: 6px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+  .score-bar.pro { background: var(--pro-accent-light); }
+  .score-bar.qa  { background: var(--qa-accent-light); }
+  .score-val { font-weight: 600; white-space: nowrap; }
+  .top-model { font-weight: 700; }
+
+  /* ─── FAILURE TABLE ─── */
+  .failure-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .failure-item {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .failure-name {
+    font-family: var(--sans);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+  .failure-desc {
+    font-family: var(--sans);
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  /* ─── NOTE BOX ─── */
+  .note-box {
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-family: var(--sans);
+    font-size: 0.82rem;
+    line-height: 1.55;
+    border: 1px solid transparent;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .note-box.warning { background: var(--warn-bg); color: var(--warn-text); border-color: rgba(180,83,9,0.2); }
+  .note-box.info    { background: var(--info-bg);  color: var(--info-text);  border-color: rgba(26,86,219,0.2); }
+  .note-icon { font-size: 1rem; flex-shrink: 0; }
+
+  /* ─── DIVIDER ─── */
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+  /* ─── SUBSET CARDS ─── */
+  .subset-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .subset-card {
+    border-radius: 8px;
+    padding: 12px;
+    border: 1px solid var(--border);
+  }
+  .subset-card .subset-name {
+    font-family: var(--sans);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+  .subset-card .subset-n {
+    font-family: 'Palatino Linotype', Palatino, serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    display: block;
+  }
+  .subset-card .subset-desc {
+    font-family: var(--sans);
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+  .subset-public  { background: var(--ok-bg); }
+  .subset-public  .subset-name { color: var(--ok-text); }
+  .subset-public  .subset-n    { color: var(--ok-text); }
+  .subset-comm    { background: var(--warn-bg); }
+  .subset-comm    .subset-name { color: var(--warn-text); }
+  .subset-comm    .subset-n    { color: var(--warn-text); }
+  .subset-held    { background: var(--info-bg); }
+  .subset-held    .subset-name { color: var(--info-text); }
+  .subset-held    .subset-n    { color: var(--info-text); }
+
+  /* ─── LINKS ─── */
+  .links-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+  }
+  .link-btn {
+    font-family: var(--sans);
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 6px;
+    text-decoration: none;
+    letter-spacing: 0.02em;
+    transition: opacity 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .link-btn:hover { opacity: 0.8; }
+  .link-btn.pro-btn { background: var(--pro-accent); color: #fff; }
+  .link-btn.qa-btn  { background: var(--qa-accent-light); color: #fff; }
+  .link-btn.ghost   { background: var(--bg-3); color: var(--text); border: 1px solid var(--border-2); }
+
+  /* ─── TRAINING TWO-STAGE ─── */
+  .training-stages {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+  }
+  .stage-box {
+    flex: 1;
+    border-radius: 10px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    background: var(--bg-2);
+  }
+  .stage-box .stage-label {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--qa-tag);
+    margin-bottom: 6px;
+  }
+  .stage-box .stage-title {
+    font-family: var(--sans);
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .stage-box .stage-desc {
+    font-family: var(--sans);
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .stage-arrow {
+    display: flex;
+    align-items: center;
+    color: var(--faint);
+    font-size: 1.2rem;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 600px) {
+    .card-header, .card-body, .tldr-strip { padding-left: 20px; padding-right: 20px; }
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    .subset-grid { grid-template-columns: 1fr; }
+    .failure-grid { grid-template-columns: 1fr; }
+    .training-stages { flex-direction: column; }
+    .stage-arrow { display: none; }
+    .card-title { font-size: 1.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>SWE Benchmark Papers 详解</h1>
+  <p>SWE-bench Pro &amp; SWE-QA-Pro · 2025–2026</p>
+</div>
+
+<div class="cards-container">
+
+<!-- ═══════════════════════════════════════════════
+     CARD 1: SWE-bench Pro
+═══════════════════════════════════════════════ -->
+<div class="paper-card">
+
+  <div class="card-header pro-theme">
+    <div class="paper-meta">
+      <span class="badge badge-arxiv">arXiv 2509.16941</span>
+      <span class="badge badge-venue">ICLR 2026 Submission</span>
+      <span class="badge badge-year">Scale AI · 2025-09</span>
+    </div>
+    <div class="card-title">SWE-Bench Pro</div>
+    <div class="card-subtitle">Can AI Agents Solve Long-Horizon Software Engineering Tasks?</div>
+    <div class="authors-line">
+      <strong>Xiang Deng*, Jeff Da*</strong>（共同一作）&amp; 20 位作者 · Scale AI
+    </div>
+  </div>
+
+  <div class="tldr-strip pro-bg">
+    <span class="tldr-label">TL;DR</span>
+    <span class="tldr-text">
+      在 SWE-bench Verified 接近饱和后，Scale AI 推出更难、更真实、抗污染的企业级代码 Benchmark，
+      包含 41 个仓库 / 1865 道题，要求模型改动多文件、数百行代码。当前最强模型 Pass@1 仍低于 45%。
+    </span>
+  </div>
+
+  <div class="card-body">
+
+    <!-- 核心统计 -->
+    <div class="section">
+      <div class="section-title">核心数据</div>
+      <div class="stat-grid">
+        <div class="stat-box"><span class="stat-num pro-color">1,865</span><div class="stat-label">总题目数（人工审核）</div></div>
+        <div class="stat-box"><span class="stat-num pro-color">41</span><div class="stat-label">活跃仓库（4 种语言）</div></div>
+        <div class="stat-box"><span class="stat-num pro-color">107.4</span><div class="stat-label">参考解答平均行数</div></div>
+        <div class="stat-box"><span class="stat-num pro-color">4.1</span><div class="stat-label">平均涉及文件数</div></div>
+        <div class="stat-box"><span class="stat-num pro-color">&lt;45%</span><div class="stat-label">SOTA Pass@1（公共集）</div></div>
+        <div class="stat-box"><span class="stat-num pro-color">50</span><div class="stat-label">每次评测最大对话轮数</div></div>
+      </div>
+    </div>
+
+    <!-- 三大子集 -->
+    <div class="section">
+      <div class="section-title">三大数据子集</div>
+      <div class="subset-grid">
+        <div class="subset-card subset-public">
+          <div class="subset-name">Public</div>
+          <span class="subset-n">731</span>
+          <div class="subset-desc">Copyleft (GPL) 开源仓库；11 个仓库；已公开至 HuggingFace；论文报告指标均基于此集</div>
+        </div>
+        <div class="subset-card subset-comm">
+          <div class="subset-name">Commercial</div>
+          <span class="subset-n">276</span>
+          <div class="subset-desc">18 个初创公司私有仓库；法律原因不公开；仅公布评测分数；企业级难度最高</div>
+        </div>
+        <div class="subset-card subset-held">
+          <div class="subset-name">Held-Out</div>
+          <span class="subset-n">858</span>
+          <div class="subset-desc">12 个私有仓库；镜像 Public 结构；完全保留，用于未来检测过拟合</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 四大创新点 -->
+    <div class="section">
+      <div class="section-title">四大核心贡献</div>
+      <div class="feature-list">
+        <div class="feature-item">
+          <div class="feature-icon pro-icon">①</div>
+          <div><strong>抗数据污染设计</strong>——Public/Held-Out 集仅使用 GPL / Copyleft 协议仓库，法律壁垒使其难以进入商业训练语料；Commercial 集使用商业购买的私有代码库，双重隔离。</div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon pro-icon">②</div>
+          <div><strong>高难度任务过滤</strong>——排除所有 1–10 行的"简单修改"，保留 ≥10 行改动；100 余道题需改动 >100 行；每个 repo 贡献 50–100 题（严格上限 100，防止过拟合单一仓库）。</div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon pro-icon">③</div>
+          <div><strong>人工增强三阶段流程</strong>——针对每道题：(1) 重写 Problem Statement，补充缺失上下文；(2) 写出一组 Requirements，明确预期行为（不规定实现方式）；(3) 定义 Interface（函数名、类名），避免单元测试因 API 签名不匹配产生假阴性。</div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon pro-icon">④</div>
+          <div><strong>多语言 + 企业领域覆盖</strong>——Python、Go、JavaScript、TypeScript；领域涵盖 Consumer App（复杂 UI）、B2B 平台（业务规则）、Developer Tools（API/SDK）。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 任务构成 -->
+    <div class="section">
+      <div class="section-title">任务构成与 Task Specification</div>
+      <div class="feature-list">
+        <div class="feature-item">
+          <div class="feature-icon pro-icon">▸</div>
+          <div><strong>Problem Statement</strong>：基于原始 PR / Issue 改写，模型仅凭此应能独立完成任务</div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon pro-icon">▸</div>
+          <div><strong>Requirements</strong>：列举满足单测所需的具体行为（如 API 路由名、参数格式），减少歧义；与 gold patch 对齐，但不限制实现路径</div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon pro-icon">▸</div>
+          <div><strong>Interface</strong>（可选）：Feature Addition / Refactoring 类题目提供类名/函数名，防止测试 API 不一致导致假阴性</div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon pro-icon">▸</div>
+          <div><strong>Test Suite</strong>：fail2pass 测试（验证问题修复）+ pass2pass 测试（验证既有功能未回归）；全部经人工逐一审核，过滤不相关/过于宽泛的测试</div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon pro-icon">▸</div>
+          <div><strong>环境</strong>：Docker 容器化；Python 用独立 venv，JS/TS 用 Node.js+npm/yarn，Go 用 module-aware 环境；预构建镜像公开发布</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ablation 要点 -->
+    <div class="section">
+      <div class="section-title">关键 Ablation：人工增强的重要性</div>
+      <div class="note-box warning">
+        <span class="note-icon">⚠️</span>
+        <div>
+          去掉 Requirements + Interface，仅保留 Problem Statement 后：
+          GPT-5 从 <strong>25.9% → 8.4%</strong>，Claude Opus 4.1 从 <strong>22.7% → 8.2%</strong>。
+          原因：模型自由发挥产生合法但接口不同的实现，单元测试产生大量假阴性。
+          人工增强是减少 false negative、保证评测信度的关键。
+        </div>
+      </div>
+    </div>
+
+    <!-- 评测结果 -->
+    <div class="section">
+      <div class="section-title">模型表现（Public Set, N=731, Pass@1）</div>
+      <table class="results-table">
+        <thead>
+          <tr><th>模型</th><th>分数</th><th>分布</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="top-model">Claude Sonnet 4.5</td><td class="score-val">43.6%</td><td><div class="score-bar-wrap"><div class="score-bar pro" style="width:87px"></div></div></td></tr>
+          <tr><td>Claude Sonnet 4</td><td class="score-val">42.7%</td><td><div class="score-bar-wrap"><div class="score-bar pro" style="width:85px"></div></div></td></tr>
+          <tr><td>OpenAI GPT-5 (High)</td><td class="score-val">41.8%</td><td><div class="score-bar-wrap"><div class="score-bar pro" style="width:84px"></div></div></td></tr>
+          <tr><td>Claude Haiku 4.5</td><td class="score-val">39.5%</td><td><div class="score-bar-wrap"><div class="score-bar pro" style="width:79px"></div></div></td></tr>
+          <tr><td>Kimi K2 Instruct</td><td class="score-val">27.7%</td><td><div class="score-bar-wrap"><div class="score-bar pro" style="width:55px"></div></div></td></tr>
+          <tr><td>OpenAI GPT-OSS 120B</td><td class="score-val">16.2%</td><td><div class="score-bar-wrap"><div class="score-bar pro" style="width:32px"></div></div></td></tr>
+        </tbody>
+      </table>
+      <div class="note-box info" style="margin-top:10px">
+        <span class="note-icon">ℹ️</span>
+        <div>Commercial Set 最强模型为 Claude Opus 4.1（17.8%），说明私有企业代码库对模型难度更高；公商两集分差高达 ~25pp，揭示模型对陌生企业代码的泛化能力瓶颈。</div>
+      </div>
+    </div>
+
+    <!-- 失败模式 -->
+    <div class="section">
+      <div class="section-title">Trajectory 失败模式（LLM-as-Judge，GPT-5 评判）</div>
+      <div class="failure-grid">
+        <div class="failure-item"><div class="failure-name">Wrong Solution</div><div class="failure-desc">语法合法但逻辑错误或不完整；Opus 4.1 中占比最高 (50.3%)</div></div>
+        <div class="failure-item"><div class="failure-name">Syntax Error</div><div class="failure-desc">修改后引入编译错误；Gemini 2.5 Pro 语法错误占 56.5%</div></div>
+        <div class="failure-item"><div class="failure-name">Tool-Use Error</div><div class="failure-desc">工具调用错误/低效；开源模型最严重（Qwen3 32B 达 42%）</div></div>
+        <div class="failure-item"><div class="failure-name">Context Overflow</div><div class="failure-desc">上下文溢出；Sonnet 4 主要瓶颈 (35.6%)</div></div>
+        <div class="failure-item"><div class="failure-name">Incorrect File</div><div class="failure-desc">理解目标但修改了错误文件/函数</div></div>
+        <div class="failure-item"><div class="failure-name">Stuck in Loop</div><div class="failure-desc">无限读文件或陷入循环；Sonnet 4 达 57.4%</div></div>
+      </div>
+      <div class="note-box info" style="margin-top:10px">
+        <span class="note-icon">💡</span>
+        <div>分析使用轨迹最后 <strong>20 轮</strong>（实验验证与人工标注一致性最高；10/40 轮均更差）。GPT-5 judge 与人工标注对齐率 87%。</div>
+      </div>
+    </div>
+
+    <!-- 评估设置 -->
+    <div class="section">
+      <div class="section-title">评估设置要点</div>
+      <div class="feature-list">
+        <div class="feature-item"><div class="feature-icon pro-icon">▸</div><div>Scaffold：SWE-Agent（Agentless 因多文件编辑能力弱被排除）</div></div>
+        <div class="feature-item"><div class="feature-icon pro-icon">▸</div><div>开源模型：vLLM 部署，单节点 8×H100；支持 syntax parsing 工具调用</div></div>
+        <div class="feature-item"><div class="feature-icon pro-icon">▸</div><div>统一 prompt，最多 50 轮对话，测试截止日 2025-09-18</div></div>
+        <div class="feature-item"><div class="feature-icon pro-icon">▸</div><div>指标：Pass@1（resolve rate）；不提供 ambiguity-free 版本以外的 ablation 作为默认</div></div>
+      </div>
+    </div>
+
+    <!-- 局限性 -->
+    <div class="section">
+      <div class="section-title">局限性 & 未来工作</div>
+      <div class="feature-list">
+        <div class="feature-item"><div class="feature-icon pro-icon">!</div><div>语言覆盖不均——Java、C++、Rust 等未覆盖</div></div>
+        <div class="feature-item"><div class="feature-icon pro-icon">!</div><div>启用 Requirements + Interface 降低了"无需求探索"的真实难度（有消歧义 vs. 无消歧义是两个不同能力维度）</div></div>
+        <div class="feature-item"><div class="feature-icon pro-icon">!</div><div>Commercial 集因法律原因无法公开；评测需联系 Scale AI</div></div>
+        <div class="feature-item"><div class="feature-icon pro-icon">!</div><div>Pass@1 在计算资源约束下；k>1 的统计未完整报告</div></div>
+      </div>
+    </div>
+
+    <div class="links-row">
+      <a class="link-btn pro-btn" href="https://arxiv.org/abs/2509.16941" target="_blank">📄 arXiv 论文</a>
+      <a class="link-btn ghost" href="https://huggingface.co/datasets/ScaleAI/SWE-bench_Pro" target="_blank">🤗 数据集</a>
+      <a class="link-btn ghost" href="https://labs.scale.com/leaderboard/swe_bench_pro_public" target="_blank">🏆 排行榜</a>
+      <a class="link-btn ghost" href="https://github.com/scaleapi/SWE-bench_Pro-os" target="_blank">💻 代码</a>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════
+     CARD 2: SWE-QA-Pro
+═══════════════════════════════════════════════ -->
+<div class="paper-card">
+
+  <div class="card-header qa-theme">
+    <div class="paper-meta">
+      <span class="badge badge-acl">arXiv 2603.16124</span>
+      <span class="badge badge-venue">ACL 2026</span>
+      <span class="badge badge-year">University of Waterloo · 2026-03</span>
+    </div>
+    <div class="card-title">SWE-QA-Pro</div>
+    <div class="card-subtitle">A Representative Benchmark and Scalable Training Recipe for Repository-Level Code Understanding</div>
+    <div class="authors-line">
+      <strong>Songcheng Cai*, Zhiheng Lyu*</strong>（共同一作）等 16 位作者 · 滑铁卢大学 / 多伦多大学 / HKUST
+    </div>
+  </div>
+
+  <div class="tldr-strip qa-bg">
+    <span class="tldr-label">TL;DR</span>
+    <span class="tldr-text">
+      面向 repository 级别代码理解的 QA Benchmark + 训练方案。
+      通过 issue 驱动聚类 + 难度过滤确保 agent 必要性；
+      提出 SFT→RLAIF 两阶段训练方案，Qwen3-8B 训后超越 GPT-4o 2.3 分。
+    </span>
+  </div>
+
+  <div class="card-body">
+
+    <!-- 核心统计 -->
+    <div class="section">
+      <div class="section-title">核心定位与动机</div>
+      <div class="feature-list">
+        <div class="feature-item">
+          <div class="feature-icon qa-icon">①</div>
+          <div><strong>现有 QA Benchmark 两大缺陷</strong>：(1) 集中于少数热门仓库，大量长尾任务类型（如配置、数据管道、基础设施胶水代码）严重欠代表；(2) 大量问题无需与代码库实际交互，模型背诵预训练知识即可回答——工具使用必要性不明。</div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon qa-icon">②</div>
+          <div><strong>训练数据稀缺问题</strong>：复杂 agentic 代码理解行为缺乏高质量监督数据，本文同时提出可扩展合成数据流水线和完整训练 recipe。</div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon qa-icon">③</div>
+          <div><strong>关键结果</strong>：难度过滤后 Benchmark 上 agent（工具调用模式）比 direct answering 高 ~13 分（Claude Sonnet 4.5），证明 agentic 工作流的真实必要性。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Benchmark 构建四阶段 -->
+    <div class="section">
+      <div class="section-title">Benchmark 构建四阶段 Pipeline</div>
+      <div class="pipeline">
+        <div class="pipeline-step">
+          <div class="step-num qa">1</div>
+          <div class="step-text"><strong>分类体系构建（Taxonomy Construct）</strong>：从 GitHub Issues 提取 embedding，聚类后人工归纳任务主题分类，确保覆盖长尾类别（配置管理、数据流转、基础设施等）。</div>
+        </div>
+        <div class="pipeline-step">
+          <div class="step-num qa">2</div>
+          <div class="step-text"><strong>数据合成（Data Synthesis）</strong>：以 code repo + Claude Code 为基础，针对每个 cluster 生成 Query，再由 Claude Code 生成草稿答案；人工编辑草稿确保正确性与代码根植性。</div>
+        </div>
+        <div class="pipeline-step">
+          <div class="step-num qa">3</div>
+          <div class="step-text"><strong>难度标定（Difficulty Calibration）</strong>：所有 QA 对经 Direct Answer Baseline 测试，可直接回答（无需 agent 浏览代码）的题目全部过滤——确保 benchmark 强制要求 agentic 探索。</div>
+        </div>
+        <div class="pipeline-step">
+          <div class="step-num qa">4</div>
+          <div class="step-text"><strong>数据验证（Data Validation）</strong>：跨 cluster 采样保证多样性；人工交叉验证最终 QA 条目，标注 Ground Truth 答案；可执行环境配套每道题目。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 关键设计决策 -->
+    <div class="section">
+      <div class="section-title">关键设计决策与细节</div>
+      <div class="feature-list">
+        <div class="feature-item">
+          <div class="feature-icon qa-icon">▸</div>
+          <div><strong>长尾仓库优先</strong>：有意选择非热门仓库，减少模型从预训练记忆中直接检索答案的空间（防止"知识作弊"）。</div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon qa-icon">▸</div>
+          <div><strong>Issue-Driven Clustering</strong>：基于真实 GitHub Issues 语义聚类构建分类体系，而非人工事先定义类别——更真实反映开发者实际需求分布。</div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon qa-icon">▸</div>
+          <div><strong>可执行环境</strong>：每道题配套实际可运行的代码仓库环境，支持模型通过工具执行代码/测试来辅助理解（而非仅阅读静态代码文本）。</div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon qa-icon">▸</div>
+          <div><strong>Human-in-the-Loop 验证</strong>：草稿答案由人工审查修正，最终 benchmark items 由人工跨 cluster 采样，确保答案正确性和多样性双重保障。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 训练方案 -->
+    <div class="section">
+      <div class="section-title">两阶段训练方案（SFT → RLAIF）</div>
+      <div class="training-stages">
+        <div class="stage-box">
+          <div class="stage-label">Stage 1</div>
+          <div class="stage-title">Supervised Fine-Tuning（SFT）</div>
+          <div class="stage-desc">
+            使用合成工具调用轨迹数据（Synthetic Tool-Use Trajectories）做监督微调。
+            合成数据管线通过 code repo + LLM 自动生成带 grounding 的 SFT 样本，
+            覆盖文件导航、代码检索、逐步推理等行为。
+          </div>
+        </div>
+        <div class="stage-arrow">→</div>
+        <div class="stage-box">
+          <div class="stage-label">Stage 2</div>
+          <div class="stage-title">RLAIF（Reinforcement Learning from AI Feedback）</div>
+          <div class="stage-desc">
+            基于 AI Feedback 的强化学习进一步优化 agent 策略。
+            Reward Model 对 rollout 轨迹打分，引导模型学习更高效的工具使用策略和推理路径，
+            减少不必要探索，提升答案精度。
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 实验结果 -->
+    <div class="section">
+      <div class="section-title">模型表现（SWE-QA-Pro Benchmark，Agentic 模式）</div>
+      <table class="results-table">
+        <thead>
+          <tr><th>模型</th><th>特征</th><th>相对表现</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="top-model">Claude Sonnet 4.5</td><td>Proprietary</td><td><div class="score-bar-wrap"><div class="score-bar qa" style="width:110px"></div><span class="score-val">SOTA 参考</span></div></td></tr>
+          <tr><td>GPT-4o</td><td>Proprietary</td><td><div class="score-bar-wrap"><div class="score-bar qa" style="width:80px"></div><span class="score-val">基线</span></div></td></tr>
+          <tr><td class="top-model">SWE-QA-Pro 8B（Qwen3-8B trained）</td><td>训练后小模型</td><td><div class="score-bar-wrap"><div class="score-bar qa" style="width:87px"></div><span class="score-val">GPT-4o +2.3</span></div></td></tr>
+          <tr><td>Claude Sonnet 4.5（Direct Answer）</td><td>无工具，直接作答</td><td><div class="score-bar-wrap"><div class="score-bar qa" style="width:56px"></div><span class="score-val">~13pt 落后 Agent</span></div></td></tr>
+        </tbody>
+      </table>
+      <div class="note-box info" style="margin-top:10px">
+        <span class="note-icon">💡</span>
+        <div>
+          Claude Sonnet 4.5 在 <strong>agentic vs. direct answering 上相差 ~13 分</strong>，
+          证明难度过滤有效——benchmark 确实需要 agent 主动探索代码库，而非依赖记忆。
+          训练后的 Qwen3-8B（8B 参数）超越 GPT-4o，说明小模型在有针对性训练数据后具备强竞争力。
+        </div>
+      </div>
+    </div>
+
+    <!-- 与 SWE-bench Pro 的区分 -->
+    <div class="section">
+      <div class="section-title">与 SWE-bench Pro 的核心区别</div>
+      <div class="feature-list">
+        <div class="feature-item">
+          <div class="feature-icon qa-icon">▷</div>
+          <div><strong>任务类型</strong>：SWE-bench Pro 是"生成 patch 修复 issue"（代码生成/修改）；SWE-QA-Pro 是"回答关于代码库的问题"（代码理解/推理）。</div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon qa-icon">▷</div>
+          <div><strong>评测维度</strong>：SWE-bench Pro 以 pass/fail 测试为评判；SWE-QA-Pro 以 QA 答案正确率为评判，更关注代码语义理解能力。</div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon qa-icon">▷</div>
+          <div><strong>训练贡献</strong>：SWE-QA-Pro 额外提供完整 SFT+RLAIF 训练方案及合成数据流水线，可直接用于提升小模型能力。</div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon qa-icon">▷</div>
+          <div><strong>主办机构</strong>：SWE-bench Pro 来自 Scale AI（工业界）；SWE-QA-Pro 来自 TIGER-AI Lab / 滑铁卢大学（学术界），发表于 ACL 2026。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 构建细节补充 -->
+    <div class="section">
+      <div class="section-title">数据构建补充细节</div>
+      <div class="pipeline">
+        <div class="pipeline-step">
+          <div class="step-num qa">·</div>
+          <div class="step-text"><strong>Cluster 内采样平衡</strong>：最终 benchmark items 按 cluster 比例采样，避免某类任务（如简单功能查询）主导整体指标。</div>
+        </div>
+        <div class="pipeline-step">
+          <div class="step-num qa">·</div>
+          <div class="step-text"><strong>合成管线可扩展性</strong>：整个流水线（Issues → Embedding → Cluster → Query 生成 → 答案生成 → 人工审核）设计为可扩展到更多仓库，支持大规模数据生产。</div>
+        </div>
+        <div class="pipeline-step">
+          <div class="step-num qa">·</div>
+          <div class="step-text"><strong>Human Cross Validation</strong>：多名标注员交叉检验，最终 Ground Truth 答案经人工确认，而非完全自动生成。</div>
+        </div>
+        <div class="pipeline-step">
+          <div class="step-num qa">·</div>
+          <div class="step-text"><strong>发布状态</strong>（截至 2026-03）：Benchmark 数据集已公开至 HuggingFace（TIGER-Lab/SWE-QA-Pro-Bench）；评测代码、训练模型、训练代码尚在整理中。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="links-row">
+      <a class="link-btn qa-btn" href="https://arxiv.org/abs/2603.16124" target="_blank">📄 arXiv 论文</a>
+      <a class="link-btn ghost" href="https://huggingface.co/datasets/TIGER-Lab/SWE-QA-Pro-Bench" target="_blank">🤗 数据集</a>
+      <a class="link-btn ghost" href="https://github.com/TIGER-AI-Lab/SWE-QA-Pro" target="_blank">💻 GitHub</a>
+    </div>
+
+  </div>
+</div>
+
+</div><!-- /cards-container -->
+
+<script>
+(function(){
+  function postH(){
+    var h = Math.max(document.documentElement.scrollHeight || 0, document.body ? document.body.scrollHeight : 0);
+    if (h > 80 && window.parent !== window) {
+      window.parent.postMessage({ type: "dz-widget-height", id: location.pathname.split("/").pop(), height: h }, "*");
+    }
+  }
+  window.addEventListener("load", postH);
+  window.addEventListener("resize", postH);
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(postH).observe(document.documentElement);
+  }
+  setTimeout(postH, 120);
+  setTimeout(postH, 600);
+})();
+</script>
+
+</body>
+</html>

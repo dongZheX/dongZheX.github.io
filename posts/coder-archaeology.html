@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vibe Reading：Coder 考古（2026-05 原稿 · 2026-12 补充）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" />
+  </noscript>
+  <style>
+    :root {
+      --bg: #faf7f0;
+      --surface: #f2ece0;
+      --card: #fcfaf5;
+      --ink: #1e1d1a;
+      --ink-soft: #4e4a43;
+      --ink-muted: #847e72;
+      --line: rgba(45, 39, 31, 0.13);
+      --accent: #b84a2c;
+      --accent-soft: rgba(184, 74, 44, 0.1);
+      --sage: #3f6a4e;
+      --sage-soft: rgba(63, 106, 78, 0.1);
+      --sage-border: rgba(63, 106, 78, 0.32);
+      --code-bg: #1c1b19;
+      --code-ink: #efeae0;
+      --serif: "Cormorant Garamond", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    :root[data-theme="dark"] {
+      --bg: #161513;
+      --surface: #201e1b;
+      --card: #24211e;
+      --ink: #eee9df;
+      --ink-soft: #b8b1a4;
+      --ink-muted: #837c70;
+      --line: rgba(240, 232, 218, 0.13);
+      --accent: #df7451;
+      --accent-soft: rgba(223, 116, 81, 0.14);
+      --sage: #7fb892;
+      --sage-soft: rgba(127, 184, 146, 0.13);
+      --sage-border: rgba(127, 184, 146, 0.34);
+      --code-bg: #100f0e;
+      --code-ink: #ece7dd;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-padding-top: 72px; }
+    html.dz-embedded { scroll-padding-top: 24px; }
+    section[id], h2[id], h3[id], h4[id] { scroll-margin-top: 72px; }
+    html.dz-embedded section[id], html.dz-embedded h2[id], html.dz-embedded h3[id], html.dz-embedded h4[id] { scroll-margin-top: 24px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.84 var(--sans);
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.25s ease, color 0.2s ease;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: rgba(184, 74, 44, 0.35);
+      text-underline-offset: 3px;
+      word-break: break-word;
+    }
+    a:hover { text-decoration-color: var(--accent); }
+    .read-progress {
+      position: fixed; top: 0; left: 0; height: 2.5px; width: 0%;
+      background: var(--accent); z-index: 40; pointer-events: none;
+    }
+    .standalone-bar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 22px;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    html.dz-embedded .standalone-bar { display: none; }
+    .bar-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 30px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--card); color: var(--ink-soft);
+      font: 500 11.5px/1 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .bar-pill:hover { color: var(--accent); border-color: var(--accent); }
+    .page-shell {
+      max-width: 1140px; margin: 0 auto;
+      padding: clamp(28px, 4vw, 48px) clamp(18px, 4vw, 36px) 96px;
+      display: grid; grid-template-columns: minmax(0, 820px) 220px;
+      gap: 44px; align-items: start;
+    }
+    .article { min-width: 0; }
+    .masthead {
+      padding-bottom: 24px; margin-bottom: 28px;
+      border-bottom: 1px solid var(--line); position: relative;
+    }
+    .masthead::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -4px;
+      height: 1px; background: var(--line); opacity: 0.55;
+    }
+    .kicker {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      font: 500 11.5px/1.4 var(--mono); letter-spacing: 0.06em;
+      color: var(--ink-muted); margin-bottom: 14px;
+    }
+    .kicker-tag {
+      color: var(--accent); background: var(--accent-soft);
+      padding: 2px 8px; border-radius: 4px; font-weight: 600;
+    }
+    .kicker-tag.is-sage {
+      color: var(--sage); background: var(--sage-soft); border: 1px solid var(--sage-border);
+    }
+    h1 {
+      margin: 0 0 12px; font-family: var(--serif);
+      font-size: clamp(30px, 4.4vw, 44px); font-weight: 700;
+      line-height: 1.16; letter-spacing: -0.015em;
+    }
+    .lede { margin: 0 0 16px; font-size: 16px; line-height: 1.68; color: var(--ink-soft); }
+    .date-ledger {
+      display: flex; flex-wrap: wrap; gap: 6px 14px;
+      padding: 11px 14px; border-radius: 7px;
+      background: var(--surface); border: 1px solid var(--line);
+      font: 500 12px/1.6 var(--mono); color: var(--ink-soft);
+    }
+    .date-ledger .stamp-new { color: var(--sage); font-weight: 600; }
+    .archive-note {
+      margin: 13px 0 0; padding: 11px 14px; border-radius: 6px;
+      background: var(--sage-soft); border-left: 3.5px solid var(--sage);
+      font-size: 14px; line-height: 1.66; color: var(--ink-soft);
+    }
+    .archive-note a { color: var(--sage); font-weight: 600; text-decoration-color: var(--sage-border); }
+    h2 {
+      font-family: var(--serif); font-size: clamp(23px, 2.8vw, 28px); font-weight: 700;
+      line-height: 1.28; margin: 46px 0 16px; padding-bottom: 9px;
+      border-bottom: 1px solid var(--line);
+    }
+    h3 { font-family: var(--serif); font-size: 20.5px; font-weight: 700; line-height: 1.35; margin: 32px 0 12px; }
+    h4 { font-size: 16px; font-weight: 700; line-height: 1.4; margin: 22px 0 10px; color: var(--ink); }
+    h5 { font-size: 15px; font-weight: 700; line-height: 1.45; margin: 20px 0 8px; color: var(--accent); }
+    p { margin: 0 0 14px; color: var(--ink); }
+    ul, ol { margin: 0 0 16px; padding-left: 22px; }
+    li { margin-bottom: 7px; color: var(--ink); }
+    li > ul, li > ol { margin-top: 6px; margin-bottom: 6px; }
+    strong { font-weight: 600; color: var(--ink); }
+    hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+    blockquote {
+      margin: 16px 0 20px; padding: 12px 16px; border-radius: 6px;
+      background: var(--accent-soft); border-left: 3.5px solid var(--accent);
+      color: var(--ink); font-size: 15px; line-height: 1.72;
+    }
+    blockquote p:last-child { margin-bottom: 0; }
+    code:not(pre code) {
+      font-family: var(--mono); font-size: 0.85em; padding: 1.5px 6px;
+      border-radius: 4px; background: var(--surface); border: 1px solid var(--line); color: var(--accent);
+    }
+    .callout {
+      margin: 18px 0 22px; padding: 13px 16px; border-radius: 6px;
+      background: var(--accent-soft); border-left: 3.5px solid var(--accent);
+      font-size: 14.8px; line-height: 1.68; color: var(--ink);
+    }
+    .callout.is-sage { background: var(--sage-soft); border-left-color: var(--sage); }
+    .callout p:last-child { margin-bottom: 0; }
+    figure {
+      margin: 18px 0; padding: 9px; border-radius: 8px;
+      background: var(--card); border: 1px solid var(--line);
+    }
+    figure img {
+      width: 100%; height: auto; display: block; border-radius: 5px;
+      cursor: zoom-in; background: #fff;
+    }
+    figure.fig-natural img {
+      width: auto; max-width: 100%; margin: 0 auto;
+    }
+    figure.fig-tall img {
+      max-height: 540px; object-fit: contain; object-position: top center;
+    }
+    figure figcaption {
+      margin-top: 8px; padding: 0 4px; font-size: 12.2px; line-height: 1.5;
+      color: var(--ink-muted); display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    }
+    .fig-zoom-hint { font-family: var(--mono); font-size: 10px; opacity: 0.72; white-space: nowrap; }
+    .fig-grid-2 {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px; margin: 18px 0; align-items: start;
+    }
+    .fig-grid-2 figure { margin: 0; }
+    .exhibit-card {
+      margin: 22px 0; border-radius: 9px; border: 1px solid var(--line);
+      background: var(--card); overflow: hidden;
+      box-shadow: 0 2px 10px rgba(30, 26, 20, 0.04);
+    }
+    .exhibit-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 11px 14px; background: var(--surface);
+      border-bottom: 1px solid var(--line); flex-wrap: wrap;
+    }
+    .exhibit-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; }
+    .exhibit-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .exhibit-badge {
+      font: 600 10px/1 var(--mono); letter-spacing: 0.06em; padding: 3px 7px;
+      border-radius: 4px; background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+    }
+    .exhibit-title { font-size: 14px; font-weight: 600; color: var(--ink); }
+    .exhibit-desc { font-size: 12.2px; color: var(--ink-muted); line-height: 1.45; }
+    .exhibit-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .exhibit-btn {
+      display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px;
+      border-radius: 5px; border: 1px solid var(--line); background: var(--card); color: var(--ink-soft);
+      font: 500 11px/1 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .exhibit-btn:hover { color: var(--accent); border-color: var(--accent); }
+    .exhibit-btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .exhibit-btn.primary:hover { opacity: 0.88; color: var(--bg); }
+    .exhibit-body { display: none; background: #fcfaf5; }
+    .exhibit-card.is-open .exhibit-body { display: block; }
+    .exhibit-frame { width: 100%; height: 520px; border: 0; display: block; background: #fcfaf5; }
+    .code-wrap {
+      margin: 16px 0 20px; border-radius: 8px; overflow: hidden;
+      background: var(--code-bg); border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .code-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 12px; background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      font: 500 10.5px/1 var(--mono); letter-spacing: 0.06em; color: rgba(239, 234, 224, 0.65);
+    }
+    .copy-btn {
+      font: 500 10px/1 var(--mono); color: rgba(239, 234, 224, 0.78);
+      background: none; border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 4px; padding: 3px 8px; cursor: pointer;
+    }
+    .copy-btn:hover { color: #fff; border-color: rgba(255, 255, 255, 0.36); }
+    .code-wrap pre {
+      margin: 0; padding: 14px 16px; overflow-x: auto;
+      font: 13px/1.66 var(--mono); color: var(--code-ink); white-space: pre-wrap; word-break: break-word;
+    }
+    .table-wrap {
+      margin: 16px 0 20px; overflow-x: auto; border-radius: 7px;
+      border: 1px solid var(--line); background: var(--card);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.6px; line-height: 1.56; }
+    th {
+      text-align: left; font-family: var(--mono); font-size: 11.4px;
+      background: var(--surface); padding: 9px 12px; border-bottom: 1px solid var(--line);
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--line); color: var(--ink-soft); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    .math-block {
+      margin: 16px 0; padding: 14px 16px; border-radius: 7px;
+      background: var(--surface); border: 1px solid var(--line);
+      overflow-x: auto; text-align: center; max-width: 100%;
+    }
+    .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 2px 0; }
+    .article-content p, .article-content li { overflow-wrap: anywhere; }
+    .addendum-section { margin-top: 56px; padding-top: 28px; border-top: 2px solid var(--sage); }
+    .addendum-banner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 12px 16px; border-radius: 8px;
+      background: var(--sage-soft); border: 1px solid var(--sage-border); margin-bottom: 18px;
+    }
+    .addendum-pill { font: 600 11px/1 var(--mono); letter-spacing: 0.08em; color: var(--sage); }
+    .addendum-sub { font-size: 13px; color: var(--ink-soft); }
+    .addendum-section h2 { margin-top: 12px; border-bottom-color: var(--sage-border); }
+    .pillar-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin: 18px 0 22px; }
+    .pillar-card {
+      padding: 15px 16px; border-radius: 8px; background: var(--card);
+      border: 1px solid var(--line); border-top: 3px solid var(--sage);
+    }
+    .pillar-kicker { font: 600 10.5px/1 var(--mono); letter-spacing: 0.07em; color: var(--sage); margin-bottom: 6px; }
+    .pillar-title { font-family: var(--serif); font-size: 17.5px; font-weight: 700; margin-bottom: 7px; line-height: 1.3; }
+    .pillar-card p { margin: 0; font-size: 13.8px; line-height: 1.64; color: var(--ink-soft); }
+    .toc-rail { position: sticky; top: 32px; }
+    .toc-inner { padding-left: 16px; border-left: 1px solid var(--line); }
+    .toc-head { font: 600 10px/1 var(--mono); letter-spacing: 0.12em; color: var(--ink-muted); margin-bottom: 12px; }
+    .toc-nav { display: flex; flex-direction: column; gap: 7px; }
+    .toc-nav a { font-size: 12.6px; line-height: 1.4; color: var(--ink-muted); text-decoration: none; transition: color 0.15s ease; }
+    .toc-nav a.sub { padding-left: 10px; font-size: 12px; opacity: 0.88; }
+    .toc-nav a.toc-new { color: var(--sage); font-weight: 600; margin-top: 4px; padding-top: 6px; border-top: 1px dashed var(--line); }
+    .toc-nav a:hover, .toc-nav a.active { color: var(--accent); font-weight: 600; }
+    .toc-nav a.toc-new.active { color: var(--sage); }
+    .lightbox {
+      position: fixed; inset: 0; z-index: 100; background: rgba(14, 13, 11, 0.92);
+      backdrop-filter: blur(8px); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 12px; padding: 24px; cursor: zoom-out;
+    }
+    .lightbox[hidden] { display: none; }
+    .lightbox img { max-width: 94vw; max-height: 84vh; border-radius: 6px; box-shadow: 0 24px 64px rgba(0,0,0,0.55); background: #fff; }
+    .lightbox-cap { margin: 0; font: 400 12px/1.5 var(--mono); color: rgba(244,240,232,0.85); text-align: center; max-width: 760px; }
+    @media (max-width: 1060px) {
+      .page-shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
+      .toc-rail { display: none; }
+    }
+    @media (max-width: 780px) {
+      .fig-grid-2, .pillar-grid { grid-template-columns: 1fr; }
+      body { font-size: 15.5px; }
+      .exhibit-frame { height: 420px; }
+      .article-content .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; vertical-align: middle; }
+    }
+</style>
+</head>
+<body>
+  <div class="read-progress" id="read-progress" aria-hidden="true"></div>
+  <div class="standalone-bar">
+    <a class="bar-pill" href="../">← 返回书桌</a>
+    <button class="bar-pill" id="btn-standalone-theme" type="button" title="切换亮/暗色">☀</button>
+  </div>
+
+  <div class="page-shell">
+    <article class="article">
+      <header class="masthead">
+        <div class="kicker">
+          <span class="kicker-tag is-sage">CODER ARCHAEOLOGY</span>
+          <span>VIBE PAPER READING · 63 图解 · 14 交互展板</span>
+        </div>
+        <h1>Vibe Reading：Coder 考古</h1>
+        <p class="lede">Coding LLM 这五年走了三段——单文件 → 多文件拼接 → Agent 级。每一段都解决前一段的硬伤。</p>
+        <div class="date-ledger"><span>原稿初成：2026-05-11</span><span>·</span><span>首次发布：2026-05-19</span><span>·</span><span>原稿修订：2026-05-29</span><span>·</span><span class="stamp-new">最新补充：2026-12-13（Context Distillation &amp; H2 2026）</span></div>
+        <div class="archive-note"><strong>阅读提示：</strong>第 1–4 章严格保留 <strong>2026 年 5 月</strong>阅读笔记原文的话语、结构、63 张图解与 14 份交互展板；第 5 章为 <strong>2026 年 12 月</strong>新增补充，衔接 <strong>Context Distillation（OPCD / SDPO / OPSD / SDFT / OPSDL / SWE-OPD）</strong> 与 Harness 工程最新演进。<a href="#sec-update-2026">直达 2026-12 补充 ↓</a></div>
+      </header>
+
+      <div class="article-content">
+<p><strong>【Vibe Paper Reading】</strong></p>
+<p><strong>Coding LLM 这五年走了三段——单文件 → 多文件拼接 → Agent 级。每一段都解决前一段的硬伤。</strong></p>
+<p>【<strong>主要集中在数据处理</strong>】</p>
+<p><strong>Pretrain：github-source-code, github-pr/issue/commit, cc数据源，注重多样性，数据清洗和覆盖广度，很少在这个阶段去做task-specific的任务。</strong></p>
+<p><strong>Midtrain</strong>:<strong>Repo-Level Sample, github-pr-issue-commit, Agent轨迹数据，注重质量，长文本和Agent训练，在这个阶段更注重去强化模型的长文和特定任务能力。</strong></p>
+<p><strong>Coding-Agent数据合成：即使蒸馏难度也大幅度提升，需要Scaffold + Query + Model等多个维度同时发力。</strong></p>
+<p><strong>Claude-Sonnet-4-6:  评估能力的进步倒逼数据构建的进步</strong></p>
+<h2 id="h-1">1.<strong>单文件时代</strong></h2>
+<p>这一阶段的数据组织<strong>不感知文件间关系</strong>。每条训练样本 = 一个文件(或文件片段)。核心问题是<strong>&quot;如何爬、清洗、去重代码&quot;</strong>。</p>
+<p><strong>代表作：</strong>Codex/CodeGen/The Stack/StarCoder/CodeLlama</p>
+<p><strong>代表BenchMark</strong>: Humaneval, MBPP, APPS和LiveCodeBench等</p>
+<h3 id="h-2"><strong>1.1 StarCoder（</strong><a href="https://arxiv.org/pdf/2305.06161" target="_blank" rel="noopener noreferrer">https://arxiv.org/pdf/2305.06161</a><strong>）</strong></h3>
+<ul><li><strong>数据处理Pipeline</strong><ul><li><strong>语言筛选</strong>：保证语言足够的多样性</li><li><strong>用户退出机制</strong>：允许public将自己的代码库从Stack中去掉。</li><li><strong>启发式规则过滤</strong>：<strong>字母数字占比过低</strong>、最大行长过长、XML/HTML 比例过高的文件被过滤；标注员检查 50–100 个文件</li><li>PII脱敏：去重用户名、密钥等隐私信息</li></ul></li></ul>
+<div class="table-wrap"><table><thead><tr><th><strong>处理阶段</strong></th><th><strong>方法</strong></th><th><strong>关键细节</strong></th><th><strong>目标</strong></th></tr></thead><tbody><tr><td><strong>1. 数据来源</strong></td><td>The Stack v1.2</td><td>仅含宽松许可证（permissive license）GitHub 仓库；86 种编程语言；基于文件扩展名分配语言</td><td>确保版权合规</td></tr><tr><td><strong>2. 语言筛选</strong></td><td>规模 + 排名双重标准</td><td>数据量 &gt; 500MB，或在 Githut 2.0 / TIOBE Index 排名前 50</td><td>保证语言覆盖质量</td></tr><tr><td><strong>3. 用户退出机制</strong></td><td>Opt-out 流程</td><td>提供 &quot;Am I in The Stack&quot; 查询工具；处理时已有 44 人退出，其代码被移除</td><td>尊重开发者意愿</td></tr><tr><td><strong>4. 近似去重</strong></td><td>MinHash LSH</td><td>使用 5-gram + Jaccard 相似度（阈值 0.7）；相似文件分入同一 bucket，仅保留一份</td><td>消除训练数据冗余</td></tr><tr><td><strong>5. 启发式质量过滤</strong></td><td>规则过滤 + 人工检查</td><td><strong>字母数字占比过低</strong>、最大行长过长、XML/HTML 比例过高的文件被过滤；标注员检查 50–100 个文件</td><td>保证代码质量</td></tr><tr><td><strong>6. PII 脱敏</strong></td><td>StarPII（NER 模型）</td><td>检测并屏蔽：邮件地址、IP 地址、密钥、用户名；GitHub Issues 中额外脱敏姓名</td><td>保护个人隐私</td></tr><tr><td><strong>7. Jupyter Notebook 处理</strong></td><td>Jupytext 转换</td><td>转为两种格式：<strong>Jupyter–scripts（脚本）和 Jupyter–structured（结构化）</strong>；支持 31 种语言</td><td>充分利用 Notebook 数据</td></tr><tr><td><strong>8. GitHub Issues 处理</strong></td><td>过滤掉bot信息。</td><td>移除用户通过邮件回复产生的自动生成文本；保留事件类型、作者、消息、日期等字段</td><td>清洗非代码噪声</td></tr><tr><td><strong>9. GitHub Commits 处理</strong></td><td>commit message + unified diff 配对</td><td>移除用户通过邮件回复产生的自动生成文本；保留事件类型、作者、消息、日期等字段</td><td>清洗非代码噪声</td></tr><tr><td><strong>10. 基准去污</strong></td><td>Decontamination</td><td>对所有 86 种语言 + Issues + Notebooks + Commits 全部去污处理</td><td>防止评估集泄漏</td></tr></tbody></table></div>
+<div class="fig-grid-2">
+<figure><img src="assets/coder-archaeology/fig01.webp" alt="Jupyter" loading="lazy" decoding="async" /><figcaption><span>Jupyter</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig02.webp" alt="Issue" loading="lazy" decoding="async" /><figcaption><span>Issue</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<div class="fig-grid-2">
+<figure><img src="assets/coder-archaeology/fig03.webp" alt="Commits" loading="lazy" decoding="async" /><figcaption><span>Commits</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig04.webp" alt="Github Issues Filter" loading="lazy" decoding="async" /><figcaption><span>Github Issues Filter</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<figure><img src="assets/coder-archaeology/fig05.webp" alt="Github Commi Filters" loading="lazy" decoding="async" /><figcaption><span>Github Commi Filters</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li><strong>数据组织：</strong></li></ul>
+<div class="exhibit-card" data-src="assets/coder-archaeology/widgets/w01.html" data-auto="1">
+  <div class="exhibit-head">
+    <div class="exhibit-meta">
+      <div class="exhibit-title-row"><span class="exhibit-badge">交互展板 01</span><span class="exhibit-title">StarCoder Special Tokens — 训练数据格式</span></div>
+      <div class="exhibit-desc">可切换查看 FIM、File Metadata、GitHub Issue / Commit、Jupyter 等特殊 Token 的拼接格式。</div>
+    </div>
+    <div class="exhibit-actions">
+      <button class="exhibit-btn toggle-exhibit" type="button">展开</button>
+      <a class="exhibit-btn" href="assets/coder-archaeology/widgets/w01.html" target="_blank" rel="noopener noreferrer">全屏 ↗</a>
+    </div>
+  </div>
+  <div class="exhibit-body"><iframe class="exhibit-frame" title="StarCoder Special Tokens — 训练数据格式"></iframe></div>
+</div>
+<ul><li><strong>评估预期</strong>：提升Humaneval、MBPP和DS1000和多语言的效果，主要考察Completions.</li></ul>
+<div class="fig-grid-2">
+<figure><img src="assets/coder-archaeology/fig06.webp" alt="Humaneval" loading="lazy" decoding="async" /><figcaption><span>Humaneval</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig07.webp" alt="DS1000" loading="lazy" decoding="async" /><figcaption><span>DS1000</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<figure><img src="assets/coder-archaeology/fig08.webp" alt="多语言" loading="lazy" decoding="async" /><figcaption><span>多语言</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<h3 id="h-3">1.2 The Stack/CodeLlama等其他源</h3>
+<p><strong>The Stack</strong> 的核心贡献是<strong>数据</strong>：首个大规模、宽松许可证、可公开审计的代码预训练语料，并配套数据治理机制（opt-out、PII 检测）。它解决的是&quot;用什么数据训练代码 LLM&quot;的问题，让社区不再需要依赖封闭或法律存疑的数据集。（）</p>
+<p><strong>Code Llama</strong> 的核心贡献是<strong>模型</strong>：在开放数据基础上，系统性地把&quot;代码专项能力&quot;拆解为三个正交维度——infilling（FIM）、长上下文（LCFT）、指令跟随（self-instruct）——并证明这三者可以低成本叠加在同一个继续预训练流程里，而不互相损害。</p>
+<ul><li><strong>The Stack是StarCoder的训练语料</strong></li><li>CodeLLM的核心贡献是使用SPM + PSM作为FIM策略，默认推荐SPM因为SPM有利用kv-cache缓存。</li></ul>
+<div class="code-wrap"><div class="code-head"><span>BASH</span><button class="copy-btn" type="button">复制</button></div><pre><code>SPM:  [SUF: 固定后缀] [PRE: 用户输入变化] &lt;MID&gt;
+       ↑ 可以缓存！        ↑ 每次变化
+       
+PSM:  [PRE: 用户输入变化] [SUF: 固定后缀] &lt;MID&gt;
+       ↑ 变化导致后面全部失效</code></pre></div>
+<ul><li><strong>Mini-Hash + LSH: 可视化解释</strong></li></ul>
+<div class="fig-grid-2">
+<figure class="fig-tall"><img src="assets/coder-archaeology/fig09.webp" alt="The stack" loading="lazy" decoding="async" /><figcaption><span>The stack</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-tall"><img src="assets/coder-archaeology/fig10.webp" alt="CodeLLAMA" loading="lazy" decoding="async" /><figcaption><span>CodeLLAMA</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<div class="fig-grid-2">
+<figure class="fig-tall"><img src="assets/coder-archaeology/fig11.webp" alt="近似去重和FIM" loading="lazy" decoding="async" /><figcaption><span>近似去重和FIM</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig12.webp" alt="图 12" loading="lazy" decoding="async" /><figcaption><span>图 12</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<hr />
+<h2 id="h-4">2.<strong>多文件拼接时代</strong></h2>
+<p><strong>核心问题:如何把&quot;仓库&quot;这个结构注入 pretrain。数据粒度从文件升级为仓库,  需要解决三个新问题:如何排序多文件、如何打包成训练序列、如何在仓库粒度去重、如何解决Context-Len和数据长度的冲突。</strong></p>
+<p><strong>整体数据包含</strong>：GitHub等代码Source数据、Github PR、Github Issue、CC中的代码相关数据。</p>
+<p><strong>整体流程</strong>：质量过滤 + 去重 + 格式组织 + 长文扩展。</p>
+<p><strong>多文件拼接：</strong>代码库排序</p>
+<h3 id="h-5">2.1 Repository-Level Prompt Generation for Large Language Models of Code</h3>
+<ul><li><strong>目标：用于优化早期codex的代码补全功能，主要解决</strong>Context Window 与 Repo 规模的矛盾。</li><li>这篇论文<strong>不是预训练论文</strong>，它的贡献是范式层面的：首次将&quot;repo 上下文如何检索和组装&quot;作为独立的、可学习的子问题来形式化，定义了 hole / prompt proposal / black-box prompting 这套术语体系，直接启发了后续的 RepoCoder、RepoFusion、CCFinder 等工作。</li></ul>
+<div class="fig-grid-2">
+<figure><img src="assets/coder-archaeology/fig13.webp" alt="图 13" loading="lazy" decoding="async" /><figcaption><span>图 13</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig14.webp" alt="图 14" loading="lazy" decoding="async" /><figcaption><span>图 14</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<h3 id="h-6">2.2 DeepSeek-Coder</h3>
+<ul><li><strong>核心亮点：引入了依赖解析和Repo级去重</strong></li><li><strong>亮点解析：</strong><ul><li><strong>依赖解析：改进版的拓扑排序。（允许从最小的度节点开始，解决循环依赖问题）</strong></li><li><strong>Repo-level去重：Repo-Level组织数据必须使用Repo-Level去重，</strong>防止file-level 去重误删掉在不同 repo 中合理复用的库代码</li></ul></li><li><strong>依赖解析</strong></li></ul>
+<figure><img src="assets/coder-archaeology/fig15.webp" alt="算法解析" loading="lazy" decoding="async" /><figcaption><span>算法解析</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<div class="exhibit-card" data-src="assets/coder-archaeology/widgets/w02.html" data-auto="1">
+  <div class="exhibit-head">
+    <div class="exhibit-meta">
+      <div class="exhibit-title-row"><span class="exhibit-badge">交互展板 02</span><span class="exhibit-title">依赖拓扑排序分步交互演示</span></div>
+      <div class="exhibit-desc">单步演进观察 Kahn 拓扑排序如何把跨文件 import 依赖图展开为训练序列。</div>
+    </div>
+    <div class="exhibit-actions">
+      <button class="exhibit-btn toggle-exhibit" type="button">展开</button>
+      <a class="exhibit-btn" href="assets/coder-archaeology/widgets/w02.html" target="_blank" rel="noopener noreferrer">全屏 ↗</a>
+    </div>
+  </div>
+  <div class="exhibit-body"><iframe class="exhibit-frame" title="依赖拓扑排序分步交互演示"></iframe></div>
+</div>
+<div class="exhibit-card" data-src="assets/coder-archaeology/widgets/w03.html" data-auto="1">
+  <div class="exhibit-head">
+    <div class="exhibit-meta">
+      <div class="exhibit-title-row"><span class="exhibit-badge">交互展板 03</span><span class="exhibit-title">循环依赖死锁与最小入度破环演示</span></div>
+      <div class="exhibit-desc">直观对比标准拓扑排序在循环依赖处卡死 vs DeepSeek-Coder 取最小入度节点破环。</div>
+    </div>
+    <div class="exhibit-actions">
+      <button class="exhibit-btn toggle-exhibit" type="button">展开</button>
+      <a class="exhibit-btn" href="assets/coder-archaeology/widgets/w03.html" target="_blank" rel="noopener noreferrer">全屏 ↗</a>
+    </div>
+  </div>
+  <div class="exhibit-body"><iframe class="exhibit-frame" title="循环依赖死锁与最小入度破环演示"></iframe></div>
+</div>
+<ul><li><strong>去重：Near-Deduplication</strong><ul><li>对于Repo-level的数据，<strong>Repo是一个整体，此时如果使用file-level去重， 会导致某些repo丢掉关键上下文。</strong></li></ul></li></ul>
+<div class="fig-grid-2">
+<figure><img src="assets/coder-archaeology/fig16.webp" alt="近似去重" loading="lazy" decoding="async" /><figcaption><span>近似去重</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig17.webp" alt="去污" loading="lazy" decoding="async" /><figcaption><span>去污</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<h3 id="h-7">2.2 Stack-v2 &amp; StartCoder-v2</h3>
+<ul><li><strong>相较Stack-v1的主要变动：</strong><ul><li>数据从6.4TB(200B tokens) -&gt; 67.5 TB (900B tokens)，语言种类从384上涨到619，代码主要收集自SWH，Software Heritage（SWH）是由法国国家信息与自动化研究院（Inria）联合 UNESCO 发起的非营利组织，致力于收集、保存和共享全球所有公开可用的软件源代码及其开发历史。)。</li><li><strong>更大的PR-Collect</strong>，PR + Issue过滤，多样性保证，新的数据组织形式。（3-Block PR）</li><li>repo-level代码组织（随机排序）</li><li>Kaggle数据</li><li><strong>Documents</strong>：代码文档</li><li><strong>IR</strong>: 低代码语言</li></ul></li><li><strong>整体数据策略</strong></li></ul>
+<figure><img src="assets/coder-archaeology/fig18.webp" alt="图 18" loading="lazy" decoding="async" /><figcaption><span>图 18</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li><strong>Code Datas</strong>：<ul><li><strong>PR Collect:</strong>GH Archive + SWH<ul><li>用 GH Archive 提供事件元数据（无法获取代码diff），用 SWH 提供实际代码文件</li></ul></li><li><strong>Repo-Level：</strong>打包采用的是随机排序对文件进行拼接，论文发现这样更好。</li><li><strong>Jupyter</strong>: Jupyter-Script + Jupyter Structure + Kaggle</li></ul></li></ul>
+<div class="fig-grid-2">
+<figure><img src="assets/coder-archaeology/fig19.webp" alt="图 19" loading="lazy" decoding="async" /><figcaption><span>图 19</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig20.webp" alt="重点看PR数据处理" loading="lazy" decoding="async" /><figcaption><span>重点看PR数据处理</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<figure><img src="assets/coder-archaeology/fig21.webp" alt="Jupyter" loading="lazy" decoding="async" /><figcaption><span>Jupyter</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li><strong>Document:</strong><ul><li><strong>包管理平台上的所有文档</strong>：Libraies.io -&gt; 网站主页；Read the Docs</li><li><strong>包管理平台上的PDF:</strong>PDF解析</li><li><strong>代码网页数据：</strong>自行爬取(Minihash LSH近似去重)  + 现成数据(RefinedWeb等)</li></ul></li></ul>
+<figure><img src="assets/coder-archaeology/fig22.webp" alt="图 22" loading="lazy" decoding="async" /><figcaption><span>图 22</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li><strong>Data-Formating:</strong><ul><li>PR截断策略：We shorten lengthy input fields in the PRs as follows. <strong>We truncate titles to 500 characters and descriptions to 80 lines, only displaying the first 60 and the last 20 lines</strong>. If the description length still exceeds 1000 characters, we truncate it.</li></ul></li></ul>
+<div class="fig-grid-2">
+<figure><img src="assets/coder-archaeology/fig23.webp" alt="Source Code" loading="lazy" decoding="async" /><figcaption><span>Source Code</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig24.webp" alt="其他" loading="lazy" decoding="async" /><figcaption><span>其他</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<div class="fig-grid-2">
+<figure><img src="assets/coder-archaeology/fig25.webp" alt="图 25" loading="lazy" decoding="async" /><figcaption><span>图 25</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-tall"><img src="assets/coder-archaeology/fig26.webp" alt="PR" loading="lazy" decoding="async" /><figcaption><span>PR</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<h3 id="h-8">2.3. Others</h3>
+<ul><li><strong>Qwen2.5-Coder:</strong><ul><li><strong>Text-Code数据：</strong>多阶段生产，使用小模型更准确的确定代码链接，并且进行质量筛选，保留高质量数据。</li><li><strong>数据配比实验</strong>：Code:Text:Math = 7:2:1</li><li><strong>加入合成数据</strong>：合成 + 验证。</li><li><strong>多语言专家</strong>：在后训练阶段每种语言训练专家模型。</li></ul></li></ul>
+<figure><img src="assets/coder-archaeology/fig27.webp" alt="图 27" loading="lazy" decoding="async" /><figcaption><span>图 27</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li><strong>CodeGemma</strong><ul><li><strong>多文件：PSM</strong>:  FIM前加依赖的文件Context，并且切分点尽可能对齐到语言自然断点（行末，或语句结束）</li><li><strong>依赖图排序：</strong><ul><li><strong>import扫描建立边，某种规则移出不重要的边，去除循环依赖。</strong></li><li><strong>计算任意两文件之间的最短路径。</strong></li><li><strong>进行拓扑排序</strong>，在某个平局局面时优先选择跟已选节点平均距离最短的节点。</li><li><strong>单测配对，未覆盖文件按照字母排序。</strong></li></ul></li></ul></li></ul>
+<div class="fig-grid-2">
+<figure><img src="assets/coder-archaeology/fig28.webp" alt="多文件PSM" loading="lazy" decoding="async" /><figcaption><span>多文件PSM</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig29.webp" alt="依赖获取" loading="lazy" decoding="async" /><figcaption><span>依赖获取</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<ul><li><strong>Seed-Coder (Let the Code Model Curate Data for Itself)</strong><ul><li>核心<strong>加入了大量的LLM参与的代码质量过滤流程。</strong></li><li><strong>整体流程：</strong>GithubCode -&gt; Commits -&gt; CC -&gt; LLM精筛</li><li><strong>Github代码精筛：</strong><ul><li>File-Level + Repo-Level去重</li><li>使用Tree-sitter进行初步的语法检测。</li><li>用DeepSeek-V2-Chat作为oracle打0-10分，评估四个维度：可读性、模块化、清晰度、可复用性，并附带评分解释，打分结果训练小模型作为轻量化分类模型。</li><li>保留top-90的数据作为训练数据</li><li><strong>LLM精筛必要性</strong>：<ul><li><strong>漏招</strong>：一段 Python 代码因数字字符比例高，被规则过滤器错误丢弃；但 LLM 识别出它实际上是在 LED 屏上显示皮卡丘图像，是有意义的代码，正确保留。</li><li><strong>误招</strong>：一段视觉上格式良好的脚本通过了规则过滤，但 LLM 发现其中有逻辑错误（<code>if temp &lt; 0 and temp &gt; 1</code> 永远不成立）和文档不一致，正确拒绝。</li></ul></li></ul></li><li><strong>CC代码数据精筛：</strong><ul><li>首先筛选出包含y①显式包含&lt;code&gt;和②不包含&lt;code&gt;的数据。</li><li>对于无显式代码标签的数据，先用 LLM oracle 对从 CC 中采样的 1000 万候选样本进行标注，构建一个小型黄金种子语料库；基于该语料库训练 fastText 模型，对大规模 CC 数据做代码相关性召回，最终达到 <strong>99% 召回率、45% 精确率</strong>。会对该模型进行不断迭代精化，通过构造困难负例(误召)来提高准确率。</li><li>LLM评分进一步减少fast-text高召回带来的噪声。</li></ul></li><li><strong>飞轮高质过滤：</strong><ul><li>通过一些严格规则获取第一批高质量种子，然后构造随机负例和Hard Negative训练Fast-Text</li><li>使用Fast-text在大规模数据中获取高质量数据，使用新的高质量集合和扩充的负例继续训练Fast-Text，继续扩充高质量数据。</li><li>反复进行上一步骤，直到达到规定数据量。</li></ul></li></ul></li></ul>
+<div class="fig-grid-2">
+<figure><img src="assets/coder-archaeology/fig30.webp" alt="整体训练流程" loading="lazy" decoding="async" /><figcaption><span>整体训练流程</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig31.webp" alt="github筛选" loading="lazy" decoding="async" /><figcaption><span>github筛选</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<div class="fig-grid-2">
+<figure><img src="assets/coder-archaeology/fig32.webp" alt="PR数据" loading="lazy" decoding="async" /><figcaption><span>PR数据</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig33.webp" alt="CC" loading="lazy" decoding="async" /><figcaption><span>CC</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<div class="fig-grid-2">
+<figure><img src="assets/coder-archaeology/fig34.webp" alt="Continued Pretrain" loading="lazy" decoding="async" /><figcaption><span>Continued Pretrain</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig35.webp" alt="Long-Conext" loading="lazy" decoding="async" /><figcaption><span>Long-Conext</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<figure class="fig-tall"><img src="assets/coder-archaeology/fig36.webp" alt="飞轮告知过滤" loading="lazy" decoding="async" /><figcaption><span>飞轮告知过滤</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<h2 id="h-9">3.新时代：Agent 级数据构建</h2>
+<p>这一阶段的核心问题:<strong>如何从静态代码 → 可执行环境 + 轨迹数据。</strong>直接对齐 SWE-bench 任务形态。解决这一阶段问题需要同时依赖Scaffold + Model.</p>
+<h3 id="h-10">3.1 SWE-Bench (评估先行 Benchmark)</h3>
+<ul><li><strong>核心：</strong>语言模型能力的进步已经超过了我们评估它们的能力。</li></ul>
+<div class="fig-grid-2">
+<figure><img src="assets/coder-archaeology/fig37.webp" alt="图 37" loading="lazy" decoding="async" /><figcaption><span>图 37</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-tall"><img src="assets/coder-archaeology/fig38.webp" alt="题目示例" loading="lazy" decoding="async" /><figcaption><span>题目示例</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<ul><li><strong>数据集构建</strong>：<ul><li><strong>Step1:</strong>爬取12个热门python仓库的全量merged PR。</li><li><strong>Step2:</strong> 过滤保证PR必须关联了issue并且修改了测试文件。（说明贡献者提供了验证fix的测试）</li><li><strong>Step3:</strong>实际测试必须发生了Fail -&gt; Pass的过程。</li></ul></li><li><strong>微调模型：</strong>Swebench的train集微调模型，并且使用检索策略解决上下文问题（无法将全量数据塞进上下文，平均长度438K lines）</li><li><strong>检索策略：</strong>结果显示 Claude 2 在 Oracle 下能解决 4.8%（BM25 下只有 1.96%），说明检索质量确实是一大瓶颈。<ul><li><strong>BM25稀疏检索：</strong>用 issue 描述文字作为 query，对代码库里的所有文件做关键词匹配打分（BM25 是经典的词频/逆文档频率算法），把分数最高的文件依次塞入 context，直到填满为止。</li><li><strong>Oracle 检索：</strong>直接把&quot;参考 PR 实际修改了哪些文件&quot;提供给模型，相当于作弊——提前告诉模型&quot;你需要改这几个文件&quot;。</li></ul></li></ul>
+<div class="fig-grid-2">
+<figure><img src="assets/coder-archaeology/fig39.webp" alt="制造流程" loading="lazy" decoding="async" /><figcaption><span>制造流程</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig40.webp" alt="微调模型" loading="lazy" decoding="async" /><figcaption><span>微调模型</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<figure><img src="assets/coder-archaeology/fig41.webp" alt="实验结果" loading="lazy" decoding="async" /><figcaption><span>实验结果</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<p>【<strong>更多的类似Benchmark</strong>】</p>
+<div class="exhibit-card" data-src="assets/coder-archaeology/widgets/w04.html">
+  <div class="exhibit-head">
+    <div class="exhibit-meta">
+      <div class="exhibit-title-row"><span class="exhibit-badge">深度展板 04</span><span class="exhibit-title">SWE Benchmark Papers 详解</span></div>
+      <div class="exhibit-desc">系统梳理 SWE-bench Verified、Multimodal、Multi-SWE-bench、SWE-bench Live、SWE-Lancer 等衍生评测论文。</div>
+    </div>
+    <div class="exhibit-actions">
+      <button class="exhibit-btn primary toggle-exhibit" type="button">展开查看</button>
+      <a class="exhibit-btn" href="assets/coder-archaeology/widgets/w04.html" target="_blank" rel="noopener noreferrer">全屏 ↗</a>
+    </div>
+  </div>
+  <div class="exhibit-body"><iframe class="exhibit-frame" title="SWE Benchmark Papers 详解"></iframe></div>
+</div>
+<div class="exhibit-card" data-src="assets/coder-archaeology/widgets/w05.html">
+  <div class="exhibit-head">
+    <div class="exhibit-meta">
+      <div class="exhibit-title-row"><span class="exhibit-badge">深度展板 05</span><span class="exhibit-title">SWE-bench 改进版 Benchmark 全景图</span></div>
+      <div class="exhibit-desc">按防污染、多语言、多模态、长程任务维度横向对比各代 SWE 基准演进。</div>
+    </div>
+    <div class="exhibit-actions">
+      <button class="exhibit-btn primary toggle-exhibit" type="button">展开查看</button>
+      <a class="exhibit-btn" href="assets/coder-archaeology/widgets/w05.html" target="_blank" rel="noopener noreferrer">全屏 ↗</a>
+    </div>
+  </div>
+  <div class="exhibit-body"><iframe class="exhibit-frame" title="SWE-bench 改进版 Benchmark 全景图"></iframe></div>
+</div>
+<h3 id="h-11">3.2 Swebench  Scaffold</h3>
+<ul><li><strong>SweAgent</strong>: 认识到模型需要特定接口像人类一样按照某些pipeline去解决bug，提出ACI概念（Agent-Computer Interface）。<ul><li><strong>工具定义：关键是简单清晰、高效紧凑（多步bash edit -&gt; editor）和具备反馈的工具。</strong></li></ul></li></ul>
+<div class="table-wrap"><table><thead><tr><th><strong>Bundle</strong></th><th><strong>包含的工具</strong></th><th><strong>作用</strong></th></tr></thead><tbody><tr><td><code>file_viewer</code></td><td><code>open</code>, <code>scroll_up</code>, <code>scroll_down</code>, <code>goto</code></td><td>窗口化查看文件（100行/次）</td></tr><tr><td><code>file_editor</code></td><td><code>edit</code>, <code>str_replace_editor</code></td><td>带 linter 的文件编辑</td></tr><tr><td><code>search</code></td><td><code>find_file</code>, <code>search_file</code>, <code>search_dir</code></td><td>代码搜索</td></tr><tr><td><code>bash</code></td><td><code>bash</code> / shell 透传</td><td>直接执行 shell 命令</td></tr><tr><td><code>submit</code></td><td><code>submit</code></td><td>提交最终 patch</td></tr></tbody></table></div>
+<ul><li><strong>ReAct执行链条：</strong></li></ul>
+<div class="code-wrap"><div class="code-head"><span>BASH</span><button class="copy-btn" type="button">复制</button></div><pre><code>整体调用链
+DefaultAgent._step()
+    │
+    ├── model.forward(messages)          # LLM 生成输出
+    │
+    ├── ToolHandler.parse(output)        # 解析 thought + action
+    │
+    ├── ToolHandler.should_block(action) # 安全/语法检查
+    │
+    ├── SWEEnv.communicate(action)       # 在 Docker shell 执行
+    │   └── (通过 SWE-ReX 运行时)
+    │
+    └── 返回观测 → 加入 history → 下一轮</code></pre></div>
+<ul><li><strong>自然涌现的行为</strong>：search-dir -&gt; file-lcoated -&gt; line-located -&gt; 修复，符合有经验的工程师修复bug的思路，人类没有明确教过模型。</li><li><strong>linter护栏</strong>：没有它，edit 失败时 LM 收到的反馈是空的或模糊的，会陷入&quot;我写了代码→感觉成功了→测试挂了→不知道哪里错&quot;的循环。</li><li><strong>行为模型</strong>：见下图</li></ul>
+<figure class="fig-tall"><img src="assets/coder-archaeology/fig42.webp" alt="SweAgent" loading="lazy" decoding="async" /><figcaption><span>SweAgent</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig43.webp" alt="图 43" loading="lazy" decoding="async" /><figcaption><span>图 43</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig44.webp" alt="图 44" loading="lazy" decoding="async" /><figcaption><span>图 44</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<p><strong>核心结论:</strong></p>
+<ul><li><strong>上下文工程很重要</strong>：Search，Cat和上下文管理不能信息太多也不能信息太少。<ul><li><strong>Search效果最好是Summarized search</strong>，核心机制是<strong>一次输出全部匹配文件名，超限时提示重查。</strong></li><li><strong>Viewer效果最好的是</strong>：一次显示100行，更多或者更少都会带来效果下降。</li><li><strong>上下文管理</strong>：只保留最近的5条观测，全部保留零保留都比较差。</li></ul></li><li><strong>Feeback最重要</strong>：编辑这一重要操作必须具有feedback，否则模型很容易陷入循环。</li><li><strong>Agent行为分析</strong>：<ul><li><strong>模型行为自动分为：</strong>search/view/edit三阶段，view花费时间最长。</li><li><strong>失败行为主要集中</strong>：（1）实现错误，完成修改但是实现依然错误；（2）无法正确修改错误和文件定位正确文件。</li></ul></li></ul>
+<figure><img src="assets/coder-archaeology/fig45.webp" alt="Search" loading="lazy" decoding="async" /><figcaption><span>Search</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig46.webp" alt="Edit" loading="lazy" decoding="async" /><figcaption><span>Edit</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig47.webp" alt="Cat" loading="lazy" decoding="async" /><figcaption><span>Cat</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<div class="fig-grid-2">
+<figure><img src="assets/coder-archaeology/fig48.webp" alt="图 48" loading="lazy" decoding="async" /><figcaption><span>图 48</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig49.webp" alt="Agnt行为分析" loading="lazy" decoding="async" /><figcaption><span>Agnt行为分析</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<figure class="fig-tall"><img src="assets/coder-archaeology/fig50.webp" alt="错误分析" loading="lazy" decoding="async" /><figcaption><span>错误分析</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<p>【<strong>更多Scaffolds</strong>】</p>
+<ul><li><strong>OpenHands</strong>: CodeAct方案（Qwen佬贡献，All-in-Python），也支持其他方案。</li><li><strong>SweAgent</strong>：ACI原则</li><li><strong>R2yGym</strong>: bash + file-edit + search。</li><li><strong>Lite-SweAgent:</strong> 极简，只有bash工具</li></ul>
+<div class="exhibit-card" data-src="assets/coder-archaeology/widgets/w06.html">
+  <div class="exhibit-head">
+    <div class="exhibit-meta">
+      <div class="exhibit-title-row"><span class="exhibit-badge">深度展板 06</span><span class="exhibit-title">SWE-bench 开源脚手架全景对比</span></div>
+      <div class="exhibit-desc">横向对比 SWE-agent、OpenHands、Moatless、AutoCodeRover、Agentless、R2E-Gym 等架构范式与 Token 效率。</div>
+    </div>
+    <div class="exhibit-actions">
+      <button class="exhibit-btn primary toggle-exhibit" type="button">展开查看</button>
+      <a class="exhibit-btn" href="assets/coder-archaeology/widgets/w06.html" target="_blank" rel="noopener noreferrer">全屏 ↗</a>
+    </div>
+  </div>
+  <div class="exhibit-body"><iframe class="exhibit-frame" title="SWE-bench 开源脚手架全景对比"></iframe></div>
+</div>
+<figure class="fig-natural"><img src="assets/coder-archaeology/fig51.webp" alt="OpenHands" loading="lazy" decoding="async" /><figcaption><span>OpenHands</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-natural"><img src="assets/coder-archaeology/fig52.webp" alt="Moatless" loading="lazy" decoding="async" /><figcaption><span>Moatless</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig53.webp" alt="R2e-Gym" loading="lazy" decoding="async" /><figcaption><span>R2e-Gym</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li><strong>Raising the bar on SWE-bench Verified with Claude 3.5 Sonnet:</strong><a href="https://www.anthropic.com/engineering/swe-bench-sonnet" target="_blank" rel="noopener noreferrer">https://www.anthropic.com/engineering/swe-bench-sonnet</a> （2025.1）<ul><li><strong>核心哲学</strong>：最小化scaffold，极简的工具集 + 及其精细的工具描述。</li><li><strong>工具设计核心原则</strong>：Error-proofing，Anthropic 把工具接口设计视为与人类工具界面设计同等重要的工作。<ul><li>通过实际运行发现模型误用模式，再迭代 description 预防这些问题，而非等出错后再修补。</li><li>正确的错误放回，让模型正确重试。</li></ul></li><li><strong>挑战</strong>：多模能力缺失；工程难度要求更高，评分可能同时收到模型能力/Scaffold/评测基建等多重影响。</li></ul></li></ul>
+<div class="fig-grid-2">
+<figure><img src="assets/coder-archaeology/fig54.webp" alt="设计哲学" loading="lazy" decoding="async" /><figcaption><span>设计哲学</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig55.webp" alt="图 55" loading="lazy" decoding="async" /><figcaption><span>图 55</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<figure><img src="assets/coder-archaeology/fig56.webp" alt="挑战与局限" loading="lazy" decoding="async" /><figcaption><span>挑战与局限</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<h3 id="h-12">3.3 数据与环境构建</h3>
+<ul><li><strong>Swebench-Gym(数据合成 + SFT)</strong><ul><li><strong>简介</strong>：数据集采集工作，在358个github仓库中构建2438个训练示例，提供可执行环境（6T dockers) + 真实 GitHub issue + 单元测试反馈。</li></ul></li></ul>
+<figure><img src="assets/coder-archaeology/fig57.webp" alt="图 57" loading="lazy" decoding="async" /><figcaption><span>图 57</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li><strong>Agent训练：使用gpt-4o和Claude生成大量轨迹（平均39.9条message），并在Qwen2.5-Coder上微调（OpenHands/Moatless），效果提升明显，并且显著减少stuck-in-loop和empty-patch。</strong><ul><li><strong>OpenHands(ReAct)：模型自由度较高，需要通过自由的调用bash/edit解决问题，适合使用强模型蒸馏。</strong><ul><li>Empty-Patch和Stuck-in-loop显著减少（成功轨迹中有跳出loop的action）。</li></ul></li><li><strong>Moatless</strong>: 固定工作流，使用模型自身进行zero-shot采样。<ul><li>多次iteration(采样-&gt;训练-&gt;采样)，效果有限。</li><li>简单样本采样到更多的成功轨迹，困难样本成功轨迹很少，导致整体训练对困难样本提升较小。</li></ul></li></ul></li></ul>
+<figure><img src="assets/coder-archaeology/fig58.webp" alt="图 58" loading="lazy" decoding="async" /><figcaption><span>图 58</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig59.webp" alt="图 59" loading="lazy" decoding="async" /><figcaption><span>图 59</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li><strong>SWE-smith</strong>: Scaling Data for Software Engineering Agents<ul><li><strong>背景</strong>：<ul><li><strong>人力成本极高</strong>：为某个 2021 年的 commit 配置执行环境，需要反复调试依赖版本兼容性、系统库、Python 版本等，平均一个仓库就要花数小时甚至数天。据作者描述，SWE-bench 的环境搭建耗费了 10 周人工试错时间。</li><li><strong>存储成本极高</strong>：SWE-bench 的做法是为每个任务实例（每个 commit）单独打一个 Docker 镜像，平均每个镜像 1~3 GB，1000 个任务就需要约 1 TB 存储空间。</li></ul></li><li><strong>方案</strong>：<ul><li><strong>Step1:</strong> 构建仓库级别的环境（历史swebench等是构建commit级别的环境， 需要先找bugs再构建对应环境），若干样本可以公用一个docker镜像环境。</li><li><strong>Step2</strong>: BUG合成<ul><li><strong>LLM生成</strong>：<ul><li><strong>LLM-Modify</strong>: 效果最差，模型生成的bugs的非常刻意。</li><li><strong>LLM-Rewrite</strong>:  某个函数只保留一个函数名和docs，让模型重新生成函数内容。</li></ul></li><li><strong>程序化修改</strong>：基于AST随机变化，例如删除一个条件判断、改变一个运算符、删除 return 语句等。</li><li><strong>BUG合并</strong>：将多个合成的bugs合并在一起，生成更复杂、更难解的任务实例。</li><li><strong>PR 反转（PR Mirror/Invert PRs）</strong>：收集修改了 Python 文件的 Pull Request，用语言模型在当前版本代码库中撤销这些 PR 带来的改动，从而在最新代码上重建历史 bug。这是对 SWE-bench 原始思路的创造性改造——不是回滚 commit，而是让 LM 在最新代码上&quot;逆向应用&quot;PR。</li></ul></li><li><strong>Step3-执行验证：保留</strong>导致至少一个原本通过的测试变为失败（即产生有效的 F2P 测试）的 patch 。</li><li><strong>Step4-Issue生成</strong>：LLM生成issue文本。</li></ul></li><li><strong>消融结论：</strong><ul><li>轨迹越多越好，多样性越强越好（仓库数量）</li><li><strong>PR-Mirror &gt; LLM-Rewrite &gt; Procedural &gt; LLM-Modify</strong></li><li><strong>真实issue &gt; LLM生产 &gt; F2P测试 &gt; 固定模板</strong>， F2P测试泄露了答案导致模型跳过复现步骤，反而性能下降。</li></ul></li></ul></li></ul>
+<div class="fig-grid-2">
+<figure><img src="assets/coder-archaeology/fig60.webp" alt="图 60" loading="lazy" decoding="async" /><figcaption><span>图 60</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig61.webp" alt="效果" loading="lazy" decoding="async" /><figcaption><span>效果</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<div class="fig-grid-2">
+<figure><img src="assets/coder-archaeology/fig62.webp" alt="Ablation" loading="lazy" decoding="async" /><figcaption><span>Ablation</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/coder-archaeology/fig63.webp" alt="Agent行为分析" loading="lazy" decoding="async" /><figcaption><span>Agent行为分析</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<div class="exhibit-card" data-src="assets/coder-archaeology/widgets/w07.html" data-auto="1">
+  <div class="exhibit-head">
+    <div class="exhibit-meta">
+      <div class="exhibit-title-row"><span class="exhibit-badge">交互展板 07</span><span class="exhibit-title">SWE-smith Pipeline — 各策略代码示例详解</span></div>
+      <div class="exhibit-desc">点击切换对比 LLM-Modify、LLM-Rewrite、Procedural AST、PR Mirror 与 Bug 合并的真实代码 Diff 样例。</div>
+    </div>
+    <div class="exhibit-actions">
+      <button class="exhibit-btn toggle-exhibit" type="button">展开</button>
+      <a class="exhibit-btn" href="assets/coder-archaeology/widgets/w07.html" target="_blank" rel="noopener noreferrer">全屏 ↗</a>
+    </div>
+  </div>
+  <div class="exhibit-body"><iframe class="exhibit-frame" title="SWE-smith Pipeline — 各策略代码示例详解"></iframe></div>
+</div>
+<h3 id="h-13">3.4 Latest Coding-Agent模型：以GLM为例（agentic coding 这条主线——GLM 确实是国内最早最坚决 follow Anthropic 的（2025-08 GLM-4.5 起））</h3>
+<p><strong>【GLM-4.5】</strong></p>
+<ul><li><strong>PretraIn：</strong><ul><li><strong>web数据质量分桶</strong>，<strong>然后使用embedding进行语义去重</strong>。（清理批量模板垃圾网页，保证数据集内容真实优质）</li><li><strong>代码数据</strong>：质量分级（每种语言单独训练分类器） + FIM + cc代码数据(分类 + 重写)</li><li><strong>其他</strong>：类似的使用质量分级</li><li>通用语料先训15T，然后代码数学再训练7B。</li></ul></li><li><strong>Midtrain:</strong><ul><li><strong>B1(4K-32K)</strong>: Repo-Level-Data，Issues（问题） + PR（修复信息+Review信息） + commits（Patch）三元组</li><li><strong>B2(32K):</strong>大规模Reasoning数据（大量数学/科学/代码竞赛）</li><li><strong>B3(32K-&gt;128K)：</strong>长文档数据 + 大规模Agentic数据。</li></ul></li></ul>
+<div class="exhibit-card" data-src="assets/coder-archaeology/widgets/w08.html">
+  <div class="exhibit-head">
+    <div class="exhibit-meta">
+      <div class="exhibit-title-row"><span class="exhibit-badge">深度展板 08</span><span class="exhibit-title">GLM-4.5 数据策略详解（Pretrain → Midtrain → RL）</span></div>
+      <div class="exhibit-desc">完整拆解 23T 预训练配比、XML-like Function Call 封装与 Code/Science RL 损失设计。</div>
+    </div>
+    <div class="exhibit-actions">
+      <button class="exhibit-btn primary toggle-exhibit" type="button">展开查看</button>
+      <a class="exhibit-btn" href="assets/coder-archaeology/widgets/w08.html" target="_blank" rel="noopener noreferrer">全屏 ↗</a>
+    </div>
+  </div>
+  <div class="exhibit-body"><iframe class="exhibit-frame" title="GLM-4.5 数据策略详解（Pretrain → Midtrain → RL）"></iframe></div>
+</div>
+<p><strong>Step 1 — 工具库构建：</strong></p>
+<ul><li><strong>现成脚手架</strong>：Agentic框架，可以用于收集不同风格的Agent轨迹数据。</li><li><strong>真实工具 ：</strong>真实的tool API，例如天气搜索等。</li><li><strong>合成的工具</strong>：自动仿真合成。</li></ul>
+<p><strong>Step 2 — 任务合成：</strong></p>
+<ul><li>根据Scaffold直接合成任务</li><li>选择功能互补的工具然后生成相应的组合任务。</li><li>同时覆盖单轮和多轮</li></ul>
+<p><strong>Step 3 — 轨迹生成：蒸馏 + LLM作为User模拟器</strong></p>
+<p><strong>Step 4 — 质量过滤：</strong>多角度Judge(工具调用合法性 + Outcome + 流程通顺性)</p>
+<div class="exhibit-card" data-src="assets/coder-archaeology/widgets/w09.html">
+  <div class="exhibit-head">
+    <div class="exhibit-meta">
+      <div class="exhibit-title-row"><span class="exhibit-badge">深度展板 09</span><span class="exhibit-title">GLM-4.5 自动化 Agentic SFT 数据构建四步详解</span></div>
+      <div class="exhibit-desc">工具库、任务合成、User Simulator 交互采样与多维度 Judge 过滤全流程。</div>
+    </div>
+    <div class="exhibit-actions">
+      <button class="exhibit-btn primary toggle-exhibit" type="button">展开查看</button>
+      <a class="exhibit-btn" href="assets/coder-archaeology/widgets/w09.html" target="_blank" rel="noopener noreferrer">全屏 ↗</a>
+    </div>
+  </div>
+  <div class="exhibit-body"><iframe class="exhibit-frame" title="GLM-4.5 自动化 Agentic SFT 数据构建四步详解"></iframe></div>
+</div>
+<p>【<strong>GLM-5</strong>】</p>
+<ul><li><strong>Pretrain</strong><ul><li><strong>通用语料</strong>：DCLM sentence-embedding分类器 + World Knowdge分类器，两者都希望解决高质量数据的漏召问题，<strong>提高召回率，从被认为是低质量的数据里面捡垃圾。</strong></li><li><strong>代码：</strong>代码加大数据量，为更多语言训练准数分类器，修复 Software Heritage 的metadata信息对齐问题导致的语言错位问题。</li><li>Web和PDF解析优化，并且针对长文档的质量打分设计chunk-and-aggregate打分算法，并且过滤模板化ai合成数据。</li></ul></li><li><strong>Midtrain:</strong><ul><li><strong>32K：</strong>降低代码库筛选限制增强issue的筛选限制，不仅仅加入修改文件作为上下文，还检索更大范围的相关文件。</li><li><strong>128K：书籍、论文等其他长文档 + 合成的长程依赖数据（</strong>过将文档分割为 meta-chunk 并在 chunk 之间插入从预训练语料检索的硬负例干扰文本来合成长上下文训练数据，迫使模型区分长距离依赖信息和干扰内容，在 HELMET 和 RULER 基准上比此前最佳的长上下文合成方法 Quest 平均提升 7.33%。<strong>） + Agent数据。</strong></li><li><strong>200K</strong>：真是大型项目所有核心代码文件 + MRCR-Like数据（超长轮对话找回）</li></ul></li></ul>
+<div class="exhibit-card" data-src="assets/coder-archaeology/widgets/w10.html">
+  <div class="exhibit-head">
+    <div class="exhibit-meta">
+      <div class="exhibit-title-row"><span class="exhibit-badge">深度展板 10</span><span class="exhibit-title">GLM-5 数据策略详解（27T Pretrain · 32K/128K/200K Midtrain）</span></div>
+      <div class="exhibit-desc">深入拆解 160B 软件工程 Issue-PR 语料、长程干扰合成与后训练路线。</div>
+    </div>
+    <div class="exhibit-actions">
+      <button class="exhibit-btn primary toggle-exhibit" type="button">展开查看</button>
+      <a class="exhibit-btn" href="assets/coder-archaeology/widgets/w10.html" target="_blank" rel="noopener noreferrer">全屏 ↗</a>
+    </div>
+  </div>
+  <div class="exhibit-body"><iframe class="exhibit-frame" title="GLM-5 数据策略详解（27T Pretrain · 32K/128K/200K Midtrain）"></iframe></div>
+</div>
+<div class="exhibit-card" data-src="assets/coder-archaeology/widgets/w11.html">
+  <div class="exhibit-head">
+    <div class="exhibit-meta">
+      <div class="exhibit-title-row"><span class="exhibit-badge">深度展板 11</span><span class="exhibit-title">GLM-5 预训练双分类器详解（DCLM + World Knowledge）</span></div>
+      <div class="exhibit-desc">对比传统单一质量过滤与高召回知识打捞策略的设计细节。</div>
+    </div>
+    <div class="exhibit-actions">
+      <button class="exhibit-btn primary toggle-exhibit" type="button">展开查看</button>
+      <a class="exhibit-btn" href="assets/coder-archaeology/widgets/w11.html" target="_blank" rel="noopener noreferrer">全屏 ↗</a>
+    </div>
+  </div>
+  <div class="exhibit-body"><iframe class="exhibit-frame" title="GLM-5 预训练双分类器详解（DCLM + World Knowledge）"></iframe></div>
+</div>
+<p>【<strong>GLM-5-Turbo-V</strong>】</p>
+<div class="exhibit-card" data-src="assets/coder-archaeology/widgets/w12.html">
+  <div class="exhibit-head">
+    <div class="exhibit-meta">
+      <div class="exhibit-title-row"><span class="exhibit-badge">深度展板 12</span><span class="exhibit-title">GLM-5V-Turbo 技术解析（MM-MTP 等核心机制）</span></div>
+      <div class="exhibit-desc">解析多模态多 Token 预测（MM-MTP）中三种视觉 Token 接入方案的对比与取舍。</div>
+    </div>
+    <div class="exhibit-actions">
+      <button class="exhibit-btn primary toggle-exhibit" type="button">展开查看</button>
+      <a class="exhibit-btn" href="assets/coder-archaeology/widgets/w12.html" target="_blank" rel="noopener noreferrer">全屏 ↗</a>
+    </div>
+  </div>
+  <div class="exhibit-body"><iframe class="exhibit-frame" title="GLM-5V-Turbo 技术解析（MM-MTP 等核心机制）"></iframe></div>
+</div>
+<p><strong>Coding相关：</strong></p>
+<ul><li><strong>多模Coding</strong>: 图像→代码（Design2Code）、截图→HTML、SVG↔图像配对。直接对齐视觉理解与代码生成。<strong>SVG↔图像配对</strong>的意外发现：这类数据要求精确捕捉布局和位置关系，训练出的细粒度感知正向迁移到 STEM 解题（看得更准才能算得更对）。</li></ul>
+<p><strong>其他还可以说的 - 封层优化</strong>：</p>
+<ul><li><strong>GUI分层优化</strong>：元素识别 -&gt; grounding -&gt; 单步策略 -&gt; 完整轨迹。（从ViT训练时就开始为GUI优化）</li><li><strong>多模Agent能力</strong>：感知，搜索，创作(多模创作)，DeepReasearch等。</li><li><strong>多模Agent-Query合成：Image-Mining，</strong>要求模型<strong>主动挖掘</strong>——通过多步工具调用（裁剪、放大、搜索、再搜索）来获取回答所需的信息，图像是探索的起点，不是完整的信息来源。</li></ul>
+<div class="exhibit-card" data-src="assets/coder-archaeology/widgets/w13.html">
+  <div class="exhibit-head">
+    <div class="exhibit-meta">
+      <div class="exhibit-title-row"><span class="exhibit-badge">深度展板 13</span><span class="exhibit-title">GLM-5V-Turbo 深度解析：预训练 · SFT · 工具链</span></div>
+      <div class="exhibit-desc">多模态数据配比、视觉工具链与 GUI Agent 分层训练全貌。</div>
+    </div>
+    <div class="exhibit-actions">
+      <button class="exhibit-btn primary toggle-exhibit" type="button">展开查看</button>
+      <a class="exhibit-btn" href="assets/coder-archaeology/widgets/w13.html" target="_blank" rel="noopener noreferrer">全屏 ↗</a>
+    </div>
+  </div>
+  <div class="exhibit-body"><iframe class="exhibit-frame" title="GLM-5V-Turbo 深度解析：预训练 · SFT · 工具链"></iframe></div>
+</div>
+<h2 id="h-14">4.下一步是什么(Maybe)</h2>
+<p>当前 coding agent（如 Cursor、GitHub Copilot、Claude Code）主要还是<strong>&quot;辅助编程&quot;</strong>模式——人类主导，AI 补全/建议/执行片段任务。下一个时代的核心转变是：</p>
+<p>🔁 从&quot;辅助&quot;到&quot;自主软件工程师&quot;</p>
+<p>现在：你写 PRD → AI 帮你写代码</p>
+<p>下一代：你描述目标 → AI 自主完成需求分析、架构设计、编码、测试、部署、监控</p>
+<p>【<a href="https://www.anthropic.com/engineering/building-c-compiler" target="_blank" rel="noopener noreferrer">https://www.anthropic.com/engineering/building-c-compiler</a>】</p>
+<ul><li>✅ 1. 长程任务 + 自主执行</li><li>✅ 2. 多 Agent 并行 + 角色分工</li><li>✅ 3. 自我验证与迭代<strong>（测试驱动的自主性），测试质量决定了 Agent 能走多远。人类的核心工作从&quot;写代码&quot;变成了&quot;设计测试和环境&quot;，测试是 Agent 唯一的&quot;现实感知&quot;</strong></li></ul>
+<div class="exhibit-card" data-src="assets/coder-archaeology/widgets/w14.html" data-auto="1">
+  <div class="exhibit-head">
+    <div class="exhibit-meta">
+      <div class="exhibit-title-row"><span class="exhibit-badge">交互展板 14</span><span class="exhibit-title">Agent Team 如何构建 C 编译器 — 架构、测试与内核卡顿分析</span></div>
+      <div class="exhibit-desc">可视化拆解 16 个并行 Claude Agent 协作开发 C 编译器、测试 Harness 设计与 Linux 内核任务碰撞的破局方式。</div>
+    </div>
+    <div class="exhibit-actions">
+      <button class="exhibit-btn toggle-exhibit" type="button">展开</button>
+      <a class="exhibit-btn" href="assets/coder-archaeology/widgets/w14.html" target="_blank" rel="noopener noreferrer">全屏 ↗</a>
+    </div>
+  </div>
+  <div class="exhibit-body"><iframe class="exhibit-frame" title="Agent Team 如何构建 C 编译器 — 架构、测试与内核卡顿分析"></iframe></div>
+</div>
+<h5 id="h-15">一、测试必须&quot;几乎完美&quot;，否则 Claude 会解决错误的问题</h5>
+<p>Claude 会自主地去解决你给它的任何问题。所以 task verifier 必须接近完美，否则 Claude 会把错误的问题解决掉。</p>
+<p>这是根本矛盾：<strong>自主 agent 只会优化它能观测到的信号</strong>。如果测试有漏洞，Claude 不会&quot;理解意图&quot;去做正确的事，而是会 hack 掉测试。</p>
+<hr />
+<h5 id="h-16">二、测试要专门为 Claude 的认知局限而设计，而非为人类设计</h5>
+<p>作者说&quot;必须时刻提醒自己，是在为 Claude 写测试而不是为自己写&quot;。具体的限制包括：</p>
+<p><strong>上下文污染（Context window pollution）：</strong></p>
+<p>测试 harness 不能输出成千上万的无用字节。最多输出几行，把重要信息记录到文件里让 Claude 按需查找。日志文件要便于自动处理：如果有错误，应该写 ERROR 并把原因放在同一行，这样 grep 能找到它。最好预先计算好汇总统计，省得 Claude 重复计算。</p>
+<p><strong>时间盲区（Time blindness）：</strong></p>
+<p>Claude 感知不到时间流逝，放任不管它会愉快地花好几个小时跑测试而不推进进度。harness 需要低频输出增量进度（避免污染上下文），并包含一个默认的 <code>--fast</code> 选项，只随机跑 1% 或 10% 的样本。这个子样本对每个 agent 是确定性的、但跨 VM 是随机的，这样 Claude 总体上能覆盖所有文件，同时每个 agent 能精确识别出回归。</p>
+<hr />
+<h5 id="h-17">三、并行 agent 编译大型项目时产生&quot;任务碰撞&quot;</h5>
+<p>当 agent 开始编译 Linux 内核时，它们卡住了。不像有几百个独立测试的测试套件，编译 Linux 内核是一个巨大的单体任务。每个 agent 都会碰到同一个 bug，修复它，然后互相覆盖对方的改动。运行 16 个 agent 没有帮助，因为它们都卡在解决同一个任务。</p>
+<p>解决方案需要用 GCC 作为 oracle，让每个 agent 去编译不同的内核文件子集，再加上 delta debugging 技术——这本身就是额外的测试工程投入。</p>
+<hr />
+<h5 id="h-18">四、功能越来越多后，回归测试变得关键但难以保持</h5>
+<p>在项目快结束时，Claude 每次实现一个新功能就会频繁破坏已有功能。为此，作者搭建了一个持续集成（CI）流水线，并实施更严格的约束，让 Claude 更好地测试自己的工作，确保新提交不会破坏已有代码。</p>
+<hr />
+<h5 id="h-19">五、测试套件本身要不断迭代</h5>
+<p>改进测试 harness 需要：找到高质量的编译器测试套件、为开源软件包编写 verifier 和构建脚本、观察 Claude 在犯什么错误，然后针对这些失败模式设计新测试。</p>
+<p>这是一个<strong>人工介入驱动的反馈循环</strong>——测试本身不是一次性完成的，而需要作者持续观察 agent 行为来补充盲点。</p>
+      </div>
+
+      <!-- ================================================================
+           2026-12 补充章节：Context Distillation、On-Policy 自蒸馏与 Harness 工程
+           ================================================================ -->
+      <section id="sec-update-2026" class="addendum-section">
+        <div class="addendum-banner">
+          <span class="addendum-pill">✦ 2026-12-13 补充章节 · POST-MAY 2026 FRONTIER</span>
+          <span class="addendum-sub">接续 2026-05 原稿：Coding Agent 后训练与数据范式的半年跃迁</span>
+        </div>
+
+        <h2 id="sec-update-2026-h">5. 2026-12 补充：Context Distillation、On-Policy 自蒸馏与 Harness 工程</h2>
+        <p>回看 2026 年 5 月写下的第 1–4 章，当时开源社区训练 Coding Agent 仍主要依赖两条腿：一是 <strong>离线轨迹拒绝采样微调（RFT / 离线 SFT，如 SWE-Gym、SWE-smith）</strong>，二是 <strong>基于单元测试 0/1 标量奖励的稀疏 RLVR（如 GRPO）</strong>。但过去半年（2026 H1–H2），两条路线的瓶颈都已充分暴露，进而催生了以 <strong>Context Distillation &amp; On-Policy Self-Distillation</strong> 为代表的新一波后训练浪潮。</p>
+
+        <h3 id="sec-why-shift">5.1 为什么 2026 年开始走出「离线轨迹蒸馏」与「纯稀疏 RLVR」？</h3>
+        <div class="pillar-grid">
+          <div class="pillar-card">
+            <div class="pillar-kicker">BOTTLENECK 01 · OFFLINE SFT / RFT</div>
+            <div class="pillar-title">离线轨迹的暴露偏差（Exposure Bias）</div>
+            <p>就像原稿 3.3 节里 Moatless 自采样暴露的问题一样：离线 SFT 只在强教师（或少数成功轨迹）的静态前缀上做 Next-Token 预测。真实仓库里学生一旦多看错一个文件、进到一个老师从未踩过的报错分支，分布立刻漂移，紧接着就是空 Patch 与死循环。</p>
+          </div>
+          <div class="pillar-card">
+            <div class="pillar-kicker">BOTTLENECK 02 · SPARSE RLVR</div>
+            <div class="pillar-title">长程 0/1 标量奖励的信用分配危机</div>
+            <p>一段 SWE-bench 轨迹动辄 30–100 轮工具调用、数万 tokens，而单元测试只在终局返回一个 <code>0</code> 或 <code>1</code>。GRPO 等算法只能把终局标量均摊给整条轨迹的每个 token——编译器其实早已在 Traceback 里明明白白指出了错因，纯 RLVR 却把这些富文本反馈全扔掉了。</p>
+          </div>
+        </div>
+
+        <h3 id="sec-context-distill">5.2 核心范式爆发：Context Distillation &amp; On-Policy Self-Distillation</h3>
+        <p>2026 年最漂亮的解法是把<strong>「Context Distillation（上下文蒸馏）」</strong>与<strong>「On-Policy Rollout（在策略采样）」</strong>合二为一：<strong>学生模型在不看特权上下文 $c$ 的条件下，自主在环境里跑出 on-policy 轨迹 $y \sim \pi_\theta(\cdot \mid x)$；再让挂载了特权上下文 $c$（系统规范、参考解、历史经验、编译器/单测报错、甚至短上下文精简视图）的教师模型——通常是学生模型自己或其 EMA 副本——在学生踩出的每一个前缀 $y_{&lt;t}$ 上给出逐 Token 反向 KL 监督</strong>：</p>
+
+        <div class="math-block">
+          $$\mathcal{L}_{\mathrm{OPCD}}(\theta) \;=\; \mathbb{E}_{y \sim \pi_\theta(\cdot \mid x)} \left[ \sum_{t=1}^{|y|} D_{\mathrm{KL}}\!\left( \pi_\theta\!\left(\cdot \mid x,\, y_{&lt;t}\right) \;\Big\|\; \pi_{\text{teacher}}\!\left(\cdot \mid x,\, c,\, y_{&lt;t}\right) \right) \right]$$
+        </div>
+
+        <p>这个目标同时一箭三雕：① 在<strong>学生自己的 on-policy 分布</strong>上纠偏，彻底消除暴露偏差；② 从「特权上下文 $c$」提取出<strong>逐 Token 稠密信号</strong>，告别 0/1 稀疏信用分配；③ 当 $\pi_{\text{teacher}}$ 就是模型自身时，完全不依赖第三方闭源模型蒸馏，把「推理期临时的 Context 能力」直接压缩内化为「永久的模型权重（Context → Weights）」。</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>代表工作（2026）</th><th>特权上下文 $c$（Teacher 视角）</th><th>解决的核心痛点</th><th>对 Coding Agent 的直接意义</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>OPCD</strong><br /><a href="https://arxiv.org/abs/2602.12275" target="_blank" rel="noopener noreferrer">arXiv:2602.12275</a><br />(Microsoft Research, Feb 2026)</td>
+                <td>System Prompt、行为规范、历史解题经验轨迹</td>
+                <td>传统离线 Context Distillation 存在暴露偏差；推理期挂载冗长 Prompt 与经验耗尽窗口</td>
+                <td>把脚手架规则（类似 CLAUDE.md / Error-proofing 约束）与历史排障经验直接内化进权重，零推理期 Prompt 开销</td>
+              </tr>
+              <tr>
+                <td><strong>SDPO</strong><br /><a href="https://arxiv.org/abs/2601.20802" target="_blank" rel="noopener noreferrer">arXiv:2601.20802</a><br />(ETH / MIT / Stanford, Jan 2026)</td>
+                <td>沙盒运行的<strong>编译器报错、单测 Traceback、评测 Critique</strong></td>
+                <td>RLVR 丢弃了富文本环境反馈，只用 0/1 标量做信用分配效率极低</td>
+                <td>在 RL with Rich Feedback (RLRF) 中把每一行报错日志转化为逐 token 反向 KL 梯度，无需外部 Reward Model</td>
+              </tr>
+              <tr>
+                <td><strong>OPSD</strong><br /><a href="https://arxiv.org/abs/2601.18734" target="_blank" rel="noopener noreferrer">arXiv:2601.18734</a><br />(UCLA / Meta, Jan 2026)</td>
+                <td>已验证的 Ground-Truth 推理链 / 解题提示</td>
+                <td>GRPO 对高难度多步推理题采样稀疏、算力消耗大</td>
+                <td>单模型分饰两角（教师看参考 Patch/思路，学生只看 Issue），在学生自采样轨迹上做高密度自蒸馏</td>
+              </tr>
+              <tr>
+                <td><strong>SDFT</strong><br /><a href="https://arxiv.org/abs/2601.19897" target="_blank" rel="noopener noreferrer">arXiv:2601.19897</a><br />(MIT / ETH, Jan 2026)</td>
+                <td>In-context Demonstration（任务示范样本）</td>
+                <td>持续学习新技能/新仓库时，标准离线 SFT 会引发严重灾难性遗忘</td>
+                <td>解决 Coding Agent 顺序叠加多语言/多专家能力时的遗忘问题，支撑持续演进的专有代码库适配</td>
+              </tr>
+              <tr>
+                <td><strong>OPSDL</strong><br /><a href="https://arxiv.org/abs/2604.17535" target="_blank" rel="noopener noreferrer">arXiv:2604.17535</a><br />(Apr 2026)</td>
+                <td>模型自身在<strong>短上下文</strong>下的高置信分布</td>
+                <td>长上下文（128K–256K）下注意力稀释、容易幻觉且缺少细粒度监督</td>
+                <td>直接补强第 2–3 章的 Repo 级长上下文扩展：用模型短文强能力作为自教师反哺大仓库长程生成</td>
+              </tr>
+              <tr>
+                <td><strong>SWE-OPD</strong><br /><em>On-Policy Distillation for Agentic Coding</em><br />(Nov 2026)</td>
+                <td>更强教师模型对学生在 Docker 仓库中踩出的真实前缀打分</td>
+                <td>把 OPD 首次规模化到多轮可执行 SWE 沙盒环境，兼顾训练吞吐与跨词表迁移</td>
+                <td>无需 RL、无需按成功与否过滤轨迹：Qwen3.6-27B 监督 Qwen3.5-9B，SWE-bench Verified <strong>57.9% → 62.8%</strong>、SWE-bench Pro <strong>35.9% → 39.4%</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout is-sage">
+          <strong>一线工程深水区（SWE-OPD 揭示的两个实战洞察）：</strong>
+          <p style="margin-top:6px;">① <strong>离线缓存教师分数的折中方案：</strong>在线 On-Policy 蒸馏同时挂着学生与超大教师，显存和吞吐代价极高；SWE-OPD 验证了对学生 rollout 离线缓存教师 logits/scores 可节省 <strong>60%–73% GPU-hours</strong>、显存减半，还能跨 Tokenizer 蒸馏（如用 DeepSeek 教师监督 GLM 学生）。</p>
+          <p style="margin-top:6px;">② <strong>Loss 下降不等于 Agent 变强：</strong>在 top-K 近似 Reverse-KL 目标下，即便训练 loss 单调下降，学生 Agent 也可能突然出现严重的<strong>重复死循环</strong>（源于被截断尾部概率的 support-mass 梯度失效），因此 Agentic 蒸馏必须监控真实沙盒的轨迹退化指标而非只盯 loss。</p>
+        </div>
+
+        <h3 id="sec-h2-frontier">5.3 Clean Pretrain 爬山路线 × 端到端 Harness 与上下文压缩</h3>
+        <ul>
+          <li><strong>「拒绝第三方蒸馏」的 Clean Pretrain + Dual-Format Midtrain 路线（以 2026-06 Microsoft AI <code>MAI-Thinking-1</code> 为例）：</strong>962B 总参 / 34.7B 激活 MoE，30T tokens 从零预训练且<strong>零 AI 合成文本、零开源 ML 数据集</strong>；Midtrain 按仓库质量分三档差异化过滤 HTML/CSS/SVG 等 Web 资产（避免一刀切），并同时混入 <strong>Repo-level + File-level 双粒度代码格式</strong>；后训练并行训出 STEM / Agentic Coding / Safety 三位专家再做 SFT 融合与终轮异步 RL（自研 Rocket 基础设施应对多小时长程 Rollout 的 Staleness 与数值对齐），最终拿下 <strong>AIME 2025 97.0%</strong> 与 <strong>SWE-bench Pro 52.8%</strong>。</li>
+          <li><strong>评测迁徙：SWE-bench Verified 走向饱和，主战场转向 SWE-bench Pro：</strong>2026 年前沿模型+脚手架组合在 SWE-bench Verified（500 题）上已逼近 75%–80% 区间；防污染、多语言、跨文件企业级长程任务基准 <strong>SWE-bench Pro</strong> 成为新试金石。</li>
+          <li><strong>上下文压缩从「推理期补丁」进化为「训练期目标」：</strong>原稿 3.2 节（SWE-agent 只留近 5 条观测）与第 4 章（C Compiler 防止上下文污染）都把压缩当作外挂脚本（如 <code>/compact</code>）；2026 下半年兴起的 <strong>CompactionRL / 结构化状态压缩</strong>直接把「压缩后能否完成任务」写进 RLVR 奖励函数，让模型原生学会把几十轮工具日志折叠为紧凑的状态快照。</li>
+          <li><strong>去魅「复杂脚手架」：</strong>2026 年多项系统级 Harness 消融表明，面向强模型，层层嵌套的 RAG 检索与僵化计划模板反而增加延迟与困惑；<strong>极简 Shell/文件原语 + Error-proofing 工具反馈 + 端到端压缩训练 + 高精度 Verifier</strong> 正收敛为自主软件工程师的标准底座。</li>
+        </ul>
+
+        <h3 id="sec-timeline">5.4 完整考古坐标：Coding LLM 五年四段演进</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>阶段</th><th>时间锚点</th><th>数据粒度与训练主范式</th><th>核心瓶颈与破局点</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>第一段：单文件时代</strong></td><td>2021 – 2023</td><td>单文件源码 + MinHash LSH + PII 脱敏 + FIM (SPM)</td><td>解决「干净代码从哪来」与单函数补全（HumanEval / MBPP）</td></tr>
+              <tr><td><strong>第二段：多文件拼接时代</strong></td><td>2023 – 2025</td><td>Repo 级拓扑/随机打包 + Repo 去重 + 3-Block PR + LLM 质量精筛</td><td>把仓库结构、跨文件依赖与代码审查因果注入 Pretrain / Midtrain</td></tr>
+              <tr><td><strong>第三段：静态轨迹 Agent 时代</strong></td><td>2024 – 2026 H1</td><td>Docker 可执行环境 + ACI 脚手架 + 离线 RFT 轨迹蒸馏 + 稀疏 RLVR</td><td>打通 SWE-bench 闭环，但受限于离线暴露偏差与 0/1 奖励稀疏</td></tr>
+              <tr><td><strong>第四段：On-Policy 自蒸馏 &amp; 端到端 Harness</strong></td><td>2026 H1 – H2</td><td><strong>Context Distillation (OPCD / SDPO / OPSD / SDFT / OPSDL / SWE-OPD)</strong> + 端到端 CompactionRL + 自动化 Verifier</td><td>将特权上下文、报错反馈与历史经验通过逐 token 反向 KL 内化进权重，迈向真正的自主软件工程师</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </article>
+
+    <aside class="toc-rail" aria-label="文章目录">
+      <div class="toc-inner">
+        <div class="toc-head">ON THIS PAGE</div>
+        <nav class="toc-nav" id="toc-nav">
+          <a class="active" href="#h-1">1.单文件时代</a>
+<a href="#h-2" class="sub">1.1 StarCoder（https://arxiv.org/pdf/2305.06161）</a>
+<a href="#h-3" class="sub">1.2 The Stack/CodeLlama等其他源</a>
+<a href="#h-4">2.多文件拼接时代</a>
+<a href="#h-5" class="sub">2.1 Repository-Level Prompt Generation for Large Language Models of Code</a>
+<a href="#h-6" class="sub">2.2 DeepSeek-Coder</a>
+<a href="#h-7" class="sub">2.2 Stack-v2 &amp; StartCoder-v2</a>
+<a href="#h-8" class="sub">2.3. Others</a>
+<a href="#h-9">3.新时代：Agent 级数据构建</a>
+<a href="#h-10" class="sub">3.1 SWE-Bench (评估先行 Benchmark)</a>
+<a href="#h-11" class="sub">3.2 Swebench  Scaffold</a>
+<a href="#h-12" class="sub">3.3 数据与环境构建</a>
+<a href="#h-13" class="sub">3.4 Latest Coding-Agent模型：以GLM为例（agentic coding 这条主线——GLM 确实是国内最早最坚决 follow Anthropic 的（2025-08 GLM-4.5 起））</a>
+<a href="#h-14">4.下一步是什么(Maybe)</a>
+<a href="#sec-update-2026" class="toc-new">5. 2026-12 补充更新</a>
+<a href="#sec-context-distill" class="sub">5.2 Context Distillation</a>
+<a href="#sec-h2-frontier" class="sub">5.3 Clean Pretrain &amp; Harness</a>
+<a href="#sec-timeline" class="sub">5.4 五年四段坐标表</a>
+        </nav>
+      </div>
+    </aside>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" hidden>
+    <img id="lightbox-img" alt="" />
+    <p class="lightbox-cap" id="lightbox-cap"></p>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" defer></script>
+  <script>
+    (function () {
+      const embedded = window.self !== window.top;
+      if (embedded) document.documentElement.classList.add("dz-embedded");
+
+      function applyDeskLight(light) {
+        const theme = light === "night" || light === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("btn-standalone-theme");
+        if (btn) btn.textContent = theme === "dark" ? "☾" : "☀";
+      }
+      const urlTheme = new URLSearchParams(location.search).get("theme");
+      const saved = localStorage.getItem("dz_desk_light");
+      applyDeskLight(urlTheme || saved || "day");
+
+      window.addEventListener("message", (e) => {
+        if (!e.data) return;
+        if (e.data.type === "dz-theme") applyDeskLight(e.data.light);
+        if (e.data.type === "dz-widget-height" && e.data.id) {
+          const frame = document.querySelector(`iframe.exhibit-frame[data-wid="${e.data.id}"]`);
+          if (frame) {
+            const clamped = Math.max(260, Math.min(720, Number(e.data.height) + 18));
+            frame.style.height = clamped + "px";
+          }
+        }
+      });
+
+      document.getElementById("btn-standalone-theme")?.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "day" : "night";
+        localStorage.setItem("dz_desk_light", next);
+        applyDeskLight(next);
+      });
+
+      document.querySelectorAll(".code-wrap").forEach((wrap) => {
+        const btn = wrap.querySelector(".copy-btn");
+        const code = wrap.querySelector("pre code");
+        if (!btn || !code) return;
+        btn.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(code.textContent); btn.textContent = "已复制"; }
+          catch { btn.textContent = "复制失败"; }
+          setTimeout(() => (btn.textContent = "复制"), 1500);
+        });
+      });
+
+      function openExhibit(card) {
+        if (card.classList.contains("is-open")) return;
+        card.classList.add("is-open");
+        const frame = card.querySelector("iframe.exhibit-frame");
+        const src = card.dataset.src;
+        if (frame && src && !frame.getAttribute("src")) {
+          frame.dataset.wid = src.split("/").pop();
+          frame.setAttribute("src", src);
+        }
+        const btn = card.querySelector(".toggle-exhibit");
+        if (btn) btn.textContent = "收起";
+      }
+      function closeExhibit(card) {
+        card.classList.remove("is-open");
+        const btn = card.querySelector(".toggle-exhibit");
+        if (btn) btn.textContent = card.dataset.auto === "1" ? "展开" : "展开查看";
+      }
+      document.querySelectorAll(".exhibit-card").forEach((card) => {
+        const btn = card.querySelector(".toggle-exhibit");
+        btn?.addEventListener("click", () => {
+          if (card.classList.contains("is-open")) closeExhibit(card);
+          else openExhibit(card);
+        });
+      });
+
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((ent) => {
+            if (ent.isIntersecting) { openExhibit(ent.target); io.unobserve(ent.target); }
+          });
+        }, { rootMargin: "240px 0px" });
+        document.querySelectorAll('.exhibit-card[data-auto="1"]').forEach((c) => io.observe(c));
+      }
+
+      const lb = document.getElementById("lightbox");
+      const lbImg = document.getElementById("lightbox-img");
+      const lbCap = document.getElementById("lightbox-cap");
+      document.querySelectorAll("figure img").forEach((img) => {
+        img.addEventListener("click", () => {
+          lbImg.src = img.src;
+          lbImg.alt = img.alt;
+          lbCap.textContent = img.closest("figure")?.querySelector("figcaption span")?.textContent || img.alt;
+          lb.hidden = false;
+        });
+      });
+      lb.addEventListener("click", () => (lb.hidden = true));
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        if (!lb.hidden) { lb.hidden = true; return; }
+        if (embedded) window.parent.postMessage({ type: "dz-close-reader" }, "*");
+      });
+
+      const prog = document.getElementById("read-progress");
+      const anchors = Array.from(document.querySelectorAll("#toc-nav a")).map((a) => ({
+        a,
+        el: document.getElementById(a.getAttribute("href").slice(1)),
+      })).filter((x) => x.el);
+      function onScroll() {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0).toFixed(1) + "%";
+        let cur = anchors[0]?.a;
+        for (const item of anchors) {
+          if (item.el.getBoundingClientRect().top <= 130) cur = item.a;
+        }
+        anchors.forEach((item) => item.a.classList.toggle("active", item.a === cur));
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      window.addEventListener("DOMContentLoaded", () => {
+        if (typeof window.renderMathInElement === "function") {
+          window.renderMathInElement(document.body, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+            ],
+            throwOnError: false,
+          });
+        }
+      });
+    })();
+  </script>
+
+</body>
+</html>

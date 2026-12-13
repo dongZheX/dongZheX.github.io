@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeepEyes-v2 - Thinking with Images</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" />
+  </noscript>
+  <style>
+    :root {
+      --bg: #faf7f0;
+      --surface: #f2ece0;
+      --card: #fcfaf5;
+      --ink: #1e1d1a;
+      --ink-soft: #4e4a43;
+      --ink-muted: #847e72;
+      --line: rgba(45, 39, 31, 0.13);
+      --accent: #b84a2c;
+      --accent-soft: rgba(184, 74, 44, 0.1);
+      --sage: #3f6a4e;
+      --sage-soft: rgba(63, 106, 78, 0.1);
+      --sage-border: rgba(63, 106, 78, 0.32);
+      --code-bg: #1c1b19;
+      --code-ink: #efeae0;
+      --serif: "Cormorant Garamond", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    :root[data-theme="dark"] {
+      --bg: #161513;
+      --surface: #201e1b;
+      --card: #24211e;
+      --ink: #eee9df;
+      --ink-soft: #b8b1a4;
+      --ink-muted: #837c70;
+      --line: rgba(240, 232, 218, 0.13);
+      --accent: #df7451;
+      --accent-soft: rgba(223, 116, 81, 0.14);
+      --sage: #7fb892;
+      --sage-soft: rgba(127, 184, 146, 0.13);
+      --sage-border: rgba(127, 184, 146, 0.34);
+      --code-bg: #100f0e;
+      --code-ink: #ece7dd;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-padding-top: 72px; }
+    html.dz-embedded { scroll-padding-top: 24px; }
+    section[id], h2[id], h3[id], h4[id] { scroll-margin-top: 72px; }
+    html.dz-embedded section[id], html.dz-embedded h2[id], html.dz-embedded h3[id], html.dz-embedded h4[id] { scroll-margin-top: 24px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.84 var(--sans);
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.25s ease, color 0.2s ease;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: rgba(184, 74, 44, 0.35);
+      text-underline-offset: 3px;
+      word-break: break-word;
+    }
+    a:hover { text-decoration-color: var(--accent); }
+    .read-progress {
+      position: fixed; top: 0; left: 0; height: 2.5px; width: 0%;
+      background: var(--accent); z-index: 40; pointer-events: none;
+    }
+    .standalone-bar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 22px;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    html.dz-embedded .standalone-bar { display: none; }
+    .bar-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 30px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--card); color: var(--ink-soft);
+      font: 500 11.5px/1 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .bar-pill:hover { color: var(--accent); border-color: var(--accent); }
+    .page-shell {
+      max-width: 1140px; margin: 0 auto;
+      padding: clamp(28px, 4vw, 48px) clamp(18px, 4vw, 36px) 96px;
+      display: grid; grid-template-columns: minmax(0, 820px) 220px;
+      gap: 44px; align-items: start;
+    }
+    .article { min-width: 0; }
+    .masthead {
+      padding-bottom: 24px; margin-bottom: 28px;
+      border-bottom: 1px solid var(--line); position: relative;
+    }
+    .masthead::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -4px;
+      height: 1px; background: var(--line); opacity: 0.55;
+    }
+    .kicker {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      font: 500 11.5px/1.4 var(--mono); letter-spacing: 0.06em;
+      color: var(--ink-muted); margin-bottom: 14px;
+    }
+    .kicker-tag {
+      color: var(--accent); background: var(--accent-soft);
+      padding: 2px 8px; border-radius: 4px; font-weight: 600;
+    }
+    .kicker-tag.is-sage {
+      color: var(--sage); background: var(--sage-soft); border: 1px solid var(--sage-border);
+    }
+    h1 {
+      margin: 0 0 12px; font-family: var(--serif);
+      font-size: clamp(30px, 4.4vw, 44px); font-weight: 700;
+      line-height: 1.16; letter-spacing: -0.015em;
+    }
+    .lede { margin: 0 0 16px; font-size: 16px; line-height: 1.68; color: var(--ink-soft); }
+    .date-ledger {
+      display: flex; flex-wrap: wrap; gap: 6px 14px;
+      padding: 11px 14px; border-radius: 7px;
+      background: var(--surface); border: 1px solid var(--line);
+      font: 500 12px/1.6 var(--mono); color: var(--ink-soft);
+    }
+    .date-ledger .stamp-new { color: var(--sage); font-weight: 600; }
+    .archive-note {
+      margin: 13px 0 0; padding: 11px 14px; border-radius: 6px;
+      background: var(--sage-soft); border-left: 3.5px solid var(--sage);
+      font-size: 14px; line-height: 1.66; color: var(--ink-soft);
+    }
+    .archive-note a { color: var(--sage); font-weight: 600; text-decoration-color: var(--sage-border); }
+    h2 {
+      font-family: var(--serif); font-size: clamp(23px, 2.8vw, 28px); font-weight: 700;
+      line-height: 1.28; margin: 46px 0 16px; padding-bottom: 9px;
+      border-bottom: 1px solid var(--line);
+    }
+    h3 { font-family: var(--serif); font-size: 20.5px; font-weight: 700; line-height: 1.35; margin: 32px 0 12px; }
+    h4 { font-size: 16px; font-weight: 700; line-height: 1.4; margin: 22px 0 10px; color: var(--ink); }
+    h5 { font-size: 15px; font-weight: 700; line-height: 1.45; margin: 20px 0 8px; color: var(--accent); }
+    p { margin: 0 0 14px; color: var(--ink); }
+    ul, ol { margin: 0 0 16px; padding-left: 22px; }
+    li { margin-bottom: 7px; color: var(--ink); }
+    li > ul, li > ol { margin-top: 6px; margin-bottom: 6px; }
+    strong { font-weight: 600; color: var(--ink); }
+    hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+    blockquote {
+      margin: 16px 0 20px; padding: 12px 16px; border-radius: 6px;
+      background: var(--accent-soft); border-left: 3.5px solid var(--accent);
+      color: var(--ink); font-size: 15px; line-height: 1.72;
+    }
+    blockquote p:last-child { margin-bottom: 0; }
+    code:not(pre code) {
+      font-family: var(--mono); font-size: 0.85em; padding: 1.5px 6px;
+      border-radius: 4px; background: var(--surface); border: 1px solid var(--line); color: var(--accent);
+    }
+    .callout {
+      margin: 18px 0 22px; padding: 13px 16px; border-radius: 6px;
+      background: var(--accent-soft); border-left: 3.5px solid var(--accent);
+      font-size: 14.8px; line-height: 1.68; color: var(--ink);
+    }
+    .callout.is-sage { background: var(--sage-soft); border-left-color: var(--sage); }
+    .callout p:last-child { margin-bottom: 0; }
+    figure {
+      margin: 18px 0; padding: 9px; border-radius: 8px;
+      background: var(--card); border: 1px solid var(--line);
+    }
+    figure img {
+      width: 100%; height: auto; display: block; border-radius: 5px;
+      cursor: zoom-in; background: #fff;
+    }
+    figure.fig-natural img {
+      width: auto; max-width: 100%; margin: 0 auto;
+    }
+    figure.fig-tall img {
+      max-height: 540px; object-fit: contain; object-position: top center;
+    }
+    figure figcaption {
+      margin-top: 8px; padding: 0 4px; font-size: 12.2px; line-height: 1.5;
+      color: var(--ink-muted); display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    }
+    .fig-zoom-hint { font-family: var(--mono); font-size: 10px; opacity: 0.72; white-space: nowrap; }
+    .fig-grid-2 {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px; margin: 18px 0; align-items: start;
+    }
+    .fig-grid-2 figure { margin: 0; }
+    .exhibit-card {
+      margin: 22px 0; border-radius: 9px; border: 1px solid var(--line);
+      background: var(--card); overflow: hidden;
+      box-shadow: 0 2px 10px rgba(30, 26, 20, 0.04);
+    }
+    .exhibit-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 11px 14px; background: var(--surface);
+      border-bottom: 1px solid var(--line); flex-wrap: wrap;
+    }
+    .exhibit-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; }
+    .exhibit-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .exhibit-badge {
+      font: 600 10px/1 var(--mono); letter-spacing: 0.06em; padding: 3px 7px;
+      border-radius: 4px; background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+    }
+    .exhibit-title { font-size: 14px; font-weight: 600; color: var(--ink); }
+    .exhibit-desc { font-size: 12.2px; color: var(--ink-muted); line-height: 1.45; }
+    .exhibit-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .exhibit-btn {
+      display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px;
+      border-radius: 5px; border: 1px solid var(--line); background: var(--card); color: var(--ink-soft);
+      font: 500 11px/1 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .exhibit-btn:hover { color: var(--accent); border-color: var(--accent); }
+    .exhibit-btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .exhibit-btn.primary:hover { opacity: 0.88; color: var(--bg); }
+    .exhibit-body { display: none; background: #fcfaf5; }
+    .exhibit-card.is-open .exhibit-body { display: block; }
+    .exhibit-frame { width: 100%; height: 520px; border: 0; display: block; background: #fcfaf5; }
+    .code-wrap {
+      margin: 16px 0 20px; border-radius: 8px; overflow: hidden;
+      background: var(--code-bg); border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .code-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 12px; background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      font: 500 10.5px/1 var(--mono); letter-spacing: 0.06em; color: rgba(239, 234, 224, 0.65);
+    }
+    .copy-btn {
+      font: 500 10px/1 var(--mono); color: rgba(239, 234, 224, 0.78);
+      background: none; border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 4px; padding: 3px 8px; cursor: pointer;
+    }
+    .copy-btn:hover { color: #fff; border-color: rgba(255, 255, 255, 0.36); }
+    .code-wrap pre {
+      margin: 0; padding: 14px 16px; overflow-x: auto;
+      font: 13px/1.66 var(--mono); color: var(--code-ink); white-space: pre-wrap; word-break: break-word;
+    }
+    .table-wrap {
+      margin: 16px 0 20px; overflow-x: auto; border-radius: 7px;
+      border: 1px solid var(--line); background: var(--card);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.6px; line-height: 1.56; }
+    th {
+      text-align: left; font-family: var(--mono); font-size: 11.4px;
+      background: var(--surface); padding: 9px 12px; border-bottom: 1px solid var(--line);
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--line); color: var(--ink-soft); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    .math-block {
+      margin: 16px 0; padding: 14px 16px; border-radius: 7px;
+      background: var(--surface); border: 1px solid var(--line);
+      overflow-x: auto; text-align: center; max-width: 100%;
+    }
+    .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 2px 0; }
+    .article-content p, .article-content li { overflow-wrap: anywhere; }
+    .addendum-section { margin-top: 56px; padding-top: 28px; border-top: 2px solid var(--sage); }
+    .addendum-banner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 12px 16px; border-radius: 8px;
+      background: var(--sage-soft); border: 1px solid var(--sage-border); margin-bottom: 18px;
+    }
+    .addendum-pill { font: 600 11px/1 var(--mono); letter-spacing: 0.08em; color: var(--sage); }
+    .addendum-sub { font-size: 13px; color: var(--ink-soft); }
+    .addendum-section h2 { margin-top: 12px; border-bottom-color: var(--sage-border); }
+    .pillar-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin: 18px 0 22px; }
+    .pillar-card {
+      padding: 15px 16px; border-radius: 8px; background: var(--card);
+      border: 1px solid var(--line); border-top: 3px solid var(--sage);
+    }
+    .pillar-kicker { font: 600 10.5px/1 var(--mono); letter-spacing: 0.07em; color: var(--sage); margin-bottom: 6px; }
+    .pillar-title { font-family: var(--serif); font-size: 17.5px; font-weight: 700; margin-bottom: 7px; line-height: 1.3; }
+    .pillar-card p { margin: 0; font-size: 13.8px; line-height: 1.64; color: var(--ink-soft); }
+    .toc-rail { position: sticky; top: 32px; }
+    .toc-inner { padding-left: 16px; border-left: 1px solid var(--line); }
+    .toc-head { font: 600 10px/1 var(--mono); letter-spacing: 0.12em; color: var(--ink-muted); margin-bottom: 12px; }
+    .toc-nav { display: flex; flex-direction: column; gap: 7px; }
+    .toc-nav a { font-size: 12.6px; line-height: 1.4; color: var(--ink-muted); text-decoration: none; transition: color 0.15s ease; }
+    .toc-nav a.sub { padding-left: 10px; font-size: 12px; opacity: 0.88; }
+    .toc-nav a.toc-new { color: var(--sage); font-weight: 600; margin-top: 4px; padding-top: 6px; border-top: 1px dashed var(--line); }
+    .toc-nav a:hover, .toc-nav a.active { color: var(--accent); font-weight: 600; }
+    .toc-nav a.toc-new.active { color: var(--sage); }
+    .lightbox {
+      position: fixed; inset: 0; z-index: 100; background: rgba(14, 13, 11, 0.92);
+      backdrop-filter: blur(8px); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 12px; padding: 24px; cursor: zoom-out;
+    }
+    .lightbox[hidden] { display: none; }
+    .lightbox img { max-width: 94vw; max-height: 84vh; border-radius: 6px; box-shadow: 0 24px 64px rgba(0,0,0,0.55); background: #fff; }
+    .lightbox-cap { margin: 0; font: 400 12px/1.5 var(--mono); color: rgba(244,240,232,0.85); text-align: center; max-width: 760px; }
+    @media (max-width: 1060px) {
+      .page-shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
+      .toc-rail { display: none; }
+    }
+    @media (max-width: 780px) {
+      .fig-grid-2, .pillar-grid { grid-template-columns: 1fr; }
+      body { font-size: 15.5px; }
+      .exhibit-frame { height: 420px; }
+      .article-content .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; vertical-align: middle; }
+    }
+</style>
+</head>
+<body>
+  <div class="read-progress" id="read-progress" aria-hidden="true"></div>
+  <div class="standalone-bar">
+    <a class="bar-pill" href="../">← 返回书桌</a>
+    <button class="bar-pill" id="btn-standalone-theme" type="button" title="切换亮/暗色">☀</button>
+  </div>
+
+  <div class="page-shell">
+    <article class="article">
+      <header class="masthead">
+        <div class="kicker">
+          <span class="kicker-tag">THINKING WITH IMAGES</span>
+          <span>MULTIMODAL AGENT · 26 图解</span>
+        </div>
+        <h1>DeepEyes-v2 - Thinking with Images</h1>
+        <p class="lede">从 OpenAI o3 / o4-mini 的 Thinking with Images 出发，完整串联 DeepEyes (v1)、MMSearch-R1 与 DeepEyesV2（Code-Execution + Web/Image Search 冷启动与 DAPO 强化学习）。</p>
+        <div class="date-ledger"><span>原稿初成：2025-11-14</span><span>·</span><span>发布日期：2025-11-18</span><span>·</span><span>完整保留原文笔记</span></div>
+        
+      </header>
+
+      <div class="article-content">
+<h2 id="h-1">零、Thinking with Images</h2>
+<p>OpenAI在April 16, 2025发布o3和o4-mini模型，支持<strong>视觉推理，使用图片进行思考</strong>。<a href="https://openai.com/index/thinking-with-images/" target="_blank" rel="noopener noreferrer">https://openai.com/index/thinking-with-images/</a></p>
+<p><strong>OpenAI o3 和 o4-mini</strong> 首次能够在思维链中用图像思考——而不仅仅是看到它们，在其思维链中用图像思考,这是<strong>通过使用工具转换用户上传的图像来实现的,允许它们裁剪、放大和旋转,以及其他简单的图像处理技术。更重要的是,这些能力是原生的,不依赖于独立的专用模型。</strong></p>
+<div class="fig-grid-2">
+<figure><img src="assets/deepeyes-v2/fig01.webp" alt="输入旋转的图片" loading="lazy" decoding="async" /><figcaption><span>输入旋转的图片</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/deepeyes-v2/fig02.webp" alt="Step1: 放大" loading="lazy" decoding="async" /><figcaption><span>Step1: 放大</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<div class="fig-grid-2">
+<figure><img src="assets/deepeyes-v2/fig03.webp" alt="Step2: 放大" loading="lazy" decoding="async" /><figcaption><span>Step2: 放大</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/deepeyes-v2/fig04.webp" alt="Step3: 旋转解决问题" loading="lazy" decoding="async" /><figcaption><span>Step3: 旋转解决问题</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<h2 id="h-2">一、DeepEyes (v1)</h2>
+<h4 id="h-3">Title: DeepEyes: Incentivizing “Thinking with Images” via Reinforcement Learning</h4>
+<figure><img src="assets/deepeyes-v2/fig05.webp" alt="图 05" loading="lazy" decoding="async" /><figcaption><span>图 05</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<h5 id="h-4">【<strong>Motivation</strong>】</h5>
+<p>尝试<strong>使用端到端强化学习方法，无需冷启动的监督微调(SFT)</strong>获得具有&quot;用图像思考&quot;能力的模型</p>
+<h5 id="h-5">【<strong>方案</strong>】</h5>
+<ul><li><strong>iMCoT(Interleaved Multi-modal Chain-of-Thought (iMCoT):</strong> 基于工具调用（Image-zoom-in-tool）来完成图片思考。</li></ul>
+<div class="fig-grid-2">
+<figure><img src="assets/deepeyes-v2/fig06.webp" alt="视觉思考，Interleaved Multi-modal Chain-of-Thought (iMCoT)" loading="lazy" decoding="async" /><figcaption><span>视觉思考，Interleaved Multi-modal Chain-of-Thought (iMCoT)</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/deepeyes-v2/fig07.webp" alt="Overview of DeepEyes" loading="lazy" decoding="async" /><figcaption><span>Overview of DeepEyes</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<ul><li><strong>格式控制</strong>：</li></ul>
+<figure><img src="assets/deepeyes-v2/fig08.webp" alt="Hermes Tools Call" loading="lazy" decoding="async" /><figcaption><span>Hermes Tools Call</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/deepeyes-v2/fig09.webp" alt="System Prompt  + User Prompt" loading="lazy" decoding="async" /><figcaption><span>System Prompt  + User Prompt</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li><strong>RL训练：</strong></li><li><strong>多轮Rollout: 依赖System Prompt指令Follow能力</strong></li></ul>
+<figure><img src="assets/deepeyes-v2/fig10.webp" alt="图 10" loading="lazy" decoding="async" /><figcaption><span>图 10</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li><strong>Reward</strong><ul><li><strong>Format-Reward + Acc-Reward + 至少调用一次工具 &amp;&amp; 最终输出正确 （a conditional Tool Reward bonus）</strong></li></ul></li></ul>
+<figure><img src="assets/deepeyes-v2/fig11.webp" alt="图 11" loading="lazy" decoding="async" /><figcaption><span>图 11</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li><strong>算法：</strong>GRPO，token-wise mask来忽略掉observation tokens（Tool Output）</li><li><strong>数据选择</strong><ul><li><strong>筛选步骤</strong></li></ul></li></ul>
+<div class="table-wrap"><table><thead><tr><th><strong>步骤</strong></th><th><strong>操作</strong></th><th><strong>目的/标准</strong></th></tr></thead><tbody><tr><td><strong>1. 难度管理</strong></td><td>使用Qwen2.5-VL-7B为每个问题生成8个响应,基于准确率估计难度</td><td>排除准确率为0或1的样本(过难或过简单)</td></tr><tr><td><strong>2. 问题格式化</strong></td><td>将原始问题重新表述为开放式格式</td><td>排除无法可靠转换的问题</td></tr><tr><td><strong>3. 可验证性保证</strong></td><td>消除无法正确验证的数据</td><td>排除答案错误或不可读的问题</td></tr><tr><td><strong>4. 工具集成优化</strong></td><td>优先选择通过工具调用获得更高信息增益的样本</td><td>选择单轮交互错误但使用真实裁剪区域后正确的实例</td></tr></tbody></table></div>
+<ul><li><strong>Collection:</strong></li></ul>
+<div class="table-wrap"><table><thead><tr><th><strong>数据类型</strong></th><th><strong>来源</strong></th><th><strong>特点</strong></th><th><strong>工具集成筛选</strong></th></tr></thead><tbody><tr><td>细粒度数据</td><td>V*训练集(部分)</td><td>高分辨率、详细感知问题</td><td>✓ 需要</td></tr><tr><td>图表数据</td><td>ArxivQA</td><td>合成图表、图形图像</td><td>✗ 免除</td></tr><tr><td>推理数据</td><td>ThinkLite-VL</td><td>增强任务多样性和分析能力</td><td>✗ 保留原始形式</td></tr></tbody></table></div>
+<h5 id="h-6">【<strong>实验</strong>】</h5>
+<ul><li><strong>训练设置：</strong></li></ul>
+<div class="table-wrap"><table><thead><tr><th><strong>Parameter</strong></th><th><strong>Value</strong></th></tr></thead><tbody><tr><td><strong>Model</strong></td><td>Qwen2.5-VL-7B</td></tr><tr><td><strong>Training Method</strong></td><td>GRPO (Group Relative Policy Optimization)</td></tr><tr><td><strong>Hardware</strong></td><td>H100 GPUs</td></tr><tr><td><strong>Training Iterations</strong></td><td>80</td></tr><tr><td><strong>Batch Size</strong></td><td>256 prompts</td></tr><tr><td><strong>Rollouts per Prompt</strong></td><td>16</td></tr><tr><td><strong>Max Tool Calling</strong></td><td>6 times</td></tr><tr><td><strong>KL Coefficient</strong></td><td>0.0</td></tr><tr><td><strong>Max Response Length</strong></td><td>20,480 tokens</td></tr></tbody></table></div>
+<ul><li><strong>Key Finding</strong><ul><li>三阶段变化</li></ul></li></ul>
+<div class="table-wrap"><table><thead><tr><th><strong>阶段</strong></th><th><strong>训练步数</strong></th><th><strong>主要特征</strong></th><th><strong>工具使用行为</strong></th><th><strong>Grounding IoU</strong></th><th><strong>响应长度</strong></th><th><strong>策略描述</strong></th></tr></thead><tbody><tr><td><strong>阶段1:初步探索</strong></td><td>0-20</td><td>试错学习</td><td>缺乏有效策略,调用次数↑</td><td>低</td><td>先增后降</td><td>探索性行为,工具调用与视觉上下文关联差</td></tr><tr><td><strong>阶段2:高频使用</strong></td><td>20-45</td><td>激进调用</td><td>频繁调用,最大化奖励</td><td>快速提升</td><td>高</td><td>&quot;广泛搜索&quot;策略,过度依赖外部工具</td></tr><tr><td><strong>阶段3:高效利用</strong></td><td>45-80</td><td>精准选择</td><td>选择性调用,频率↓</td><td>高且稳定</td><td>降低</td><td>工具作为补充资源,仅必要时调用</td></tr></tbody></table></div>
+<figure><img src="assets/deepeyes-v2/fig12.webp" alt="图 12" loading="lazy" decoding="async" /><figcaption><span>图 12</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li><strong>思考模式变化：</strong></li></ul>
+<div class="table-wrap"><table><thead><tr><th>思维模式</th><th>使用场景</th><th>工具策略</th><th>类比人类行为</th></tr></thead><tbody><tr><td><strong>视觉搜索</strong></td><td>复杂问题,单次观察无法解决</td><td>使用zoom-in扫描不同区域,收集线索</td><td>扫视搜索目标</td></tr><tr><td><strong>视觉比较</strong></td><td>多图像/物体细粒度理解</td><td>迭代放大每个对象,逐一检查对比</td><td>仔细比对细节差异</td></tr><tr><td><strong>视觉确认</strong></td><td>初始不确定的情况</td><td>放大图像细节收集证据,消除疑虑</td><td>凑近看清楚</td></tr><tr><td><strong>幻觉缓解</strong></td><td>模型可能产生幻觉时</td><td>调用工具聚焦视觉细节</td><td>基于事实验证</td></tr></tbody></table></div>
+<ul><li><strong>Reward Ablation</strong></li></ul>
+<figure><img src="assets/deepeyes-v2/fig13.webp" alt="图 13" loading="lazy" decoding="async" /><figcaption><span>图 13</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li><strong>Data Ablation</strong><ul><li>Reasoning数据对于Math相关提升明显。</li><li>Fine和Chart数据提升高分辨率Benchmark和基础视觉Benchmark</li></ul></li></ul>
+<figure><img src="assets/deepeyes-v2/fig14.webp" alt="图 14" loading="lazy" decoding="async" /><figcaption><span>图 14</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<h2 id="h-7">二、MMSearch</h2>
+<ul><li><strong>Image Search + Text Search</strong></li></ul>
+<figure><img src="assets/deepeyes-v2/fig15.webp" alt="图 15" loading="lazy" decoding="async" /><figcaption><span>图 15</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li><strong>GRPO + MultiTurn Rollout</strong></li></ul>
+<figure><img src="assets/deepeyes-v2/fig16.webp" alt="图 16" loading="lazy" decoding="async" /><figcaption><span>图 16</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li><strong>数据合成： MetaCLIP (from wiki和</strong>WordNet<strong>)</strong></li></ul>
+<figure><img src="assets/deepeyes-v2/fig17.webp" alt="图 17" loading="lazy" decoding="async" /><figcaption><span>图 17</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<div class="table-wrap"><table><thead><tr><th>项目</th><th>具体内容</th></tr></thead><tbody><tr><td>阶段目标</td><td>区分收集数据中的“需搜索问题”与“无需搜索问题”</td></tr><tr><td>核心模型</td><td>Qwen2.5-VL-Instruct-7B</td></tr><tr><td>分类流程</td><td>1. 对每个原始问题生成8次推理结果（rollouts）；<br/>2. 8次推理(with tool)均失败则因训练信号不足丢弃该问题；<br/>3. 仅当执行对应搜索行为时模型才给出正确答案，标注为对应类型需搜索问题；<br/>4. 任何一次推理未调用搜索即给出正确答案，标注为无需搜索问题</td></tr><tr><td>问题标签类型</td><td>1. 图像需搜索（仅需图像搜索）；2. 文本需搜索（仅需文本搜索）；3. 混合需搜索（需图像+文本搜索）；4. 无需搜索（无搜索即可正确回答）</td></tr><tr><td>最终数据集</td><td>FVQA-train（共5000个样本，搜索类型分布均衡）</td></tr><tr><td>数据集构成</td><td>需搜索问题约3400个，无需搜索问题约1600个</td></tr><tr><td>关键原则</td><td>维持搜索类型的均衡分布，对训练中模型搜索行为的塑造至关重要</td></tr></tbody></table></div>
+<h2 id="h-8">三、DeepEyes (v2)</h2>
+<h4 id="h-9">Title: DeepEyesV2: Toward <strong>Agentic Multimodal Model</strong></h4>
+<h5 id="h-10">【<strong>Motivation</strong>】</h5>
+<p>让模型掌握更多的工具调用，例如WebSearch, ImageSearch, Code-execution等。</p>
+<figure><img src="assets/deepeyes-v2/fig18.webp" alt="整体工具调用流程" loading="lazy" decoding="async" /><figcaption><span>整体工具调用流程</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<h5 id="h-11">【方案】</h5>
+<ul><li><strong>工具调用调整：</strong><ul><li>操作类工具：使用Code-execute替代image-zoom-in-tool，更加灵活，可以用于裁剪，旋转，方法，计算等等。</li><li>检索类工具：并且加入web-search和image-search(基于SerpAPI)，<strong>Max-Search-Results = 5</strong></li></ul></li></ul>
+<figure><img src="assets/deepeyes-v2/fig19.webp" alt="Pipline" loading="lazy" decoding="async" /><figcaption><span>Pipline</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<hr />
+<ul><li><strong>冷启动：</strong><ul><li><strong>Motivation:</strong><ul><li><strong>发现</strong>：Qwen2.5-VL的工具调用能力太差，在RL早期，难激发模型复杂工具调用能力且代码执行成功率低，需要进行冷启动训练。</li></ul></li></ul></li></ul>
+<div class="table-wrap"><table><thead><tr><th><strong>实验阶段</strong></th><th><strong>训练方法</strong></th><th><strong>模型行为</strong></th><th><strong>核心问题</strong></th><th><strong>问题类型</strong></th></tr></thead><tbody><tr><td><strong>阶段1：早期训练</strong></td><td>基础RL训练（无额外奖励）</td><td>偶尔尝试生成Python代码</td><td>• 代码经常有bug<br/>• 代码无法执行<br/>• 生成的代码不稳定、不可靠</td><td><strong>代码质量问题</strong></td></tr><tr><td><strong>阶段2：训练后期</strong></td><td>基础RL训练（无额外奖励）</td><td>放弃代码生成，转而生成短推理链+直接答案</td><td>• 完全绕过工具使用<br/>• 模型收敛到不使用工具的策略</td><td><strong>工具使用退化</strong></td></tr><tr><td><strong>阶段3：早期训练</strong></td><td>添加工具使用奖励机制（DeepEyes）</td><td>能够生成正确且可运行的代码</td><td>暂无明显问题，机制有效</td><td><strong>短期有效</strong></td></tr><tr><td><strong>阶段4：持续训练</strong></td><td>添加工具使用奖励机制（DeepEyes）</td><td>每个查询恰好生成一个代码块，但代码块通常是不可执行的占位符注释</td><td>• 奖励黑客（Reward Hacking）<br/>• 模型&quot;作弊&quot;式地满足形式要求<br/>• 生成无意义的代码占位符</td><td><strong>奖励机制被利用</strong></td></tr></tbody></table></div>
+<figure><img src="assets/deepeyes-v2/fig20.webp" alt="图 20" loading="lazy" decoding="async" /><figcaption><span>图 20</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li><strong>冷启动数据Query：</strong><ul><li><strong>step0-确保多样性</strong>：确保多样性数据</li><li><strong>step1-难度筛选</strong>：筛选出pass@k = 0的数据</li><li><strong>step2-工具调用增益数据</strong>：进一步保留通过工具调用可以解决的数据。</li><li><strong>step3</strong>: 分成两部分分别用于SFT和RL.</li></ul></li><li><strong>使用的数据集SFT</strong>：</li></ul>
+<div class="table-wrap"><table><thead><tr><th><strong>任务类型</strong></th><th><strong>数据集</strong></th><th><strong>覆盖场景/用途</strong></th></tr></thead><tbody><tr><td><strong>Perception（感知）</strong></td><td>• V*， ArxivQA ，Pixmo Counting，TallyQA，SeekWorld</td><td>物体识别，视觉计数，图表解读</td></tr><tr><td><strong>Reasoning（推理）</strong></td><td>• ReVisual，MathCoder，Retool</td><td>复杂推理问题；基于可执行代码的问题求解示例</td></tr><tr><td><strong>Search（搜索）</strong></td><td>MMSearch-R1</td><td>•基于图像的检索问题；基于文本的检索问题</td></tr><tr><td><strong>Long CoT</strong></td><td>Long Chain-of-Thought数据</td><td>长推理链数据</td></tr></tbody></table></div>
+<ul><li><strong>使用的数据集RL</strong>：</li></ul>
+<div class="table-wrap"><table><thead><tr><th><strong>任务类型</strong></th><th><strong>数据集</strong></th><th><strong>用途</strong></th></tr></thead><tbody><tr><td><strong>Perception（感知）</strong></td><td>与Cold Start相同的感知数据集</td><td>强化感知能力</td></tr><tr><td><strong>Reasoning（推理）</strong></td><td>与Cold Start相同的推理数据集</td><td>强化推理能力</td></tr><tr><td><strong>Search（搜索）</strong></td><td>MMSearch-R1，VGR ，Chain-of-Focus， VLM-R3</td><td>强化搜索和检索能力</td></tr></tbody></table></div>
+<ul><li>冷启动数据合成方法：<ul><li><strong>使用的模型：</strong>Gemini 2.5 Pro，GPT-4o ，Claude Sonnet 4 (思考是合成的)</li><li><strong>合成流程</strong></li></ul></li></ul>
+<div class="table-wrap"><table><thead><tr><th><strong>步骤</strong></th><th><strong>操作</strong></th><th><strong>说明</strong></th></tr></thead><tbody><tr><td><strong>1. 提示模型</strong></td><td>对每个提示词，要求模型生成详细推理轨迹</td><td>推理轨迹必须显式包含工具调用标记（如代码片段）</td></tr><tr><td><strong>2. 执行工具调用</strong></td><td>每个声明的工具调用被执行</td><td>实际运行代码/工具</td></tr><tr><td><strong>3. 反馈结果</strong></td><td>将执行返回的输出反馈给原始模型</td><td>形成交互循环</td></tr><tr><td><strong>4. 继续推理</strong></td><td>模型继续推理，可能发起更多工具调用</td><td>迭代过程</td></tr><tr><td><strong>5. 生成最终答案</strong></td><td>直到模型产生最终答案</td><td>终止条件</td></tr><tr><td><strong>6. 记录轨迹</strong></td><td>整个交互过程被记录为单个轨迹</td><td>完整的推理-执行-反馈链</td></tr></tbody></table></div>
+<ul><li><strong>质量控制</strong><ul><li>✅ 最终答案正确</li><li>✅ 代码无错误（可执行）</li></ul></li></ul><ul><li>Prompt:</li></ul>
+<div class="code-wrap"><div class="code-head"><span>TEXT</span><button class="copy-btn" type="button">复制</button></div><pre><code>SYSTEM_PROMPT = &quot;&quot;&quot;You are an agent - please keep going until the user&#x27;s query is completely resolved, before ending your turn and yielding back to the user. Only terminate your turn when you are sure that the problem is solved.
+
+Solve the following problem step by step. In your reasoning process, if the answer cannot be determined, you can write Python code in a Jupyter Notebook to process the image and extract more information from it. The stdout and stderr content, along with the images generated by `plt.show()` will be returned to better assist with the user query.
+
+You MUST use the python tool to analyze or transform images whenever it could improve your understanding. This includes but is not limited to zooming in, rotating, adjusting contrast, computing statistics, or isolating features.
+
+If you find you sufficient knowledge to confidently answer the question, you MUST conduct search to thoroughly seek the internet for information. No matter how complex the query, you will not give up until you find the corresponding information.
+
+You can conduct image search, which will trigger a Google Lens search using the original image to retrieve relevant information that can help you confirm the visual content, and text search, which will use Google Search to return relevant information based on your query.
+
+You MUST plan extensively before each function call, and reflect extensively on the outcomes of the previous function calls. DO NOT do this entire process by making function calls only, as this can impair your ability to solve the problem and think insightfully.
+
+Additionally, you can combine python tool with search to assist in answering questions. Python tool can help enhance your understanding of images, while search tools can provide the knowledge you lack. Please use python tool and search flexibly. However, you can only call one type of tool in a single round; you cannot use a python tool and perform a search simultaneously.
+
+For all the provided images, in order, the i-th image has already been read into the global variable &quot;image_i&quot; using the &quot;PIL.Image.open()&quot; function. When writing Python code, you can directly use these variables without needing to read them again.</code></pre></div>
+<ul><li><strong>RL: 整体与DeepEyes相似，区别是去掉了Tool-Use bonus.</strong></li></ul>
+<figure class="fig-natural"><img src="assets/deepeyes-v2/fig21.webp" alt="图 21" loading="lazy" decoding="async" /><figcaption><span>图 21</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li><strong>RealX-Bench:</strong><ul><li><strong>原则：</strong>Challenging(无法用DIrect-Answer解决), RealWorld(真实世界难度), Objectivity(容易验证)</li><li><strong>维度</strong>：perception, search, and reasoning</li><li><strong>Benchmark合成：</strong><ul><li>收集互联网上的公开图片和QA。</li><li>人工改写，使得问题足够困难。</li><li>问题难度打标和分类。</li></ul></li></ul></li></ul>
+<h5 id="h-12">【实验与Benchmark结果】</h5>
+<ul><li>实验设置：</li></ul>
+<div class="table-wrap"><table><thead><tr><th></th><th><strong>设置</strong></th></tr></thead><tbody><tr><td><strong>SFT</strong></td><td>Qwen2.5-VL-7B [4]. For SFT, we train with <strong>a batch size of 128 and a learning rate of 1×10−5.</strong>Model is optimized for <strong>3 epochs</strong> using AdamW [34] optimizer with cosine learning rate decay.</td></tr><tr><td><strong>RL</strong></td><td><strong>DAPO</strong> is the optimization algorithm, with <strong>a batch size of 256 and 16 rollouts per prompt</strong>. The KL coefficient is set to 0.0, and the maximum response length is capped at <strong>16, 384 tokens</strong>. The learning rate is <strong>1 × 10−6</strong>, and the upper and lower clip ratios are<strong>0.30 and 0.20</strong>, respectively.</td></tr></tbody></table></div>
+<ul><li><strong>benchmark结果：(分数都很低)</strong><ul><li><strong>perception</strong>:  V*, HRBench, MME-Realworld, Treebench, OCRBench, SeedBench2Plus, ChartXiv, ChartQA</li><li><strong>reasoning</strong>: Mathvista, MathVerse, Wemath, DynaMath, LogicVista</li><li><strong>search:</strong> FVQA, MMSearch, InfoSeek, SimplevQA</li></ul></li></ul>
+<div class="fig-grid-2">
+<figure><img src="assets/deepeyes-v2/fig22.webp" alt="RealX-Bench" loading="lazy" decoding="async" /><figcaption><span>RealX-Bench</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure><img src="assets/deepeyes-v2/fig23.webp" alt="Benchmark" loading="lazy" decoding="async" /><figcaption><span>Benchmark</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+</div>
+<ul><li><strong>数据Ablation</strong>:<ul><li><strong>SFT阶段：感知类数据很关键，能够提升推理和感知类任务；LongCoT数据对于推理提升比较明显，仅Reason数据效果较差。</strong></li><li><strong>RL阶段</strong>：感知数据和推理数据与相关Benchmark互相促进关系，Search数据较为独立，仅与Search任务相关</li></ul></li></ul>
+<figure><img src="assets/deepeyes-v2/fig24.webp" alt="图 24" loading="lazy" decoding="async" /><figcaption><span>图 24</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li><strong>其他分析:</strong><ul><li><strong>Tool Distribution： 呈现任务相关性：</strong><ul><li>V*类：图片裁剪相关</li><li>Seedbench-v2-Plus和OCRBench：计算和Mark（圈出图片中感兴趣区域）</li><li>Chart相关： Crop + 数值计算</li><li>Reason: 数值计算</li></ul></li><li><strong>工具调用在大部分Benchmark收益明显</strong></li></ul></li></ul>
+<figure><img src="assets/deepeyes-v2/fig25.webp" alt="图 25" loading="lazy" decoding="async" /><figcaption><span>图 25</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<ul><li>Training Dynamic:<ul><li>表现为长度减小，Reward上升且工具调用次数下降（但高于1，大部分都小于2）。</li></ul></li></ul>
+<figure><img src="assets/deepeyes-v2/fig26.webp" alt="图 26" loading="lazy" decoding="async" /><figcaption><span>图 26</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+      </div>
+
+    </article>
+
+    <aside class="toc-rail" aria-label="文章目录">
+      <div class="toc-inner">
+        <div class="toc-head">ON THIS PAGE</div>
+        <nav class="toc-nav" id="toc-nav">
+          <a class="active" href="#h-1">零、Thinking with Images</a>
+<a href="#h-2">一、DeepEyes (v1)</a>
+<a href="#h-7">二、MMSearch</a>
+<a href="#h-8">三、DeepEyes (v2)</a>
+        </nav>
+      </div>
+    </aside>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" hidden>
+    <img id="lightbox-img" alt="" />
+    <p class="lightbox-cap" id="lightbox-cap"></p>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" defer></script>
+  <script>
+    (function () {
+      const embedded = window.self !== window.top;
+      if (embedded) document.documentElement.classList.add("dz-embedded");
+
+      function applyDeskLight(light) {
+        const theme = light === "night" || light === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("btn-standalone-theme");
+        if (btn) btn.textContent = theme === "dark" ? "☾" : "☀";
+      }
+      const urlTheme = new URLSearchParams(location.search).get("theme");
+      const saved = localStorage.getItem("dz_desk_light");
+      applyDeskLight(urlTheme || saved || "day");
+
+      window.addEventListener("message", (e) => {
+        if (!e.data) return;
+        if (e.data.type === "dz-theme") applyDeskLight(e.data.light);
+        if (e.data.type === "dz-widget-height" && e.data.id) {
+          const frame = document.querySelector(`iframe.exhibit-frame[data-wid="${e.data.id}"]`);
+          if (frame) {
+            const clamped = Math.max(260, Math.min(720, Number(e.data.height) + 18));
+            frame.style.height = clamped + "px";
+          }
+        }
+      });
+
+      document.getElementById("btn-standalone-theme")?.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "day" : "night";
+        localStorage.setItem("dz_desk_light", next);
+        applyDeskLight(next);
+      });
+
+      document.querySelectorAll(".code-wrap").forEach((wrap) => {
+        const btn = wrap.querySelector(".copy-btn");
+        const code = wrap.querySelector("pre code");
+        if (!btn || !code) return;
+        btn.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(code.textContent); btn.textContent = "已复制"; }
+          catch { btn.textContent = "复制失败"; }
+          setTimeout(() => (btn.textContent = "复制"), 1500);
+        });
+      });
+
+      function openExhibit(card) {
+        if (card.classList.contains("is-open")) return;
+        card.classList.add("is-open");
+        const frame = card.querySelector("iframe.exhibit-frame");
+        const src = card.dataset.src;
+        if (frame && src && !frame.getAttribute("src")) {
+          frame.dataset.wid = src.split("/").pop();
+          frame.setAttribute("src", src);
+        }
+        const btn = card.querySelector(".toggle-exhibit");
+        if (btn) btn.textContent = "收起";
+      }
+      function closeExhibit(card) {
+        card.classList.remove("is-open");
+        const btn = card.querySelector(".toggle-exhibit");
+        if (btn) btn.textContent = card.dataset.auto === "1" ? "展开" : "展开查看";
+      }
+      document.querySelectorAll(".exhibit-card").forEach((card) => {
+        const btn = card.querySelector(".toggle-exhibit");
+        btn?.addEventListener("click", () => {
+          if (card.classList.contains("is-open")) closeExhibit(card);
+          else openExhibit(card);
+        });
+      });
+
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((ent) => {
+            if (ent.isIntersecting) { openExhibit(ent.target); io.unobserve(ent.target); }
+          });
+        }, { rootMargin: "240px 0px" });
+        document.querySelectorAll('.exhibit-card[data-auto="1"]').forEach((c) => io.observe(c));
+      }
+
+      const lb = document.getElementById("lightbox");
+      const lbImg = document.getElementById("lightbox-img");
+      const lbCap = document.getElementById("lightbox-cap");
+      document.querySelectorAll("figure img").forEach((img) => {
+        img.addEventListener("click", () => {
+          lbImg.src = img.src;
+          lbImg.alt = img.alt;
+          lbCap.textContent = img.closest("figure")?.querySelector("figcaption span")?.textContent || img.alt;
+          lb.hidden = false;
+        });
+      });
+      lb.addEventListener("click", () => (lb.hidden = true));
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        if (!lb.hidden) { lb.hidden = true; return; }
+        if (embedded) window.parent.postMessage({ type: "dz-close-reader" }, "*");
+      });
+
+      const prog = document.getElementById("read-progress");
+      const anchors = Array.from(document.querySelectorAll("#toc-nav a")).map((a) => ({
+        a,
+        el: document.getElementById(a.getAttribute("href").slice(1)),
+      })).filter((x) => x.el);
+      function onScroll() {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0).toFixed(1) + "%";
+        let cur = anchors[0]?.a;
+        for (const item of anchors) {
+          if (item.el.getBoundingClientRect().top <= 130) cur = item.a;
+        }
+        anchors.forEach((item) => item.a.classList.toggle("active", item.a === cur));
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      window.addEventListener("DOMContentLoaded", () => {
+        if (typeof window.renderMathInElement === "function") {
+          window.renderMathInElement(document.body, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+            ],
+            throwOnError: false,
+          });
+        }
+      });
+    })();
+  </script>
+
+</body>
+</html>

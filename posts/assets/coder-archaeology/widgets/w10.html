@@ -1,0 +1,452 @@
+
+<h2 class="sr-only">GLM-5 数据策略详解：预训练、Mid-training 与后训练完整方法</h2>
+<style id="dz-widget-tokens">
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --border-radius-md: 8px;
+  --border-radius-lg: 12px;
+  --color-background-primary: #fcfaf5;
+  --color-background-secondary: #f3ede2;
+  --color-background-tertiary: #ebe4d6;
+  --color-background-info: #eaf2fb;
+  --color-background-success: #eaf5ee;
+  --color-background-warning: #fdf4e3;
+  --color-background-danger: #fceceb;
+  --color-border-secondary: rgba(34, 30, 24, 0.22);
+  --color-border-tertiary: rgba(34, 30, 24, 0.13);
+  --color-border-info: rgba(45, 108, 178, 0.35);
+  --color-border-success: rgba(43, 122, 75, 0.35);
+  --color-border-warning: rgba(176, 114, 24, 0.35);
+  --color-border-danger: rgba(182, 62, 48, 0.35);
+  --color-text-primary: #1e1d1a;
+  --color-text-secondary: #565148;
+  --color-text-tertiary: #847d72;
+  --color-text-info: #1f5c9c;
+  --color-text-success: #22663c;
+  --color-text-warning: #995d10;
+  --color-text-danger: #a33327;
+}
+html, body {
+  background: var(--color-background-primary);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+}
+body { padding: 18px 20px; margin: 0; }
+</style>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans)}
+.wrap{padding:0 0 2rem}
+
+.pipeline-bar{display:flex;align-items:stretch;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);overflow:hidden;margin-bottom:16px;font-size:11.5px}
+.pb-seg{flex:1;padding:8px 10px;text-align:center;border-right:0.5px solid var(--color-border-tertiary);line-height:1.3}
+.pb-seg:last-child{border-right:none}
+.pb-top{font-weight:500;font-size:11px}
+.pb-bot{color:var(--color-text-secondary);font-size:10.5px;margin-top:2px}
+
+.vs-badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:var(--border-radius-md);font-size:10.5px;font-weight:500;margin-left:8px}
+.vs-new{background:#E1F5EE;color:#085041}
+.vs-same{background:#F1EFE8;color:#444441}
+.vs-upg{background:#E6F1FB;color:#0C447C}
+
+.stage-header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--border-radius-md);margin-bottom:12px;border:0.5px solid var(--color-border-tertiary);background:var(--color-background-secondary)}
+.stage-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.stage-title{font-size:15px;font-weight:500}
+.stage-meta{font-size:11px;color:var(--color-text-secondary);margin-left:auto;font-family:var(--font-mono)}
+
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);margin-bottom:10px;overflow:hidden}
+.card-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:0.5px solid var(--color-border-tertiary);background:var(--color-background-secondary)}
+.card-icon{font-size:16px;color:var(--color-text-secondary)}
+.card-title{font-size:13px;font-weight:500}
+.card-sub{font-size:11px;color:var(--color-text-secondary);margin-top:1px}
+.card-body{padding:14px 16px}
+
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+
+.item{display:flex;gap:8px;margin-bottom:8px;font-size:12.5px;line-height:1.55}
+.item:last-child{margin-bottom:0}
+.dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.item-text{color:var(--color-text-primary)}
+.item-text em{color:var(--color-text-secondary);font-style:normal;font-size:12px}
+
+.q{border-left:2px solid var(--color-border-secondary);padding:8px 12px;margin-top:8px;font-size:11.5px;color:var(--color-text-secondary);line-height:1.55;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;background:var(--color-background-secondary)}
+.q-src{font-size:10.5px;color:var(--color-text-tertiary);margin-top:4px}
+
+.tag{display:inline-block;padding:2px 8px;border-radius:var(--border-radius-md);font-size:11px;font-weight:500}
+.t-blue{background:#E6F1FB;color:#0C447C}
+.t-teal{background:#E1F5EE;color:#085041}
+.t-amber{background:#FAEEDA;color:#633806}
+.t-purple{background:#EEEDFE;color:#3C3489}
+.t-coral{background:#FAECE7;color:#712B13}
+.t-gray{background:#F1EFE8;color:#444441}
+.t-green{background:#EAF3DE;color:#27500A}
+
+.mini{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px;font-size:12px;color:var(--color-text-secondary);line-height:1.5}
+.mini b{color:var(--color-text-primary);font-weight:500}
+
+.step-row{display:flex;gap:0;margin-bottom:8px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);overflow:hidden}
+.step-n{min-width:30px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;color:var(--color-text-secondary);border-right:0.5px solid var(--color-border-tertiary);flex-shrink:0;background:var(--color-background-secondary)}
+.step-body{padding:9px 12px;flex:1}
+.step-title{font-size:12.5px;font-weight:500;margin-bottom:3px}
+.step-desc{font-size:12px;color:var(--color-text-secondary);line-height:1.5}
+
+.divider{border:none;border-top:0.5px solid var(--color-border-tertiary);margin:12px 0}
+
+.accent-card{border-radius:var(--border-radius-lg);padding:12px 14px;margin-bottom:10px}
+.accent-blue{background:#E6F1FB;border:0.5px solid #B5D4F4}
+.accent-teal{background:#E1F5EE;border:0.5px solid #9FE1CB}
+.accent-amber{background:#FAEEDA;border:0.5px solid #FAC775}
+.accent-purple{background:#EEEDFE;border:0.5px solid #CECBF6}
+.accent-coral{background:#FAECE7;border:0.5px solid #F5C4B3}
+
+.cmp-row{display:flex;gap:0;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);overflow:hidden;margin-bottom:8px;font-size:12px}
+.cmp-label{min-width:90px;padding:8px 10px;background:var(--color-background-secondary);border-right:0.5px solid var(--color-border-tertiary);color:var(--color-text-secondary);flex-shrink:0;font-size:11.5px;display:flex;align-items:center}
+.cmp-45{flex:1;padding:8px 10px;border-right:0.5px solid var(--color-border-tertiary);color:var(--color-text-secondary);font-size:11.5px}
+.cmp-5{flex:1;padding:8px 10px;color:var(--color-text-primary);font-size:11.5px}
+.cmp-head{background:var(--color-background-secondary);font-weight:500;font-size:11px;color:var(--color-text-secondary)}
+</style>
+
+<div class="wrap">
+
+<!-- ── PIPELINE BAR ── -->
+<div class="pipeline-bar">
+  <div class="pb-seg" style="background:#E6F1FB"><div class="pb-top" style="color:#185FA5">预训练</div><div class="pb-bot">27T · code/math 优先 · seq 4K</div></div>
+  <div class="pb-seg" style="background:#EEEDFE"><div class="pb-top" style="color:#534AB7">Mid-training ①</div><div class="pb-bot">1T · seq→32K · SWE 数据</div></div>
+  <div class="pb-seg" style="background:#EEEDFE"><div class="pb-top" style="color:#534AB7">Mid-training ②</div><div class="pb-bot">500B · seq→128K · 长文档</div></div>
+  <div class="pb-seg" style="background:#EEEDFE"><div class="pb-top" style="color:#534AB7">Mid-training ③</div><div class="pb-bot">50B · seq→200K · MRCR</div></div>
+  <div class="pb-seg" style="background:#FAEEDA"><div class="pb-top" style="color:#854F0B">DSA 适配</div><div class="pb-bot">~20B · 稀疏注意力迁移</div></div>
+  <div class="pb-seg" style="background:#FAECE7"><div class="pb-top" style="color:#712B13">SFT</div><div class="pb-bot">三类 + 三种 Thinking</div></div>
+  <div class="pb-seg" style="background:#EAF3DE"><div class="pb-top" style="color:#27500A">Reasoning RL</div><div class="pb-bot">4 域混合 + IcePop</div></div>
+  <div class="pb-seg" style="background:#EAF3DE"><div class="pb-top" style="color:#27500A">Agentic RL</div><div class="pb-bot">异步解耦 + 10K+ 环境</div></div>
+  <div class="pb-seg" style="background:#EAF3DE"><div class="pb-top" style="color:#27500A">General RL</div><div class="pb-bot">三维目标 + 混合 Reward</div></div>
+  <div class="pb-seg" style="background:#F1EFE8"><div class="pb-top" style="color:#444441">Cross-Stage Distil.</div><div class="pb-bot">跨阶段蒸馏防遗忘</div></div>
+</div>
+
+<!-- ══════════════════════════════
+     A. 预训练数据
+══════════════════════════════ -->
+<div class="stage-header">
+  <div class="stage-dot" style="background:#378ADD"></div>
+  <span class="stage-title">A. 预训练数据（Pre-training · 27T tokens）</span>
+  <span class="stage-meta">§2.2</span>
+</div>
+
+<!-- GLM-4.5 vs GLM-5 对比表头 -->
+<div class="cmp-row cmp-head">
+  <div class="cmp-label">数据域</div>
+  <div class="cmp-45">GLM-4.5 做法</div>
+  <div class="cmp-5">GLM-5 新增 / 升级</div>
+</div>
+<div class="cmp-row">
+  <div class="cmp-label">Web</div>
+  <div class="cmp-45">Nemotron-CC 分桶 + SemDedup</div>
+  <div class="cmp-5"><b>新增 DCLM sentence-embedding 分类器</b>，捞取标准分类器遗漏的高质量数据；新增 <b>World Knowledge 分类器</b>（Wikipedia + LLM 标注优化），从中低质量文档中蒸馏长尾知识。<span class="tag t-blue" style="margin-left:4px">新增</span></div>
+</div>
+<div class="cmp-row">
+  <div class="cmp-label">代码</div>
+  <div class="cmp-45">语言级质量模型三级分类 + FIM</div>
+  <div class="cmp-5">刷新代码托管平台快照 + 更大规模代码 Web 页面，<b>去重后独特 token 增加 28%</b>；修复 Software Heritage 元数据对齐问题；为 Scala、Swift、Lua 等低资源语言训练专属分类器。<span class="tag t-blue" style="margin-left:4px">扩展</span></div>
+</div>
+<div class="cmp-row" style="margin-bottom:0">
+  <div class="cmp-label">数学/科学</div>
+  <div class="cmp-45">LLM 打教育分 + 小分类器</div>
+  <div class="cmp-5">精细化 Web 抽取和 PDF 解析；针对长文档开发 <b>chunk-and-aggregate 打分算法</b>（先分块打分再聚合，解决长文档打分不准的问题）；严格过滤合成/AI 生成/模板化数据。<span class="tag t-amber" style="margin-left:4px">升级</span></div>
+</div>
+
+<div class="q">
+  "We introduced another DCLM classifier based on sentence embeddings to identify and aggregate additional high-quality data beyond standard classifiers. To address the challenge of long-tail knowledge, we utilized a World Knowledge classifier—optimized via Wikipedia entries and LLM-labeled data—to distill valuable information from otherwise medium-low-quality data."
+  <div class="q-src">— GLM-5 §2.2</div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ══════════════════════════════
+     B. Mid-Training（三阶段）
+══════════════════════════════ -->
+<div class="stage-header">
+  <div class="stage-dot" style="background:#7F77DD"></div>
+  <span class="stage-title">B. Mid-Training：三阶段渐进扩展（4K → 200K）</span>
+  <span class="stage-meta">§2.3</span>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <i class="ti ti-code card-icon" aria-hidden="true"></i>
+    <div>
+      <div class="card-title">Stage B1 · seq→32K · 1T tokens：软件工程数据大规模扩展</div>
+      <div class="card-sub">GLM-4.5 的 repo-level + 三元组拼接范式延续，但数量和质量双升</div>
+    </div>
+    <span class="tag t-purple" style="margin-left:auto">~160B tokens (SE 部分)</span>
+  </div>
+  <div class="card-body">
+    <div class="item"><div class="dot" style="background:#534AB7"></div><div class="item-text"><b>数据范式延续：</b>保留 GLM-4.5 的 repo 级代码文件 + commit diffs + GitHub Issues + Pull Requests + 相关源文件拼接范式，构成统一训练序列。</div></div>
+    <div class="item"><div class="dot" style="background:#534AB7"></div><div class="item-text"><b>放宽 repo 级过滤条件：</b>GLM-4.5 对 repo 质量的筛选较严，导致可用 repo 数量有限。GLM-5 <b>放宽仓库级过滤标准</b>，大幅扩大候选仓库池，最终获得约 <b>1000 万个 Issue-PR 对</b>（量级远大于 GLM-4.5）。</div></div>
+    <div class="item"><div class="dot" style="background:#534AB7"></div><div class="item-text"><b>加强 Issue 级质量过滤：</b>仓库门槛放低的代价是单个 Issue 质量参差，因此在 Issue 粒度上<b>加强独立过滤</b>，去除描述不清、缺少上下文、无 PR 关联的 issue，保持信噪比。</div></div>
+    <div class="item"><div class="dot" style="background:#534AB7"></div><div class="item-text"><b>检索更多相关文件：</b>每个 Issue-PR 对不只拼接直接改动的文件，还<b>检索更大范围的相关源文件</b>（被引用的模块、测试文件、配置文件），使开发上下文更丰富，覆盖更真实的 SE 场景。过滤后 Issue-PR 部分约 <b>160B unique tokens</b>。</div></div>
+    <div class="q">
+      "We relax the repository-level filtering criteria to broaden the pool of eligible repositories, yielding approximately 10 million issue–PR pairs, while strengthening quality filtering at the individual issue level to reduce noise. We also retrieve a larger set of relevant files for each issue–PR pair, resulting in richer development contexts and broader coverage of real-world software engineering scenarios."
+      <div class="q-src">— GLM-5 §2.3</div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <i class="ti ti-file-text card-icon" aria-hidden="true"></i>
+    <div>
+      <div class="card-title">Stage B2 · seq→128K · 500B tokens：长上下文数据</div>
+      <div class="card-sub">自然数据 + 合成长依赖数据，对抗 lost-in-the-middle 问题</div>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="grid2" style="margin-bottom:10px">
+      <div class="mini"><b>自然数据：</b>书籍、学术论文、通用预训练语料中的长文档，经多阶段过滤（PPL + 去重 + 长度筛选），上采样知识密集型领域（科学、法律、技术文档）。</div>
+      <div class="mini"><b>合成长依赖数据（NextLong / EntropyLong 启发）：</b>将高度相似的文本通过 interleaved packing 方式聚合，人工构造需要跨越长距离才能解决的依赖关系，防止模型在长上下文中遗忘中间信息。</div>
+    </div>
+    <div class="item"><div class="dot" style="background:#534AB7"></div><div class="item-text"><b>上采样 agent trajectories：</b>随着 seq 扩展，同步上采样长的合成 agent 轨迹（长时序 tool call 交互），为后续 Agentic RL 打好数据基础。</div></div>
+    <div class="item"><div class="dot" style="background:#534AB7"></div><div class="item-text"><b>实证发现：</b>数据多样性持续提升长上下文性能——128K 阶段之后再加一个 200K 阶段，不仅提升 200K 性能，甚至还进一步改善 128K 范围内的表现。</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <i class="ti ti-brain card-icon" aria-hidden="true"></i>
+    <div>
+      <div class="card-title">Stage B3 · seq→200K · 50B tokens：超长上下文 + MRCR 强化</div>
+      <div class="card-sub">GLM-4.5 止步于 128K，GLM-5 新增此阶段</div>
+    </div>
+    <span class="tag t-teal" style="margin-left:auto">GLM-5 新增</span>
+  </div>
+  <div class="card-body">
+    <div class="item"><div class="dot" style="background:#1D9E75"></div><div class="item-text"><b>MRCR-like 数据：</b>MRCR（Multi-turn Recall Comprehension and Reasoning）是 OpenAI 提出的多轮长对话召回能力评测范式。GLM-5 在 200K 阶段加入一小比例 MRCR 变体数据，专门强化<b>超长多轮对话中的精确召回</b>能力——模型需要在 200K 上下文中准确找到数十轮前提到的信息，这对长时序 agent 任务至关重要。</div></div>
+    <div class="item"><div class="dot" style="background:#1D9E75"></div><div class="item-text"><b>覆盖多文件代码库：</b>200K 窗口可以装下真实大型项目的核心代码文件，大幅提升跨文件 SE 场景的覆盖深度。</div></div>
+    <div class="q">
+      "At the 200K stage, we additionally incorporated a small proportion of MRCR-like data, with multiple variants designed to extend OpenAI's original paradigm, to strengthen recall in extended multi-turn dialogues."
+      <div class="q-src">— GLM-5 §2.3</div>
+    </div>
+  </div>
+</div>
+
+<!-- DSA -->
+<div class="card" style="border-left:3px solid #BA7517">
+  <div class="card-head">
+    <i class="ti ti-cpu card-icon" aria-hidden="true"></i>
+    <div>
+      <div class="card-title">DSA Continual Pre-Training：稀疏注意力无损迁移</div>
+      <div class="card-sub">mid-training 末端 checkpoint 出发，两阶段约 20B tokens</div>
+    </div>
+    <span class="tag t-amber" style="margin-left:auto">架构级创新</span>
+  </div>
+  <div class="card-body">
+    <div class="grid2" style="margin-bottom:10px">
+      <div class="mini"><b>为什么需要 DSA：</b>标准 dense attention 在 128K 上下文的计算复杂度是 O(L²)，推理成本极高。DSA（DeepSeek Sparse Attention）基于内容动态选择重要 token，而非用固定窗口截断，在 128K 下降低 <b>1.5–2×</b> FLOPs，且不丢失任何长程依赖（"lossless by construction"）。</div>
+      <div class="mini"><b>从 dense 迁移的代价：</b>从头训练 DSA 成本"天文数字"。GLM-5 从 mid-training 末端的 dense（MLA）checkpoint 出发做 Continual Pre-Training，只用 ~20B tokens 即可完成迁移，而 DeepSeek-V3.2 做同样迁移用了 943.7B tokens。</div>
+    </div>
+    <div class="step-row">
+      <div class="step-n">①</div>
+      <div class="step-body"><div class="step-title">Dense Warm-up（1000 步）</div><div class="step-desc">仅训练 DSA indexer（负责选择重要 token 的模块），<b>冻结全部 base model 权重</b>。每步 14 条序列 × 202,752 tokens，LR 5e-3。让 indexer 学会如何在当前模型表示下做有效稀疏选择。</div></div>
+    </div>
+    <div class="step-row" style="margin-bottom:10px">
+      <div class="step-n">②</div>
+      <div class="step-body"><div class="step-title">Sparse Adaptation（~20B tokens）</div><div class="step-desc"><b>indexer + base model 联合训练</b>，数据和超参沿用 mid-training 设置。20B tokens 后 DSA 模型在长上下文 benchmark 上追平原 MLA 模型，SFT 阶段 loss 曲线也与 MLA 版本重合。</div></div>
+    </div>
+    <div class="q">
+      "DSA reduces the attention computation by roughly 1.5-2× for long sequences... The DSA training begins from the base model at the end of mid-training. Although the training budget is much smaller than that of DeepSeek-V3.2 (943.7B tokens), we find that it is enough to adapt the DSA model to match the performance of the original MLA model."
+      <div class="q-src">— GLM-5 §2.1.1</div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ══════════════════════════════
+     C. SFT
+══════════════════════════════ -->
+<div class="stage-header">
+  <div class="stage-dot" style="background:#D85A30"></div>
+  <span class="stage-title">C. SFT：三类数据 + 三种 Thinking 模式</span>
+  <span class="stage-meta">§3.1 · ctx 202,752 tokens</span>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <i class="ti ti-stack card-icon" aria-hidden="true"></i>
+    <div>
+      <div class="card-title">SFT 数据三大类别</div>
+      <div class="card-sub">相比 GLM-4.5 大幅扩展 Coding & Agent 比例</div>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="grid3" style="margin-bottom:12px">
+      <div class="mini"><b>General Chat</b><br>问答、写作、角色扮演（多语言 + 多角色配置）、翻译、多轮对话、长上下文交互。角色扮演数据按指令跟随、语言表现力、创造力、逻辑连贯性、长对话一致性五维度自动+人工过滤。</div>
+      <div class="mini"><b>Reasoning</b><br>逻辑推理（可验证题 + rejection sampling 高质量合成）、数学与科学（对 GLM-4.7 模型难度过滤，<b>仅保留 GLM-4.7 偶尔正确或始终失败但强教师可解的题</b>）。</div>
+      <div class="mini"><b>Coding & Agent</b><br>前后端工程代码、tool calling、coding agent、search agent、通用 agent。<b>大幅扩展执行环境数量</b>以获取高质量轨迹，强调真实场景和长时序任务。错误片段保留但 <b>mask loss</b>（学纠错但不强化错误动作）。</div>
+    </div>
+    <div class="item"><div class="dot" style="background:#D85A30"></div><div class="item-text"><b>Expert RL + Rejection Sampling 提升 SFT 质量：</b>对 Coding & Agent 数据，先做 expert RL 训练专家模型，再用专家模型做 rejection sampling 筛选高质量轨迹，而非直接用基座模型的输出。</div></div>
+    <div class="item"><div class="dot" style="background:#D85A30"></div><div class="item-text"><b>错误片段 Mask 策略：</b>轨迹中的错误操作片段不丢弃，而是保留在上下文中（让模型看到错误）但在 loss 上 mask 掉（不强化错误输出）。这样模型学会"看到错误后如何纠正"，而不是直接跳过错误。</div></div>
+    <div class="q">
+      "We construct a large number of execution environments to obtain high-quality trajectories, with particular emphasis on real-world scenarios and long-horizon tasks. We further improve the SFT data using expert reinforcement learning and rejection sampling. Erroneous segments within trajectories are retained but masked out in the loss function, allowing the model to learn error correction behaviors without reinforcing incorrect actions."
+      <div class="q-src">— GLM-5 §3.1</div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <i class="ti ti-toggle-left card-icon" aria-hidden="true"></i>
+    <div>
+      <div class="card-title">三种 Thinking 模式（GLM-5 新增）</div>
+      <div class="card-sub">SFT 阶段通过数据格式和 chat template 编码三类思维特征</div>
+    </div>
+    <span class="tag t-teal" style="margin-left:auto">GLM-5 新增</span>
+  </div>
+  <div class="card-body">
+    <div class="grid3">
+      <div class="accent-card accent-blue">
+        <div style="font-size:12px;font-weight:500;color:#0C447C;margin-bottom:6px">Interleaved Thinking</div>
+        <div style="font-size:12px;color:#185FA5;line-height:1.5">每次回复和每次 tool call 前都先输出思考过程（&lt;think&gt;…&lt;/think&gt;），提升指令跟随质量和生成质量。类似 Claude 的 Extended Thinking。</div>
+      </div>
+      <div class="accent-card accent-teal">
+        <div style="font-size:12px;font-weight:500;color:#085041;margin-bottom:6px">Preserved Thinking</div>
+        <div style="font-size:12px;color:#0F6E56;line-height:1.5">Coding agent 场景中，模型<b>跨多轮自动保留所有 thinking block</b>，复用已有推理而非每轮重新推导。减少信息丢失和前后不一致，专为长时序复杂任务设计（类 Claude Opus 4.5）。</div>
+      </div>
+      <div class="accent-card accent-amber">
+        <div style="font-size:12px;font-weight:500;color:#633806;margin-bottom:6px">Turn-level Thinking</div>
+        <div style="font-size:12px;color:#854F0B;line-height:1.5">支持在同一 session 内按轮次<b>单独开关 thinking</b>：轻量请求关闭（降延迟/成本），复杂任务开启（提升准确性）。用户/系统可精细控制。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ══════════════════════════════
+     D. RL 体系
+══════════════════════════════ -->
+<div class="stage-header">
+  <div class="stage-dot" style="background:#639922"></div>
+  <span class="stage-title">D. 后训练 RL：四阶段顺序管线</span>
+  <span class="stage-meta">§3.2–3.5</span>
+</div>
+
+<!-- RL backbone -->
+<div class="card">
+  <div class="card-head">
+    <i class="ti ti-math-function card-icon" aria-hidden="true"></i>
+    <div>
+      <div class="card-title">RL 算法基础：GRPO + IcePop（训练-推理分布对齐）</div>
+      <div class="card-sub">解决 off-policy RL 的训练推理分布偏差问题</div>
+    </div>
+    <span class="tag t-green" style="margin-left:auto">全阶段通用</span>
+  </div>
+  <div class="card-body">
+    <div class="item"><div class="dot" style="background:#639922"></div><div class="item-text"><b>核心问题：Training-Inference Mismatch。</b>标准 GRPO 用于梯度更新的训练策略 π_train 和用于采样轨迹的推理策略 π_infer 往往存在分布差异（如量化精度不同、attention 实现不同），导致 RL 不稳定。</div></div>
+    <div class="item"><div class="dot" style="background:#639922"></div><div class="item-text"><b>IcePop 技巧：</b>引入 mismatch ratio ρ = π_train_old / π_infer_old，对偏差过大的样本（ρ 超出区间 [1/β, β]，β=2）直接置零其梯度贡献，等价于过滤掉训练-推理差异过大的 token。去除 KL 正则项加速 RL 收敛。超参：ε_low=0.2，ε_high=0.28，group size=32，batch=32。</div></div>
+    <div class="item"><div class="dot" style="background:#639922"></div><div class="item-text"><b>DSA 特殊处理：</b>DSA 的 indexer 使用 top-k 算子做稀疏选择，非确定性实现（CUDA top-k）导致 RL 几步后性能急剧下降、熵骤降。改用 <b>torch.topk（确定性）</b>解决此问题，并在 RL 阶段<b>冻结 indexer 参数</b>加速训练。</div></div>
+    <div class="q">
+      "We find that adopting a deterministic top-k operator effectively resolves the training-inference mismatch in DSA indexer token selection... Non-deterministic top-k operators caused drastic performance degradation during RL after only a few steps, accompanied by a sharp drop in entropy."
+      <div class="q-src">— GLM-5 §3.2</div>
+    </div>
+  </div>
+</div>
+
+<!-- Reasoning RL -->
+<div class="card" style="border-left:3px solid #639922">
+  <div class="card-head" style="background:var(--color-background-secondary)">
+    <span class="tag t-green">Reasoning RL · §3.2</span>
+    <span style="font-size:12px;color:var(--color-text-secondary);margin-left:8px">四域混合 · 难度过滤 · domain-specific judge</span>
+  </div>
+  <div class="card-body">
+    <div class="grid2" style="margin-bottom:10px">
+      <div>
+        <div style="font-size:12px;font-weight:500;margin-bottom:6px">数学 &amp; 科学</div>
+        <div class="item"><div class="dot" style="background:#639922"></div><div class="item-text">开源数据集 + 外部标注商协同构建；<b>难度过滤</b>：GLM-4.7 偶尔对 / 始终错，但强教师（GPT-5.2 xhigh / Gemini 3 Pro）可解——精准瞄准模型能力边界。</div></div>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:500;margin-bottom:6px">代码（竞赛 + 科学）</div>
+        <div class="item"><div class="dot" style="background:#639922"></div><div class="item-text">竞赛编程：Codeforces + TACO + SYNTHETIC-2-RL；科学计算：将 STEM 问题分解为最小代码实现作为正确解，构建内部题库。</div></div>
+      </div>
+    </div>
+    <div class="item"><div class="dot" style="background:#639922"></div><div class="item-text"><b>TIR（Tool-Integrated Reasoning）：</b>复用数学/科学 RL 数据中的难题子集，另外与标注商联合构建专门需要外部工具才能回答的 STEM 题，让模型学会在推理时主动调用工具。</div></div>
+    <div class="item"><div class="dot" style="background:#639922"></div><div class="item-text"><b>四域均衡混合训练：</b>数学/科学/代码/TIR 四域大致均衡混合，各域配置专属 judge model 或评测系统给出二值 outcome reward，混合训练下每域均观察到稳定且显著的增益。</div></div>
+  </div>
+</div>
+
+<!-- Agentic RL -->
+<div class="card" style="border-left:3px solid #639922">
+  <div class="card-head" style="background:var(--color-background-secondary)">
+    <span class="tag t-green">Agentic RL · §3.3 / §4</span>
+    <span style="font-size:12px;color:var(--color-text-secondary);margin-left:8px">全异步解耦架构 · 10K+ 真实 SWE 环境 · coding + search</span>
+  </div>
+  <div class="card-body">
+    <div class="item"><div class="dot" style="background:#639922"></div><div class="item-text"><b>全异步解耦 RL 基础设施（核心创新）：</b>同步 RL 在长时序 agent rollout 期间 GPU 严重空闲（rollout 慢，训练等待）。GLM-5 通过 <b>Multi-Task Rollout Orchestrator</b> 将推理引擎和训练引擎完全解耦，支持跨多种 agentic 任务框架的高吞吐量联合训练，rollout 和 training 并行推进不再互等。</div></div>
+    <div class="item"><div class="dot" style="background:#639922"></div><div class="item-text"><b>Token-in-Token-out（TITO）Gateway：</b>异步 off-policy 条件下，轨迹采样时的 tokenization 和训练时可能不一致，导致 action-token 对应错位。TITO gateway 在 action 粒度保持精确 token 对应，消除 re-tokenization 引入的 mismatch。</div></div>
+    <div class="item"><div class="dot" style="background:#639922"></div><div class="item-text"><b>Direct Double-sided Importance Sampling：</b>异步场景下 rollout 策略和训练策略存在 off-policy 偏差。在 rollout log-prob 上施加 token 级双边 clip（[1-ε_l, 1+ε_h]），高效控制 off-policy bias，<b>无需存储历史策略 checkpoint</b>（存储成本极高）。</div></div>
+    <div class="item"><div class="dot" style="background:#639922"></div><div class="item-text"><b>10K+ SWE + Terminal 真实环境：</b>构建超过 1 万个可验证的真实软件工程训练场景（含 GitHub issue 修复和终端任务），直接在真实代码仓库沙箱中做 RL，execution-based reward。</div></div>
+    <div class="item"><div class="dot" style="background:#639922"></div><div class="item-text"><b>高难度多跳搜索数据：</b>为 search agent 构建自动化可扩展的复杂多步推理数据合成 pipeline，生成需要多次搜索才能回答的难题作为 RL 训练素材。</div></div>
+    <div class="q">
+      "We scale verifiable training environments across three domains: over 10K real-world Software Engineering (SWE), terminal tasks, and high-difficulty multi-hop search tasks... By decoupling inference and training engines via a central Multi-Task Rollout Orchestrator, we achieve high-throughput joint training across diverse agentic workloads."
+      <div class="q-src">— GLM-5 §3.3 / §4</div>
+    </div>
+  </div>
+</div>
+
+<!-- General RL -->
+<div class="card" style="border-left:3px solid #639922">
+  <div class="card-head" style="background:var(--color-background-secondary)">
+    <span class="tag t-green">General RL · §3.4</span>
+    <span style="font-size:12px;color:var(--color-text-secondary);margin-left:8px">三维优化目标 + 混合 Reward + Human-in-the-loop</span>
+  </div>
+  <div class="card-body">
+    <div class="grid3" style="margin-bottom:10px">
+      <div class="mini"><b>维度①：基础正确性</b><br>消除指令跟随失败、逻辑矛盾、事实错误、知识幻觉、语言不流畅。<b>作为所有后续优化的前提</b>——含事实错误的回答无论多精美都会误导用户。</div>
+      <div class="mini"><b>维度②：情感智能</b><br>优化用户体验——共情、洞察力、贴近自然人类沟通风格。解决纯模型优化收敛到"模型腔"（冗长、模式化、缺乏人情味）的问题。</div>
+      <div class="mini"><b>维度③：任务专项质量</b><br>写作/文本处理/主客观问答/角色扮演/翻译等各类任务的细粒度优化，从"可用"提升到"高质量"。</div>
+    </div>
+    <div class="item"><div class="dot" style="background:#639922"></div><div class="item-text"><b>混合 Reward System（三源融合）：</b>Rule-based（精确可解释但覆盖有限）+ ORM outcome reward model（低方差高效率但易被 hacking）+ GRM generative reward model（抗 hacking 强但方差高）。三者融合互补，平衡精确性、效率和鲁棒性。</div></div>
+    <div class="item"><div class="dot" style="background:#639922"></div><div class="item-text"><b>Human-in-the-loop 风格对齐：</b>引入高质量人类专家撰写的回答作为<b>风格和质量锚点</b>，防止纯模型优化收敛到"认得出是 AI 写的"的模式。人类回答让模型习得更自然、有层次的表达方式。</div></div>
+    <div class="q">
+      "Rather than relying solely on model-generated responses, we introduce expert human responses as stylistic and qualitative anchors. This is motivated by the observation that purely model-generated optimization tends to converge toward recognizably 'model-like' patterns—often verbose, formulaic, or lacking the nuance of skilled human writing."
+      <div class="q-src">— GLM-5 §3.4</div>
+    </div>
+  </div>
+</div>
+
+<!-- Cross-Stage Distillation -->
+<div class="card" style="border-left:3px solid #888780">
+  <div class="card-head" style="background:var(--color-background-secondary)">
+    <span class="tag t-gray">On-Policy Cross-Stage Distillation · §3.5</span>
+    <span style="font-size:12px;color:var(--color-text-secondary);margin-left:8px">防止多阶段 RL 的灾难性遗忘</span>
+  </div>
+  <div class="card-body">
+    <div class="item"><div class="dot" style="background:#888780"></div><div class="item-text"><b>问题：</b>顺序执行 Reasoning RL → Agentic RL → General RL，每个阶段优化不同目标，后阶段会累积降解前阶段获得的能力（灾难性遗忘）。</div></div>
+    <div class="item"><div class="dot" style="background:#888780"></div><div class="item-text"><b>解法：以各阶段末端 checkpoint 为 teacher，做 on-policy 蒸馏。</b>将 advantage 项替换为 log(π_teacher / π_student)，即让 student 学习靠近 teacher 的分布。从各 teacher 的 RL 训练集中混合采样 prompt，group size 设为 1（因 advantage 直接由 teacher-student gap 给出，无需大批量估计）。</div></div>
+    <div class="item"><div class="dot" style="background:#888780"></div><div class="item-text"><b>效果：</b>快速找回 SFT 和各 RL 阶段获得的能力，无需重新完整训练，作为整个后训练管线的最终收尾阶段。</div></div>
+    <div class="q">
+      "The final checkpoints from the preceding training stages serve as teacher models... The training loss can be obtained by replacing the advantage term with log(π_teacher / π_student). The group size in the GRPO algorithm is configured to 1 to increase data throughput, as it is no longer necessary to maintain a large group of samples per prompt to estimate advantages."
+      <div class="q-src">— GLM-5 §3.5</div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+(function(){
+  function postH(){
+    var h = Math.max(document.documentElement.scrollHeight || 0, document.body ? document.body.scrollHeight : 0);
+    if (h > 80 && window.parent !== window) {
+      window.parent.postMessage({ type: "dz-widget-height", id: location.pathname.split("/").pop(), height: h }, "*");
+    }
+  }
+  window.addEventListener("load", postH);
+  window.addEventListener("resize", postH);
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(postH).observe(document.documentElement);
+  }
+  setTimeout(postH, 120);
+  setTimeout(postH, 600);
+})();
+</script>

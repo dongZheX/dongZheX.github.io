@@ -1,0 +1,1077 @@
+/**
+ * Zhe Dong (dongZheX.github.io) — Minimalist Anthropic-Style Blog List & Reader
+ *
+ * - Clean vertical editorial cover list on the desk (.card-blog)
+ * - Bespoke Anthropic-style matte warm editorial cover illustrations (terracotta, oat, sage, ochre, slate)
+ * - Opens interactive HTML exhibits (`type: "html"`) or Markdown + KaTeX essays seamlessly
+ * - Syncs Daylight / Night Lamp and ZH / EN with the desk
+ */
+
+(function () {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+  const bridge = () =>
+    window.DESK_BRIDGE || {
+      getLang: () => (document.documentElement.lang === "zh-CN" ? "zh" : "en"),
+      getLight: () => document.documentElement.getAttribute("data-light") || "day",
+      toggleLight: () => {},
+      showToast: () => {},
+      playClick: () => {},
+      playPaperRustle: () => {},
+      copyText: async (text) => navigator.clipboard?.writeText(text),
+    };
+
+  const UI = {
+    desk: { zh: "返回书桌", en: "Desk" },
+    fullTab: { zh: "独立全屏", en: "Full Tab" },
+    copyLink: { zh: "复制链接", en: "Copy Link" },
+    copiedLink: { zh: "已复制文章链接", en: "Link copied" },
+    tocTitle: { zh: "本页目录", en: "ON THIS PAGE" },
+    copyCode: { zh: "复制", en: "Copy" },
+    copiedCode: { zh: "已复制", en: "Copied" },
+    minRead: { zh: "分钟", en: "min" },
+    prevPost: { zh: "上一篇", en: "PREVIOUS" },
+    nextPost: { zh: "下一篇", en: "NEXT" },
+    empty: { zh: "待上架", en: "Reserved" },
+    shelfPrefix: { zh: "书架", en: "SHELF" },
+    shelfUp: { zh: "上滑书架", en: "Scroll shelf up" },
+    shelfDown: { zh: "下滑书架", en: "Scroll shelf down" },
+    loadError: {
+      zh: "无法加载文章正文，请通过 HTTP 服务访问。",
+      en: "Could not load essay markdown.",
+    },
+    switchPostLang: { zh: "EN", en: "中文" },
+  };
+
+  const blogState = {
+    openMode: null,
+    activeSlug: null,
+    activePostLang: null,
+    cache: new Map(),
+    lastFocus: null,
+    headings: [],
+  };
+
+  function getPosts() {
+    const raw = Array.isArray(window.BLOG_POSTS) ? window.BLOG_POSTS : [];
+    return raw.slice().sort((a, b) => {
+      if (!!b.featured !== !!a.featured) return b.featured ? 1 : -1;
+      return String(b.date || "").localeCompare(String(a.date || ""));
+    });
+  }
+
+  function lang() {
+    return bridge().getLang();
+  }
+
+  function loc(v, overrideLang) {
+    if (!v) return "";
+    if (typeof v === "string") return v;
+    const l = overrideLang || lang();
+    return v[l] ?? v.zh ?? v.en ?? "";
+  }
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  /* ========================================================================
+     Anthropic Editorial Blog Cover Art (Warm Matte Color Field + Bold Charcoal Ink)
+     Palettes inspired by anthropic.com/engineering & anthropic.com/research:
+       - terracotta (#D97757)
+       - oat        (#DDD4C4)
+       - sage       (#8AA28E)
+       - ochre      (#D8AF6E)
+       - slate      (#768D9E)
+     ======================================================================== */
+  const COVER_TONES = {
+    terracotta: { bg: "#D97757", ink: "#191816", cream: "#FAF5EB", accent: "#F2C6B0" },
+    oat:        { bg: "#DFD7C8", ink: "#191816", cream: "#FAF7F0", accent: "#D97757" },
+    sage:       { bg: "#8CA390", ink: "#181A18", cream: "#F6F3EC", accent: "#C6D5C8" },
+    ochre:      { bg: "#D9B06C", ink: "#1A1714", cream: "#FBF7EE", accent: "#F0D8AC" },
+    slate:      { bg: "#768D9E", ink: "#16191D", cream: "#F5F3EE", accent: "#BDCBD6" },
+  };
+
+  function buildAnthropicCoverHtml(post) {
+    if (post.cover) {
+      return `<img src="${escHtml(post.cover)}" alt="${escHtml(loc(post.title))}" loading="lazy" />`;
+    }
+
+    const tone = COVER_TONES[post.tone] || COVER_TONES.terracotta;
+    const art = post.art || "agent-loop";
+    const { bg, ink, cream, accent } = tone;
+
+    let artwork = "";
+
+    if (art === "agent-loop") {
+      // Iconic Anthropic-style modernist editorial illustration:
+      // A continuous agent loop orbiting a central reasoning star, with tool & context blocks
+      artwork = `
+        <!-- Subtle warm architectural frame halo -->
+        <circle cx="240" cy="150" r="96" fill="none" stroke="${cream}" stroke-opacity="0.32" stroke-width="1.5" stroke-dasharray="4 6"/>
+        <!-- Main bold charcoal orbital loop -->
+        <ellipse cx="240" cy="150" rx="118" ry="66" fill="none" stroke="${ink}" stroke-width="2.8"/>
+        <!-- Directional flow ticks on orbit -->
+        <path d="M 232 80 L 246 84 L 234 91" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 248 220 L 234 216 L 246 209" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- Left node: Context Stack (warm cream block with bold charcoal bars) -->
+        <g transform="translate(96, 122)">
+          <rect x="0" y="0" width="52" height="56" rx="8" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+          <line x1="11" y1="16" x2="41" y2="16" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>
+          <line x1="11" y1="28" x2="35" y2="28" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>
+          <line x1="11" y1="40" x2="27" y2="40" stroke="${bg}" stroke-width="3.5" stroke-linecap="round"/>
+        </g>
+
+        <!-- Right node: Tool / Harness Terminal (solid charcoal block with cream prompt) -->
+        <g transform="translate(332, 122)">
+          <rect x="0" y="0" width="52" height="56" rx="8" fill="${ink}" stroke="${ink}" stroke-width="2.6"/>
+          <path d="M 14 20 L 24 28 L 14 36" fill="none" stroke="${cream}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <line x1="27" y1="36" x2="39" y2="36" stroke="${bg}" stroke-width="3" stroke-linecap="round"/>
+        </g>
+
+        <!-- Centerpiece: Anthropic-inspired geometric reasoning spark / compass -->
+        <g transform="translate(240, 150)">
+          <circle cx="0" cy="0" r="36" fill="${cream}" stroke="${ink}" stroke-width="2.8"/>
+          <!-- 8-ray minimalist starburst in charcoal -->
+          <path d="M 0 -22 L 4 -4 L 22 0 L 4 4 L 0 22 L -4 4 L -22 0 L -4 -4 Z" fill="${ink}"/>
+          <circle cx="0" cy="0" r="4.5" fill="${bg}"/>
+        </g>
+
+        <!-- Small balanced editorial accent dots & registration crosses -->
+        <circle cx="176" cy="96" r="6" fill="${ink}"/>
+        <circle cx="304" cy="204" r="6" fill="${cream}" stroke="${ink}" stroke-width="2.4"/>
+        <circle cx="176" cy="204" r="4.5" fill="${accent}" stroke="${ink}" stroke-width="2"/>
+        <circle cx="304" cy="96" r="4.5" fill="${cream}" stroke="${ink}" stroke-width="2"/>
+
+        <!-- Minimal editorial corner registration marks -->
+        <g stroke="${ink}" stroke-opacity="0.4" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
+    } else if (art === "system-one") {
+      // Anthropic-style minimalist editorial illustration for System One Calibrated Decisions:
+      // Parallel candidate tracks converging cleanly onto a calibrated probability bar & spark
+      artwork = `
+        <!-- Subtle architectural coordinate grid halo -->
+        <line x1="74" y1="226" x2="406" y2="226" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>
+
+        <!-- Candidate probability distribution bars (calibrated System One decision) -->
+        <rect x="96" y="168" width="44" height="58" rx="6" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+        <rect x="160" y="138" width="44" height="88" rx="6" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+        <rect x="224" y="72" width="44" height="154" rx="6" fill="${accent}" stroke="${ink}" stroke-width="2.8"/>
+        <rect x="288" y="156" width="44" height="70" rx="6" fill="${ink}" stroke="${ink}" stroke-width="2.6"/>
+        <rect x="352" y="190" width="32" height="36" rx="5" fill="${cream}" stroke="${ink}" stroke-width="2.4"/>
+
+        <!-- Smooth calibration curve arching cleanly across the peaks -->
+        <path d="M 88 184 C 142 174, 188 118, 246 62 C 284 96, 326 164, 394 186" fill="none" stroke="${ink}" stroke-width="2.6" stroke-dasharray="6 5" stroke-linecap="round"/>
+
+        <!-- Focal calibrated decision star atop the winning candidate -->
+        <g transform="translate(246, 50)">
+          <circle cx="0" cy="0" r="18" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+          <path d="M 0 -10 L 2.2 -2.2 L 10 0 L 2.2 2.2 L 0 10 L -2.2 2.2 L -10 0 L -2.2 -2.2 Z" fill="${ink}"/>
+        </g>
+
+        <!-- Minimal editorial registration marks -->
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
+    } else if (art === "coder-strata") {
+      // Anthropic-style modernist archaeological strata illustration for Coder Archaeology:
+      // Single-file tiles -> linked repo graph -> agent loop -> converging context distillation spark
+      artwork = `
+        <!-- Archival strata baseline & vertical archaeological elevation axis -->
+        <line x1="76" y1="234" x2="404" y2="234" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>
+        <line x1="94" y1="74" x2="94" y2="234" stroke="${cream}" stroke-opacity="0.45" stroke-width="1.6" stroke-dasharray="4 5"/>
+
+        <!-- Stratum 1 (Bottom): Single-file isolated blocks -->
+        <rect x="116" y="196" width="56" height="28" rx="5" fill="${cream}" stroke="${ink}" stroke-width="2.5"/>
+        <rect x="184" y="196" width="56" height="28" rx="5" fill="${ink}" stroke="${ink}" stroke-width="2.5"/>
+        <rect x="252" y="196" width="56" height="28" rx="5" fill="${cream}" stroke="${ink}" stroke-width="2.5"/>
+        <rect x="320" y="196" width="56" height="28" rx="5" fill="${accent}" stroke="${ink}" stroke-width="2.5"/>
+
+        <!-- Stratum 2 (Mid): Connected Repo Dependency Graph -->
+        <line x1="158" y1="154" x2="226" y2="146" stroke="${ink}" stroke-width="2.4"/>
+        <line x1="226" y1="146" x2="294" y2="156" stroke="${ink}" stroke-width="2.4"/>
+        <line x1="294" y1="156" x2="352" y2="142" stroke="${ink}" stroke-width="2.4"/>
+        <path d="M 158 154 C 195 174, 256 176, 294 156" fill="none" stroke="${cream}" stroke-width="2.2" stroke-dasharray="4 4"/>
+        <circle cx="158" cy="154" r="11" fill="${cream}" stroke="${ink}" stroke-width="2.5"/>
+        <circle cx="226" cy="146" r="13" fill="${ink}" stroke="${ink}" stroke-width="2.5"/>
+        <circle cx="294" cy="156" r="11" fill="${cream}" stroke="${ink}" stroke-width="2.5"/>
+        <circle cx="352" cy="142" r="10" fill="${accent}" stroke="${ink}" stroke-width="2.5"/>
+
+        <!-- Stratum 3 (Summit): Converging Context Distillation Streams into Compact Core -->
+        <path d="M 134 92 C 176 92, 198 106, 230 92" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M 358 92 C 316 92, 294 106, 262 92" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M 148 64 C 188 76, 212 80, 232 84" fill="none" stroke="${cream}" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M 344 64 C 304 76, 280 80, 260 84" fill="none" stroke="${cream}" stroke-width="2.2" stroke-linecap="round"/>
+
+        <!-- Central distilled agent-weight medallion -->
+        <g transform="translate(246, 86)">
+          <circle cx="0" cy="0" r="24" fill="${cream}" stroke="${ink}" stroke-width="2.8"/>
+          <path d="M 0 -13 L 3 -3 L 13 0 L 3 3 L 0 13 L -3 3 L -13 0 L -3 -3 Z" fill="${ink}"/>
+          <circle cx="0" cy="0" r="3" fill="${bg}"/>
+        </g>
+
+        <!-- Minimal editorial registration marks -->
+        <g stroke="${ink}" stroke-opacity="0.4" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
+    } else if (art === "visual-think") {
+      // Anthropic-style modernist editorial illustration for DeepEyes-v2 (Thinking with Images):
+      // Geometric visual lens / eye framing nested zoom-in crop boxes & reasoning spark
+      artwork = `
+        <!-- Outer architectural crop viewport -->
+        <rect x="82" y="54" width="316" height="192" rx="10" fill="none" stroke="${ink}" stroke-width="2.4" stroke-dasharray="7 5"/>
+        <!-- Corner viewfinder brackets -->
+        <g stroke="${ink}" stroke-width="3.2" stroke-linecap="round" fill="none">
+          <path d="M 102 92 L 102 72 L 122 72"/>
+          <path d="M 378 92 L 378 72 L 358 72"/>
+          <path d="M 102 208 L 102 228 L 122 228"/>
+          <path d="M 378 208 L 378 228 L 358 228"/>
+        </g>
+
+        <!-- Minimalist geometric eye silhouette in warm cream -->
+        <path d="M 122 150 C 164 92, 316 92, 358 150 C 316 208, 164 208, 122 150 Z" fill="${cream}" stroke="${ink}" stroke-width="2.8" stroke-linejoin="round"/>
+
+        <!-- Inner zoomed crop frame intersecting the iris -->
+        <rect x="196" y="106" width="88" height="88" rx="6" fill="none" stroke="${bg}" stroke-width="3"/>
+        <circle cx="240" cy="150" r="34" fill="${ink}"/>
+        <circle cx="240" cy="150" r="15" fill="${cream}"/>
+        <!-- Precision visual spark inside pupil -->
+        <path d="M 240 139 L 242.5 147.5 L 251 150 L 242.5 152.5 L 240 161 L 237.5 152.5 L 229 150 L 237.5 147.5 Z" fill="${ink}"/>
+
+        <!-- Zoom-in magnifier / search connector nodes -->
+        <circle cx="152" cy="150" r="6" fill="${accent}" stroke="${ink}" stroke-width="2.2"/>
+        <circle cx="328" cy="150" r="6" fill="${ink}"/>
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
+    } else if (art === "dynamics-curve") {
+      // Anthropic-style editorial illustration for Learning Dynamics (NTK & Squeezing Effect):
+      // Smooth pre-update distribution shifting into a sharp squeezed argmax peak with gradient arrows
+      artwork = `
+        <!-- Baseline coordinate axes -->
+        <line x1="72" y1="226" x2="408" y2="226" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>
+        <line x1="88" y1="58" x2="88" y2="234" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>
+
+        <!-- Pre-update smooth cream bell distribution -->
+        <path d="M 96 224 C 138 220, 168 164, 212 150 C 256 136, 294 188, 396 224" fill="${cream}" fill-opacity="0.34" stroke="${cream}" stroke-width="2.6" stroke-dasharray="6 5" stroke-linecap="round"/>
+
+        <!-- Post-update squeezed sharp argmax peak (y*) -->
+        <path d="M 96 224 C 154 222, 198 206, 232 132 C 244 104, 254 66, 264 66 C 274 66, 284 108, 296 144 C 322 206, 356 222, 400 224" fill="${cream}" fill-opacity="0.88" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>
+
+        <!-- Upward pull on y* peak -->
+        <line x1="264" y1="66" x2="264" y2="226" stroke="${ink}" stroke-width="1.8" stroke-dasharray="3 4"/>
+        <circle cx="264" cy="66" r="10" fill="${ink}"/>
+        <circle cx="264" cy="66" r="4" fill="${cream}"/>
+
+        <!-- Downward push on rejected y- token -->
+        <circle cx="176" cy="182" r="8" fill="${accent}" stroke="${ink}" stroke-width="2.4"/>
+        <path d="M 176 196 L 176 214 M 170 208 L 176 215 L 182 208" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- Tangent flow vector arc from y- squeezing into y* -->
+        <path d="M 192 162 C 212 128, 228 100, 246 82" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M 238 82 L 247 81 L 245 90" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
+    } else if (art === "graph-attn") {
+      // Anthropic-style modernist editorial illustration for Transformer & GNN:
+      // Fully-connected self-attention lattice intersecting a structured graph motif
+      artwork = `
+        <!-- Subtle attention outer circle halo -->
+        <circle cx="240" cy="150" r="98" fill="none" stroke="${cream}" stroke-opacity="0.34" stroke-width="1.6" stroke-dasharray="5 6"/>
+        <!-- All-pairs attention chords (dashed cream) + GNN sparse structural edges (solid charcoal) -->
+        <g stroke="${cream}" stroke-width="1.8" stroke-opacity="0.72" stroke-dasharray="4 5">
+          <line x1="154" y1="96" x2="326" y2="204"/>
+          <line x1="326" y1="96" x2="154" y2="204"/>
+          <line x1="154" y1="96" x2="326" y2="96"/>
+          <line x1="154" y1="204" x2="326" y2="204"/>
+        </g>
+        <g stroke="${ink}" stroke-width="2.8" stroke-linecap="round">
+          <line x1="154" y1="96" x2="240" y2="150"/>
+          <line x1="326" y1="96" x2="240" y2="150"/>
+          <line x1="154" y1="204" x2="240" y2="150"/>
+          <line x1="326" y1="204" x2="240" y2="150"/>
+          <line x1="154" y1="96" x2="154" y2="204"/>
+          <line x1="326" y1="96" x2="326" y2="204"/>
+        </g>
+
+        <!-- Perimeter graph nodes -->
+        <circle cx="154" cy="96" r="14" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+        <circle cx="326" cy="96" r="14" fill="${ink}" stroke="${ink}" stroke-width="2.6"/>
+        <circle cx="154" cy="204" r="14" fill="${ink}" stroke="${ink}" stroke-width="2.6"/>
+        <circle cx="326" cy="204" r="14" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+
+        <!-- Central focal attention-aggregation medallion -->
+        <g transform="translate(240, 150)">
+          <rect x="-26" y="-26" width="52" height="52" rx="10" fill="${cream}" stroke="${ink}" stroke-width="2.8"/>
+          <path d="M 0 -15 L 3.4 -3.4 L 15 0 L 3.4 3.4 L 0 15 L -3.4 3.4 L -15 0 L -3.4 -3.4 Z" fill="${ink}"/>
+        </g>
+
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
+    } else if (art === "mol-fingerprint") {
+      // Anthropic-style editorial illustration for Neural Molecular Fingerprints:
+      // Hexagonal molecular graph encoding into a crisp binary bit-vector strip
+      artwork = `
+        <!-- Left: Hexagonal benzene-like molecular graph -->
+        <polygon points="154,96 202,124 202,178 154,206 106,178 106,124" fill="${cream}" fill-opacity="0.35" stroke="${ink}" stroke-width="2.8" stroke-linejoin="round"/>
+        <polygon points="154,114 186,133 186,169 154,188 122,169 122,133" fill="none" stroke="${ink}" stroke-width="1.6" stroke-dasharray="4 4"/>
+        <circle cx="154" cy="96" r="9" fill="${cream}" stroke="${ink}" stroke-width="2.5"/>
+        <circle cx="202" cy="124" r="9" fill="${ink}"/>
+        <circle cx="202" cy="178" r="9" fill="${cream}" stroke="${ink}" stroke-width="2.5"/>
+        <circle cx="154" cy="206" r="9" fill="${ink}"/>
+        <circle cx="106" cy="178" r="9" fill="${cream}" stroke="${ink}" stroke-width="2.5"/>
+        <circle cx="106" cy="124" r="9" fill="${accent}" stroke="${ink}" stroke-width="2.5"/>
+
+        <!-- Mapping arrow from molecule to bit-vector -->
+        <line x1="224" y1="150" x2="262" y2="150" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M 254 142 L 264 150 L 254 158" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- Right: Compact Neural Fingerprint bit-vector card -->
+        <rect x="278" y="98" width="114" height="104" rx="8" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+        <rect x="294" y="116" width="18" height="26" rx="3" fill="${ink}"/>
+        <rect x="318" y="116" width="18" height="26" rx="3" fill="${bg}" stroke="${ink}" stroke-width="2"/>
+        <rect x="342" y="116" width="18" height="26" rx="3" fill="${ink}"/>
+        <rect x="366" y="116" width="12" height="26" rx="3" fill="${accent}" stroke="${ink}" stroke-width="2"/>
+        <rect x="294" y="154" width="18" height="26" rx="3" fill="${accent}" stroke="${ink}" stroke-width="2"/>
+        <rect x="318" y="154" width="18" height="26" rx="3" fill="${ink}"/>
+        <rect x="342" y="154" width="18" height="26" rx="3" fill="${bg}" stroke="${ink}" stroke-width="2"/>
+        <rect x="366" y="154" width="12" height="26" rx="3" fill="${ink}"/>
+
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
+    } else if (art === "gnn-message") {
+      // Anthropic-style editorial illustration for GNN Papers Summary:
+      // Concentric k-hop message-passing rings aggregating into a central node
+      artwork = `
+        <!-- 2-hop and 1-hop neighborhood rings -->
+        <circle cx="240" cy="150" r="96" fill="none" stroke="${cream}" stroke-width="2" stroke-dasharray="6 6"/>
+        <circle cx="240" cy="150" r="56" fill="none" stroke="${ink}" stroke-width="2.4"/>
+
+        <!-- Inward message-passing spokes -->
+        <g stroke="${ink}" stroke-width="2.4" stroke-linecap="round">
+          <line x1="240" y1="54" x2="240" y2="124"/>
+          <line x1="240" y1="246" x2="240" y2="176"/>
+          <line x1="144" y1="150" x2="214" y2="150"/>
+          <line x1="336" y1="150" x2="266" y2="150"/>
+          <line x1="172" y1="82" x2="220" y2="130"/>
+          <line x1="308" y1="218" x2="260" y2="170"/>
+        </g>
+
+        <!-- Outer 2-hop & inner 1-hop nodes -->
+        <circle cx="240" cy="54" r="10" fill="${cream}" stroke="${ink}" stroke-width="2.5"/>
+        <circle cx="240" cy="246" r="10" fill="${cream}" stroke="${ink}" stroke-width="2.5"/>
+        <circle cx="144" cy="150" r="10" fill="${ink}"/>
+        <circle cx="336" cy="150" r="10" fill="${ink}"/>
+        <circle cx="172" cy="82" r="9" fill="${accent}" stroke="${ink}" stroke-width="2.4"/>
+        <circle cx="308" cy="218" r="9" fill="${accent}" stroke="${ink}" stroke-width="2.4"/>
+        <circle cx="308" cy="82" r="7" fill="${cream}" stroke="${ink}" stroke-width="2.2"/>
+        <circle cx="172" cy="218" r="7" fill="${cream}" stroke="${ink}" stroke-width="2.2"/>
+
+        <!-- Central aggregated target node -->
+        <circle cx="240" cy="150" r="24" fill="${cream}" stroke="${ink}" stroke-width="2.8"/>
+        <circle cx="240" cy="150" r="9" fill="${ink}"/>
+
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
+    } else if (art === "matrix-bp") {
+      // Anthropic-style editorial illustration for iSQRT-COV Matrix Backprop:
+      // Symmetric covariance matrix grid with forward sqrt & reverse gradient flow arcs
+      artwork = `
+        <!-- Forward top arc (Newton-Schulz) & Reverse bottom arc (Matrix Backprop) -->
+        <path d="M 122 104 C 176 54, 304 54, 358 104" fill="none" stroke="${cream}" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M 349 102 L 360 105 L 356 94" fill="none" stroke="${cream}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 358 196 C 304 246, 176 246, 122 196" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M 131 198 L 120 195 L 124 206" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- Left matrix bracket & 3x3 covariance tiles -->
+        <path d="M 152 94 L 136 94 L 136 206 L 152 206" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 328 94 L 344 94 L 344 206 L 328 206" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- Symmetric matrix cells (highlighted diagonal) -->
+        <rect x="164" y="106" width="44" height="24" rx="4" fill="${ink}"/>
+        <rect x="218" y="106" width="44" height="24" rx="4" fill="${cream}" stroke="${ink}" stroke-width="2.2"/>
+        <rect x="272" y="106" width="44" height="24" rx="4" fill="${accent}" stroke="${ink}" stroke-width="2.2"/>
+
+        <rect x="164" y="138" width="44" height="24" rx="4" fill="${cream}" stroke="${ink}" stroke-width="2.2"/>
+        <rect x="218" y="138" width="44" height="24" rx="4" fill="${ink}"/>
+        <rect x="272" y="138" width="44" height="24" rx="4" fill="${cream}" stroke="${ink}" stroke-width="2.2"/>
+
+        <rect x="164" y="170" width="44" height="24" rx="4" fill="${accent}" stroke="${ink}" stroke-width="2.2"/>
+        <rect x="218" y="170" width="44" height="24" rx="4" fill="${cream}" stroke="${ink}" stroke-width="2.2"/>
+        <rect x="272" y="170" width="44" height="24" rx="4" fill="${ink}"/>
+
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
+    } else if (art === "blocks") {
+      // Stacked modernist editorial blocks / architecture
+      artwork = `
+        <rect x="132" y="168" width="216" height="44" rx="6" fill="${ink}"/>
+        <rect x="156" y="114" width="168" height="44" rx="6" fill="${cream}" stroke="${ink}" stroke-width="2.8"/>
+        <rect x="192" y="64" width="96" height="40" rx="6" fill="${accent}" stroke="${ink}" stroke-width="2.8"/>
+        <circle cx="240" cy="84" r="8" fill="${ink}"/>
+        <line x1="176" y1="136" x2="304" y2="136" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>
+      `;
+    } else if (art === "strata") {
+      // Flowing editorial horizon curves
+      artwork = `
+        <path d="M 60 198 C 140 138, 210 218, 290 154 C 340 114, 385 142, 420 112" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>
+        <path d="M 60 156 C 145 104, 215 178, 298 118 C 345 84, 388 108, 420 82" fill="none" stroke="${cream}" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="290" cy="154" r="14" fill="${cream}" stroke="${ink}" stroke-width="2.8"/>
+        <circle cx="290" cy="154" r="5" fill="${ink}"/>
+      `;
+    } else {
+      // Minimal compass / alignment rings
+      artwork = `
+        <circle cx="240" cy="150" r="84" fill="none" stroke="${ink}" stroke-width="2.6"/>
+        <circle cx="240" cy="150" r="46" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+        <line x1="126" y1="150" x2="354" y2="150" stroke="${ink}" stroke-width="2.2"/>
+        <line x1="240" y1="42" x2="240" y2="258" stroke="${ink}" stroke-width="2.2"/>
+        <circle cx="240" cy="150" r="10" fill="${ink}"/>
+      `;
+    }
+
+    return `
+      <svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMid meet" style="background:${bg}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="480" height="300" fill="${bg}"/>
+        ${artwork}
+      </svg>
+    `;
+  }
+
+  /* ========================================================================
+     1. Render the Tactile Scrollable Blog Bookshelf Vitrine (.card-blog)
+     ======================================================================== */
+  function syncShelfScrollButtons() {
+    const scroller = $("#blog-list");
+    const up = $("#btn-shelf-up");
+    const down = $("#btn-shelf-down");
+    if (!scroller || !up || !down) return;
+    const max = scroller.scrollHeight - scroller.clientHeight;
+    up.disabled = scroller.scrollTop <= 2;
+    down.disabled = max <= 2 || scroller.scrollTop >= max - 2;
+    up.title = loc(UI.shelfUp);
+    down.title = loc(UI.shelfDown);
+  }
+
+  function renderBlogList() {
+    const posts = getPosts();
+    const listEl = $("#blog-list");
+    const labelEl = $("#label-blog");
+    if (!listEl) return;
+
+    if (labelEl) {
+      const base = lang() === "zh" ? "博客橱窗" : "Blog Shelf";
+      labelEl.textContent = `${base} · ${posts.length}`;
+    }
+
+    const postBays = posts.map((p) => {
+      const dateStr = p.updated
+        ? `${String(p.date || "").slice(0, 7)} · ${lang() === "zh" ? "补 " : "upd. "}${String(p.updated).slice(0, 7)}`
+        : String(p.date || "").slice(0, 7);
+      const metaParts = [loc(p.category), dateStr].filter(Boolean);
+      return `
+        <div class="shelf-bay" role="listitem">
+          <button class="blog-entry" type="button" data-open-post="${escHtml(p.slug)}">
+            <div class="blog-cover">${buildAnthropicCoverHtml(p)}</div>
+            <div class="blog-entry-body">
+              <div class="blog-entry-meta mono">
+                <span>${escHtml(metaParts.join(" · "))}</span>
+                ${p.readTime ? `<span>${p.readTime} ${escHtml(loc(UI.minRead))}</span>` : ""}
+              </div>
+              <h3 class="blog-entry-title">${escHtml(loc(p.title))}</h3>
+              ${p.excerpt ? `<p class="blog-entry-excerpt">${escHtml(loc(p.excerpt))}</p>` : ""}
+            </div>
+          </button>
+          <div class="shelf-ledge" aria-hidden="true"></div>
+        </div>
+      `;
+    });
+
+    // Keep at least 3 physical shelf bays so the full-height bookshelf feels grounded & architectural
+    const minBays = 3;
+    const emptyBays = [];
+    for (let i = posts.length; i < minBays; i++) {
+      const slotNo = String(i + 1).padStart(2, "0");
+      emptyBays.push(`
+        <div class="shelf-bay is-empty" aria-hidden="true">
+          <div class="shelf-slot-empty">
+            <span class="shelf-slot-no mono">${escHtml(loc(UI.shelfPrefix))} ${slotNo}</span>
+            <span class="shelf-slot-hint mono">${escHtml(loc(UI.empty))}</span>
+          </div>
+          <div class="shelf-ledge"></div>
+        </div>
+      `);
+    }
+
+    listEl.innerHTML = [...postBays, ...emptyBays].join("");
+
+    $$("[data-open-post]", listEl).forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openPost(btn.dataset.openPost);
+      });
+    });
+
+    requestAnimationFrame(syncShelfScrollButtons);
+  }
+
+  /* ========================================================================
+     2. Markdown + KaTeX + Syntax Highlighting (for .md posts)
+     ======================================================================== */
+  function highlightCode(code, langHint) {
+    const escaped = escHtml(code);
+    const l = String(langHint || "").toLowerCase();
+    if (!l || l === "text" || l === "txt" || l === "plain") return escaped;
+
+    const stash = [];
+    const keep = (html) => {
+      const id = `\x00TOK${stash.length}\x00`;
+      stash.push(html);
+      return id;
+    };
+
+    let out = escaped;
+    if (["python", "py", "bash", "sh", "zsh", "yaml", "yml", "toml"].includes(l)) {
+      out = out.replace(/(#[^\n]*)/g, (m) => keep(`<span class="tok-com">${m}</span>`));
+    } else {
+      out = out.replace(/(\/\*[\s\S]*?\*\/|\/\/[^\n]*)/g, (m) => keep(`<span class="tok-com">${m}</span>`));
+    }
+    out = out.replace(/(&quot;(?:\\.|[^&]|&(?!quot;))*?&quot;|'(?:\\.|[^'])*?'|`(?:\\.|[^`])*?`)/g, (m) =>
+      keep(`<span class="tok-str">${m}</span>`)
+    );
+    const kw =
+      "fn|let|mut|pub|struct|enum|impl|trait|match|def|class|function|const|var|return|if|elif|else|for|in|while|import|from|as|with|try|except|catch|finally|async|await|true|false|True|False|None|null|undefined";
+    out = out.replace(new RegExp(`\\b(${kw})\\b`, "g"), '<span class="tok-kw">$1</span>');
+    out = out.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tok-num">$1</span>');
+    return out.replace(/\x00TOK(\d+)\x00/g, (_, idx) => stash[Number(idx)] || "");
+  }
+
+  let mdLibsPromise = null;
+  function ensureMarkdownLibs() {
+    if (mdLibsPromise) return mdLibsPromise;
+    const loadScript = (src) =>
+      new Promise((resolve) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.async = true;
+        s.onload = resolve;
+        s.onerror = resolve;
+        document.head.appendChild(s);
+      });
+    const loadCss = (href) => {
+      if (document.querySelector(`link[href="${href}"]`)) return;
+      const l = document.createElement("link");
+      l.rel = "stylesheet";
+      l.href = href;
+      document.head.appendChild(l);
+    };
+    loadCss("https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css");
+    mdLibsPromise = Promise.all([
+      window.marked ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"),
+      window.katex ? Promise.resolve() : loadScript("https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"),
+    ]);
+    return mdLibsPromise;
+  }
+
+  function renderMarkdownWithMath(rawMd) {
+    let md = String(rawMd || "").replace(/^---\s*\n[\s\S]*?\n---\s*\n?/, "");
+    const codeStash = [];
+    const mathStash = [];
+
+    md = md.replace(/```[\s\S]*?```/g, (m) => {
+      const id = `@@DZCODE_${codeStash.length}@@`;
+      codeStash.push(m);
+      return id;
+    });
+    md = md.replace(/`[^`\n]+`/g, (m) => {
+      const id = `@@DZCODE_${codeStash.length}@@`;
+      codeStash.push(m);
+      return id;
+    });
+    md = md.replace(/\$\$([\s\S]+?)\$\$/g, (_, expr) => {
+      const id = `@@DZMATH_${mathStash.length}@@`;
+      mathStash.push({ expr: expr.trim(), display: true });
+      return `\n\n${id}\n\n`;
+    });
+    md = md.replace(/(^|[^\\$])\$([^\s$](?:[^$\n]*?[^\s$])?)\$(?!\d)/g, (full, prefix, expr) => {
+      if (/^\d+(?:[.,]\d+)?$/.test(expr.trim())) return full;
+      const id = `@@DZMATH_${mathStash.length}@@`;
+      mathStash.push({ expr: expr.trim(), display: false });
+      return `${prefix}${id}`;
+    });
+    md = md.replace(/@@DZCODE_(\d+)@@/g, (_, i) => codeStash[Number(i)] || "");
+
+    let html =
+      window.marked && typeof window.marked.parse === "function"
+        ? window.marked.parse(md, { gfm: true, breaks: false })
+        : `<p>${escHtml(md).replace(/\n\n+/g, "</p><p>")}</p>`;
+
+    return html.replace(/<p>\s*@@DZMATH_(\d+)@@\s*<\/p>|@@DZMATH_(\d+)@@/g, (_, dIdx, iIdx) => {
+      const item = mathStash[Number(dIdx ?? iIdx)];
+      if (!item) return "";
+      if (window.katex && typeof window.katex.renderToString === "function") {
+        try {
+          return window.katex.renderToString(item.expr, { displayMode: item.display, throwOnError: false, strict: false });
+        } catch {}
+      }
+      return `<code>${escHtml(item.expr)}</code>`;
+    });
+  }
+
+  function enhanceArticleDOM(container, mdFilePath) {
+    const baseDir = mdFilePath ? mdFilePath.replace(/[^/]+$/, "") : "";
+
+    $$("img", container).forEach((img) => {
+      const rawSrc = img.getAttribute("src") || "";
+      if (rawSrc && !/^(?:https?:|\/|data:|#)/i.test(rawSrc)) {
+        img.src = baseDir + rawSrc.replace(/^\.\//, "");
+      }
+      img.loading = "lazy";
+      const alt = (img.getAttribute("alt") || "").trim();
+      const parent = img.parentElement;
+      if (parent && parent.tagName === "P" && parent.childNodes.length === 1 && alt) {
+        const fig = document.createElement("figure");
+        const cap = document.createElement("figcaption");
+        cap.textContent = alt;
+        parent.replaceWith(fig);
+        fig.appendChild(img);
+        fig.appendChild(cap);
+      }
+      img.addEventListener("click", () => {
+        $("#blog-lightbox-img").src = img.src;
+        $("#blog-lightbox-cap").textContent = alt;
+        $("#blog-lightbox").hidden = false;
+      });
+    });
+
+    $$("a", container).forEach((a) => {
+      if (/^https?:/i.test(a.getAttribute("href") || "")) {
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+      }
+    });
+
+    const calloutLabels = {
+      NOTE: { icon: "ⓘ", zh: "说明", en: "NOTE" },
+      TIP: { icon: "✦", zh: "提示", en: "TIP" },
+      IMPORTANT: { icon: "◆", zh: "要点", en: "IMPORTANT" },
+      WARNING: { icon: "▲", zh: "注意", en: "WARNING" },
+      CAUTION: { icon: "!", zh: "警示", en: "CAUTION" },
+    };
+    $$("blockquote", container).forEach((bq) => {
+      const firstP = bq.querySelector("p");
+      if (!firstP) return;
+      const m = firstP.innerHTML.match(/^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(?:<br\s*\/?>|\n)?([\s\S]*)/i);
+      if (!m) return;
+      const kind = m[1].toUpperCase();
+      const meta = calloutLabels[kind];
+      const box = document.createElement("div");
+      box.className = `article-callout is-${kind.toLowerCase()}`;
+      const title = document.createElement("div");
+      title.className = "article-callout-title";
+      title.textContent = `${meta.icon} ${lang() === "zh" ? meta.zh : meta.en}`;
+      box.appendChild(title);
+      if (m[2].trim()) firstP.innerHTML = m[2].trim();
+      else firstP.remove();
+      while (bq.firstChild) box.appendChild(bq.firstChild);
+      bq.replaceWith(box);
+    });
+
+    $$("table", container).forEach((tbl) => {
+      const wrap = document.createElement("div");
+      wrap.className = "table-scroll-wrap";
+      tbl.replaceWith(wrap);
+      wrap.appendChild(tbl);
+    });
+
+    $$("pre > code", container).forEach((codeEl) => {
+      const pre = codeEl.parentElement;
+      const m = (codeEl.className || "").match(/language-([\w-]+)/);
+      const codeLang = m ? m[1] : "text";
+      const rawCode = codeEl.textContent || "";
+      codeEl.innerHTML = highlightCode(rawCode, codeLang);
+
+      const wrap = document.createElement("div");
+      wrap.className = "code-block-wrap";
+      const head = document.createElement("div");
+      head.className = "code-block-head";
+      head.innerHTML = `<span>${escHtml(codeLang.toUpperCase())}</span>`;
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "code-copy-btn";
+      copyBtn.textContent = loc(UI.copyCode);
+      copyBtn.addEventListener("click", () => {
+        bridge().copyText(rawCode, loc(UI.copiedCode));
+        copyBtn.textContent = loc(UI.copiedCode);
+        setTimeout(() => (copyBtn.textContent = loc(UI.copyCode)), 1500);
+      });
+      head.appendChild(copyBtn);
+      pre.replaceWith(wrap);
+      wrap.appendChild(head);
+      wrap.appendChild(pre);
+    });
+
+    const used = new Set();
+    const headings = [];
+    $$("h2, h3", container).forEach((h, idx) => {
+      const txt = h.textContent.trim();
+      let id = txt.toLowerCase().replace(/[^\w\u4e00-\u9fff-]+/g, "-").replace(/^-+|-+$/g, "") || `sec-${idx + 1}`;
+      if (used.has(id)) id = `${id}-${idx + 1}`;
+      used.add(id);
+      h.id = id;
+      headings.push({ id, text: txt, depth: Number(h.tagName.slice(1)), el: h });
+      const anchor = document.createElement("a");
+      anchor.className = "heading-anchor";
+      anchor.href = `#${id}`;
+      anchor.textContent = "#";
+      anchor.addEventListener("click", (e) => {
+        e.preventDefault();
+        h.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      h.appendChild(anchor);
+    });
+    return headings;
+  }
+
+  /* ========================================================================
+     3. Reader Overlay Control
+     ======================================================================== */
+  function syncChrome() {
+    const post = getPosts().find((p) => p.slug === blogState.activeSlug);
+    $("#blog-back-desk-label").textContent = loc(UI.desk);
+    $("#blog-copy-link-label").textContent = loc(UI.copyLink);
+    $("#blog-toc-title").textContent = loc(UI.tocTitle);
+    if ($("#blog-standalone-label")) $("#blog-standalone-label").textContent = loc(UI.fullTab);
+    $("#btn-blog-light").textContent = bridge().getLight() === "day" ? "☀" : "☾";
+
+    const isPost = blogState.openMode === "post" && !!post;
+    $("#btn-blog-copy-link").hidden = !isPost;
+
+    const standaloneBtn = $("#btn-blog-open-standalone");
+    if (standaloneBtn) {
+      const isHtml = isPost && post.type === "html" && typeof post.file === "string";
+      standaloneBtn.hidden = !isHtml;
+      if (isHtml) standaloneBtn.href = post.file;
+    }
+
+    const postLangBtn = $("#btn-blog-post-lang");
+    if (postLangBtn) {
+      const hasBi = isPost && typeof post.file === "object" && post.file.zh && post.file.en;
+      postLangBtn.hidden = !hasBi;
+      if (hasBi) {
+        postLangBtn.textContent = blogState.activePostLang === "zh" ? UI.switchPostLang.zh : UI.switchPostLang.en;
+      }
+    }
+  }
+
+  function showOverlay() {
+    const overlay = $("#blog-overlay");
+    if (!blogState.openMode) blogState.lastFocus = document.activeElement;
+    overlay.hidden = false;
+    document.body.classList.add("blog-open");
+    requestAnimationFrame(() => overlay.classList.add("open"));
+  }
+
+  function closeOverlay(pushUrl = true) {
+    const overlay = $("#blog-overlay");
+    if (overlay.hidden) return;
+    overlay.classList.remove("open");
+    document.body.classList.remove("blog-open");
+    blogState.openMode = null;
+    blogState.activeSlug = null;
+    $("#blog-progress").style.width = "0%";
+    $("#blog-chrome-crumb").classList.remove("visible");
+
+    const profile = window.DESK_DATA?.profile;
+    if (profile) document.title = lang() === "zh" ? profile.titleZh : profile.titleEn;
+
+    if (pushUrl) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("post");
+      url.searchParams.delete("blog");
+      history.pushState({}, "", url.pathname + (url.search ? url.search : ""));
+    }
+
+    setTimeout(() => {
+      if (!blogState.openMode) {
+        overlay.hidden = true;
+        $("#blog-sheet")?.classList.remove("is-interactive");
+        const frame = $("#blog-iframe");
+        if (frame && frame.src !== "about:blank") frame.src = "about:blank";
+      }
+    }, 200);
+
+    try { blogState.lastFocus?.focus({ preventScroll: true }); } catch {}
+    bridge().playPaperRustle();
+  }
+
+  async function openPost(slug, opts = {}) {
+    const { pushUrl = true, postLang = null } = opts;
+    const posts = getPosts();
+    const idx = posts.findIndex((p) => p.slug === slug);
+    if (idx === -1) return;
+
+    const post = posts[idx];
+    const resolvedLang =
+      postLang ||
+      (typeof post.file === "object" && post.file[lang()] ? lang() : post.lang === "en" ? "en" : lang());
+
+    blogState.openMode = "post";
+    blogState.activeSlug = slug;
+    blogState.activePostLang = resolvedLang;
+
+    showOverlay();
+    syncChrome();
+
+    const titleText = loc(post.title, resolvedLang);
+    const subText = loc(post.subtitle, resolvedLang);
+    document.title = `${titleText} · ${lang() === "zh" ? "董喆" : "Zhe Dong"}`;
+
+    if (pushUrl) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("blog");
+      url.searchParams.set("post", slug);
+      history.pushState({ slug }, "", url.pathname + url.search);
+    }
+
+    bridge().playPaperRustle();
+
+    // Interactive standalone HTML post
+    if (post.type === "html" && typeof post.file === "string") {
+      $("#blog-sheet").classList.add("is-interactive");
+      $("#blog-body-scroll").hidden = true;
+      $("#blog-iframe-view").hidden = false;
+      $("#blog-progress").style.width = "0%";
+      $("#blog-chrome-crumb").textContent = titleText;
+      $("#blog-chrome-crumb").classList.add("visible");
+      $("#blog-iframe").src = `${post.file}?theme=${bridge().getLight() === "night" ? "dark" : "light"}`;
+      return;
+    }
+
+    // Markdown essay
+    $("#blog-sheet").classList.remove("is-interactive");
+    $("#blog-iframe-view").hidden = true;
+    $("#blog-body-scroll").hidden = false;
+    $("#blog-reader-view").hidden = false;
+    $("#blog-body-scroll").scrollTop = 0;
+    $("#blog-progress").style.width = "0%";
+    $("#blog-chrome-crumb").textContent = titleText;
+    $("#blog-chrome-crumb").classList.remove("visible");
+
+    const filePath =
+      typeof post.file === "string"
+        ? post.file
+        : post.file?.[resolvedLang] || post.file?.zh || post.file?.en || "";
+
+    let md = "";
+    let loadErr = false;
+    try {
+      const fetchMd = blogState.cache.has(filePath)
+        ? Promise.resolve(blogState.cache.get(filePath))
+        : fetch(`${filePath}?v=1`).then((res) => {
+            if (!res.ok) throw new Error(res.status);
+            return res.text();
+          });
+      const [fetched] = await Promise.all([fetchMd, ensureMarkdownLibs()]);
+      md = fetched;
+      blogState.cache.set(filePath, md);
+    } catch {
+      loadErr = true;
+    }
+
+    if (blogState.openMode !== "post" || blogState.activeSlug !== slug) return;
+
+    const prevPost = posts[idx + 1] || null;
+    const nextPost = posts[idx - 1] || null;
+    const articleEl = $("#blog-article");
+
+    articleEl.innerHTML = `
+      <header class="article-masthead">
+        <div class="article-kicker-row mono">
+          <span>${escHtml(loc(post.category, resolvedLang))}</span>
+          <span>·</span>
+          <span>${escHtml(String(post.date || "").slice(0, 10))}</span>
+        </div>
+        <h1 class="article-title" id="blog-reader-title">${escHtml(titleText)}</h1>
+        ${subText ? `<p class="article-subtitle">${escHtml(subText)}</p>` : ""}
+        <div class="article-hero-plate">${buildAnthropicCoverHtml(post)}</div>
+      </header>
+      <details class="article-mobile-toc" id="article-mobile-toc">
+        <summary>${escHtml(loc(UI.tocTitle))}</summary>
+        <ul id="article-mobile-toc-list"></ul>
+      </details>
+      <div class="article-prose" id="article-prose">${
+        loadErr ? `<p>${escHtml(loc(UI.loadError))}</p>` : renderMarkdownWithMath(md)
+      }</div>
+      ${
+        prevPost || nextPost
+          ? `<footer class="article-footer"><nav class="article-nav-grid">
+              ${
+                prevPost
+                  ? `<button class="article-nav-card prev" type="button" data-jump-post="${escHtml(prevPost.slug)}"><span class="article-nav-dir mono">← ${escHtml(loc(UI.prevPost))}</span><span class="article-nav-title">${escHtml(loc(prevPost.title))}</span></button>`
+                  : `<div></div>`
+              }
+              ${
+                nextPost
+                  ? `<button class="article-nav-card next" type="button" data-jump-post="${escHtml(nextPost.slug)}"><span class="article-nav-dir mono">${escHtml(loc(UI.nextPost))} →</span><span class="article-nav-title">${escHtml(loc(nextPost.title))}</span></button>`
+                  : `<div></div>`
+              }
+            </nav></footer>`
+          : ""
+      }
+    `;
+
+    const headings = enhanceArticleDOM($("#article-prose", articleEl), filePath);
+    blogState.headings = headings;
+
+    const tocNav = $("#blog-toc-nav");
+    const tocRail = $("#blog-toc-rail");
+    if (headings.length >= 2) {
+      tocRail.hidden = false;
+      tocNav.innerHTML = headings
+        .map((h, i) => `<a class="toc-link depth-${h.depth} ${i === 0 ? "active" : ""}" href="#${escHtml(h.id)}" data-toc-id="${escHtml(h.id)}">${escHtml(h.text)}</a>`)
+        .join("");
+      const mobToc = $("#article-mobile-toc", articleEl);
+      const mobList = $("#article-mobile-toc-list", articleEl);
+      if (mobToc && mobList) {
+        mobToc.classList.add("has-items");
+        mobList.innerHTML = headings.map((h) => `<li><a href="#${escHtml(h.id)}" data-toc-id="${escHtml(h.id)}">${escHtml(h.text)}</a></li>`).join("");
+      }
+      $$("[data-toc-id]", $("#blog-overlay")).forEach((a) => {
+        a.addEventListener("click", (e) => {
+          e.preventDefault();
+          document.getElementById(a.dataset.tocId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      });
+    } else {
+      tocRail.hidden = true;
+    }
+
+    $$("[data-jump-post]", articleEl).forEach((btn) => {
+      btn.addEventListener("click", () => openPost(btn.dataset.jumpPost));
+    });
+  }
+
+  function handleScroll() {
+    const scroller = $("#blog-body-scroll");
+    if (blogState.openMode !== "post" || scroller.hidden) return;
+    const max = scroller.scrollHeight - scroller.clientHeight;
+    $("#blog-progress").style.width = `${max > 0 ? Math.min(100, (scroller.scrollTop / max) * 100).toFixed(1) : 0}%`;
+    $("#blog-chrome-crumb").classList.toggle("visible", scroller.scrollTop > 130);
+
+    if (blogState.headings.length) {
+      const top = scroller.getBoundingClientRect().top;
+      let activeId = blogState.headings[0].id;
+      for (const h of blogState.headings) {
+        if (h.el.getBoundingClientRect().top - top <= 110) activeId = h.id;
+        else break;
+      }
+      $$("#blog-toc-nav .toc-link").forEach((l) => l.classList.toggle("active", l.dataset.tocId === activeId));
+    }
+  }
+
+  function initBlog() {
+    renderBlogList();
+    syncChrome();
+
+    const shelfList = $("#blog-list");
+    shelfList?.addEventListener("scroll", syncShelfScrollButtons, { passive: true });
+    $("#btn-shelf-up")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      shelfList?.scrollBy({ top: -220, behavior: "smooth" });
+      bridge().playClick(760);
+    });
+    $("#btn-shelf-down")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      shelfList?.scrollBy({ top: 220, behavior: "smooth" });
+      bridge().playClick(700);
+    });
+
+    $("#btn-blog-close")?.addEventListener("click", () => closeOverlay(true));
+    $("#btn-blog-x")?.addEventListener("click", () => closeOverlay(true));
+    $("#blog-backdrop")?.addEventListener("click", () => closeOverlay(true));
+    $("#btn-blog-copy-link")?.addEventListener("click", () => bridge().copyText(window.location.href, loc(UI.copiedLink)));
+    $("#btn-blog-light")?.addEventListener("click", () => bridge().toggleLight());
+    $("#btn-blog-post-lang")?.addEventListener("click", () => {
+      if (blogState.openMode === "post" && blogState.activeSlug) {
+        openPost(blogState.activeSlug, { pushUrl: false, postLang: blogState.activePostLang === "zh" ? "en" : "zh" });
+      }
+    });
+    $("#blog-body-scroll")?.addEventListener("scroll", handleScroll, { passive: true });
+    $("#blog-lightbox")?.addEventListener("click", () => ($("#blog-lightbox").hidden = true));
+
+    window.addEventListener("keydown", (e) => {
+      if (!$("#blog-lightbox").hidden && e.key === "Escape") {
+        $("#blog-lightbox").hidden = true;
+        return;
+      }
+      if (blogState.openMode && e.key === "Escape") {
+        e.preventDefault();
+        closeOverlay(true);
+      }
+    });
+
+    window.addEventListener("dz-lang-change", () => {
+      renderBlogList();
+      syncChrome();
+      if (blogState.openMode === "post" && blogState.activeSlug) {
+        openPost(blogState.activeSlug, { pushUrl: false });
+      }
+    });
+
+    window.addEventListener("dz-light-change", () => {
+      syncChrome();
+      const frame = $("#blog-iframe");
+      if (frame && !$("#blog-iframe-view").hidden && frame.contentWindow) {
+        frame.contentWindow.postMessage({ type: "dz-theme", light: bridge().getLight() }, "*");
+      }
+    });
+
+    window.addEventListener("message", (e) => {
+      if (e.data && e.data.type === "dz-close-reader" && blogState.openMode) closeOverlay(true);
+    });
+
+    window.addEventListener("popstate", () => {
+      const slug = new URLSearchParams(window.location.search).get("post");
+      if (slug) openPost(slug, { pushUrl: false });
+      else closeOverlay(false);
+    });
+
+    const initialSlug = new URLSearchParams(window.location.search).get("post");
+    if (initialSlug) openPost(initialSlug, { pushUrl: false });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initBlog);
+  else initBlog();
+})();

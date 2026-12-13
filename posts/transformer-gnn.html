@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Transformer &amp; GNN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" />
+  </noscript>
+  <style>
+    :root {
+      --bg: #faf7f0;
+      --surface: #f2ece0;
+      --card: #fcfaf5;
+      --ink: #1e1d1a;
+      --ink-soft: #4e4a43;
+      --ink-muted: #847e72;
+      --line: rgba(45, 39, 31, 0.13);
+      --accent: #b84a2c;
+      --accent-soft: rgba(184, 74, 44, 0.1);
+      --sage: #3f6a4e;
+      --sage-soft: rgba(63, 106, 78, 0.1);
+      --sage-border: rgba(63, 106, 78, 0.32);
+      --code-bg: #1c1b19;
+      --code-ink: #efeae0;
+      --serif: "Cormorant Garamond", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    :root[data-theme="dark"] {
+      --bg: #161513;
+      --surface: #201e1b;
+      --card: #24211e;
+      --ink: #eee9df;
+      --ink-soft: #b8b1a4;
+      --ink-muted: #837c70;
+      --line: rgba(240, 232, 218, 0.13);
+      --accent: #df7451;
+      --accent-soft: rgba(223, 116, 81, 0.14);
+      --sage: #7fb892;
+      --sage-soft: rgba(127, 184, 146, 0.13);
+      --sage-border: rgba(127, 184, 146, 0.34);
+      --code-bg: #100f0e;
+      --code-ink: #ece7dd;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-padding-top: 72px; }
+    html.dz-embedded { scroll-padding-top: 24px; }
+    section[id], h2[id], h3[id], h4[id] { scroll-margin-top: 72px; }
+    html.dz-embedded section[id], html.dz-embedded h2[id], html.dz-embedded h3[id], html.dz-embedded h4[id] { scroll-margin-top: 24px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.84 var(--sans);
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.25s ease, color 0.2s ease;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: rgba(184, 74, 44, 0.35);
+      text-underline-offset: 3px;
+      word-break: break-word;
+    }
+    a:hover { text-decoration-color: var(--accent); }
+    .read-progress {
+      position: fixed; top: 0; left: 0; height: 2.5px; width: 0%;
+      background: var(--accent); z-index: 40; pointer-events: none;
+    }
+    .standalone-bar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 22px;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    html.dz-embedded .standalone-bar { display: none; }
+    .bar-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 30px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--card); color: var(--ink-soft);
+      font: 500 11.5px/1 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .bar-pill:hover { color: var(--accent); border-color: var(--accent); }
+    .page-shell {
+      max-width: 1140px; margin: 0 auto;
+      padding: clamp(28px, 4vw, 48px) clamp(18px, 4vw, 36px) 96px;
+      display: grid; grid-template-columns: minmax(0, 820px) 220px;
+      gap: 44px; align-items: start;
+    }
+    .article { min-width: 0; }
+    .masthead {
+      padding-bottom: 24px; margin-bottom: 28px;
+      border-bottom: 1px solid var(--line); position: relative;
+    }
+    .masthead::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -4px;
+      height: 1px; background: var(--line); opacity: 0.55;
+    }
+    .kicker {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      font: 500 11.5px/1.4 var(--mono); letter-spacing: 0.06em;
+      color: var(--ink-muted); margin-bottom: 14px;
+    }
+    .kicker-tag {
+      color: var(--accent); background: var(--accent-soft);
+      padding: 2px 8px; border-radius: 4px; font-weight: 600;
+    }
+    .kicker-tag.is-sage {
+      color: var(--sage); background: var(--sage-soft); border: 1px solid var(--sage-border);
+    }
+    h1 {
+      margin: 0 0 12px; font-family: var(--serif);
+      font-size: clamp(30px, 4.4vw, 44px); font-weight: 700;
+      line-height: 1.16; letter-spacing: -0.015em;
+    }
+    .lede { margin: 0 0 16px; font-size: 16px; line-height: 1.68; color: var(--ink-soft); }
+    .date-ledger {
+      display: flex; flex-wrap: wrap; gap: 6px 14px;
+      padding: 11px 14px; border-radius: 7px;
+      background: var(--surface); border: 1px solid var(--line);
+      font: 500 12px/1.6 var(--mono); color: var(--ink-soft);
+    }
+    .date-ledger .stamp-new { color: var(--sage); font-weight: 600; }
+    .archive-note {
+      margin: 13px 0 0; padding: 11px 14px; border-radius: 6px;
+      background: var(--sage-soft); border-left: 3.5px solid var(--sage);
+      font-size: 14px; line-height: 1.66; color: var(--ink-soft);
+    }
+    .archive-note a { color: var(--sage); font-weight: 600; text-decoration-color: var(--sage-border); }
+    h2 {
+      font-family: var(--serif); font-size: clamp(23px, 2.8vw, 28px); font-weight: 700;
+      line-height: 1.28; margin: 46px 0 16px; padding-bottom: 9px;
+      border-bottom: 1px solid var(--line);
+    }
+    h3 { font-family: var(--serif); font-size: 20.5px; font-weight: 700; line-height: 1.35; margin: 32px 0 12px; }
+    h4 { font-size: 16px; font-weight: 700; line-height: 1.4; margin: 22px 0 10px; color: var(--ink); }
+    h5 { font-size: 15px; font-weight: 700; line-height: 1.45; margin: 20px 0 8px; color: var(--accent); }
+    p { margin: 0 0 14px; color: var(--ink); }
+    ul, ol { margin: 0 0 16px; padding-left: 22px; }
+    li { margin-bottom: 7px; color: var(--ink); }
+    li > ul, li > ol { margin-top: 6px; margin-bottom: 6px; }
+    strong { font-weight: 600; color: var(--ink); }
+    hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+    blockquote {
+      margin: 16px 0 20px; padding: 12px 16px; border-radius: 6px;
+      background: var(--accent-soft); border-left: 3.5px solid var(--accent);
+      color: var(--ink); font-size: 15px; line-height: 1.72;
+    }
+    blockquote p:last-child { margin-bottom: 0; }
+    code:not(pre code) {
+      font-family: var(--mono); font-size: 0.85em; padding: 1.5px 6px;
+      border-radius: 4px; background: var(--surface); border: 1px solid var(--line); color: var(--accent);
+    }
+    .callout {
+      margin: 18px 0 22px; padding: 13px 16px; border-radius: 6px;
+      background: var(--accent-soft); border-left: 3.5px solid var(--accent);
+      font-size: 14.8px; line-height: 1.68; color: var(--ink);
+    }
+    .callout.is-sage { background: var(--sage-soft); border-left-color: var(--sage); }
+    .callout p:last-child { margin-bottom: 0; }
+    figure {
+      margin: 18px 0; padding: 9px; border-radius: 8px;
+      background: var(--card); border: 1px solid var(--line);
+    }
+    figure img {
+      width: 100%; height: auto; display: block; border-radius: 5px;
+      cursor: zoom-in; background: #fff;
+    }
+    figure.fig-natural img {
+      width: auto; max-width: 100%; margin: 0 auto;
+    }
+    figure.fig-tall img {
+      max-height: 540px; object-fit: contain; object-position: top center;
+    }
+    figure figcaption {
+      margin-top: 8px; padding: 0 4px; font-size: 12.2px; line-height: 1.5;
+      color: var(--ink-muted); display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    }
+    figure figcaption > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+    .fig-zoom-hint { font-family: var(--mono); font-size: 10px; opacity: 0.72; white-space: nowrap; }
+    .fig-grid-2 {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px; margin: 18px 0; align-items: start;
+    }
+    .fig-grid-2 figure { margin: 0; }
+    .exhibit-card {
+      margin: 22px 0; border-radius: 9px; border: 1px solid var(--line);
+      background: var(--card); overflow: hidden;
+      box-shadow: 0 2px 10px rgba(30, 26, 20, 0.04);
+    }
+    .exhibit-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 11px 14px; background: var(--surface);
+      border-bottom: 1px solid var(--line); flex-wrap: wrap;
+    }
+    .exhibit-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; }
+    .exhibit-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .exhibit-badge {
+      font: 600 10px/1 var(--mono); letter-spacing: 0.06em; padding: 3px 7px;
+      border-radius: 4px; background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+    }
+    .exhibit-title { font-size: 14px; font-weight: 600; color: var(--ink); }
+    .exhibit-desc { font-size: 12.2px; color: var(--ink-muted); line-height: 1.45; }
+    .exhibit-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .exhibit-btn {
+      display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px;
+      border-radius: 5px; border: 1px solid var(--line); background: var(--card); color: var(--ink-soft);
+      font: 500 11px/1 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .exhibit-btn:hover { color: var(--accent); border-color: var(--accent); }
+    .exhibit-btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .exhibit-btn.primary:hover { opacity: 0.88; color: var(--bg); }
+    .exhibit-body { display: none; background: #fcfaf5; }
+    .exhibit-card.is-open .exhibit-body { display: block; }
+    .exhibit-frame { width: 100%; height: 520px; border: 0; display: block; background: #fcfaf5; }
+    .code-wrap {
+      margin: 16px 0 20px; border-radius: 8px; overflow: hidden;
+      background: var(--code-bg); border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .code-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 12px; background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      font: 500 10.5px/1 var(--mono); letter-spacing: 0.06em; color: rgba(239, 234, 224, 0.65);
+    }
+    .copy-btn {
+      font: 500 10px/1 var(--mono); color: rgba(239, 234, 224, 0.78);
+      background: none; border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 4px; padding: 3px 8px; cursor: pointer;
+    }
+    .copy-btn:hover { color: #fff; border-color: rgba(255, 255, 255, 0.36); }
+    .code-wrap pre {
+      margin: 0; padding: 14px 16px; overflow-x: auto;
+      font: 13px/1.66 var(--mono); color: var(--code-ink); white-space: pre-wrap; word-break: break-word;
+    }
+    .table-wrap {
+      margin: 16px 0 20px; overflow-x: auto; border-radius: 7px;
+      border: 1px solid var(--line); background: var(--card);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.6px; line-height: 1.56; }
+    th {
+      text-align: left; font-family: var(--mono); font-size: 11.4px;
+      background: var(--surface); padding: 9px 12px; border-bottom: 1px solid var(--line);
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--line); color: var(--ink-soft); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    .math-block {
+      margin: 16px 0; padding: 14px 16px; border-radius: 7px;
+      background: var(--surface); border: 1px solid var(--line);
+      overflow-x: auto; text-align: center; max-width: 100%;
+    }
+    .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 2px 0; }
+    .article-content p, .article-content li { overflow-wrap: anywhere; }
+    .addendum-section { margin-top: 56px; padding-top: 28px; border-top: 2px solid var(--sage); }
+    .addendum-banner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 12px 16px; border-radius: 8px;
+      background: var(--sage-soft); border: 1px solid var(--sage-border); margin-bottom: 18px;
+    }
+    .addendum-pill { font: 600 11px/1 var(--mono); letter-spacing: 0.08em; color: var(--sage); }
+    .addendum-sub { font-size: 13px; color: var(--ink-soft); }
+    .addendum-section h2 { margin-top: 12px; border-bottom-color: var(--sage-border); }
+    .pillar-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin: 18px 0 22px; }
+    .pillar-card {
+      padding: 15px 16px; border-radius: 8px; background: var(--card);
+      border: 1px solid var(--line); border-top: 3px solid var(--sage);
+    }
+    .pillar-kicker { font: 600 10.5px/1 var(--mono); letter-spacing: 0.07em; color: var(--sage); margin-bottom: 6px; }
+    .pillar-title { font-family: var(--serif); font-size: 17.5px; font-weight: 700; margin-bottom: 7px; line-height: 1.3; }
+    .pillar-card p { margin: 0; font-size: 13.8px; line-height: 1.64; color: var(--ink-soft); }
+    .toc-rail { position: sticky; top: 32px; }
+    .toc-inner { padding-left: 16px; border-left: 1px solid var(--line); }
+    .toc-head { font: 600 10px/1 var(--mono); letter-spacing: 0.12em; color: var(--ink-muted); margin-bottom: 12px; }
+    .toc-nav { display: flex; flex-direction: column; gap: 7px; }
+    .toc-nav a { font-size: 12.6px; line-height: 1.4; color: var(--ink-muted); text-decoration: none; transition: color 0.15s ease; }
+    .toc-nav a.sub { padding-left: 10px; font-size: 12px; opacity: 0.88; }
+    .toc-nav a.toc-new { color: var(--sage); font-weight: 600; margin-top: 4px; padding-top: 6px; border-top: 1px dashed var(--line); }
+    .toc-nav a:hover, .toc-nav a.active { color: var(--accent); font-weight: 600; }
+    .toc-nav a.toc-new.active { color: var(--sage); }
+    .lightbox {
+      position: fixed; inset: 0; z-index: 100; background: rgba(14, 13, 11, 0.92);
+      backdrop-filter: blur(8px); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 12px; padding: 24px; cursor: zoom-out;
+    }
+    .lightbox[hidden] { display: none; }
+    .lightbox img { max-width: 94vw; max-height: 84vh; border-radius: 6px; box-shadow: 0 24px 64px rgba(0,0,0,0.55); background: #fff; }
+    .lightbox-cap { margin: 0; font: 400 12px/1.5 var(--mono); color: rgba(244,240,232,0.85); text-align: center; max-width: 760px; }
+    @media (max-width: 1060px) {
+      .page-shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
+      .toc-rail { display: none; }
+    }
+    @media (max-width: 780px) {
+      .fig-grid-2, .pillar-grid { grid-template-columns: 1fr; }
+      body { font-size: 15.5px; }
+      .exhibit-frame { height: 420px; }
+      .article-content .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; vertical-align: middle; }
+    }
+</style>
+</head>
+<body>
+  <div class="read-progress" id="read-progress" aria-hidden="true"></div>
+  <div class="standalone-bar">
+    <a class="bar-pill" href="../">← 返回书桌</a>
+    <button class="bar-pill" id="btn-standalone-theme" type="button" title="切换亮/暗色">☀</button>
+  </div>
+
+  <div class="page-shell">
+    <article class="article">
+      <header class="masthead">
+        <div class="kicker">
+          <span class="kicker-tag">TRANSFORMER &amp; GNN</span>
+          <span>ZHIHU ARCHIVE · 2022 · 32 图解 · 1 公式</span>
+        </div>
+        <h1>Transformer &amp; GNN</h1>
+        <p class="lede">梳理 Transformer 与 GNN 的内在等价关系，涵盖 Transformer in Aggregator / Transformer GNN / Transformer in Pooling，以及 ViT 与 ViG 在视觉问题上的对照。</p>
+        <div class="date-ledger"><span>首发日期：2022-07-08</span><span>·</span><span>原文：<a href="https://zhuanlan.zhihu.com/p/536433171" target="_blank" rel="noopener noreferrer">知乎专栏 ↗</a></span></div>
+      </header>
+
+      <div class="article-content">
+<p>最近看 Transformer 比较多，感觉 GNN 跟 Transformer 几乎是一个东西，所以分享一下。本文不太会介绍背景知识。如有不当，多多讨论。</p><p>懒得打公式，大家看 PPT 好了。</p><h2 id="h-1">1. 背景知识：简单介绍 Transformer 和 GNN 的模型结构，理清两者关系</h2><figure><img alt="图 01" decoding="async" loading="lazy" src="assets/transformer-gnn/fig01.webp"/><figcaption><span>图 01</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>首先，Transformer 和 GNN 都可以处理序列数据，而 GNN 还会拥有一个结构先验。</p><p>从 Transformer 来看，我们需要分别计算 Q(Query), K(Key), V, 然后使用 Q 和 K 来计算自注意力矩阵A，A矩阵代表了 token (节点或词)之间的相关性，使用计算 AV 来完成不同 token 之间的加权融合。</p><p>从 GNN 来看，使用消息传递机制来解释 GNN，每个中心节点与其邻居节点之间进行信息交互，邻居生成的消息通过边传给中心节点，然后进行 Aggregator 操作和 Update 操作。如果我们使用最简单的消息函数(I)和一层 Linear 作为 Updater，则 Y=AXW=AV。</p><p>从上面可以看到，其实 Transformer 和 GNN 的计算其实十分相似，主要区别在于A 的获取：Transformer 通过自注意力构建全连接图（A），而 GNN 则使用预先设定的 A。</p><p class="ztext-empty-paragraph"><br/></p><p>为了更好的理解这两者之间的关系，这里举一个更为贴切的例子, 也是大家很熟悉的GAT：</p><figure><img alt="图 02" decoding="async" loading="lazy" src="assets/transformer-gnn/fig02.webp"/><figcaption><span>图 02</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>GAT的改进在于聚合器的改进，在最简单的 GNN 中每个邻居节点以相同的权重聚合到中心节点，而 在 GAT 中则会为每个邻居计算一个归一化（邻域 内）的 权重。可以注意一下 a_ij 的计算，其跟 Transformer 中自注意力矩阵中的计算十分相似，区别仅仅在于 权重共享,权重计算方式和节点之间的连接关系。所以冥冥之中，感觉两者就是一个东西</p><p>假设图数据有邻接矩阵 A，我们使用Transformer来处理这个数据，在计算自注意力矩阵的过程中 Q 和 K 使用相同的权重，并使用拼接在聚合的方式计算权重，且将根据 A 对自注意力矩阵进行 mask（自注意力矩阵中在A 中为0的位置的置为0）。这时 Transformer 和 GAT 的计算完全一致（当然包括 MULTI-HEAD）。</p><p>讲到这里，我们其实可以断定 GNN和 Transformer 联系非常紧密。</p><p>接下来看一下两者在处理某个任务的时候的异同。</p><h2 id="h-2">二. Transformer in GNNs:</h2><p>本章分为三个部分：（1）Transformer in Aggregator， （2） Graph Transformer ,  (3) Transformer in Pooling.</p><h3 id="h-3">2.1  Transformer in Aggregator</h3><p>Transformer 可以看为一个全连接的 GNN, 在对序列处理的过程中，它更注重 Global Information。而 GNN 更加关注邻域内的信息，结构先验使得GNN 更加关注 Local Information。所以两者在图数据中的应用有一点点相悖，所以前期的工作，Transformer 并不会被应用于全图之上，而是被运用在聚合器中，增加表达能力。</p><p>举例 U2GNN:</p><figure><img alt="图 03" decoding="async" loading="lazy" src="assets/transformer-gnn/fig03.webp"/><figcaption><span>图 03</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 04" decoding="async" loading="lazy" src="assets/transformer-gnn/fig04.webp"/><figcaption><span>图 04</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>这篇论文其实无需多言，我这里简述一下其思想。</p><p>Step1: 首先对每个节点的邻居节点进行采样，采样得到的节点与中心节点组成一个多重集 M.</p><p>Step2: 对于一层 U2GNN，我们要对该多重集进行 T 次 Transformer 操作（包括自注意力模块和 FFN）。</p><p>Step3: T 次Transformer 操作之后，保留中心节点特征来更新当前的中心节点。</p><p>这是一篇非常典型的 Trans in Aggregator, 同类型的还有 GT 等等。</p><p>其实验结果：</p><figure><img alt="图 05" decoding="async" loading="lazy" src="assets/transformer-gnn/fig05.webp"/><figcaption><span>图 05</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>实验结果并没有高很多，插个跑题的点，但是在附录中其使用一个无监督 loss 来增强模型表达，性能爆表，终结这个领域（结果未验证。）</p><figure><img alt="图 06" decoding="async" loading="lazy" src="assets/transformer-gnn/fig06.webp"/><figcaption><span>图 06</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 07" decoding="async" loading="lazy" src="assets/transformer-gnn/fig07.webp"/><figcaption><span>图 07</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>这loss 中，e _v 代表节点 v 的网络输出，o_v 为一个初始化的向量代表我们想要的最终 v 的表示，然后采样一个集合 V'其中包含 v 和 若干 v'（v'是非 v 的节点），这个 loss 跟对比学习中 loss 很像，其目的是让 e_v 只跟o_v 相似，而跟其他节点的最终表示 o_v'不相似，可以看成一种防止过度平滑的操作。所以就这就一飞冲天了？</p><h3 id="h-4">2.2 Transformer GNN</h3><figure><img alt="图 08" decoding="async" loading="lazy" src="assets/transformer-gnn/fig08.webp"/><figcaption><span>图 08</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>这篇文章之前写过，这里贴几张 ppt。</p><figure><img alt="图 09" decoding="async" loading="lazy" src="assets/transformer-gnn/fig09.webp"/><figcaption><span>图 09</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 10" decoding="async" loading="lazy" src="assets/transformer-gnn/fig10.webp"/><figcaption><span>图 10</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 11" decoding="async" loading="lazy" src="assets/transformer-gnn/fig11.webp"/><figcaption><span>图 11</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 12" decoding="async" loading="lazy" src="assets/transformer-gnn/fig12.webp"/><figcaption><span>图 12</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 13" decoding="async" loading="lazy" src="assets/transformer-gnn/fig13.webp"/><figcaption><span>图 13</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>具体的内容大家可以看我之前的文章：<a href="https://zhuanlan.zhihu.com/p/437836852" rel="noopener noreferrer" target="_blank">Do Transformers Really Perform Bad for Graph Representation? - 知乎 (zhihu.com)</a></p><p>这里简单介绍其思想：</p><p>如果单纯使用 Transformer 来处理图数据，则节点之间的结构信息只取决于他们的语义相似度，而忽略了本身的结构先验。所以这里要将结构信息融入到自注意力矩阵 A 中：基于最短路径的空间建模和边建模，基于度的中心性建模。</p><h3 id="h-5">2.3 Transformer in Pooling</h3><p>这个最直接的方式就是直接在 GNN 后面加一个 Transformer，然后取 global token ，可以把这个操作看作一个 pooling 过程。更复杂的，这里简单介绍一下 GMT:</p><figure><img alt="图 14" decoding="async" loading="lazy" src="assets/transformer-gnn/fig14.webp"/><figcaption><span>图 14</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>首先这篇论文提出一种 Graph 上的 MULTI-Head Transformer(GMH):</p><figure class="fig-natural"><img alt="图 15" decoding="async" loading="lazy" src="assets/transformer-gnn/fig15.webp"/><figcaption><span>图 15</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>跟普通 MH 不同的是，将 K,V 两项分别进行一个 GNN 而不是Linear。</p><p>然后是基于 GMH的 GMPool 池化操作：</p><figure class="fig-natural"><img alt="图 16" decoding="async" loading="lazy" src="assets/transformer-gnn/fig16.webp"/><figcaption><span>图 16</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>重点看 S 矩阵，S 矩阵是一个随机初始化(初始所有行都相同)的可学习的参数矩阵， $S\in\mathbb{R}^{K\times D}$ 。K 是我们池化后的节点个数，这里的意思其实是初始化 k 个聚类中心，然后使用 GMPool 模块对原来 N 个节点进行聚类操作，得到 K 个簇，簇内进行一个加权聚合。</p><p>在这个操作中，我们并没有考虑到节点与节点之间的相关性（因为第一部Q=S, K=GNN(H,V)）,所以在进行一个普通的 Transformer 操作，其 Q,K,V 均为 H.</p><figure class="fig-natural"><img alt="图 17" decoding="async" loading="lazy" src="assets/transformer-gnn/fig17.webp"/><figcaption><span>图 17</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>这一步结束后，需要将节点数目K 降为1，所有进行一部 GMPool_1, 这一步其实非常的鸡肋。在作者代码中，计算 Transformer 后，要让自注意力矩阵的列和为1，当 K=1时，自注意力矩阵全为1，然后， GMPool_1就退化乘一个 sum。问过作者，作者有意为之，列和为1比行和为1效果好（是原来的节点分配到新簇中的各个节点，而不是新簇节点以一定比例占有所有其他节点，所以要列和为1，diffPool 也是这样做的）。</p><p>实验就不老生常谈了，总之就是效果好。列一下他这里做的一个可视化实验，Graph Reconstruction:</p><figure><img alt="图 18" decoding="async" loading="lazy" src="assets/transformer-gnn/fig18.webp"/><figcaption><span>图 18</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>首先作者使用 Encoder 对图数据进行编码，而后使用 GMT 进行池化。然后使用池化后的节点进行反向上采样(使用 GMT 中学习到的自注意力矩阵)，使得节点数目恢复成原来的数目，再进行 decode，loss 是 decode 后的 X 的表示和 X 原来表示的距离。这个实验主要在证明它的自注意力矩阵是否学习正确。</p><p>左边的是要讲图数据恢复成原来的形状，比如圆或者正方形（图节点特征代表坐标）。右侧是要正确还原处分子中每个原子的类型。</p><p class="ztext-empty-paragraph"><br/></p><h2 id="h-6">3. Transformer 和 GNN 共同解决视觉问题</h2><h3 id="h-7">3.1 ViT</h3><figure><img alt="图 19" decoding="async" loading="lazy" src="assets/transformer-gnn/fig19.webp"/><figcaption><span>图 19</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>这篇论文相信大家已经非常的熟悉，它将图片转换成 序列后使用 Transformer 进行处理。</p><figure><img alt="图 20" decoding="async" loading="lazy" src="assets/transformer-gnn/fig20.webp"/><figcaption><span>图 20</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>大概包括几个点: （1）使用 Patch Embedding 将图片转化为序列 （2）使用位置编码 （3）使用 [CLS] token 来获得全局表示 （4） Transformer Encoder</p><figure><img alt="图 21" decoding="async" loading="lazy" src="assets/transformer-gnn/fig21.webp"/><figcaption><span>图 21</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 22" decoding="async" loading="lazy" src="assets/transformer-gnn/fig22.webp"/><figcaption><span>图 22</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 23" decoding="async" loading="lazy" src="assets/transformer-gnn/fig23.webp"/><figcaption><span>图 23</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 24" decoding="async" loading="lazy" src="assets/transformer-gnn/fig24.webp"/><figcaption><span>图 24</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><h3 id="h-8">3.2 ViG</h3><figure><img alt="图 25" decoding="async" loading="lazy" src="assets/transformer-gnn/fig25.webp"/><figcaption><span>图 25</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 26" decoding="async" loading="lazy" src="assets/transformer-gnn/fig26.webp"/><figcaption><span>图 26</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 27" decoding="async" loading="lazy" src="assets/transformer-gnn/fig27.webp"/><figcaption><span>图 27</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 28" decoding="async" loading="lazy" src="assets/transformer-gnn/fig28.webp"/><figcaption><span>图 28</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 29" decoding="async" loading="lazy" src="assets/transformer-gnn/fig29.webp"/><figcaption><span>图 29</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>这里的多头使用了分组卷积，降低参数量，但是头数越多，效果越差。</p><figure><img alt="图 30" decoding="async" loading="lazy" src="assets/transformer-gnn/fig30.webp"/><figcaption><span>图 30</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 31" decoding="async" loading="lazy" src="assets/transformer-gnn/fig31.webp"/><figcaption><span>图 31</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>ViT和 ViG 极为相似，区别在于，ViG 只聚合其前 K 个最节点的邻居，且是平均聚合。而 ViT 则是全连接图，按照自注意力矩阵的权重进行聚合。</p><figure><img alt="图 32" decoding="async" loading="lazy" src="assets/transformer-gnn/fig32.webp"/><figcaption><span>图 32</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>还没写完，后期补充。</p>
+      </div>
+    </article>
+
+    <aside class="toc-rail" aria-label="文章目录">
+      <div class="toc-inner">
+        <div class="toc-head">ON THIS PAGE</div>
+        <nav class="toc-nav" id="toc-nav">
+          <a class="active" href="#h-1">1. 背景知识：简单介绍 Transformer 和 GNN 的模型结构，理清两者关系</a>
+<a href="#h-2">二. Transformer in GNNs:</a>
+<a href="#h-3" class="sub">2.1  Transformer in Aggregator</a>
+<a href="#h-4" class="sub">2.2 Transformer GNN</a>
+<a href="#h-5" class="sub">2.3 Transformer in Pooling</a>
+<a href="#h-6">3. Transformer 和 GNN 共同解决视觉问题</a>
+<a href="#h-7" class="sub">3.1 ViT</a>
+<a href="#h-8" class="sub">3.2 ViG</a>
+        </nav>
+      </div>
+    </aside>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" hidden>
+    <img id="lightbox-img" alt="" />
+    <p class="lightbox-cap" id="lightbox-cap"></p>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" defer></script>
+  <script>
+    (function () {
+      const embedded = window.self !== window.top;
+      if (embedded) document.documentElement.classList.add("dz-embedded");
+
+      function applyDeskLight(light) {
+        const theme = light === "night" || light === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("btn-standalone-theme");
+        if (btn) btn.textContent = theme === "dark" ? "☾" : "☀";
+      }
+      const urlTheme = new URLSearchParams(location.search).get("theme");
+      const saved = localStorage.getItem("dz_desk_light");
+      applyDeskLight(urlTheme || saved || "day");
+
+      window.addEventListener("message", (e) => {
+        if (!e.data) return;
+        if (e.data.type === "dz-theme") applyDeskLight(e.data.light);
+        if (e.data.type === "dz-widget-height" && e.data.id) {
+          const frame = document.querySelector(`iframe.exhibit-frame[data-wid="${e.data.id}"]`);
+          if (frame) {
+            const clamped = Math.max(260, Math.min(720, Number(e.data.height) + 18));
+            frame.style.height = clamped + "px";
+          }
+        }
+      });
+
+      document.getElementById("btn-standalone-theme")?.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "day" : "night";
+        localStorage.setItem("dz_desk_light", next);
+        applyDeskLight(next);
+      });
+
+      document.querySelectorAll(".code-wrap").forEach((wrap) => {
+        const btn = wrap.querySelector(".copy-btn");
+        const code = wrap.querySelector("pre code");
+        if (!btn || !code) return;
+        btn.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(code.textContent); btn.textContent = "已复制"; }
+          catch { btn.textContent = "复制失败"; }
+          setTimeout(() => (btn.textContent = "复制"), 1500);
+        });
+      });
+
+      function openExhibit(card) {
+        if (card.classList.contains("is-open")) return;
+        card.classList.add("is-open");
+        const frame = card.querySelector("iframe.exhibit-frame");
+        const src = card.dataset.src;
+        if (frame && src && !frame.getAttribute("src")) {
+          frame.dataset.wid = src.split("/").pop();
+          frame.setAttribute("src", src);
+        }
+        const btn = card.querySelector(".toggle-exhibit");
+        if (btn) btn.textContent = "收起";
+      }
+      function closeExhibit(card) {
+        card.classList.remove("is-open");
+        const btn = card.querySelector(".toggle-exhibit");
+        if (btn) btn.textContent = card.dataset.auto === "1" ? "展开" : "展开查看";
+      }
+      document.querySelectorAll(".exhibit-card").forEach((card) => {
+        const btn = card.querySelector(".toggle-exhibit");
+        btn?.addEventListener("click", () => {
+          if (card.classList.contains("is-open")) closeExhibit(card);
+          else openExhibit(card);
+        });
+      });
+
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((ent) => {
+            if (ent.isIntersecting) { openExhibit(ent.target); io.unobserve(ent.target); }
+          });
+        }, { rootMargin: "240px 0px" });
+        document.querySelectorAll('.exhibit-card[data-auto="1"]').forEach((c) => io.observe(c));
+      }
+
+      const lb = document.getElementById("lightbox");
+      const lbImg = document.getElementById("lightbox-img");
+      const lbCap = document.getElementById("lightbox-cap");
+      document.querySelectorAll("figure img").forEach((img) => {
+        img.addEventListener("click", () => {
+          lbImg.src = img.src;
+          lbImg.alt = img.alt;
+          lbCap.textContent = img.closest("figure")?.querySelector("figcaption span")?.textContent || img.alt;
+          lb.hidden = false;
+        });
+      });
+      lb.addEventListener("click", () => (lb.hidden = true));
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        if (!lb.hidden) { lb.hidden = true; return; }
+        if (embedded) window.parent.postMessage({ type: "dz-close-reader" }, "*");
+      });
+
+      const prog = document.getElementById("read-progress");
+      const anchors = Array.from(document.querySelectorAll("#toc-nav a")).map((a) => ({
+        a,
+        el: document.getElementById(a.getAttribute("href").slice(1)),
+      })).filter((x) => x.el);
+      function onScroll() {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0).toFixed(1) + "%";
+        let cur = anchors[0]?.a;
+        for (const item of anchors) {
+          if (item.el.getBoundingClientRect().top <= 130) cur = item.a;
+        }
+        anchors.forEach((item) => item.a.classList.toggle("active", item.a === cur));
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      window.addEventListener("DOMContentLoaded", () => {
+        if (typeof window.renderMathInElement === "function") {
+          window.renderMathInElement(document.body, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+            ],
+            throwOnError: false,
+            strict: false,
+          });
+        }
+      });
+    })();
+  </script>
+
+</body>
+</html>
