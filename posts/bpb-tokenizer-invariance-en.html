@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="Zhe Dong" />
+  <title>Is Bits-Per-Byte Really Tokenizer-Invariant?</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <link
+    href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" />
+  </noscript>
+  <style>
+    :root {
+      --bg: #faf7f0;
+      --pn: #f2ece0;
+      --card: #fcfaf5;
+      --ink: #1e1d1a;
+      --ink-soft: #4a463f;
+      --sl: #7c7569;
+      --ln: rgba(45, 39, 31, 0.14);
+      --accent: #b84a2c;
+      --accent-soft: rgba(184, 74, 44, 0.09);
+      --sage: #3f6a4e;
+      --sage-soft: rgba(63, 106, 78, 0.1);
+      --y: #ffd84a;
+      --serif: "Cormorant Garamond", "Noto Serif SC", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    :root[data-theme="dark"] {
+      --bg: #161513;
+      --pn: #1f1d1a;
+      --card: #24211e;
+      --ink: #eee9df;
+      --ink-soft: #bab3a6;
+      --sl: #8a8376;
+      --ln: rgba(240, 232, 218, 0.14);
+      --accent: #df7451;
+      --accent-soft: rgba(223, 116, 81, 0.14);
+      --sage: #7fb892;
+      --sage-soft: rgba(127, 184, 146, 0.13);
+      --y: #ffd84a;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; min-width: 0; }
+    html { scroll-padding-top: 72px; overflow-x: clip; }
+    html.dz-embedded { scroll-padding-top: 24px; }
+    h2[id], h3[id], section[id] { scroll-margin-top: 72px; }
+    html.dz-embedded h2[id], html.dz-embedded h3[id], html.dz-embedded section[id] { scroll-margin-top: 24px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16.5px/1.82 var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+      transition: background-color 0.25s ease, color 0.2s ease;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: rgba(184, 74, 44, 0.35);
+      text-underline-offset: 3px;
+    }
+    a:hover { text-decoration-color: var(--accent); }
+    strong, b { font-weight: 600; color: var(--ink); }
+
+    .read-progress {
+      position: fixed; top: 0; left: 0; height: 2.5px; width: 0%;
+      background: var(--accent); z-index: 40; pointer-events: none;
+    }
+    .standalone-bar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 22px;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--ln);
+    }
+    html.dz-embedded .standalone-bar { display: none; }
+    .bar-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 30px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink-soft);
+      font: 500 11.5px/1 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .bar-pill:hover { color: var(--accent); border-color: var(--accent); }
+
+    .col {
+      max-width: 760px;
+      margin: 0 auto;
+      padding-left: max(20px, env(safe-area-inset-left, 0px));
+      padding-right: max(20px, env(safe-area-inset-right, 0px));
+    }
+
+    .masthead {
+      padding-top: clamp(32px, 5vw, 54px);
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--ln);
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-family: var(--serif);
+      font-size: clamp(34px, 5vw, 50px);
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: -0.015em;
+    }
+    .meta-strip {
+      display: flex; flex-wrap: wrap; gap: 6px 10px;
+      font: 400 13px/1.5 var(--mono); color: var(--sl);
+    }
+
+    .toc {
+      display: flex; flex-wrap: wrap; gap: 4px 6px;
+      margin: 16px 0 0; padding: 0;
+    }
+    .toc a {
+      flex: none; text-decoration: none;
+      font: 500 13px/1.2 var(--sans);
+      color: var(--sl);
+      padding: 5px 8px; border-radius: 5px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .toc a:hover { background: var(--pn); color: var(--ink); border-color: var(--ln); }
+
+    main { padding-top: 26px; }
+    h2 {
+      font-family: var(--serif);
+      font-size: clamp(24px, 3vw, 31px);
+      font-weight: 700;
+      line-height: 1.26;
+      margin: 54px 0 18px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--ln);
+    }
+    h3 {
+      font-family: var(--serif);
+      font-size: 21px;
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 34px 0 12px;
+    }
+    p { margin: 0 0 1.12em; color: var(--ink); }
+    ul, ol { margin: 0 0 1.18em; padding-left: 1.35em; }
+    li { margin-bottom: 0.55em; color: var(--ink); }
+    code:not(pre code) {
+      font-family: var(--mono); font-size: 0.85em;
+      padding: 1.5px 6px; border-radius: 4px;
+      background: var(--pn); border: 1px solid var(--ln); color: var(--accent);
+    }
+
+    .math-block {
+      position: relative;
+      margin: 18px 0 22px;
+      padding: 14px 18px;
+      border-radius: 8px;
+      background: var(--pn);
+      border: 1px solid var(--ln);
+      overflow-x: auto;
+      text-align: center;
+    }
+    .katex { position: relative; }
+    .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 2px 0; margin: 0 !important; }
+
+    .note-box {
+      margin: 20px 0 24px;
+      padding: 14px 17px;
+      border-radius: 7px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-left: 3.5px solid var(--accent);
+      font-size: 14.8px;
+      line-height: 1.7;
+      color: var(--ink-soft);
+    }
+    .note-box.is-sage { border-left-color: var(--sage); background: var(--sage-soft); color: var(--ink); }
+    .note-box p:last-child { margin-bottom: 0; }
+
+    .table-wrap {
+      margin: 20px 0 24px;
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid var(--ln);
+      background: var(--card);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.6; }
+    th {
+      text-align: left; font-family: var(--mono); font-size: 11.4px;
+      background: var(--pn); padding: 10px 13px; border-bottom: 1px solid var(--ln);
+      color: var(--ink);
+    }
+    td { padding: 10px 13px; border-bottom: 1px solid var(--ln); color: var(--ink-soft); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+
+    .fig {
+      max-width: min(720px, calc(100% - 40px));
+      margin: 24px auto 28px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .cvw {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9.4;
+      background: var(--pn);
+      border-bottom: 1px solid var(--ln);
+    }
+    @media (max-width: 640px) { .cvw { aspect-ratio: 4 / 3; } }
+    .cvw canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: block; touch-action: pan-y; cursor: grab;
+    }
+    .rp {
+      position: absolute; right: 10px; top: 10px;
+      height: 28px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink);
+      font: 600 11.5px/1 var(--mono); cursor: pointer;
+    }
+    .rp:hover { border-color: var(--accent); color: var(--accent); }
+    figcaption {
+      margin: 0; padding: 12px 16px 14px;
+      font-size: 13.2px; line-height: 1.64; color: var(--sl);
+    }
+    figcaption b { color: var(--ink); }
+
+    .refs { padding-left: 1.35em; font-size: 14.2px; line-height: 1.7; }
+    .refs li { margin-bottom: 0.65em; color: var(--ink-soft); }
+    .refs span { color: var(--sl); display: inline; }
+    .ft {
+      color: var(--sl); font-size: 13.5px; line-height: 1.65;
+      border-top: 1px solid var(--ln); padding-top: 16px; margin: 44px 0 80px;
+    }
+
+    @media (max-width: 740px) {
+      body { font-size: 15.5px; }
+      .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; vertical-align: middle; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="read-progress" id="read-progress" aria-hidden="true"></div>
+
+  <div class="standalone-bar">
+    <a class="bar-pill" href="../">← Back to Desk</a>
+    <div style="display:flex;gap:8px;align-items:center">
+      <a class="bar-pill" href="bpb-tokenizer-invariance.html" title="阅读中文版">中文</a>
+      <button class="bar-pill" id="btn-standalone-theme" type="button" title="Toggle Light / Dark">☀</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="col">
+      <div class="masthead">
+        <h1>Is Bits-Per-Byte Really Tokenizer-Invariant?</h1>
+        <div class="meta-strip">
+          <span>Drafted 2026-06-22</span>
+          <span>·</span>
+          <span>Reviewed &amp; updated 2026-12-14</span>
+          <span>·</span>
+          <span>BPB factorization, perfect-model invariance, granularity-capacity interaction, and the canonical vs. marginal gap</span>
+        </div>
+        <nav class="toc" aria-label="Contents">
+          <a href="#s-def">Definition &amp; Two Factors</a>
+          <a href="#s-perfect">Perfect-Model Invariance</a>
+          <a href="#s-real">Why Real Models Diverge</a>
+          <a href="#s-practice">Comparability Rules</a>
+          <a href="#s-impl">Implementation Pitfalls</a>
+          <a href="#s-long-traj">Long-Context &amp; Trajectories</a>
+          <a href="#s-ref">References</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="col">
+      <p>When comparing pretrained LLMs across different vocabularies, <strong>BPB (Bits-Per-Byte)</strong> is routinely treated as a tokenizer-invariant ruler. Look a little closer, and you realize BPB measures the lossless compression efficiency of the combined <em>tokenizer + weights</em> system, not the neural network weights in isolation.</p>
+
+      <div class="note-box">
+        <p><strong>Bottom line:</strong> For a <strong>perfect model</strong> with lossless invertible tokenization and zero mass on non-canonical splits, BPB is strictly invariant to the tokenizer. For <strong>finite-capacity real models</strong>, it is not strictly invariant: even completely untrained uniform models can differ by almost 4 bits/byte solely from vocabulary choice. Still, as long as evaluation bytes and context windows are aligned, and you remember you are benchmarking the full system rather than weights alone, BPB remains the most practical cross-tokenizer compression metric we have.</p>
+      </div>
+
+      <!-- 1 -->
+      <h2 id="s-def">1. What BPB Is: Splitting the Formula into Two Factors</h2>
+      <p>BPB divides a model's total negative log-likelihood in bits by the <strong>raw UTF-8 byte count</strong> of the text:</p>
+
+      <div class="math-block">
+        $$\text{BPB} = \frac{1}{N_{\text{bytes}}}\sum_{i=1}^{N_{\text{tok}}} -\log_2 P(t_i \mid t_{&lt;i})$$
+      </div>
+
+      <p>Intuitively, it is the average number of bits needed to encode each byte. Factoring it into two terms exposes how the tokenizer enters:</p>
+
+      <div class="math-block">
+        $$\text{BPB}
+        = \underbrace{\left(\frac{1}{N_{\text{tok}}}\sum_{i=1}^{N_{\text{tok}}} -\log_2 P(t_i \mid t_{&lt;i})\right)}_{\text{per-token cross-entropy}\;=\;\log_2 \text{PPL}\;(\text{bits/token})}
+        \times
+        \underbrace{\frac{N_{\text{tok}}}{N_{\text{bytes}}}}_{\text{tokens/byte (inverse compression)}}$$
+      </div>
+
+      <p>Note that the first factor is <strong>per-token cross-entropy ($\log_2 \text{PPL}$)</strong> in bits, not perplexity $\text{PPL} = 2^H$ itself. BPB is per-token bits divided by average bytes per token.</p>
+      <p>Both factors depend on the tokenizer. A common shortcut claims they "cancel out," which fails immediately on any imperfect model. A two-line check on completely <strong>untrained uniform models</strong> proves it (Schaeffer &amp; Koyejo, 2026): guessing uniformly over vocabulary size $V$ costs $\log_2 V$ bits per token:</p>
+      <ul>
+        <li><strong>Byte-level tokenizer ($V = 256$, $N_{\text{tok}}/N_{\text{bytes}} = 1$):</strong> $\text{BPB} = \log_2 256 \times 1 = \mathbf{8.00}\text{ bits/byte}$.</li>
+        <li><strong>Large BPE ($V = 128{,}000$, averaging $4$ bytes/token so $N_{\text{tok}}/N_{\text{bytes}} = 0.25$):</strong> $\text{BPB} = \frac{\log_2 128{,}000}{4} \approx \mathbf{4.24}\text{ bits/byte}$.</li>
+      </ul>
+      <p>Neither network has learned a single bit from data—both predict strictly at chance—yet their BPB differs by nearly <strong>3.8 bits/byte</strong> (Fig. 1). Building the large BPE vocabulary already performed static dictionary compression before the neural network ever ran.</p>
+    </div>
+
+    <figure class="fig" id="f-bpb-factor">
+      <div class="cvw"><canvas aria-label="3D animation showing untrained uniform byte-level vs large-BPE models differing by 3.76 BPB before converging toward true entropy under training"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Fig. 1 (The two factors do not automatically cancel, schematic)</b>　The same 8-byte string becomes 8 tokens on a byte-level tokenizer (left) versus 2 long tokens on a 128K BPE (right). Untrained uniform models already diverge (8.00 vs. 4.24 BPB) from static vocabulary compression alone; only as training approaches a perfect model do both bars converge onto the true entropy rate floor. (Drag any 3D figure to rotate.)</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 2 -->
+      <h2 id="s-perfect">2. Why BPB Really Is Invariant for a Perfect Model</h2>
+      <p>If untrained models diverge so widely, why do technical reports (such as Microsoft AI's MAI-Thinking-1 report) treat BPB as tokenizer-invariant? Because the claim implicitly assumes a <strong>perfect model</strong> that matches the true data distribution.</p>
+      <p>By the chain rule of probability, summing per-token bits equals the negative log-probability of the canonical token sequence $T(s)$:</p>
+
+      <div class="math-block">
+        $$\sum_{i=1}^{N_{\text{tok}}} -\log_2 P(t_i \mid t_{&lt;i}) = -\log_2 P(T(s))$$
+      </div>
+
+      <p>For this to equal the true string surprisal $-\log_2 P_{\text{data}}(s)$—making BPB converge to the tokenizer-free entropy rate—two exact conditions must hold:</p>
+      <ol>
+        <li><strong>Lossless, invertible encoding ($\text{decode}(T(s)) = s$):</strong> the tokenizer cannot perform lossy normalization (lowercasing, whitespace collapsing, accent stripping, or emitting <code>&lt;unk&gt;</code>). Modern byte-level BPE satisfies this; older WordPiece or lossy NFKC pipelines often did not.</li>
+        <li><strong>Zero probability mass on non-canonical or invalid sequences:</strong> a perfect model trained strictly on canonical sequences $T(s)$ assigns $0$ probability to every alternative split $t' \neq T(s)$ with $\text{decode}(t') = s$ as well as to invalid UTF-8 byte combinations, ensuring $P^*(T(s)) = P_{\text{data}}(s)$.</li>
+      </ol>
+      <p>Under both conditions, slicing the string into 8 bytes or 2 subwords multiplies back to the exact same probability $P_{\text{data}}(s)$. Dividing by fixed $N_{\text{bytes}}$ yields the string's true entropy rate, independent of the tokenizer. The qualifier, however, does all the work: <strong>perfect model</strong>.</p>
+
+      <!-- 3 -->
+      <h2 id="s-real">3. Why BPB Still Varies in Real Models: Primary vs. Secondary Causes</h2>
+      <p>Real LLMs have finite parameters and finite training data. Their BPB still shifts with the tokenizer for two distinct reasons that are worth separating cleanly.</p>
+
+      <h3>Primary cause: granularity × model capacity</h3>
+      <p>A perfect model "sees through" token boundaries; a finite neural network does not, and different granularities change the optimization and modeling difficulty (Fig. 2):</p>
+      <ul>
+        <li><strong>Too fine (e.g., byte-level):</strong> per-step entropy is low, yet sequences explode in length, stretching long-range dependencies across many more attention steps and hurting finite-context modeling.</li>
+        <li><strong>Too coarse (e.g., million-token vocab):</strong> sequences get shorter, yet rare long tokens receive sparse embedding and softmax updates and underfit.</li>
+      </ul>
+      <p>Together, these create a <strong>U-shaped BPB curve</strong> over vocabulary size, with a sweet spot that shifts with model scale and data budget. The two factors do not cancel cleanly on finite models; the residual directly reflects how model capacity interacts with token granularity.</p>
+    </div>
+
+    <figure class="fig" id="f-bpb-sweet">
+      <div class="cvw"><canvas aria-label="3D animation of the U-shaped BPB sweet spot across vocabulary sizes for finite-capacity models versus the flat perfect-model lower bound"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Fig. 2 (Granularity × capacity U-shaped sweet spot, schematic)</b>　Front row: sequence length for the same text shrinks from byte-level (left) to oversized vocabularies (right). Back bars: finite-capacity BPB traces a U-curve, while only the flat gold floor underneath (the perfect-model limit) is truly tokenizer-invariant.</figcaption>
+    </figure>
+
+    <div class="col">
+      <h3>Secondary cause: the strictly positive one-best vs. marginal gap</h3>
+      <p>Independent of capacity interaction, there is a second mathematical bias often confused with the main effect above.</p>
+      <p>An autoregressive LLM defines probabilities over <strong>token sequences</strong>, not raw strings. Multiple valid tokenizations (such as <code>["hello"]</code>, <code>["hel", "lo"]</code>, and <code>["he", "l", "lo"]</code>) decode to the exact same string $s$. Under Shannon information theory, the true bit cost assigned to $s$ sums over every valid split (the marginal probability):</p>
+
+      <div class="math-block">
+        $$-\log_2 P_\theta^{\text{marg}}(s) = -\log_2 \sum_{t:\,\text{decode}(t)=s} P_\theta(t)$$
+      </div>
+
+      <p>Standard BPB evaluation scores only the single canonical tokenization path $T(s)$:</p>
+
+      <div class="math-block">
+        $$\text{BPB}_{\text{1-best}} = \frac{-\log_2 P_\theta(T(s))}{N_{\text{bytes}}}$$
+      </div>
+
+      <p>Since $T(s)$ is just one term in that sum, $P_\theta(T(s)) \le P_\theta^{\text{marg}}(s)$ always holds, giving the exact identity (Fig. 3):</p>
+
+      <div class="math-block">
+        $$\underbrace{-\log_2 P_\theta(T(s))}_{\text{computed 1-best}} \;=\; \underbrace{-\log_2 P_\theta^{\text{marg}}(s)}_{\text{true marginal}} \;+\; \underbrace{\log_2\frac{P_\theta^{\text{marg}}(s)}{P_\theta(T(s))}}_{\ge\,0,\;\text{strictly non-negative gap}}$$
+      </div>
+
+      <p>This gap is always $\ge 0$: one-best BPB strictly <strong>overestimates bits</strong> (underestimates probability) by the mass leaking onto non-canonical tokenizations.</p>
+      <p>It is tempting to assume thorough canonical training drives this gap to zero. Recent work (Geh et al., 2024; Phan et al., 2024; Vieira et al., 2024) adds two important caveats: exact marginalization over all tokenizations is <code>#P-hard</code>, and real LLMs still place non-trivial probability on non-canonical splits—especially across prompt boundaries, mid-word cuts, and Fill-in-the-Middle coding tasks. On long-document benchmarks the gap is usually much smaller than the granularity-capacity effect, yet its size still depends on tokenizer ambiguity.</p>
+    </div>
+
+    <figure class="fig" id="f-bpb-gap">
+      <div class="cvw"><canvas aria-label="3D animation showing multiple valid tokenizations decoding to the same string and the strictly positive gap between 1-best BPB and marginal BPB"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Fig. 3 (One-best vs. marginal BPB gap, schematic)</b>　Left: the same string $s$ can be produced via one canonical path $T(s)$ (gold) or several non-canonical splits (blue). Right: scoring only $T(s)$ always inflates bit cost above the true marginal BPB by a non-negative red gap.</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 4 -->
+      <h2 id="s-practice">4. How to Compare BPB Across Tokenizers in Practice</h2>
+      <p>If BPB is not strictly invariant on real models, why keep using it? Because in practice it makes sense to <strong>treat the tokenizer as part of the system's modeling capability</strong>.</p>
+      <p>Cross-tokenizer BPB is not asking "whose Transformer weights are better"; it asks "whose combined <em>tokenizer + neural network</em> compresses human text more efficiently." Keeping that frame straight leads to four concrete rules:</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>Common Pitfall</th>
+              <th>Clean Protocol</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>System vs. architecture</td>
+              <td>Crediting a BPB drop from a better tokenizer to an architecture tweak</td>
+              <td>Use cross-tokenizer BPB only for <strong>whole-system</strong> comparison; always <strong>fix the tokenizer</strong> for architecture/optimizer ablations</td>
+            </tr>
+            <tr>
+              <td>Byte denominator</td>
+              <td>Counting $N_{\text{bytes}}$ after each model's own NFKC or whitespace normalization</td>
+              <td>Compute $N_{\text{bytes}}$ strictly on the <strong>exact same raw, un-preprocessed UTF-8 bytes</strong></td>
+            </tr>
+            <tr>
+              <td>Context windowing</td>
+              <td>Chunking at fixed token length (e.g., 4096 tokens), silently giving larger vocabularies 2× more raw text context</td>
+              <td>Align evaluation on <strong>fixed byte/character windows</strong> or unchunked full documents, with matched BOS/first-token scoring</td>
+            </tr>
+            <tr>
+              <td>Multilingual &amp; downstream</td>
+              <td>Equating small cross-tokenizer BPB wins with stronger downstream reasoning</td>
+              <td>Watch for byte-fallback spikes on non-English scripts; verify downstream capability directly on task benchmarks</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>One last boundary worth noting: Schaeffer &amp; Koyejo (2026) found that across models trained on identical data with different tokenizers, lower BPB correlates much more weakly with downstream task accuracy than commonly assumed. They formalize this as the <strong>Tokenizer Trilemma</strong>: no single evaluation metric can simultaneously (1) score only the true data distribution best, (2) give identical scores to identical predictive distributions, and (3) tie all untrained uniform models.</p>
+
+      <!-- 5 -->
+      <h2 id="s-impl">5. Engineering Reality: How BPB Is Computed &amp; Six Pitfalls</h2>
+      <p>Pretraining evaluations increasingly rely on NLL / BPB for three reasons: it matches the pretraining loss, skips autoregressive decoding, and ignores fragile extraction quirks (like <code>\boxed{}</code>). In practice, BPB calculation falls into two patterns—<strong>sliding-window document scoring</strong> and <strong>conditional <code>(ctx, pred)</code> scoring</strong>—best seen visually below.</p>
+    </div>
+
+    <figure class="fig" id="f-bpb-window">
+      <div class="cvw"><canvas aria-label="3D sliding-window BPB animation showing full first window and non-overlapping stride L-C with C context tokens"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Fig. 4 (Sliding-window BPB, cf. <code>lm-evaluation-harness</code>, schematic)</b>　With window $L=6$ and context $C=3$, the first window scores all 6 tokens; each subsequent window advances by stride $L-C=3$ (some codebases write $L-C+1$ depending on target-shift indexing). Blue context tokens are not re-scored, while gold tokens accumulate fresh NLL so every token in the document is scored exactly once.</figcaption>
+    </figure>
+
+    <div class="col">
+      <p>For multiple-choice, QA, or trajectory pairs <code>(ctx, pred)</code>, only the target span <code>pred</code> is scored. That boundary hides two opposite traps: concatenating raw strings merges tokens across the boundary, while naively encoding <code>pred</code> alone pushes the model onto a non-canonical split (the exact Section 3 tokenization bias).</p>
+    </div>
+
+    <figure class="fig" id="f-bpb-pair">
+      <div class="cvw"><canvas aria-label="3D comparison of broken plain-text boundary merging vs clean input_ids scoring with explicit BOS and aligned answer span"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Fig. 5 (Conditional <code>(ctx, pred)</code> scoring, schematic)</b>　Left: raw concatenation causes cross-boundary BPE merges, or isolated <code>pred</code> encoding drops the leading space and pays non-canonical bias. Right: pass explicit <code>[BOS]</code> + few-shot <code>ctx</code> (masked) + naturally aligned pure-answer <code>pred</code> via <code>input_ids</code>.</figcaption>
+    </figure>
+
+    <div class="col">
+      <p>When wiring sliding-window or conditional BPB into serving engines (such as SGLang or vLLM), six details silently corrupt scores if left unchecked:</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Stage</th>
+              <th>Silent Failure Mode</th>
+              <th>Clean Practice</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Windowing &amp; serving API</td>
+              <td>Client/server tokenizer drift, or missing prompt-side input logprobs</td>
+              <td>Prefer <code>input_ids</code> (or remote tokenize) + full input <code>logprobs</code>, asserting exact length match</td>
+            </tr>
+            <tr>
+              <td><code>(ctx, pred)</code> boundary</td>
+              <td>Plain-text concat merges across boundary; isolated <code>encode(pred)</code> drops leading space and triggers bias</td>
+              <td>Align natural generation boundaries (include leading space in English <code>pred</code>; leave Chinese bare) and check against <code>encode(ctx+pred)</code></td>
+            </tr>
+            <tr>
+              <td>BOS (<code>add_special_tokens</code>)</td>
+              <td><code>v1/completions</code> auto-injects BOS while raw <code>input_ids</code> / <code>chat</code> do not, corrupting base-model NLL</td>
+              <td>Probe <code>add_special_tokens=True/False</code> at startup and prepend <code>bos_token_id</code> explicitly when needed</td>
+            </tr>
+            <tr>
+              <td>Prefix / prompt cache</td>
+              <td>Cache hits can drop logprobs on cached prefix tokens in some engine configs</td>
+              <td>Disable prefix caching for NLL runs (or force full <code>return_logprobs</code>) and assert <code>len(logprobs) == len(input_ids)</code></td>
+            </tr>
+            <tr>
+              <td>Micro vs. macro pooling</td>
+              <td>Byte-pooling QA items lets a few long answers hijack the benchmark score</td>
+              <td>Use <strong>micro</strong> pooling (total bits ÷ total bytes) for continuous corpora; use per-item <strong>macro</strong> averaging for <code>(ctx, pred)</code> tasks</td>
+            </tr>
+            <tr>
+              <td>QA-to-NLL signal</td>
+              <td>Zero-shot formatting noise inflates NLL; <code>"The answer is "</code> in <code>pred</code> dilutes answer bits</td>
+              <td>Use <strong>few-shot</strong> to lock output format, move boilerplate into <code>ctx</code>, and score only the pure answer span (noting whether CoT is included)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 6 -->
+      <h2 id="s-long-traj">6. Long Context &amp; Agent Trajectories: Why Averaging Every Token Breaks Down</h2>
+      <p>Extending NLL / BPB to <strong>long-context documents</strong> and <strong>multi-turn agent trajectories</strong> runs into the exact same structural bottleneck: <strong>key-token dilution</strong>. Most tokens in a long document are predictable from local syntax or n-gram recurrence, and over 70% of assistant tokens in coding-agent traces are low-entropy formatting or copied code snippets. Averaging across the whole sequence buries the rare retrieval and branching-decision tokens—so you have to filter out the easy noise first (Fig. 6).</p>
+    </div>
+
+    <figure class="fig" id="f-bpb-keytok">
+      <div class="cvw"><canvas aria-label="3D animation of LongPPL/LSD for long-context documents and HE-SNR for agent trajectories filtering out low-entropy noise to isolate key tokens"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Fig. 6 (Key-token filtering for long context &amp; agent traces, schematic)</b>　Left: LongPPL uses Long-Short Difference (LSD) to filter out local n-gram repetitions and isolate tokens that truly depend on distant text. Right: HE-SNR filters out low-entropy copy tokens and out-of-top-10 style mismatches, scoring signal-to-noise only at genuine high-entropy decision forks.</figcaption>
+    </figure>
+
+    <div class="col">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Setting</th>
+              <th>Why Full-Sequence BPB Fails</th>
+              <th>Sharper Evaluation Scheme</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Long context</strong></td>
+              <td>Few tokens require distant context; plain PPL has near-zero correlation with LongBench (Fang et al., 2024)</td>
+              <td><strong>Option A (LongPPL / LSD):</strong> compare long- vs. short-context probabilities and score only high-LSD tokens;<br /><strong>Option B (answer-only span):</strong> convert long-context tasks to <code>(ctx, pred)</code>; since few-shot rarely fits, use a crisp directive like <code>Direct Answer:</code> and score strictly the answer span</td>
+            </tr>
+            <tr>
+              <td><strong>Reading length curves</strong></td>
+              <td>Assuming BPB should always drop with length ignores task structure</td>
+              <td>Code continuation (e.g., RepoBench) tends to drop in BPB with length from n-gram recurrence and richer cues (Hu et al., 2024); needle/distractor retrieval (RULER, NoLiMa, MRCR) grows harder and typically rises with length. Track BPB drops or gentler degradation slopes <strong>across checkpoints of the same model</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Agent trajectories</strong></td>
+              <td>70%+ low-entropy copy/boilerplate; plain PPL drifts downward with turn count, and gold traces confound ability with style match</td>
+              <td><strong>HE-SNR (2026):</strong> isolate high-entropy in-top-10 forks $\mathcal{H} = \{t \mid H_{\text{top10}}(x_t) &gt; \epsilon \wedge x_t \in C_{10}(x_t)\}$ ($\epsilon = \frac{\ln 3 + \ln 4}{2} \approx 1.2425$), then compute $\frac{1}{|\mathcal{H}|}\sum_{t\in\mathcal{H}} \frac{p(x_t)}{H_{\text{top10}}(x_t)}$, largely invariant to turn count</td>
+            </tr>
+            <tr>
+              <td><strong>Extreme-tail hijacking</strong></td>
+              <td>Conversely, ~3% extreme high-loss outliers (e.g., punctuation/format OOD) can hijack the mean</td>
+              <td>Report quantiles like <strong>median / p95</strong> alongside mean BPB (arXiv:2605.24667) so the loss distribution stays visible</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>BPB is not a magic ruler. Keep it in its proper role: a unified-byte measure of lossless compression for a black-box <em>tokenizer + weights</em> system, evaluated with matched raw bytes, aligned context windows, clean serving boundaries, and attention to key-token distributions. Hold the tokenizer fixed when ablating architectures, verify downstream capability on real tasks, and its logic holds up cleanly.</p>
+
+      <!-- ref -->
+      <h2 id="s-ref">References &amp; Further Reading</h2>
+      <ol class="refs">
+        <li><a href="https://arxiv.org/abs/2611.04215" target="_blank" rel="noopener noreferrer">Tokenizer Myths and Where To Find Them</a> <span>— Rylan Schaeffer, Sanmi Koyejo (2026)</span></li>
+        <li><a href="https://arxiv.org/abs/2408.08541" target="_blank" rel="noopener noreferrer">Where is the signal in tokenization space?</a> <span>— Renato Lui Geh, Honghua Zhang, Kareem Ahmed, Benjie Wang, Guy Van den Broeck (2024)</span></li>
+        <li><a href="https://arxiv.org/abs/2406.16829" target="_blank" rel="noopener noreferrer">Understanding and Mitigating Tokenization Bias in Language Models</a> <span>— Buu Phan, Marton Havasi, Matthew Muckley, Karen Ullrich (2024)</span></li>
+        <li><a href="https://arxiv.org/abs/2412.03719" target="_blank" rel="noopener noreferrer">From Language Models over Tokens to Language Models over Characters</a> <span>— Tim Vieira, Ben LeBrun, Mario Giulianelli et al. (2024)</span></li>
+        <li><a href="https://github.com/EleutherAI/lm-evaluation-harness" target="_blank" rel="noopener noreferrer">EleutherAI/lm-evaluation-harness</a> <span>— Rolling-window loglikelihood &amp; BPB evaluation reference</span></li>
+        <li><a href="https://arxiv.org/abs/2410.23771" target="_blank" rel="noopener noreferrer">What is Wrong with Perplexity for Long-context Language Modeling?</a> <span>— Lizhe Fang et al. (2024, LongPPL)</span></li>
+        <li><a href="https://arxiv.org/abs/2406.11238" target="_blank" rel="noopener noreferrer">What Kinds of Tokens Benefit from Distant Text? An Analysis on Long Context Language Modeling</a> <span>— Hu et al. (2024)</span></li>
+        <li><a href="https://arxiv.org/abs/2601.20255" target="_blank" rel="noopener noreferrer">HE-SNR: Uncovering Latent Logic via Entropy for Guiding Mid-Training on SWE-BENCH</a> <span>— (2026)</span></li>
+        <li><a href="https://arxiv.org/abs/2605.24667" target="_blank" rel="noopener noreferrer">When Mean CE Fails: Median CE Can Better Track Language Model Quality</a> <span>— (2026)</span></li>
+      </ol>
+
+      <p class="ft">Note: Revised from the 2026-06-22 original draft, fixing the perplexity vs. cross-entropy distinction, completing both mathematical conditions for perfect-model invariance, adding the untrained uniform counterexample, incorporating 2024–2026 work on tokenization bias, marginalization, Tokenizer Trilemma, LongPPL, and HE-SNR, and illustrating sliding-window, conditional, and key-token BPB mechanics in 3D. Sequence counts, probabilities, and bar heights in Figs. 1–6 are schematic.</p>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" defer></script>
+
+  <!-- Desk theme sync, scroll progress, and KaTeX -->
+  <script>
+    (function () {
+      const embedded = window.self !== window.top;
+      if (embedded) document.documentElement.classList.add("dz-embedded");
+
+      function applyDeskLight(light) {
+        const theme = light === "night" || light === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("btn-standalone-theme");
+        if (btn) btn.textContent = theme === "dark" ? "☾" : "☀";
+      }
+      const urlTheme = new URLSearchParams(location.search).get("theme");
+      const saved = localStorage.getItem("dz_desk_light");
+      applyDeskLight(urlTheme || saved || "day");
+
+      window.addEventListener("message", (e) => {
+        if (e.data && e.data.type === "dz-theme") applyDeskLight(e.data.light);
+      });
+      document.getElementById("btn-standalone-theme")?.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "day" : "night";
+        localStorage.setItem("dz_desk_light", next);
+        applyDeskLight(next);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && embedded) window.parent.postMessage({ type: "dz-close-reader" }, "*");
+      });
+
+      const prog = document.getElementById("read-progress");
+      function onScroll() {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0).toFixed(1) + "%";
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      window.addEventListener("DOMContentLoaded", () => {
+        if (typeof window.renderMathInElement === "function") {
+          window.renderMathInElement(document.body, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+            ],
+            throwOnError: false,
+            strict: false,
+          });
+        }
+      });
+    })();
+  </script>
+
+  <!-- 3 Interactive Draggable Three.js 3D Diagrams (English localized) -->
+  <script>
+    window.addEventListener("load", function () {
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+      const ss = (a, b, t) => { const x = cl((t - a) / (b - a)); return x * x * (3 - 2 * x); };
+      const ease = (p) => { p = cl(p); return p < 0.5 ? 2 * p * p : 1 - ((-2 * p + 2) ** 2) / 2; };
+      const lerp = (a, b, p) => a + (b - a) * p;
+      const FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif';
+
+      if (!window.THREE) {
+        document.querySelectorAll(".cvw").forEach((c) => (c.style.display = "none"));
+        return;
+      }
+
+      const probe = document.createElement("i");
+      probe.style.display = "none";
+      document.body.appendChild(probe);
+      const col = (v) => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+      const std = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.05 });
+      const tr = (c, o) => new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, roughness: 0.6 });
+      const M = {
+        sl: std(0x5d7083), slL: std(0xd6dee5), tok: std(0x1d262f), par: std(0x5c8ab0), tb: std(0x9fb0bf), bad: std(0xd8402c), sage: std(0x4c7c5c),
+        y: new THREE.MeshStandardMaterial({ color: 0xffd84a, emissive: 0xffc21a, emissiveIntensity: 0.42, roughness: 0.4 }),
+        ghost: tr(0x9fb0bf, 0.3), redT: tr(0xd8402c, 0.28), yT: tr(0xffd84a, 0.22), sageT: tr(0x4c7c5c, 0.22),
+      };
+      const P = {};
+      const labels = [];
+      const FIGS = [];
+      function applyPal() {
+        const bg = new THREE.Color(col("--pn"));
+        P.d = bg.r + bg.g + bg.b < 1.5;
+        P.sl = new THREE.Color(P.d ? 0x7c8e9e : 0x5d7083);
+        P.slL = new THREE.Color(P.d ? 0x353b42 : 0xd8d2c6);
+        M.sl.color.copy(P.sl);
+        M.slL.color.copy(P.slL);
+        M.tok.color.set(P.d ? 0x2c343d : 0x232629);
+        M.tb.color.set(P.d ? 0x2a2f35 : 0xb5afa2);
+        M.ghost.color.set(P.d ? 0x6b7b8a : 0xa9a295);
+        M.sage.color.set(P.d ? 0x6fa682 : 0x457355);
+        FIGS.forEach((f) => {
+          f.S.background = bg;
+          f.S.fog.color.copy(bg);
+          f.hemi.intensity = P.d ? 0.64 : 0.88;
+          f.hemi.groundColor.set(P.d ? 0x1a1e24 : 0xc4bdb0);
+          f.floor.material.opacity = P.d ? 0.42 : 0.13;
+        });
+        labels.forEach((l) => l.draw());
+      }
+
+      const g0 = document.createElement("canvas").getContext("2d");
+      const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+      function tex(w, h, draw) {
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        const g = c.getContext("2d"), t = new THREE.CanvasTexture(c);
+        t.anisotropy = 4;
+        const o = { t, draw: () => { g.clearRect(0, 0, w, h); draw(g, w, h); t.needsUpdate = true; } };
+        labels.push(o); o.draw(); return o;
+      }
+      function pill(text, kind, wide, size = 1) {
+        let cur = text; const fs = 54, pad = 30; g0.font = `700 ${fs}px ${FONT}`;
+        const w = Math.ceil(Math.max(g0.measureText(wide || text).width, g0.measureText(text).width)) + pad * 2, h = Math.round(fs * 1.62);
+        const o = tex(w, h, (g, W, H) => {
+          const bg = kind === "key" ? "#ffd84a" : kind === "bad" ? "#d8402c" : kind === "sage" ? "#457355" : col("--card");
+          const fg = kind === "key" ? "#1e1d1a" : kind === "bad" || kind === "sage" ? "#ffffff" : col("--ink");
+          g.fillStyle = bg; rr(g, 3, 3, W - 6, H - 6, (H - 6) / 2); g.fill();
+          if (!kind) { g.lineWidth = 4; g.strokeStyle = col("--ln"); g.stroke(); }
+          g.fillStyle = fg; g.font = `700 ${fs}px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(cur, W / 2, H / 2 + 2);
+        });
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: o.t, depthTest: false, transparent: true }));
+        sp.renderOrder = 20;
+        const k = 0.0036 * size; sp.scale.set(w * k, h * k, 1);
+        sp.userData.base = sp.scale.clone();
+        sp.userData.set = (v) => { if (v !== cur) { cur = v; o.draw(); } };
+        sp.visible = false; return sp;
+      }
+      const KC = {
+        tok: ["#1e2328", "#ffffff"],
+        y: ["#ffd84a", "#1e1d1a"],
+        bad: ["#d8402c", "#ffffff"],
+        f: ["#d6d0c4", "#545047"],
+        sage: ["#457355", "#ffffff"],
+      };
+      function card(text, kind, w = 0.85, h = 0.58, sub) {
+        const [BG, FG] = KC[kind];
+        const o = tex(384, Math.round(384 * h / w), (g, W, H) => {
+          g.fillStyle = BG; g.fillRect(0, 0, W, H); g.fillStyle = FG; g.textAlign = "center"; g.textBaseline = "middle";
+          let fs = Math.round(H * (sub ? 0.34 : 0.42)); g.font = `800 ${fs}px ${FONT}`;
+          while (g.measureText(text).width > W * 0.88 && fs > 12) { fs -= 2; g.font = `800 ${fs}px ${FONT}`; }
+          if (sub) {
+            let sfs = Math.round(H * 0.2); g.font = `700 ${sfs}px ${FONT}`;
+            while (g.measureText(sub).width > W * 0.88 && sfs > 10) { sfs -= 2; g.font = `700 ${sfs}px ${FONT}`; }
+            g.globalAlpha = 0.78; g.fillText(sub, W / 2, H * 0.26);
+            g.globalAlpha = 1; g.font = `800 ${fs}px ${FONT}`; g.fillText(text, W / 2, H * 0.65);
+          } else g.fillText(text, W / 2, H / 2 + fs * 0.04);
+        });
+        const face = new THREE.MeshBasicMaterial({ map: o.t }), side = new THREE.MeshStandardMaterial({ color: BG, roughness: 0.5 });
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), [side, side, side, side, face, side]); m.castShadow = true; m.visible = false; return m;
+      }
+      let lsc = 1;
+      const pop = (o, s) => { s = cl(s); o.visible = s > 0.002; if (!o.visible) return; const f = s < 1 ? s * (1 + 0.28 * Math.sin(Math.PI * s)) : 1; if (o.userData.base) o.scale.copy(o.userData.base).multiplyScalar(f * lsc); else o.scale.setScalar(f); };
+      const box = (w, h, d, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.castShadow = true; o.receiveShadow = true; return o; };
+      const ball = (r, m) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), m); o.castShadow = true; return o; };
+      const gtex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, "rgba(255,216,74,.88)"); r.addColorStop(0.35, "rgba(255,200,40,.35)"); r.addColorStop(1, "rgba(255,216,74,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+      function pulse(r = 0.13) { const g = new THREE.Group(), s = ball(r, M.y); s.castShadow = false; const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: gtex, transparent: true, depthWrite: false })); h.scale.set(r * 8, r * 8, 1); g.add(s, h); g.visible = false; return g; }
+      const V = (x, y, z) => new THREE.Vector3(x, y, z);
+      const V3 = () => new THREE.Vector3();
+      const setP = (p, v, on = true) => { p.visible = !!v && on; if (v) p.position.copy(v); };
+
+      applyPal();
+
+      // ================================================================
+      // Fig 1 (#f-bpb-factor): Untrained Uniform 8.00 vs 4.24 -> Converged Floor
+      // ================================================================
+      function sBpbFactor() {
+        const g = new THREE.Group();
+        const LX = -3.45, RX = 3.45;
+        const yc = new THREE.Color(0xffd84a);
+        const badC = new THREE.Color(0xd8402c);
+        const parC = new THREE.Color(0x5c8ab0);
+
+        const div = box(0.03, 0.02, 4.7, M.slL); div.position.set(0, 0.01, 0.25); div.castShadow = false; g.add(div);
+        const baseL = box(4.8, 0.14, 3.9, M.tb); baseL.position.set(LX, 0.07, 0.25); g.add(baseL);
+        const baseR = box(4.8, 0.14, 3.9, M.tb); baseR.position.set(RX, 0.07, 0.25); g.add(baseR);
+
+        const leftToks = [];
+        for (let i = 0; i < 8; i++) {
+          const m = box(0.42, 0.34, 0.44, M.sl);
+          m.position.set(LX + (-3.5 + i) * 0.52, 0.31, 1.48);
+          m.visible = false;
+          g.add(m);
+          leftToks.push(m);
+        }
+        const rightToks = [
+          card("Token 1", "tok", 1.88, 0.46, "4 Bytes"),
+          card("Token 2", "tok", 1.88, 0.46, "4 Bytes"),
+        ];
+        rightToks[0].position.set(RX - 1.04, 0.38, 1.48);
+        rightToks[1].position.set(RX + 1.04, 0.38, 1.48);
+        rightToks.forEach((c) => g.add(c));
+
+        const BG = new THREE.BoxGeometry(1.18, 1, 0.92); BG.translate(0, 0.5, 0);
+        const matL = new THREE.MeshStandardMaterial({ color: 0xd8402c, roughness: 0.48 });
+        const matR = new THREE.MeshStandardMaterial({ color: 0x5c8ab0, roughness: 0.48 });
+        const barL = new THREE.Mesh(BG, matL); barL.castShadow = barL.receiveShadow = true; barL.position.set(LX, 0.14, -0.78); g.add(barL);
+        const barR = new THREE.Mesh(BG, matR); barR.castShadow = barR.receiveShadow = true; barR.position.set(RX, 0.14, -0.78); g.add(barR);
+
+        const floorPlane = box(11.0, 0.05, 1.25, M.yT);
+        floorPlane.position.set(0, 0.56, -0.78);
+        floorPlane.castShadow = false;
+        floorPlane.visible = false;
+        g.add(floorPlane);
+
+        const banner = pill("Phase 1: Untrained uniform models already differ by 3.76 BPB", null, "Phase 2: Only near a perfect model do both converge to true entropy", 0.8);
+        banner.position.set(0, 4.55, 0);
+        const hL = pill("Byte-level (V = 256)", null, null, 0.8); hL.position.set(LX, 3.82, 0);
+        const hR = pill("Large BPE (V = 128K)", null, null, 0.8); hR.position.set(RX, 3.82, 0);
+        const lbL = pill("8.00 BPB", "bad", "8.00 BPB", 0.76);
+        const lbR = pill("4.24 BPB", null, "4.24 BPB", 0.76);
+        const stCenter = pill("Untrained uniform: static vocab gives 3.76 BPB gap", "bad", "Untrained uniform: static vocab gives 3.76 BPB gap", 0.74);
+        stCenter.position.set(0, 3.12, 0.15);
+        const bL = pill("8 tok / 8 B · 8.0 bits/tok", null, null, 0.68); bL.position.set(LX, 0.18, 2.42);
+        const bR = pill("2 tok / 8 B · 17.0 bits/tok", null, null, 0.68); bR.position.set(RX, 0.18, 2.42);
+        [banner, hL, hR, lbL, lbR, stCenter, bL, bR].forEach((p) => g.add(p));
+
+        return {
+          g, dur: 13.8, cam: [0, 6.7, 14.8], tgt: [0, 1.4, 0.18],
+          up(t) {
+            const conv = ss(7.2, 10.6, t);
+            if (t < 7.0) {
+              banner.userData.set("Phase 1: Untrained uniform models already differ by 3.76 BPB");
+              stCenter.userData.set("Untrained uniform: static vocab gives 3.76 BPB gap");
+            } else {
+              banner.userData.set("Phase 2: Only near a perfect model do both converge to true entropy");
+              stCenter.userData.set("Near perfect model: same true entropy (~1.2 BPB)");
+            }
+
+            [banner, hL, hR, bL, bR].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+            leftToks.forEach((m, i) => pop(m, ss(0.5 + i * 0.1, 0.8 + i * 0.1, t)));
+            rightToks.forEach((c, i) => pop(c, ss(0.7 + i * 0.35, 1.1 + i * 0.35, t)));
+
+            const rise = ss(1.4, 3.4, t);
+            const hLNow = Math.max(0.05, lerp(2.28 * rise, 0.44, ease(conv)));
+            const hRNow = Math.max(0.05, lerp(1.22 * rise, 0.44, ease(conv)));
+            barL.scale.y = hLNow;
+            barR.scale.y = hRNow;
+
+            matL.color.copy(badC).lerp(yc, conv);
+            matR.color.copy(parC).lerp(yc, conv);
+
+            const vL = lerp(8.00, 1.20, ease(conv));
+            const vR = lerp(4.24, 1.20, ease(conv));
+            lbL.userData.set(`${vL.toFixed(2)} BPB`);
+            lbR.userData.set(`${vR.toFixed(2)} BPB`);
+            lbL.position.set(LX, 0.50 + hLNow, -0.78);
+            lbR.position.set(RX, 0.50 + hRNow, -0.78);
+            pop(lbL, ss(1.8, 2.2, t));
+            pop(lbR, ss(1.8, 2.2, t));
+
+            floorPlane.visible = conv > 0.12;
+            pop(stCenter, ss(3.6, 4.0, t));
+          },
+        };
+      }
+
+      // ================================================================
+      // Fig 2 (#f-bpb-sweet): U-Shaped Vocab Sweet Spot vs Flat Perfect Bound
+      // ================================================================
+      function sBpbSweetSpot() {
+        const g = new THREE.Group();
+        const plinth = box(10.8, 0.14, 4.1, M.tb); plinth.position.set(0, 0.07, 0.15); g.add(plinth);
+
+        const COLS = [
+          { x: -4.0, name: "256 Byte", toks: 8, h: 2.15, mat: M.bad },
+          { x: -2.0, name: "8K",       toks: 5, h: 1.48, mat: M.par },
+          { x:  0.0, name: "32K–64K",  toks: 3, h: 1.02, mat: M.y },
+          { x:  2.0, name: "128K",     toks: 2, h: 1.14, mat: M.par },
+          { x:  4.0, name: "1M Huge",  toks: 1, h: 1.92, mat: M.bad },
+        ];
+
+        const BG = new THREE.BoxGeometry(1.05, 1, 0.86); BG.translate(0, 0.5, 0);
+        const bars = [];
+        const seqGroups = [];
+        const colPills = [];
+
+        COLS.forEach((c) => {
+          const bar = new THREE.Mesh(BG, c.mat);
+          bar.castShadow = bar.receiveShadow = true;
+          bar.position.set(c.x, 0.14, -0.75);
+          bar.scale.y = 0.01;
+          g.add(bar);
+          bars.push(bar);
+
+          const sg = new THREE.Group();
+          const wTok = 1.4 / c.toks;
+          for (let k = 0; k < c.toks; k++) {
+            const m = box(Math.max(0.11, wTok - 0.04), 0.28, 0.42, c.mat === M.y ? M.tok : M.sl);
+            m.position.set(c.x - 0.7 + (k + 0.5) * wTok, 0.28, 1.35);
+            sg.add(m);
+          }
+          g.add(sg);
+          seqGroups.push(sg);
+
+          const p = pill(c.name, c.mat === M.y ? "key" : null, null, 0.7);
+          p.position.set(c.x, 0.18, 2.38);
+          g.add(p);
+          colPills.push(p);
+        });
+
+        const idealPlane = box(10.3, 0.05, 1.35, M.yT);
+        idealPlane.position.set(0, 0.68, -0.75);
+        idealPlane.castShadow = false;
+        g.add(idealPlane);
+
+        const uPts = COLS.map((c) => V(c.x, 0.14 + c.h + 0.06, -0.75));
+        const uCurve = new THREE.CatmullRomCurve3(uPts);
+        const uTube = new THREE.Mesh(new THREE.TubeGeometry(uCurve, 48, 0.045, 8, false), M.tok);
+        uTube.visible = false;
+        g.add(uTube);
+
+        const pOrb = pulse(0.14); g.add(pOrb);
+
+        const banner = pill("Finite-capacity LLM: BPB traces a U-curve over vocab size", null, "Flat gold plane = perfect-model lower bound (truly invariant)", 0.8);
+        banner.position.set(0, 4.35, 0);
+        const tagL = pill("Long seq · weak long-range", "bad", null, 0.68); tagL.position.set(-4.0, 2.75, -0.75);
+        const tagM = pill("Sweet spot · lowest BPB", "key", null, 0.74); tagM.position.set(0.0, 1.72, -0.75);
+        const tagR = pill("Sparse tail · underfit", "bad", null, 0.68); tagR.position.set(4.0, 2.55, -0.75);
+        const tagFloor = pill("Perfect-model floor (flat)", null, null, 0.66); tagFloor.position.set(0.0, 0.24, 0.46);
+        [banner, tagL, tagM, tagR, tagFloor].forEach((p) => g.add(p));
+
+        return {
+          g, dur: 12.4, cam: [0, 6.2, 15.0], tgt: [0, 1.35, 0.15],
+          up(t) {
+            if (t < 6.4) banner.userData.set("Finite-capacity LLM: BPB traces a U-curve over vocab size");
+            else banner.userData.set("Flat gold plane = perfect-model lower bound (truly invariant)");
+
+            pop(banner, ss(0.15, 0.45, t));
+            colPills.forEach((p, i) => pop(p, ss(0.35 + i * 0.15, 0.7 + i * 0.15, t)));
+            seqGroups.forEach((sg, i) => {
+              const s = ss(0.5 + i * 0.25, 0.9 + i * 0.25, t);
+              sg.visible = s > 0.02;
+              sg.scale.y = Math.max(0.01, s);
+            });
+            bars.forEach((bar, i) => {
+              const s = ss(1.4 + i * 0.45, 2.4 + i * 0.45, t);
+              bar.scale.y = Math.max(0.02, COLS[i].h * ease(s));
+            });
+            uTube.visible = t > 4.2;
+            if (t >= 4.4 && t < 9.6) {
+              const u = ease(cl((t - 4.4) / 4.2));
+              setP(pOrb, uCurve.getPoint(u));
+            } else pOrb.visible = false;
+
+            pop(tagL, ss(3.0, 3.4, t));
+            pop(tagM, ss(3.8, 4.2, t));
+            pop(tagR, ss(4.5, 4.9, t));
+            pop(tagFloor, ss(6.2, 6.6, t));
+          },
+        };
+      }
+
+      // ================================================================
+      // Fig 3 (#f-bpb-gap): Canonical 1-best BPB vs True Marginal BPB Gap
+      // ================================================================
+      function sMarginalGap() {
+        const g = new THREE.Group();
+        const plinthL = box(6.3, 0.14, 4.0, M.tb); plinthL.position.set(-2.15, 0.07, 0.15); g.add(plinthL);
+        const plinthR = box(3.9, 0.14, 4.0, M.tb); plinthR.position.set(3.45, 0.07, 0.15); g.add(plinthR);
+
+        const startCard = card("String s", "tok", 0.96, 0.54, "\"hello\""); startCard.position.set(-4.65, 0.65, 0.15); g.add(startCard);
+        const endCard = card("decode=s", "sage", 1.06, 0.54, "Same String"); endCard.position.set(0.25, 0.65, 0.15); g.add(endCard);
+
+        const paths = [
+          { z:  1.48, y: 0.48, mat: M.y,   t: "[\"hello\"]",          s: "Canonical · 0.72", k: "y" },
+          { z:  0.15, y: 1.06, mat: M.par, t: "[\"hel\",\"lo\"]",      s: "Non-canon · 0.18", k: "f" },
+          { z: -1.18, y: 1.64, mat: M.par, t: "[\"he\",\"l\",\"lo\"]", s: "Non-canon · 0.10", k: "f" },
+        ];
+        const curves = [];
+        const pathCards = [];
+        paths.forEach((p) => {
+          const cv = new THREE.CatmullRomCurve3([
+            V(-4.15, 0.65, 0.15),
+            V(-3.15, p.y, p.z),
+            V(-1.15, p.y, p.z),
+            V(-0.25, 0.65, 0.15),
+          ]);
+          curves.push(cv);
+          const tube = new THREE.Mesh(new THREE.TubeGeometry(cv, 44, p.k === "y" ? 0.055 : 0.036, 8, false), p.mat);
+          tube.castShadow = true;
+          g.add(tube);
+
+          const c = card(p.t, p.k, 1.56, 0.52, p.s);
+          c.position.set(-2.15, p.y + 0.14, p.z);
+          g.add(c);
+          pathCards.push(c);
+        });
+
+        const orbs = [pulse(0.13), pulse(0.1), pulse(0.1)];
+        orbs.forEach((o) => g.add(o));
+
+        const BG = new THREE.BoxGeometry(1.02, 1, 0.92); BG.translate(0, 0.5, 0);
+        const barMarg = new THREE.Mesh(BG, M.sage); barMarg.castShadow = barMarg.receiveShadow = true; barMarg.position.set(2.55, 0.14, 0.15); g.add(barMarg);
+        const barBestBase = new THREE.Mesh(BG, M.y); barBestBase.castShadow = barBestBase.receiveShadow = true; barBestBase.position.set(4.35, 0.14, 0.15); g.add(barBestBase);
+        const barGapCap = new THREE.Mesh(BG, M.bad); barGapCap.castShadow = barGapCap.receiveShadow = true; barGapCap.position.set(4.35, 0.14, 0.15); g.add(barGapCap);
+
+        const banner = pill("Multiple valid tokenizations decode to s; summing gives marginal prob", null, "Result: 1-best scores one path → always overestimates bits (Gap ≥ 0)", 0.78);
+        banner.position.set(0, 4.58, 0);
+        const hL = pill("Multiple Splits (Token Space)", null, null, 0.76); hL.position.set(-2.15, 3.80, 0);
+        const hR = pill("Bit Cost (BPB)", null, null, 0.76); hR.position.set(3.45, 3.80, 0);
+        const lbM = pill("Marginal", "sage", null, 0.7);
+        const lbB = pill("1-best", null, null, 0.7);
+        const tagGap = pill("Gap ≥ 0 (overestimates bits)", "bad", null, 0.7); tagGap.position.set(3.45, 3.12, 0.15);
+        const bL = pill("P(T(s)) ≤ P_marg(s)", null, null, 0.68); bL.position.set(-2.15, 0.18, 2.42);
+        [banner, hL, hR, lbM, lbB, tagGap, bL].forEach((p) => g.add(p));
+
+        return {
+          g, dur: 13.6, cam: [0, 6.4, 15.0], tgt: [0, 1.38, 0.15],
+          up(t) {
+            if (t < 6.4) banner.userData.set("Multiple valid tokenizations decode to s; summing gives marginal prob");
+            else banner.userData.set("Result: 1-best scores one path → always overestimates bits (Gap ≥ 0)");
+
+            [banner, hL, hR, bL].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+            pop(startCard, ss(0.4, 0.75, t));
+            pathCards.forEach((c, i) => pop(c, ss(0.9 + i * 0.45, 1.3 + i * 0.45, t)));
+            pop(endCard, ss(2.3, 2.7, t));
+
+            if (t >= 2.6) {
+              const u = ((t - 2.6) % 3.2) / 3.2;
+              curves.forEach((cv, i) => setP(orbs[i], cv.getPoint(ease(u))));
+            } else orbs.forEach((o) => (o.visible = false));
+
+            const hBase = Math.max(0.05, 1.25 * ease(ss(3.4, 5.4, t)));
+            const hGap = Math.max(0.001, 0.78 * ease(ss(5.8, 7.6, t)));
+            barMarg.scale.y = hBase;
+            barBestBase.scale.y = hBase;
+            barGapCap.position.y = 0.14 + hBase;
+            barGapCap.scale.y = hGap;
+            barGapCap.visible = hGap > 0.02;
+
+            lbM.position.set(2.55, 0.48 + hBase, 0.15);
+            lbB.position.set(4.35, 0.48 + hBase + (hGap > 0.02 ? hGap : 0), 0.15);
+            pop(lbM, ss(3.8, 4.2, t));
+            pop(lbB, ss(3.8, 4.2, t));
+            pop(tagGap, ss(7.2, 7.6, t));
+          },
+        };
+      }
+
+      // ================================================================
+      // Fig 4 (#f-bpb-window): Sliding-Window BPB (L=6, C=3, stride=3)
+      // ================================================================
+      function sBpbWindow() {
+        const g = new THREE.Group();
+        const N = 12, STEP = 0.88, X0 = -((N - 1) * STEP) / 2;
+        const plinth = box(11.4, 0.14, 3.85, M.tb); plinth.position.set(0, 0.07, 0.18); g.add(plinth);
+
+        const cIdle = new THREE.Color(0x8c9aa8);
+        const cCtx  = new THREE.Color(0x5c8ab0);
+        const cPred = new THREE.Color(0xffd84a);
+        const cDone = new THREE.Color(0x4c7c5c);
+
+        const tokMeshes = [], tokMats = [];
+        const bitBars = [];
+        const bitHeights = [1.45, 0.92, 1.18, 0.78, 1.32, 0.86, 1.12, 0.95, 1.24, 0.82, 1.06, 0.90];
+        const BG = new THREE.BoxGeometry(0.46, 1, 0.46); BG.translate(0, 0.5, 0);
+
+        for (let i = 0; i < N; i++) {
+          const x = X0 + i * STEP;
+          const mat = new THREE.MeshStandardMaterial({ color: 0x8c9aa8, roughness: 0.48, metalness: 0.05 });
+          const m = box(0.72, 0.48, 0.78, mat);
+          m.position.set(x, 0.38, 0.62);
+          g.add(m);
+          tokMeshes.push(m);
+          tokMats.push(mat);
+
+          const bMat = new THREE.MeshStandardMaterial({ color: 0xffd84a, emissive: 0xffc21a, emissiveIntensity: 0.25, roughness: 0.45 });
+          const bar = new THREE.Mesh(BG, bMat);
+          bar.castShadow = bar.receiveShadow = true;
+          bar.position.set(x, 0.14, -0.82);
+          bar.scale.y = 0.01;
+          bar.visible = false;
+          g.add(bar);
+          bitBars.push(bar);
+        }
+
+        const winG = new THREE.Group();
+        const winW = 6 * STEP + 0.16;
+        const railF = box(winW, 0.08, 0.08, M.tok); railF.position.set(0, 0.92, 1.12);
+        const railB = box(winW, 0.08, 0.08, M.tok); railB.position.set(0, 0.92, 0.12);
+        const railL = box(0.08, 0.08, 1.08, M.tok); railL.position.set(-winW / 2, 0.92, 0.62);
+        const railR = box(0.08, 0.08, 1.08, M.tok); railR.position.set(winW / 2, 0.92, 0.62);
+        const zoneCtx = box(3 * STEP, 0.04, 0.98, tr(0x5c8ab0, 0.28)); zoneCtx.position.set(-1.5 * STEP, 0.92, 0.62); zoneCtx.castShadow = false;
+        const zonePred = box(3 * STEP, 0.04, 0.98, tr(0xffd84a, 0.34)); zonePred.position.set(1.5 * STEP, 0.92, 0.62); zonePred.castShadow = false;
+        const zoneFull = box(6 * STEP, 0.04, 0.98, tr(0xffd84a, 0.30)); zoneFull.position.set(0, 0.92, 0.62); zoneFull.castShadow = false;
+        winG.add(railF, railB, railL, railR, zoneCtx, zonePred, zoneFull);
+        g.add(winG);
+
+        const banner = pill("Window 1 (First): score all 6 initial tokens", null, "Window 3 (Final): every token scored exactly once, zero overlap", 0.78);
+        banner.position.set(0, 4.42, 0);
+        const tagDone = pill("Scored once", "sage", null, 0.68); tagDone.position.set(-2.7, 2.35, -0.82);
+        const tagCtx  = pill("Context C=3 (masked)", null, null, 0.66);
+        const tagPred = pill("Scored pred_len=3", "key", "Scored pred_len=3", 0.70);
+        const tagBits = pill("Accumulate -log₂P(tᵢ) once per token", null, null, 0.70); tagBits.position.set(0, 2.55, -0.82);
+        const foot = pill("Total NLL (bits) ÷ raw UTF-8 bytes = BPB (micro average on corpora)", null, null, 0.70);
+        foot.position.set(0, 0.18, 2.28);
+        [banner, tagDone, tagCtx, tagPred, tagBits, foot].forEach((p) => g.add(p));
+
+        const winCenter = (startIdx) => X0 + (startIdx + 2.5) * STEP;
+
+        return {
+          g, dur: 13.6, cam: [0, 6.5, 15.2], tgt: [0, 1.32, 0.15],
+          up(t) {
+            [banner, foot, tagBits].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+
+            let startF = 0, stage = 1;
+            if (t < 4.4) { startF = 0; stage = 1; }
+            else if (t < 5.4) { startF = lerp(0, 3, ease((t - 4.4) / 1.0)); stage = 2; }
+            else if (t < 9.0) { startF = 3; stage = 2; }
+            else if (t < 10.0) { startF = lerp(3, 6, ease((t - 9.0) / 1.0)); stage = 3; }
+            else { startF = 6; stage = 3; }
+
+            const cx = winCenter(startF);
+            winG.position.x = cx;
+            winG.visible = t > 0.35;
+
+            if (stage === 1) {
+              banner.userData.set("Window 1 (First): score all 6 initial tokens");
+              zoneFull.visible = true; zoneCtx.visible = false; zonePred.visible = false;
+              tagPred.userData.set("First window L=6");
+              tagPred.position.set(cx, 1.68, 0.62);
+              pop(tagPred, ss(0.8, 1.2, t));
+              tagCtx.visible = false;
+              tagDone.visible = false;
+            } else if (stage === 2) {
+              banner.userData.set("Window 2 (stride L−C): keep C=3 context, score 3 fresh tokens");
+              zoneFull.visible = false; zoneCtx.visible = true; zonePred.visible = true;
+              tagCtx.position.set(cx - 1.5 * STEP, 1.72, 0.62);
+              tagPred.userData.set("Scored pred_len=3");
+              tagPred.position.set(cx + 1.5 * STEP, 1.72, 0.62);
+              pop(tagCtx, ss(5.2, 5.6, t));
+              pop(tagPred, ss(5.2, 5.6, t));
+              tagDone.position.set(X0 + 1.0 * STEP, 1.62, 0.62);
+              pop(tagDone, ss(5.3, 5.7, t));
+            } else {
+              banner.userData.set("Window 3 (Final): every token scored exactly once, zero overlap");
+              zoneFull.visible = false; zoneCtx.visible = true; zonePred.visible = true;
+              tagCtx.position.set(cx - 1.5 * STEP, 1.72, 0.62);
+              tagPred.userData.set("Scored pred_len=3");
+              tagPred.position.set(cx + 1.5 * STEP, 1.72, 0.62);
+              pop(tagCtx, ss(9.6, 10.0, t));
+              pop(tagPred, ss(9.6, 10.0, t));
+              tagDone.position.set(X0 + 2.5 * STEP, 1.62, 0.62);
+              pop(tagDone, ss(9.6, 10.0, t));
+            }
+
+            for (let i = 0; i < N; i++) {
+              let scoredAt = i < 6 ? 1.0 + i * 0.28 : (i < 9 ? 5.6 + (i - 6) * 0.35 : 10.2 + (i - 9) * 0.35);
+              const barGrow = ease(ss(scoredAt, scoredAt + 0.65, t));
+              bitBars[i].visible = barGrow > 0.02;
+              bitBars[i].scale.y = Math.max(0.01, bitHeights[i] * barGrow);
+
+              let targetColor = cIdle, lift = 0;
+              if (stage === 1) {
+                if (i < 6 && t >= scoredAt - 0.15) { targetColor = cPred; lift = 0.14; }
+              } else if (stage === 2) {
+                if (i < 3) targetColor = cDone;
+                else if (i < 6) targetColor = cCtx;
+                else if (i < 9 && t >= scoredAt - 0.15) { targetColor = cPred; lift = 0.14; }
+              } else {
+                if (i < 6) targetColor = cDone;
+                else if (i < 9) targetColor = cCtx;
+                else if (t >= scoredAt - 0.15) { targetColor = cPred; lift = 0.14; }
+              }
+              tokMats[i].color.copy(targetColor);
+              tokMeshes[i].position.y = 0.38 + lift;
+            }
+          },
+        };
+      }
+
+      // ================================================================
+      // Fig 5 (#f-bpb-pair): Conditional (ctx, pred) — Broken vs Clean input_ids
+      // ================================================================
+      function sBpbPair() {
+        const g = new THREE.Group();
+        const LX = -3.45, RX = 3.45;
+
+        const div = box(0.03, 0.02, 4.7, M.slL); div.position.set(0, 0.01, 0.2); div.castShadow = false; g.add(div);
+        const baseL = box(4.95, 0.14, 3.9, M.tb); baseL.position.set(LX, 0.07, 0.2); g.add(baseL);
+        const baseR = box(4.95, 0.14, 3.9, M.tb); baseR.position.set(RX, 0.07, 0.2); g.add(baseR);
+
+        const lCards = [
+          card("Answer:", "tok", 1.38, 0.54, "ctx tail"),
+          card(":Par", "bad", 1.24, 0.58, "merged / bias"),
+          card("is", "f", 0.92, 0.54, "shifted"),
+        ];
+        lCards[0].position.set(LX - 1.48, 0.52, 0.98);
+        lCards[1].position.set(LX + 0.02, 0.68, 0.98);
+        lCards[2].position.set(LX + 1.32, 0.52, 0.98);
+        lCards.forEach((c) => g.add(c));
+
+        const rCards = [
+          card("[BOS]", "sage", 0.86, 0.54, "explicit"),
+          card("Shot + ctx", "tok", 1.66, 0.54, "mask=0 ignored"),
+          card("\" Paris\"", "y", 1.38, 0.58, "mask=1 answer"),
+        ];
+        rCards[0].position.set(RX - 1.68, 0.52, 0.98);
+        rCards[1].position.set(RX - 0.18, 0.52, 0.98);
+        rCards[2].position.set(RX + 1.56, 0.68, 0.98);
+        rCards.forEach((c) => g.add(c));
+
+        const BG = new THREE.BoxGeometry(1.22, 1, 0.88); BG.translate(0, 0.5, 0);
+        const barBad = new THREE.Mesh(BG, M.bad); barBad.castShadow = barBad.receiveShadow = true; barBad.position.set(LX, 0.14, -0.78); g.add(barBad);
+        const barGood = new THREE.Mesh(BG, M.sage); barGood.castShadow = barGood.receiveShadow = true; barGood.position.set(RX, 0.14, -0.78); g.add(barGood);
+
+        const banner = pill("Conditional (ctx, pred): avoid boundary merges & bias, score pure answer span", null, null, 0.74);
+        banner.position.set(0, 4.55, 0);
+        const hL = pill("Raw concat / bad pred split (pitfall)", "bad", null, 0.72); hL.position.set(LX, 3.78, 0);
+        const hR = pill("Aligned input_ids boundary (clean)", "sage", null, 0.72); hR.position.set(RX, 3.78, 0);
+        const lbBad = pill("Inflated NLL · boundary leak", "bad", null, 0.68);
+        const lbGood = pill("pred NLL ÷ answer bytes", "key", null, 0.68);
+        const bL = pill("Missing BOS · cache drops · filler", null, null, 0.62); bL.position.set(LX, 0.18, 2.38);
+        const bR = pill("Prefix cache OFF · macro average", null, null, 0.62); bR.position.set(RX, 0.18, 2.38);
+        [banner, hL, hR, lbBad, lbGood, bL, bR].forEach((p) => g.add(p));
+
+        return {
+          g, dur: 11.2, cam: [0, 6.5, 14.8], tgt: [0, 1.38, 0.18],
+          up(t) {
+            [banner, hL, hR, bL, bR].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+            lCards.forEach((c, i) => pop(c, ss(0.6 + i * 0.4, 1.0 + i * 0.4, t)));
+            rCards.forEach((c, i) => pop(c, ss(2.2 + i * 0.45, 2.6 + i * 0.45, t)));
+
+            const hB = Math.max(0.04, 1.98 * ease(ss(2.6, 4.6, t)));
+            const hG = Math.max(0.04, 1.08 * ease(ss(4.2, 6.0, t)));
+            barBad.scale.y = hB;
+            barGood.scale.y = hG;
+
+            lbBad.position.set(LX, 0.48 + hB, -0.78);
+            lbGood.position.set(RX, 0.48 + hG, -0.78);
+            pop(lbBad, ss(4.2, 4.6, t));
+            pop(lbGood, ss(5.6, 6.0, t));
+          },
+        };
+      }
+
+      // ================================================================
+      // Fig 6 (#f-bpb-keytok): Long-Context (LongPPL/LSD) & Agent Trace (HE-SNR)
+      // ================================================================
+      function sBpbKeyTok() {
+        const g = new THREE.Group();
+        const LX = -3.45, RX = 3.45;
+
+        const div = box(0.03, 0.02, 4.7, M.slL); div.position.set(0, 0.01, 0.2); div.castShadow = false; g.add(div);
+        const baseL = box(4.95, 0.14, 3.9, M.tb); baseL.position.set(LX, 0.07, 0.2); g.add(baseL);
+        const baseR = box(4.95, 0.14, 3.9, M.tb); baseR.position.set(RX, 0.07, 0.2); g.add(baseR);
+
+        const BG = new THREE.BoxGeometry(0.46, 1, 0.46); BG.translate(0, 0.5, 0);
+
+        const lSpec = [
+          { h: 0.45, k: "noise" }, { h: 0.38, k: "noise" }, { h: 1.82, k: "key" }, { h: 0.42, k: "noise" },
+          { h: 0.50, k: "noise" }, { h: 0.36, k: "noise" }, { h: 1.66, k: "key" }, { h: 0.44, k: "noise" },
+        ];
+        const lBars = [], lMats = [];
+        lSpec.forEach((s, i) => {
+          const mat = new THREE.MeshStandardMaterial({
+            color: s.k === "key" ? 0xffd84a : 0x7c8e9e,
+            emissive: s.k === "key" ? 0xffc21a : 0x000000,
+            emissiveIntensity: s.k === "key" ? 0.38 : 0,
+            transparent: true, opacity: 1, roughness: 0.48,
+          });
+          const m = new THREE.Mesh(BG, mat);
+          m.castShadow = m.receiveShadow = true;
+          m.position.set(LX + (-3.5 + i) * 0.56, 0.14, 0.35);
+          g.add(m);
+          lBars.push(m); lMats.push(mat);
+        });
+
+        const rSpec = [
+          { h: 0.36, k: "noise" }, { h: 1.76, k: "key" }, { h: 0.42, k: "noise" }, { h: 0.34, k: "noise" },
+          { h: 1.28, k: "out" },   { h: 1.68, k: "key" }, { h: 0.40, k: "noise" }, { h: 0.35, k: "noise" },
+        ];
+        const rBars = [], rMats = [];
+        rSpec.forEach((s, i) => {
+          const colHex = s.k === "key" ? 0xffd84a : (s.k === "out" ? 0xd8402c : 0x7c8e9e);
+          const mat = new THREE.MeshStandardMaterial({
+            color: colHex,
+            emissive: s.k === "key" ? 0xffc21a : 0x000000,
+            emissiveIntensity: s.k === "key" ? 0.38 : 0,
+            transparent: true, opacity: 1, roughness: 0.48,
+          });
+          const m = new THREE.Mesh(BG, mat);
+          m.castShadow = m.receiveShadow = true;
+          m.position.set(RX + (-3.5 + i) * 0.56, 0.14, 0.35);
+          g.add(m);
+          rBars.push(m); rMats.push(mat);
+        });
+
+        const gateL = box(4.65, 0.04, 1.35, M.yT); gateL.position.set(LX, 0.96, 0.35); gateL.castShadow = false; gateL.visible = false; g.add(gateL);
+        const gateR = box(4.65, 0.04, 1.35, M.sageT); gateR.position.set(RX, 0.96, 0.35); gateR.castShadow = false; gateR.visible = false; g.add(gateR);
+
+        const banner = pill("Phase 1: Under full-sequence mean, 70%–90% easy tokens drown out signal", null, "Phase 2: Filter easy noise → isolate distant key tokens (LongPPL) & forks (HE-SNR)", 0.72);
+        banner.position.set(0, 4.55, 0);
+        const hL = pill("Long Context: LongPPL / LSD", "key", null, 0.74); hL.position.set(LX, 3.76, 0);
+        const hR = pill("Agent Trace: HE-SNR", "sage", null, 0.74); hR.position.set(RX, 3.76, 0);
+        const tagKeyL = pill("Distant key tokens (high LSD)", "key", null, 0.64); tagKeyL.position.set(LX, 2.52, 0.35);
+        const tagKeyR = pill("Decision forks (H > 1.24 & Top-10)", "key", null, 0.64); tagKeyR.position.set(RX, 2.52, 0.35);
+        const tagOutR = pill("Out of Top-10 · style (dropped)", "bad", null, 0.58); tagOutR.position.set(RX + 0.3, 1.55, 1.22);
+        const bL = pill("Drop n-gram repeats · score pure answer span", null, null, 0.58); bL.position.set(LX, 0.18, 2.38);
+        const bR = pill("Drop low-entropy copies · invariant to turns", null, null, 0.58); bR.position.set(RX, 0.18, 2.38);
+        [banner, hL, hR, tagKeyL, tagKeyR, tagOutR, bL, bR].forEach((p) => g.add(p));
+
+        return {
+          g, dur: 12.6, cam: [0, 6.5, 14.8], tgt: [0, 1.38, 0.18],
+          up(t) {
+            const filt = ease(ss(5.2, 8.2, t));
+            if (t < 5.2) banner.userData.set("Phase 1: Under full-sequence mean, 70%–90% easy tokens drown out signal");
+            else banner.userData.set("Phase 2: Filter easy noise → isolate distant key tokens (LongPPL) & forks (HE-SNR)");
+
+            [banner, hL, hR, bL, bR].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+
+            const rise = ease(ss(0.6, 2.6, t));
+            lSpec.forEach((s, i) => {
+              const targetH = s.k === "key" ? lerp(s.h * 0.72, s.h, filt) : lerp(s.h * 1.35, s.h * 0.65, filt);
+              lBars[i].scale.y = Math.max(0.02, targetH * rise);
+              lMats[i].opacity = s.k === "key" ? 1 : lerp(0.95, 0.28, filt);
+            });
+            rSpec.forEach((s, i) => {
+              const targetH = s.k === "key" ? lerp(s.h * 0.72, s.h, filt) : (s.k === "out" ? lerp(s.h, s.h * 0.68, filt) : lerp(s.h * 1.35, s.h * 0.65, filt));
+              rBars[i].scale.y = Math.max(0.02, targetH * rise);
+              rMats[i].opacity = s.k === "key" ? 1 : (s.k === "out" ? lerp(0.95, 0.34, filt) : lerp(0.95, 0.28, filt));
+            });
+
+            gateL.visible = filt > 0.08;
+            gateR.visible = filt > 0.08;
+            pop(tagKeyL, ss(6.2, 6.6, t));
+            pop(tagKeyR, ss(6.2, 6.6, t));
+            pop(tagOutR, ss(7.2, 7.6, t));
+          },
+        };
+      }
+
+      function makeFig(el, sc) {
+        const cv = el.querySelector("canvas"), S = new THREE.Scene(); S.fog = new THREE.Fog(0xf2ece0, 40, 90);
+        const hemi = new THREE.HemisphereLight(0xffffff, 0xc4bdb0, 0.88); S.add(hemi);
+        const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(6, 14, 9); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+        Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 45 }); sun.shadow.bias = -0.0004; S.add(sun);
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShadowMaterial({ opacity: 0.13 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; S.add(floor);
+        sc.g.visible = true; S.add(sc.g);
+        const f = { el, cv, S, sc, hemi, floor, cam: new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 200), R: null, t: reduce ? sc.dur : 0, play: !reduce, vis: false, yaw: 0, pitch: 0, w: 0, h: 0, fit: 1, lsc: 1, bp: V3(), bt: V3(), tv: V3(), sph: new THREE.Spherical() };
+        const o = new IntersectionObserver((es) => { for (const e of es) f.vis = e.isIntersecting; }, { rootMargin: "200px 0px" });
+        o.observe(el); f.io = o;
+        el.querySelector(".rp").onclick = () => { f.t = 0; f.play = true; };
+        let drag = null;
+        cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, yaw: f.yaw, pitch: f.pitch }; cv.style.cursor = "grabbing"; });
+        cv.addEventListener("pointermove", (e) => { if (!drag) return; f.yaw = cl(drag.yaw - (e.clientX - drag.x) * 0.006, -1.15, 1.15); if (e.pointerType === "mouse") f.pitch = cl(drag.pitch + (e.clientY - drag.y) * 0.004, -0.45, 0.55); });
+        const up = () => { drag = null; cv.style.cursor = "grab"; };
+        cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); cv.addEventListener("pointerleave", up);
+        FIGS.push(f); return f;
+      }
+
+      const SCN = {
+        "f-bpb-factor": sBpbFactor,
+        "f-bpb-sweet": sBpbSweetSpot,
+        "f-bpb-gap": sMarginalGap,
+        "f-bpb-window": sBpbWindow,
+        "f-bpb-pair": sBpbPair,
+        "f-bpb-keytok": sBpbKeyTok,
+      };
+      const VIEW = {
+        "f-bpb-factor": [0.80, 0.02],
+        "f-bpb-sweet": [0.80, 0.02],
+        "f-bpb-gap": [0.80, 0.02],
+        "f-bpb-window": [0.80, 0.02],
+        "f-bpb-pair": [0.80, 0.02],
+        "f-bpb-keytok": [0.80, 0.02],
+      };
+      Object.keys(SCN).forEach((id) => { const el = document.getElementById(id); if (!el) return; const sc = SCN[id](); sc.zoom = VIEW[id][0]; sc.oy = VIEW[id][1]; makeFig(el, sc); });
+      applyPal();
+
+      const mo = new MutationObserver(applyPal);
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
+
+      let last = performance.now(), clock = 0;
+      function frame(now) {
+        requestAnimationFrame(frame);
+        if (document.hidden) { last = now; return; }
+        const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
+        for (const f of FIGS) {
+          if (!f.vis) continue;
+          if (!f.R) {
+            f.R = new THREE.WebGLRenderer({ canvas: f.cv, antialias: true });
+            f.R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+            f.R.shadowMap.enabled = true; f.R.shadowMap.type = THREE.PCFSoftShadowMap;
+          }
+          const w = f.cv.clientWidth, h = f.cv.clientHeight; if (!w || !h) continue;
+          if (w !== f.w || h !== f.h) { f.w = w; f.h = h; f.R.setSize(w, h, false); f.cam.setViewOffset(w, h, 0, h * f.sc.oy, w, h); f.cam.updateProjectionMatrix(); f.fit = Math.max(1, Math.pow(1.78 / (w / h), 1.15)); f.lsc = Math.max(1, Math.pow(470 / h, 0.8)); }
+          if (f.play) { f.t += dt; if (f.t > f.sc.dur + 2.5) { if (reduce) { f.play = false; f.t = f.sc.dur; } else f.t = 0; } }
+          lsc = f.lsc; f.sc.up(Math.min(f.t, f.sc.dur));
+          f.bp.set(...f.sc.cam); f.bt.set(...f.sc.tgt);
+          f.sph.setFromVector3(f.tv.copy(f.bp).sub(f.bt));
+          f.sph.theta += f.yaw + (reduce ? 0 : Math.sin(clock * 0.22 + f.sc.dur) * 0.1);
+          f.sph.phi = cl(f.sph.phi - f.pitch, 0.2, 1.45);
+          f.sph.radius *= f.fit * f.sc.zoom;
+          f.cam.position.copy(f.bt).add(f.tv.setFromSpherical(f.sph)); f.cam.lookAt(f.bt);
+          f.R.render(f.S, f.cam);
+        }
+      }
+      requestAnimationFrame(frame);
+    });
+  </script>
+</body>
+</html>

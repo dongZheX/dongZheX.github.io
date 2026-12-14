@@ -523,6 +523,45 @@
           <path d="M 450 266 L 450 274 L 442 274"/>
         </g>
       `;
+    } else if (art === "bpb-scale") {
+      // Anthropic-style modernist editorial illustration for Bits-Per-Byte & Tokenizer Granularity:
+      // Uniform byte tape at bottom, fine vs coarse token slices above, and a U-shaped BPB curve over a flat entropy floor
+      artwork = `
+        <!-- Bottom byte ruler tape (8 equal bytes) -->
+        <rect x="86" y="204" width="308" height="24" rx="5" fill="${cream}" stroke="${ink}" stroke-width="2.4"/>
+        <g stroke="${ink}" stroke-width="1.8">
+          <line x1="124.5" y1="204" x2="124.5" y2="228"/>
+          <line x1="163" y1="204" x2="163" y2="228"/>
+          <line x1="201.5" y1="204" x2="201.5" y2="228"/>
+          <line x1="240" y1="204" x2="240" y2="228"/>
+          <line x1="278.5" y1="204" x2="278.5" y2="228"/>
+          <line x1="317" y1="204" x2="317" y2="228"/>
+          <line x1="355.5" y1="204" x2="355.5" y2="228"/>
+        </g>
+
+        <!-- Flat ideal entropy-rate floor dashed line -->
+        <line x1="82" y1="168" x2="398" y2="168" stroke="${cream}" stroke-width="2.2" stroke-dasharray="6 5"/>
+
+        <!-- Five vertical vocab bars forming the finite-capacity U-curve -->
+        <rect x="102" y="76" width="34" height="114" rx="5" fill="${accent}" stroke="${ink}" stroke-width="2.4"/>
+        <rect x="162" y="106" width="34" height="84" rx="5" fill="${cream}" stroke="${ink}" stroke-width="2.4"/>
+        <rect x="223" y="128" width="34" height="62" rx="5" fill="${ink}"/>
+        <rect x="284" y="114" width="34" height="76" rx="5" fill="${cream}" stroke="${ink}" stroke-width="2.4"/>
+        <rect x="344" y="84" width="34" height="106" rx="5" fill="${accent}" stroke="${ink}" stroke-width="2.4"/>
+
+        <!-- Smooth U-curve arching across bar peaks + sweet-spot medallion -->
+        <path d="M 119 72 C 165 118, 200 132, 240 126 C 280 120, 315 114, 361 80" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>
+        <g transform="translate(240, 126)">
+          <circle cx="0" cy="0" r="14" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+          <path d="M 0 -7.5 L 2 -2 L 7.5 0 L 2 2 L 0 7.5 L -2 2 L -7.5 0 L -2 -2 Z" fill="${ink}"/>
+        </g>
+
+        <!-- Registration corner marks -->
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
     } else if (art === "blocks") {
       // Stacked modernist editorial blocks / architecture
       artwork = `

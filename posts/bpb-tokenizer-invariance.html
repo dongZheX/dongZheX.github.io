@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="董喆" />
+  <title>BPB 真的跨 Tokenizer 不变吗？</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <link
+    href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" />
+  </noscript>
+  <style>
+    :root {
+      --bg: #faf7f0;
+      --pn: #f2ece0;
+      --card: #fcfaf5;
+      --ink: #1e1d1a;
+      --ink-soft: #4a463f;
+      --sl: #7c7569;
+      --ln: rgba(45, 39, 31, 0.14);
+      --accent: #b84a2c;
+      --accent-soft: rgba(184, 74, 44, 0.09);
+      --sage: #3f6a4e;
+      --sage-soft: rgba(63, 106, 78, 0.1);
+      --y: #ffd84a;
+      --serif: "Cormorant Garamond", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    :root[data-theme="dark"] {
+      --bg: #161513;
+      --pn: #1f1d1a;
+      --card: #24211e;
+      --ink: #eee9df;
+      --ink-soft: #bab3a6;
+      --sl: #8a8376;
+      --ln: rgba(240, 232, 218, 0.14);
+      --accent: #df7451;
+      --accent-soft: rgba(223, 116, 81, 0.14);
+      --sage: #7fb892;
+      --sage-soft: rgba(127, 184, 146, 0.13);
+      --y: #ffd84a;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; min-width: 0; }
+    html { scroll-padding-top: 72px; overflow-x: clip; }
+    html.dz-embedded { scroll-padding-top: 24px; }
+    h2[id], h3[id], section[id] { scroll-margin-top: 72px; }
+    html.dz-embedded h2[id], html.dz-embedded h3[id], html.dz-embedded section[id] { scroll-margin-top: 24px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16.5px/1.86 var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+      transition: background-color 0.25s ease, color 0.2s ease;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: rgba(184, 74, 44, 0.35);
+      text-underline-offset: 3px;
+    }
+    a:hover { text-decoration-color: var(--accent); }
+    strong, b { font-weight: 600; color: var(--ink); }
+
+    .read-progress {
+      position: fixed; top: 0; left: 0; height: 2.5px; width: 0%;
+      background: var(--accent); z-index: 40; pointer-events: none;
+    }
+    .standalone-bar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 22px;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--ln);
+    }
+    html.dz-embedded .standalone-bar { display: none; }
+    .bar-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 30px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink-soft);
+      font: 500 11.5px/1 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .bar-pill:hover { color: var(--accent); border-color: var(--accent); }
+
+    .col {
+      max-width: 760px;
+      margin: 0 auto;
+      padding-left: max(20px, env(safe-area-inset-left, 0px));
+      padding-right: max(20px, env(safe-area-inset-right, 0px));
+    }
+
+    .masthead {
+      padding-top: clamp(32px, 5vw, 54px);
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--ln);
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-family: var(--serif);
+      font-size: clamp(32px, 4.8vw, 48px);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+    }
+    .meta-strip {
+      display: flex; flex-wrap: wrap; gap: 6px 10px;
+      font: 400 13px/1.5 var(--mono); color: var(--sl);
+    }
+
+    .toc {
+      display: flex; flex-wrap: wrap; gap: 4px 6px;
+      margin: 16px 0 0; padding: 0;
+    }
+    .toc a {
+      flex: none; text-decoration: none;
+      font: 500 13px/1.2 var(--sans);
+      color: var(--sl);
+      padding: 5px 8px; border-radius: 5px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .toc a:hover { background: var(--pn); color: var(--ink); border-color: var(--ln); }
+
+    main { padding-top: 26px; }
+    h2 {
+      font-family: var(--serif);
+      font-size: clamp(23px, 2.9vw, 29px);
+      font-weight: 700;
+      line-height: 1.28;
+      margin: 54px 0 18px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--ln);
+    }
+    h3 {
+      font-family: var(--serif);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 34px 0 12px;
+    }
+    p { margin: 0 0 1.12em; color: var(--ink); }
+    ul, ol { margin: 0 0 1.18em; padding-left: 1.35em; }
+    li { margin-bottom: 0.55em; color: var(--ink); }
+    code:not(pre code) {
+      font-family: var(--mono); font-size: 0.85em;
+      padding: 1.5px 6px; border-radius: 4px;
+      background: var(--pn); border: 1px solid var(--ln); color: var(--accent);
+    }
+
+    .math-block {
+      position: relative;
+      margin: 18px 0 22px;
+      padding: 14px 18px;
+      border-radius: 8px;
+      background: var(--pn);
+      border: 1px solid var(--ln);
+      overflow-x: auto;
+      text-align: center;
+    }
+    .katex { position: relative; }
+    .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 2px 0; margin: 0 !important; }
+
+    .note-box {
+      margin: 20px 0 24px;
+      padding: 14px 17px;
+      border-radius: 7px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-left: 3.5px solid var(--accent);
+      font-size: 14.8px;
+      line-height: 1.72;
+      color: var(--ink-soft);
+    }
+    .note-box.is-sage { border-left-color: var(--sage); background: var(--sage-soft); color: var(--ink); }
+    .note-box p:last-child { margin-bottom: 0; }
+
+    .table-wrap {
+      margin: 20px 0 24px;
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid var(--ln);
+      background: var(--card);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.6; }
+    th {
+      text-align: left; font-family: var(--mono); font-size: 11.4px;
+      background: var(--pn); padding: 10px 13px; border-bottom: 1px solid var(--ln);
+      color: var(--ink);
+    }
+    td { padding: 10px 13px; border-bottom: 1px solid var(--ln); color: var(--ink-soft); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+
+    /* 3D Interactive Figures (embedded editorial card aligned with reading column) */
+    .fig {
+      max-width: min(720px, calc(100% - 40px));
+      margin: 24px auto 28px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .cvw {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9.4;
+      background: var(--pn);
+      border-bottom: 1px solid var(--ln);
+    }
+    @media (max-width: 640px) { .cvw { aspect-ratio: 4 / 3; } }
+    .cvw canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: block; touch-action: pan-y; cursor: grab;
+    }
+    .rp {
+      position: absolute; right: 10px; top: 10px;
+      height: 28px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink);
+      font: 600 11.5px/1 var(--mono); cursor: pointer;
+    }
+    .rp:hover { border-color: var(--accent); color: var(--accent); }
+    figcaption {
+      margin: 0; padding: 12px 16px 14px;
+      font-size: 13.2px; line-height: 1.66; color: var(--sl);
+    }
+    figcaption b { color: var(--ink); }
+
+    .refs { padding-left: 1.35em; font-size: 14.2px; line-height: 1.72; }
+    .refs li { margin-bottom: 0.65em; color: var(--ink-soft); }
+    .refs span { color: var(--sl); display: inline; }
+    .ft {
+      color: var(--sl); font-size: 13.5px; line-height: 1.65;
+      border-top: 1px solid var(--ln); padding-top: 16px; margin: 44px 0 80px;
+    }
+
+    @media (max-width: 740px) {
+      body { font-size: 15.5px; }
+      .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; vertical-align: middle; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="read-progress" id="read-progress" aria-hidden="true"></div>
+
+  <div class="standalone-bar">
+    <a class="bar-pill" href="../">← 返回书桌</a>
+    <div style="display:flex;gap:8px;align-items:center">
+      <a class="bar-pill" href="bpb-tokenizer-invariance-en.html" title="Read in English">EN</a>
+      <button class="bar-pill" id="btn-standalone-theme" type="button" title="切换亮/暗色">☀</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="col">
+      <div class="masthead">
+        <h1>BPB 真的跨 Tokenizer 不变吗？</h1>
+        <div class="meta-strip">
+          <span>2026-06-22 原稿</span>
+          <span>·</span>
+          <span>2026-12-14 审校与补充</span>
+          <span>·</span>
+          <span>关于 BPB 定义、完美模型不变性、粒度容量交互与 Marginal Gap 的辨析</span>
+        </div>
+        <nav class="toc" aria-label="目录">
+          <a href="#s-def">BPB 与双因子分解</a>
+          <a href="#s-perfect">完美模型下为什么不变</a>
+          <a href="#s-real">真实模型为什么会变</a>
+          <a href="#s-practice">跨模型口径对齐</a>
+          <a href="#s-impl">工程计算与六个坑</a>
+          <a href="#s-long-traj">长文与轨迹进阶方案</a>
+          <a href="#s-ref">参考</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="col">
+      <p>跨模型对比预训练效果时，大家经常拿 <strong>BPB（Bits-Per-Byte）</strong> 当作“与 Tokenizer 无关”的统一标尺。但仔细推一遍就会发现，BPB 其实衡量的是「模型权重 + Tokenizer」整套系统的无损压缩效率，而不是单独的神经网络权重。</p>
+
+      <div class="note-box">
+        <p><strong>结论先放这里：</strong>在<strong>完美模型</strong>下（并且满足无损可逆分词、非规范切分概率为零），BPB 确实严格不随 Tokenizer 变化。到了<strong>真实有限容量</strong>的模型上，它并不严格不变，甚至完全没训练过的均匀随机模型就能因为词表大小差出近 4 bit/byte。但只要评测口径对齐、清楚自己比的是整套系统而不是孤立网络，它依然是跨 Tokenizer 对比压缩效率最实用的指标。</p>
+      </div>
+
+      <!-- 1 -->
+      <h2 id="s-def">一、BPB 是什么：把公式拆成两个因子</h2>
+      <p>BPB 的定义很直接，就是把模型对整段文本的总负对数似然（以 bit 计的总信息量）除以<strong>原始文本的 UTF-8 字节数</strong>：</p>
+
+      <div class="math-block">
+        $$\text{BPB} = \frac{1}{N_{\text{bytes}}}\sum_{i=1}^{N_{\text{tok}}} -\log_2 P(t_i \mid t_{&lt;i})$$
+      </div>
+
+      <p>直观上就是：<strong>编码这段文字平均每个字节要花多少 bit</strong>。把它改写成两个因子的乘积，和 Tokenizer 的关系就一目了然：</p>
+
+      <div class="math-block">
+        $$\text{BPB}
+        = \underbrace{\left(\frac{1}{N_{\text{tok}}}\sum_{i=1}^{N_{\text{tok}}} -\log_2 P(t_i \mid t_{&lt;i})\right)}_{\text{每 token 交叉熵}\;=\;\log_2 \text{PPL}\;(\text{bits/token})}
+        \times
+        \underbrace{\frac{N_{\text{tok}}}{N_{\text{bytes}}}}_{\text{token/字节（压缩率倒数）}}$$
+      </div>
+
+      <p>注意这里第一个因子是<strong>每 token 交叉熵（$\log_2 \text{PPL}$）</strong>，不是困惑度 $\text{PPL}$ 本身（困惑度是指数尺度 $2^H$，不能直接除以字节数）。按这个拆法，BPB 就是「每 token 交叉熵 ÷ 每 token 平均占多少字节」。</p>
+      <p>这两个因子<strong>都依赖 Tokenizer</strong>。很多技术文章会顺口说它们“恰好抵消”，但这在非完美模型上直接就不成立。拿一个最极端的例子算一下就清楚了（Schaeffer &amp; Koyejo，2026）：假设有两个完全没训练过的<strong>均匀随机模型</strong>，每个位置都在词表 $V$ 上均匀瞎猜，每步代价就是 $\log_2 V$ bit：</p>
+      <ul>
+        <li><strong>字节级模型（$V = 256$，$N_{\text{tok}}/N_{\text{bytes}} = 1$）：</strong>$\text{BPB} = \log_2 256 \times 1 = \mathbf{8.00}\text{ bits/byte}$。</li>
+        <li><strong>大词表 BPE（$V = 128{,}000$，平均 $4$ 字节/token，即 $N_{\text{tok}}/N_{\text{bytes}} = 0.25$）：</strong>$\text{BPB} = \frac{\log_2 128{,}000}{4} \approx \mathbf{4.24}\text{ bits/byte}$。</li>
+      </ul>
+      <p>两个网络压根没学任何东西，预测能力都在纯随机水平，BPB 却能硬生生差出将近 <strong>3.8 bits/byte</strong>（图 1）。原因很简单：大词表 BPE 在建词表那一步，已经先把高频多字节片段打包进了静态词典，替神经网络白干了一大截静态压缩。</p>
+    </div>
+
+    <figure class="fig" id="f-bpb-factor">
+      <div class="cvw"><canvas aria-label="字节级与大词表 BPE 在未训练均匀模型下 BPB 差异巨大，训练趋近完美模型后才收敛到同一熵率的 3D 动画"></canvas><button class="rp" type="button">重播</button></div>
+      <figcaption><b>图 1（双因子并不自动抵消，示意）</b>　同一段 8 字节文本，左侧字节级切成 8 个 token，右侧大词表 BPE 压成 2 个长 token。未训练的均匀随机模型下，两者仅凭静态词表压缩就差出 8.00 vs 4.24 BPB；只有随着训练逼近完美模型，两条柱才收敛到同一条文本真实熵率下界。（文中 3D 图均可拖动旋转）</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 2 -->
+      <h2 id="s-perfect">二、完美模型下，为什么确实跨 Tokenizer 不变？</h2>
+      <p>既然随机模型差这么远，为什么很多报告（比如 Microsoft AI 的 MAI-Thinking-1 技术报告）还是把 BPB 称作跨 Tokenizer 不变指标？因为那句话背后藏着一个很强的前提：<strong>模型已经学到了数据的真实分布（完美模型）</strong>。</p>
+      <p>在概率链式法则下，把每一步的 $-\log_2 P(t_i \mid t_{&lt;i})$ 加起来，就是整条 token 序列 $T(s)$ 的负对数概率：</p>
+
+      <div class="math-block">
+        $$\sum_{i=1}^{N_{\text{tok}}} -\log_2 P(t_i \mid t_{&lt;i}) = -\log_2 P(T(s))$$
+      </div>
+
+      <p>要让它严格等于原始字符串 $s$ 的真实信息量 $-\log_2 P_{\text{data}}(s)$，从而在除以固定的 $N_{\text{bytes}}$ 后收敛到与 Tokenizer 无关的真实熵率，其实需要同时满足<strong>两个数学前提</strong>：</p>
+      <ol>
+        <li><strong>编码无损可逆（$\text{decode}(T(s)) = s$）：</strong>分词器不能做有损预处理（比如强行转小写、把多空格压成单空格、引入 <code>&lt;unk&gt;</code> 或丢失重音的归一化）。现代 byte-level BPE 基本满足这一点，早年部分带 <code>&lt;unk&gt;</code> 或有损 NFKC 的分词器并不满足。</li>
+        <li><strong>完美模型把全部概率质量压在规范切分上：</strong>对于所有能解码回同一字符串 $s$ 的非规范切分 $t' \neq T(s)$，以及拼不出合法 UTF-8 的非法 token 序列，完美模型都给 $0$ 概率，于是 $P^*(T(s)) = P_{\text{data}}(s)$。</li>
+      </ol>
+      <p>只要这两条成立，无论把字符串切成 8 个字节还是 2 个长词，概率连乘回去都是同一个数 $P_{\text{data}}(s)$，除以固定的 $N_{\text{bytes}}$ 后，BPB 严格收敛到文本的真实熵率，与 Tokenizer 无关。但请记住定语：这只对<strong>完美模型</strong>成立。</p>
+
+      <!-- 3 -->
+      <h2 id="s-real">三、真实模型下为什么会变：分清主因与次因</h2>
+      <p>真实大模型都不是完美猜测者，容量有限、训练数据有限。它对一段文本算出来的 BPB 依然会随 Tokenizer 变化，而且背后有两层不同的原因，主次要分清。</p>
+
+      <h3>主因：切词粒度 × 模型容量的交互</h3>
+      <p>完美模型能“看穿”切词粒度，所以粗切细切最后都收敛到同一条平线；有限容量的神经网络看不穿，不同粒度对模型的学习难度完全不一样（图 2）：</p>
+      <ul>
+        <li><strong>词表太细（如字节级）：</strong>每步预测的词表小、单步熵低，但序列长度暴涨，自回归步数变多，长程依赖被拉得很远，有限上下文窗口和注意力容量更难抓住高层结构，BPB 反而变差。</li>
+        <li><strong>词表太粗（如百万级超大词表）：</strong>虽然序列更短、静态压缩率高，但大量尾部长 token 在语料里出现极少，embedding 和 softmax 梯度稀疏、欠拟合严重，BPB 同样会抬头。</li>
+      </ul>
+      <p>两者叠在一起，真实有限容量模型的 BPB 随词表大小通常呈一条 <strong>U 形曲线</strong>，存在一个依赖模型参数量和数据量的“甜点区”。前面说的两个因子在真实模型下并不精确抵消，剩下的残差，本质上就是模型容量与切词粒度耦合出来的能力差异。</p>
+    </div>
+
+    <figure class="fig" id="f-bpb-sweet">
+      <div class="cvw"><canvas aria-label="不同词表粒度下有限容量模型的 U 形 BPB 甜点区与完美模型平坦下界对比的 3D 动画"></canvas><button class="rp" type="button">重播</button></div>
+      <figcaption><b>图 2（粒度 × 容量的 U 形甜点区，示意）</b>　前排示意同一段文本在不同词表下切出的序列长度（从左到右越来越短）；后排柱子示意有限容量模型的 BPB 呈 U 形分布，只有底部的金色水平面（完美模型理论下界）才真正与词表无关。</figcaption>
+    </figure>
+
+    <div class="col">
+      <h3>次因：one-best BPB 与 marginal BPB 的恒正 Gap</h3>
+      <p>除了上面的主因，还有一个独立于容量交互的理论偏置，经常和主因混为一谈，值得单独拎出来算清楚。</p>
+      <p>自回归语言模型本质上把概率分布定义在 <strong>token 序列空间</strong>上，而不是字符串空间上。同一串字节 $s$ 往往存在多种合法切分（比如 <code>["hello"]</code>、<code>["hel", "lo"]</code>、<code>["he", "l", "lo"]</code> 都能解码回 <code>"hello"</code>）。按香农信息论，模型赋予字符串 $s$ 的真实概率，应该是对所有能解码成 $s$ 的切分求和（边缘概率 marginal）：</p>
+
+      <div class="math-block">
+        $$-\log_2 P_\theta^{\text{marg}}(s) = -\log_2 \sum_{t:\,\text{decode}(t)=s} P_\theta(t)$$
+      </div>
+
+      <p>而我们平时算 BPB，只取了分词器给出的那一条规范切分路径（canonical tokenization）$T(s)$：</p>
+
+      <div class="math-block">
+        $$\text{BPB}_{\text{1-best}} = \frac{-\log_2 P_\theta(T(s))}{N_{\text{bytes}}}$$
+      </div>
+
+      <p>因为规范路径 $T(s)$ 只是求和中众多路径里的一项，必然满足 $P_\theta(T(s)) \le P_\theta^{\text{marg}}(s)$。两边取负对数再做差，就能精确写出这两者的差距（图 3）：</p>
+
+      <div class="math-block">
+        $$\underbrace{-\log_2 P_\theta(T(s))}_{\text{实际算的 1-best}} \;=\; \underbrace{-\log_2 P_\theta^{\text{marg}}(s)}_{\text{真实 marginal}} \;+\; \underbrace{\log_2\frac{P_\theta^{\text{marg}}(s)}{P_\theta(T(s))}}_{\ge\,0,\;\text{恒正 Gap}}$$
+      </div>
+
+      <p>这个 Gap <strong>恒大于等于 0</strong>，也就是说平时算的 one-best BPB 永远只会<strong>高估比特数（低估模型赋予文本的概率）</strong>，它衡量的正是模型泄漏到非规范切分路径上的概率质量。</p>
+      <p>以前常有一种乐观说法，认为模型只要在 canonical 序列上训练充分，这个 Gap 就几乎归零。但近两年的研究（Geh 等，2024；Phan 等，2024；Vieira 等，2025）指出两点需要注意：一是精确计算全路径 marginal 概率本身是 <code>#P-hard</code> 的；二是真实 LLM 依然会给非规范切分留出可观概率，尤其在 prompt 边界、词中截断或代码 FIM 补全场景里非常明显。在常规长文档评测中，这个 Gap 通常远小于“粒度 × 容量”这个主因，但它本身也随 Tokenizer 的切分歧义度变化，并非严格抵消。</p>
+    </div>
+
+    <figure class="fig" id="f-bpb-gap">
+      <div class="cvw"><canvas aria-label="同一串文本的多条切分路径与 one-best BPB 相比 marginal BPB 恒高估 bit 的 3D 动画"></canvas><button class="rp" type="button">重播</button></div>
+      <figcaption><b>图 3（one-best BPB vs marginal BPB 的恒正 Gap，示意）</b>　左侧同一串文本 $s$ 可经 1 条金色规范路径 $T(s)$ 与多条浅蓝非规范路径解码得到；右侧对比显示，只算规范路径的 1-best BPB 总比汇总全部路径的真实 marginal BPB 多出一截恒为正的红色 Gap。</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 4 -->
+      <h2 id="s-practice">四、实战里怎么正确用 BPB 做对比？</h2>
+      <p>既然真实模型下 BPB 并不严格跨 Tokenizer 不变，为什么大家还是离不开它？关键在于换个视角：<strong>把 Tokenizer 看作模型整体能力的一部分，而不是外部无关的包装壳。</strong></p>
+      <p>跨 Tokenizer 比 BPB，比的本来就不是“谁的 Transformer 权重更强”，而是“谁的（切词算法 + 神经网络）整套系统，无损压缩人类语言的效率更高”。沿着这条口径，实战里需要注意四件事：</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>实践维度</th>
+              <th>常见坑</th>
+              <th>正确口径</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>比系统 vs 比架构</td>
+              <td>换了更好的 Tokenizer 导致 BPB 下降，误算成网络架构改进</td>
+              <td>跨 Tokenizer 只用来比<strong>整体系统</strong>；做模型架构或优化器消融必须<strong>固定同一 Tokenizer</strong></td>
+            </tr>
+            <tr>
+              <td>字节分母对齐</td>
+              <td>各模型先按自己的归一化（NFKC / 空格清理）处理后再数 $N_{\text{bytes}}$</td>
+              <td>$N_{\text{bytes}}$ 必须严格取<strong>同一份原始未预处理文本</strong>的 UTF-8 字节数</td>
+            </tr>
+            <tr>
+              <td>上下文窗口对齐</td>
+              <td>按固定 token 数（如 4096 tokens）切窗，大词表模型白白多看一倍多原始上下文</td>
+              <td>尽量按<strong>固定字节/字符窗口</strong>或整篇文档不截断评测，并统一 BOS 与首 token 计分规则</td>
+            </tr>
+            <tr>
+              <td>多语言与下游能力</td>
+              <td>把跨 Tokenizer 的微小 BPB 优势直接等同于下游推理更强</td>
+              <td>注意非英语字符的 byte-fallback 导致的 BPB 飙升；下游能力仍需用真实基准直接验证</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>最后补一个最近值得留意的边界：Schaeffer &amp; Koyejo（2026）在控制相同训练数据、只换 Tokenizer 的实验中发现，跨 Tokenizer 时更低的 BPB 与下游任务准确率的相关性远没有想象中高，并给出了一个 <strong>Tokenizer Trilemma</strong>：没有任何单一评测指标能同时做到（1）只给真实数据分布打最高分、（2）对完全相同的预测分布给相同分数、（3）让所有未训练的均匀模型打平。</p>
+
+      <!-- 5 -->
+      <h2 id="s-impl">五、工程落地：怎么算 BPB，以及六个高频踩坑</h2>
+      <p>预训练跟踪越来越偏好 NLL / BPB，核心就三点：和训练目标一致、省掉自回归生成开销、且不吃 <code>\boxed{}</code> 这类格式抽取噪音。实际落地就两种计算形态：<strong>长文档滑窗</strong>和<strong>条件 <code>(ctx, pred)</code> 打分</strong>，看下面两张图最直观。</p>
+    </div>
+
+    <figure class="fig" id="f-bpb-window">
+      <div class="cvw"><canvas aria-label="长文档滑窗计算 BPB 的 3D 动画：展示首窗全计、非首窗保留 C 个 Context 仅计新增步长 L-C，保证每个 token 恰好计分一次"></canvas><button class="rp" type="button">重播</button></div>
+      <figcaption><b>图 4（长文档滑窗 BPB，参考 <code>lm-evaluation-harness</code>，示意）</b>　单窗上限 $L=6$、最小前文 $C=3$ 时，首窗全计；后续每次向前滑动步长 $L-C=3$（部分实现计入预测位移写作 $L-C+1$），蓝色前文只供上下文不重复计分，金色区累加新增 NLL，保证整篇文档每个 token 恰好计分一次、无重叠无遗漏。</figcaption>
+    </figure>
+
+    <div class="col">
+      <p>如果测的是选择题、问答或轨迹对 <code>(ctx, pred)</code>，则需要只对目标答案 <code>pred</code> 累加 NLL。这里最容易同时踩中两个相反的边界坑：明文直接拼 <code>ctx + pred</code> 会触发跨界合并，而粗暴拆开单独 <code>encode(pred)</code> 又会把模型推到第三节讨论的非规范切分上。</p>
+    </div>
+
+    <figure class="fig" id="f-bpb-pair">
+      <div class="cvw"><canvas aria-label="条件 (ctx, pred) 评测的 3D 对比：左侧明文拼接或错切导致边界黏连与偏置，右侧用 input_ids 显式加 BOS 并对齐自然边界只计纯答案"></canvas><button class="rp" type="button">重播</button></div>
+      <figcaption><b>图 5（条件 <code>(ctx, pred)</code> 计分对比，示意）</b>　左侧明文拼接易引发 BPE 跨边界黏连，或单独切分缺少前置空格踩中非规范偏置；右侧通过 <code>input_ids</code> 显式前置 <code>[BOS]</code>、用 Few-shot 锁住输出格式，并对齐自然生成边界（如英文把前置空格归入 <code>pred</code>），仅对纯答案区计分。</figcaption>
+    </figure>
+
+    <div class="col">
+      <p>把滑窗和条件打分真正接到推理服务（如 SGLang / vLLM）上时，最常静默搞坏分数的六个工程细节整理成一张速查表：</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>工程环节</th>
+              <th>常见翻车点</th>
+              <th>稳妥做法</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>滑窗与服务接口</td>
+              <td>本地与服务端分词不一致，或只拿了生成态 logprobs 漏算输入段</td>
+              <td>优先走 <code>input_ids</code>（或远端 tokenize）+ 全量输入 <code>logprobs</code>，强制校验返回长度对齐</td>
+            </tr>
+            <tr>
+              <td><code>(ctx, pred)</code> 边界</td>
+              <td>明文拼接导致跨界合并；分开切分又丢掉英文前置空格，吃 tokenization bias</td>
+              <td>按语种对齐自然边界（英文空格进 <code>pred</code>，中文不动），校验拼接后切分与 <code>encode(ctx+pred)</code> 尾部一致</td>
+            </tr>
+            <tr>
+              <td>BOS 特殊 token</td>
+              <td>走 <code>v1/completions</code> 自动加 BOS，走 <code>input_ids</code> / <code>chat</code> 不加，导致基座模型整段 NLL 失真</td>
+              <td>启动时用 <code>add_special_tokens=True/False</code> 探测首 token 差异，需要时客户端显式前置 <code>bos_token_id</code></td>
+            </tr>
+            <tr>
+              <td>Prefix / Prompt Cache</td>
+              <td>开启前缀缓存后，命中缓存的前缀段在部分配置下不返回 <code>logprobs</code></td>
+              <td>NLL 评测关闭前缀缓存（或确保全量返回），代码硬断言 <code>len(logprobs) == len(input_ids)</code></td>
+            </tr>
+            <tr>
+              <td>Micro vs Macro 聚合</td>
+              <td>把问答/选择题混在字节池里做 micro 平均，几道长答案题把整榜权重拉偏</td>
+              <td>连续语料滑窗用 <strong>micro</strong>（总 bit ÷ 总字节）；按题 <code>(ctx, pred)</code> 用单题先算再 <strong>macro</strong> 平均</td>
+            </tr>
+            <tr>
+              <td>QA 改 NLL 信号保真</td>
+              <td>Zero-shot 下模型续写格式混乱；<code>pred</code> 含 <code>"The answer is "</code> 稀释答案信号</td>
+              <td>用 <strong>Few-shot</strong> 锁定输出格式，把模板留在 <code>ctx</code>，让 <code>pred</code> 只覆盖纯答案 span（并区分是否含 CoT）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 6 -->
+      <h2 id="s-long-traj">六、长文与 Agent 轨迹：为什么不能直接平均所有 Token</h2>
+      <p>把 NLL / BPB 推广到<strong>长上下文文档</strong>和<strong>多轮 Agent 轨迹</strong>时，会碰上同一个结构性问题：<strong>关键 token 被严重稀释</strong>。长文里绝大多数 token 靠局部语法或近距 n-gram 复现就能猜中，Agent 轨迹里超过七成 token 是低熵的模板、格式符和从上下文抄来的代码片段。直接对全序列求平均，真正的远距检索与决策分岔信号会被淹没，所以需要把“噪音”筛掉再算（图 6）。</p>
+    </div>
+
+    <figure class="fig" id="f-bpb-keytok">
+      <div class="cvw"><canvas aria-label="长文 LongPPL/LSD 与 Agent 轨迹 HE-SNR 筛选关键 token 的 3D 动画：低信息量复现与抄写 token 被压暗过滤，仅高亮关键决策与远距依赖 token"></canvas><button class="rp" type="button">重播</button></div>
+      <figcaption><b>图 6（长文与轨迹的关键 token 筛选，示意）</b>　左侧长文用长短上下文差值（LSD）筛掉近距 n-gram 复现，只保留依赖远端信息的 key-token（LongPPL）；右侧 Agent 轨迹用重归一高熵与 Top-10 命中双重过滤，踢掉低熵抄写和风格偏差，只在关键决策分岔点算信噪比（HE-SNR）。</figcaption>
+    </figure>
+
+    <div class="col">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>场景</th>
+              <th>全量 BPB 失灵原因</th>
+              <th>更有效的计算方案</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>长上下文（Long-Context）</strong></td>
+              <td>远距依赖 token 极少，普通全量 PPL 与 LongBench 相关性几乎为 0（Fang 等, 2024）</td>
+              <td><strong>方案 A（LongPPL / LSD）：</strong>对比长/短上下文预测差值，只对差值大的关键 token 计分；<br /><strong>方案 B（纯答案打分）：</strong>将长文基准转为 <code>(ctx, pred)</code>，因难塞 Few-shot，用显式短指令（如 <code>Direct Answer:</code>）锁住格式，仅计纯答案 span</td>
+            </tr>
+            <tr>
+              <td><strong>长文长度趋势误读</strong></td>
+              <td>把“越长 BPB 越低”当成唯一标准，忽略任务性质差异</td>
+              <td>代码续写（如 RepoBench）因 n-gram 复现与更多线索，BPB 常随长度<strong>下降</strong>（Hu 等, 2024）；干扰检索类（如 RULER / NoLiMa / MRCR）随长度难度增大，BPB 常随长度<strong>上升</strong>。应跟踪<strong>同模型迭代中</strong>绝对值下降或恶化斜率放缓</td>
+            </tr>
+            <tr>
+              <td><strong>Agent 轨迹（Trajectory）</strong></td>
+              <td>70%+ 是低熵抄写/样板，且普通 PPL 随轮次增加单调下滑；依赖强模型参考轨迹还会混入风格差异</td>
+              <td><strong>HE-SNR（2026）：</strong>筛出高熵且真值在 Top-10 内的决策位 $\mathcal{H} = \{t \mid H_{\text{top10}}(x_t) &gt; \epsilon \wedge x_t \in C_{10}(x_t)\}$（阈值 $\epsilon = \frac{\ln 3 + \ln 4}{2} \approx 1.2425$），再算信噪比 $\frac{1}{|\mathcal{H}|}\sum_{t\in\mathcal{H}} \frac{p(x_t)}{H_{\text{top10}}(x_t)}$，基本不受上下文轮次长度干扰</td>
+            </tr>
+            <tr>
+              <td><strong>长尾离群与均值绑架</strong></td>
+              <td>反过来，极少数约 3% 的极端高损 token（如标点/格式分布外）也能反向绑架均值</td>
+              <td>除均值 BPB 外，同时汇报 <strong>median / p95</strong> 分位数（arXiv:2605.24667），让损失分布形状显形</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>回到最初的问题：BPB 并不是魔法尺子。把它放回它本来应该在的位置，<strong>在统一原始字节、对齐上下文、消掉工程边界噪音并关注关键 token 分布的前提下，衡量「Tokenizer + 权重」整套黑盒系统的无损压缩率</strong>，该固定词表做消融时绝不混用，该测下游任务时别拿 BPB 代跑，它的对比逻辑就清清楚楚了。</p>
+
+      <!-- ref -->
+      <h2 id="s-ref">参考与延伸阅读</h2>
+      <ol class="refs">
+        <li><a href="https://arxiv.org/abs/2611.04215" target="_blank" rel="noopener noreferrer">Tokenizer Myths and Where To Find Them</a> <span>— Rylan Schaeffer, Sanmi Koyejo (2026)</span></li>
+        <li><a href="https://arxiv.org/abs/2408.08541" target="_blank" rel="noopener noreferrer">Where is the signal in tokenization space?</a> <span>— Renato Lui Geh, Honghua Zhang, Kareem Ahmed, Benjie Wang, Guy Van den Broeck (2024)</span></li>
+        <li><a href="https://arxiv.org/abs/2406.16829" target="_blank" rel="noopener noreferrer">Understanding and Mitigating Tokenization Bias in Language Models</a> <span>— Buu Phan, Marton Havasi, Matthew Muckley, Karen Ullrich (2024)</span></li>
+        <li><a href="https://arxiv.org/abs/2412.03719" target="_blank" rel="noopener noreferrer">From Language Models over Tokens to Language Models over Characters</a> <span>— Tim Vieira, Ben LeBrun, Mario Giulianelli et al. (2024)</span></li>
+        <li><a href="https://github.com/EleutherAI/lm-evaluation-harness" target="_blank" rel="noopener noreferrer">EleutherAI/lm-evaluation-harness</a> <span>— Rolling-window loglikelihood &amp; BPB evaluation reference</span></li>
+        <li><a href="https://arxiv.org/abs/2410.23771" target="_blank" rel="noopener noreferrer">What is Wrong with Perplexity for Long-context Language Modeling?</a> <span>— Lizhe Fang et al. (2024, LongPPL)</span></li>
+        <li><a href="https://arxiv.org/abs/2406.11238" target="_blank" rel="noopener noreferrer">What Kinds of Tokens Benefit from Distant Text? An Analysis on Long Context Language Modeling</a> <span>— Hu et al. (2024)</span></li>
+        <li><a href="https://arxiv.org/abs/2601.20255" target="_blank" rel="noopener noreferrer">HE-SNR: Uncovering Latent Logic via Entropy for Guiding Mid-Training on SWE-BENCH</a> <span>— (2026)</span></li>
+        <li><a href="https://arxiv.org/abs/2605.24667" target="_blank" rel="noopener noreferrer">When Mean CE Fails: Median CE Can Better Track Language Model Quality</a> <span>— (2026)</span></li>
+      </ol>
+
+      <p class="ft">注：本文基于 2026-06-22 原稿整理审校，修正了原稿中困惑度与交叉熵的量纲表述、补齐了完美模型不变性的双条件与未训练均匀模型反例，结合 2024–2026 年关于 tokenization bias、marginalization、Tokenizer Trilemma、LongPPL 与 HE-SNR 的研究，并用 3D 示意图整理了滑窗、条件打分与关键 token 筛选的工程实现细节。文中图 1–6 的长度、概率与柱高均为概念示意。</p>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" defer></script>
+
+  <!-- Desk theme sync, scroll progress, and KaTeX -->
+  <script>
+    (function () {
+      const embedded = window.self !== window.top;
+      if (embedded) document.documentElement.classList.add("dz-embedded");
+
+      function applyDeskLight(light) {
+        const theme = light === "night" || light === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("btn-standalone-theme");
+        if (btn) btn.textContent = theme === "dark" ? "☾" : "☀";
+      }
+      const urlTheme = new URLSearchParams(location.search).get("theme");
+      const saved = localStorage.getItem("dz_desk_light");
+      applyDeskLight(urlTheme || saved || "day");
+
+      window.addEventListener("message", (e) => {
+        if (e.data && e.data.type === "dz-theme") applyDeskLight(e.data.light);
+      });
+      document.getElementById("btn-standalone-theme")?.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "day" : "night";
+        localStorage.setItem("dz_desk_light", next);
+        applyDeskLight(next);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && embedded) window.parent.postMessage({ type: "dz-close-reader" }, "*");
+      });
+
+      const prog = document.getElementById("read-progress");
+      function onScroll() {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0).toFixed(1) + "%";
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      window.addEventListener("DOMContentLoaded", () => {
+        if (typeof window.renderMathInElement === "function") {
+          window.renderMathInElement(document.body, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+            ],
+            throwOnError: false,
+            strict: false,
+          });
+        }
+      });
+    })();
+  </script>
+
+  <!-- 3 Interactive Draggable Three.js 3D Diagrams -->
+  <script>
+    window.addEventListener("load", function () {
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+      const ss = (a, b, t) => { const x = cl((t - a) / (b - a)); return x * x * (3 - 2 * x); };
+      const ease = (p) => { p = cl(p); return p < 0.5 ? 2 * p * p : 1 - ((-2 * p + 2) ** 2) / 2; };
+      const lerp = (a, b, p) => a + (b - a) * p;
+      const FONT = '"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif';
+
+      if (!window.THREE) {
+        document.querySelectorAll(".cvw").forEach((c) => (c.style.display = "none"));
+        return;
+      }
+
+      const probe = document.createElement("i");
+      probe.style.display = "none";
+      document.body.appendChild(probe);
+      const col = (v) => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+      const std = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.05 });
+      const tr = (c, o) => new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, roughness: 0.6 });
+      const M = {
+        sl: std(0x5d7083), slL: std(0xd6dee5), tok: std(0x1d262f), par: std(0x5c8ab0), tb: std(0x9fb0bf), bad: std(0xd8402c), sage: std(0x4c7c5c),
+        y: new THREE.MeshStandardMaterial({ color: 0xffd84a, emissive: 0xffc21a, emissiveIntensity: 0.42, roughness: 0.4 }),
+        ghost: tr(0x9fb0bf, 0.3), redT: tr(0xd8402c, 0.28), yT: tr(0xffd84a, 0.22), sageT: tr(0x4c7c5c, 0.22),
+      };
+      const P = {};
+      const labels = [];
+      const FIGS = [];
+      function applyPal() {
+        const bg = new THREE.Color(col("--pn"));
+        P.d = bg.r + bg.g + bg.b < 1.5;
+        P.sl = new THREE.Color(P.d ? 0x7c8e9e : 0x5d7083);
+        P.slL = new THREE.Color(P.d ? 0x353b42 : 0xd8d2c6);
+        M.sl.color.copy(P.sl);
+        M.slL.color.copy(P.slL);
+        M.tok.color.set(P.d ? 0x2c343d : 0x232629);
+        M.tb.color.set(P.d ? 0x2a2f35 : 0xb5afa2);
+        M.ghost.color.set(P.d ? 0x6b7b8a : 0xa9a295);
+        M.sage.color.set(P.d ? 0x6fa682 : 0x457355);
+        FIGS.forEach((f) => {
+          f.S.background = bg;
+          f.S.fog.color.copy(bg);
+          f.hemi.intensity = P.d ? 0.64 : 0.88;
+          f.hemi.groundColor.set(P.d ? 0x1a1e24 : 0xc4bdb0);
+          f.floor.material.opacity = P.d ? 0.42 : 0.13;
+        });
+        labels.forEach((l) => l.draw());
+      }
+
+      const g0 = document.createElement("canvas").getContext("2d");
+      const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+      function tex(w, h, draw) {
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        const g = c.getContext("2d"), t = new THREE.CanvasTexture(c);
+        t.anisotropy = 4;
+        const o = { t, draw: () => { g.clearRect(0, 0, w, h); draw(g, w, h); t.needsUpdate = true; } };
+        labels.push(o); o.draw(); return o;
+      }
+      function pill(text, kind, wide, size = 1) {
+        let cur = text; const fs = 58, pad = 32; g0.font = `700 ${fs}px ${FONT}`;
+        const w = Math.ceil(Math.max(g0.measureText(wide || text).width, g0.measureText(text).width)) + pad * 2, h = Math.round(fs * 1.62);
+        const o = tex(w, h, (g, W, H) => {
+          const bg = kind === "key" ? "#ffd84a" : kind === "bad" ? "#d8402c" : kind === "sage" ? "#457355" : col("--card");
+          const fg = kind === "key" ? "#1e1d1a" : kind === "bad" || kind === "sage" ? "#ffffff" : col("--ink");
+          g.fillStyle = bg; rr(g, 3, 3, W - 6, H - 6, (H - 6) / 2); g.fill();
+          if (!kind) { g.lineWidth = 4; g.strokeStyle = col("--ln"); g.stroke(); }
+          g.fillStyle = fg; g.font = `700 ${fs}px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(cur, W / 2, H / 2 + 3);
+        });
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: o.t, depthTest: false, transparent: true }));
+        sp.renderOrder = 20;
+        const k = 0.0036 * size; sp.scale.set(w * k, h * k, 1);
+        sp.userData.base = sp.scale.clone();
+        sp.userData.set = (v) => { if (v !== cur) { cur = v; o.draw(); } };
+        sp.visible = false; return sp;
+      }
+      const KC = {
+        tok: ["#1e2328", "#ffffff"],
+        y: ["#ffd84a", "#1e1d1a"],
+        bad: ["#d8402c", "#ffffff"],
+        f: ["#d6d0c4", "#545047"],
+        sage: ["#457355", "#ffffff"],
+      };
+      function card(text, kind, w = 0.85, h = 0.58, sub) {
+        const [BG, FG] = KC[kind];
+        const o = tex(384, Math.round(384 * h / w), (g, W, H) => {
+          g.fillStyle = BG; g.fillRect(0, 0, W, H); g.fillStyle = FG; g.textAlign = "center"; g.textBaseline = "middle";
+          let fs = Math.round(H * (sub ? 0.36 : 0.44)); g.font = `900 ${fs}px ${FONT}`;
+          while (g.measureText(text).width > W * 0.88 && fs > 12) { fs -= 2; g.font = `900 ${fs}px ${FONT}`; }
+          if (sub) {
+            let sfs = Math.round(H * 0.21); g.font = `700 ${sfs}px ${FONT}`;
+            while (g.measureText(sub).width > W * 0.88 && sfs > 10) { sfs -= 2; g.font = `700 ${sfs}px ${FONT}`; }
+            g.globalAlpha = 0.78; g.fillText(sub, W / 2, H * 0.26);
+            g.globalAlpha = 1; g.font = `900 ${fs}px ${FONT}`; g.fillText(text, W / 2, H * 0.65);
+          } else g.fillText(text, W / 2, H / 2 + fs * 0.05);
+        });
+        const face = new THREE.MeshBasicMaterial({ map: o.t }), side = new THREE.MeshStandardMaterial({ color: BG, roughness: 0.5 });
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), [side, side, side, side, face, side]); m.castShadow = true; m.visible = false; return m;
+      }
+      let lsc = 1;
+      const pop = (o, s) => { s = cl(s); o.visible = s > 0.002; if (!o.visible) return; const f = s < 1 ? s * (1 + 0.28 * Math.sin(Math.PI * s)) : 1; if (o.userData.base) o.scale.copy(o.userData.base).multiplyScalar(f * lsc); else o.scale.setScalar(f); };
+      const box = (w, h, d, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.castShadow = true; o.receiveShadow = true; return o; };
+      const ball = (r, m) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), m); o.castShadow = true; return o; };
+      const gtex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, "rgba(255,216,74,.88)"); r.addColorStop(0.35, "rgba(255,200,40,.35)"); r.addColorStop(1, "rgba(255,216,74,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+      function pulse(r = 0.13) { const g = new THREE.Group(), s = ball(r, M.y); s.castShadow = false; const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: gtex, transparent: true, depthWrite: false })); h.scale.set(r * 8, r * 8, 1); g.add(s, h); g.visible = false; return g; }
+      const V = (x, y, z) => new THREE.Vector3(x, y, z);
+      const V3 = () => new THREE.Vector3();
+      const setP = (p, v, on = true) => { p.visible = !!v && on; if (v) p.position.copy(v); };
+
+      applyPal();
+
+      // ================================================================
+      // 图 1 (#f-bpb-factor): 未训练均匀模型 8.00 vs 4.24 BPB -> 训练逼近完美模型收敛
+      // ================================================================
+      function sBpbFactor() {
+        const g = new THREE.Group();
+        const LX = -3.45, RX = 3.45;
+        const yc = new THREE.Color(0xffd84a);
+        const badC = new THREE.Color(0xd8402c);
+        const parC = new THREE.Color(0x5c8ab0);
+
+        const div = box(0.03, 0.02, 4.7, M.slL); div.position.set(0, 0.01, 0.25); div.castShadow = false; g.add(div);
+        const baseL = box(4.8, 0.14, 3.9, M.tb); baseL.position.set(LX, 0.07, 0.25); g.add(baseL);
+        const baseR = box(4.8, 0.14, 3.9, M.tb); baseR.position.set(RX, 0.07, 0.25); g.add(baseR);
+
+        // Front: same 8 bytes sliced into 8 tokens (left) vs 2 tokens (right)
+        const leftToks = [];
+        for (let i = 0; i < 8; i++) {
+          const m = box(0.42, 0.34, 0.44, M.sl);
+          m.position.set(LX + (-3.5 + i) * 0.52, 0.31, 1.48);
+          m.visible = false;
+          g.add(m);
+          leftToks.push(m);
+        }
+        const rightToks = [
+          card("Token 1", "tok", 1.88, 0.46, "4 Bytes"),
+          card("Token 2", "tok", 1.88, 0.46, "4 Bytes"),
+        ];
+        rightToks[0].position.set(RX - 1.04, 0.38, 1.48);
+        rightToks[1].position.set(RX + 1.04, 0.38, 1.48);
+        rightToks.forEach((c) => g.add(c));
+
+        // Back: BPB bars (animate from uniform random -> converged true entropy)
+        const BG = new THREE.BoxGeometry(1.18, 1, 0.92); BG.translate(0, 0.5, 0);
+        const matL = new THREE.MeshStandardMaterial({ color: 0xd8402c, roughness: 0.48 });
+        const matR = new THREE.MeshStandardMaterial({ color: 0x5c8ab0, roughness: 0.48 });
+        const barL = new THREE.Mesh(BG, matL); barL.castShadow = barL.receiveShadow = true; barL.position.set(LX, 0.14, -0.78); g.add(barL);
+        const barR = new THREE.Mesh(BG, matR); barR.castShadow = barR.receiveShadow = true; barR.position.set(RX, 0.14, -0.78); g.add(barR);
+
+        // True entropy floor plane (appears in Phase 2)
+        const floorPlane = box(11.0, 0.05, 1.25, M.yT);
+        floorPlane.position.set(0, 0.56, -0.78);
+        floorPlane.castShadow = false;
+        floorPlane.visible = false;
+        g.add(floorPlane);
+
+        const banner = pill("阶段 1：完全未训练的均匀随机模型，仅换词表就差出 3.8 BPB", null, "阶段 2：训练逼近完美模型，两条柱才收敛到同一真实熵率下界", 0.86);
+        banner.position.set(0, 4.55, 0);
+        const hL = pill("字节级 Tokenizer (V = 256)", null, null, 0.82); hL.position.set(LX, 3.82, 0);
+        const hR = pill("大词表 BPE (V = 128K)", null, null, 0.82); hR.position.set(RX, 3.82, 0);
+        const lbL = pill("8.00 BPB", "bad", "8.00 BPB", 0.78);
+        const lbR = pill("4.24 BPB", null, "4.24 BPB", 0.78);
+        const stCenter = pill("未训练均匀模型：静态词表带来 3.76 BPB 差距", "bad", "逼近完美模型：收敛到同一真实熵率（约 1.2 BPB）", 0.78);
+        stCenter.position.set(0, 3.12, 0.15);
+        const bL = pill("8 tok / 8 B · 每步 8.0 bit", null, null, 0.7); bL.position.set(LX, 0.18, 2.42);
+        const bR = pill("2 tok / 8 B · 每步 17.0 bit", null, null, 0.7); bR.position.set(RX, 0.18, 2.42);
+        [banner, hL, hR, lbL, lbR, stCenter, bL, bR].forEach((p) => g.add(p));
+
+        return {
+          g, dur: 13.8, cam: [0, 6.7, 14.8], tgt: [0, 1.4, 0.18],
+          up(t) {
+            const conv = ss(7.2, 10.6, t);
+            if (t < 7.0) {
+              banner.userData.set("阶段 1：完全未训练的均匀随机模型，仅换词表就差出 3.8 BPB");
+              stCenter.userData.set("未训练均匀模型：静态词表带来 3.76 BPB 差距");
+            } else {
+              banner.userData.set("阶段 2：训练逼近完美模型，两条柱才收敛到同一真实熵率下界");
+              stCenter.userData.set("逼近完美模型：收敛到同一真实熵率（约 1.2 BPB）");
+            }
+
+            [banner, hL, hR, bL, bR].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+            leftToks.forEach((m, i) => pop(m, ss(0.5 + i * 0.1, 0.8 + i * 0.1, t)));
+            rightToks.forEach((c, i) => pop(c, ss(0.7 + i * 0.35, 1.1 + i * 0.35, t)));
+
+            const rise = ss(1.4, 3.4, t);
+            const hLNow = Math.max(0.05, lerp(2.28 * rise, 0.44, ease(conv)));
+            const hRNow = Math.max(0.05, lerp(1.22 * rise, 0.44, ease(conv)));
+            barL.scale.y = hLNow;
+            barR.scale.y = hRNow;
+
+            matL.color.copy(badC).lerp(yc, conv);
+            matR.color.copy(parC).lerp(yc, conv);
+
+            const vL = lerp(8.00, 1.20, ease(conv));
+            const vR = lerp(4.24, 1.20, ease(conv));
+            lbL.userData.set(`${vL.toFixed(2)} BPB`);
+            lbR.userData.set(`${vR.toFixed(2)} BPB`);
+            lbL.position.set(LX, 0.50 + hLNow, -0.78);
+            lbR.position.set(RX, 0.50 + hRNow, -0.78);
+            pop(lbL, ss(1.8, 2.2, t));
+            pop(lbR, ss(1.8, 2.2, t));
+
+            floorPlane.visible = conv > 0.12;
+            pop(stCenter, ss(3.6, 4.0, t));
+          },
+        };
+      }
+
+      // ================================================================
+      // 图 2 (#f-bpb-sweet): 有限容量模型的 U 形甜点区 vs 完美模型平坦下界
+      // ================================================================
+      function sBpbSweetSpot() {
+        const g = new THREE.Group();
+        const plinth = box(10.8, 0.14, 4.1, M.tb); plinth.position.set(0, 0.07, 0.15); g.add(plinth);
+
+        const COLS = [
+          { x: -4.0, name: "256 字节", toks: 8, h: 2.15, mat: M.bad },
+          { x: -2.0, name: "8K",      toks: 5, h: 1.48, mat: M.par },
+          { x:  0.0, name: "32K–64K", toks: 3, h: 1.02, mat: M.y },
+          { x:  2.0, name: "128K",    toks: 2, h: 1.14, mat: M.par },
+          { x:  4.0, name: "1M 过大",  toks: 1, h: 1.92, mat: M.bad },
+        ];
+
+        const BG = new THREE.BoxGeometry(1.05, 1, 0.86); BG.translate(0, 0.5, 0);
+        const bars = [];
+        const seqGroups = [];
+        const colPills = [];
+
+        COLS.forEach((c) => {
+          const bar = new THREE.Mesh(BG, c.mat);
+          bar.castShadow = bar.receiveShadow = true;
+          bar.position.set(c.x, 0.14, -0.75);
+          bar.scale.y = 0.01;
+          g.add(bar);
+          bars.push(bar);
+
+          // Front sequence length mini-blocks
+          const sg = new THREE.Group();
+          const wTok = 1.4 / c.toks;
+          for (let k = 0; k < c.toks; k++) {
+            const m = box(Math.max(0.11, wTok - 0.04), 0.28, 0.42, c.mat === M.y ? M.tok : M.sl);
+            m.position.set(c.x - 0.7 + (k + 0.5) * wTok, 0.28, 1.35);
+            sg.add(m);
+          }
+          g.add(sg);
+          seqGroups.push(sg);
+
+          const p = pill(c.name, c.mat === M.y ? "key" : null, null, 0.72);
+          p.position.set(c.x, 0.18, 2.38);
+          g.add(p);
+          colPills.push(p);
+        });
+
+        // Flat perfect-model entropy bound plane
+        const idealPlane = box(10.3, 0.05, 1.35, M.yT);
+        idealPlane.position.set(0, 0.68, -0.75);
+        idealPlane.castShadow = false;
+        g.add(idealPlane);
+
+        // Smooth U-curve tube connecting bar tops
+        const uPts = COLS.map((c) => V(c.x, 0.14 + c.h + 0.06, -0.75));
+        const uCurve = new THREE.CatmullRomCurve3(uPts);
+        const uTube = new THREE.Mesh(new THREE.TubeGeometry(uCurve, 48, 0.045, 8, false), M.tok);
+        uTube.visible = false;
+        g.add(uTube);
+
+        const pOrb = pulse(0.14); g.add(pOrb);
+
+        const banner = pill("真实有限容量模型：BPB 随词表粒度呈 U 形（存在甜点区）", null, "底部水平面 = 完美模型理论下界（真正与词表无关）", 0.86);
+        banner.position.set(0, 4.35, 0);
+        const tagL = pill("序列爆长 · 难抓长程", "bad", null, 0.72); tagL.position.set(-4.0, 2.75, -0.75);
+        const tagM = pill("甜点区 · 最低 BPB", "key", null, 0.76); tagM.position.set(0.0, 1.72, -0.75);
+        const tagR = pill("尾词稀疏 · 欠拟合", "bad", null, 0.72); tagR.position.set(4.0, 2.55, -0.75);
+        const tagFloor = pill("完美模型下界（水平不变）", null, null, 0.68); tagFloor.position.set(0.0, 0.24, 0.46);
+        [banner, tagL, tagM, tagR, tagFloor].forEach((p) => g.add(p));
+
+        return {
+          g, dur: 12.4, cam: [0, 6.2, 15.0], tgt: [0, 1.35, 0.15],
+          up(t) {
+            if (t < 6.4) banner.userData.set("真实有限容量模型：BPB 随词表粒度呈 U 形（存在甜点区）");
+            else banner.userData.set("底部水平面 = 完美模型理论下界（真正与词表无关）");
+
+            pop(banner, ss(0.15, 0.45, t));
+            colPills.forEach((p, i) => pop(p, ss(0.35 + i * 0.15, 0.7 + i * 0.15, t)));
+            seqGroups.forEach((sg, i) => {
+              const s = ss(0.5 + i * 0.25, 0.9 + i * 0.25, t);
+              sg.visible = s > 0.02;
+              sg.scale.y = Math.max(0.01, s);
+            });
+            bars.forEach((bar, i) => {
+              const s = ss(1.4 + i * 0.45, 2.4 + i * 0.45, t);
+              bar.scale.y = Math.max(0.02, COLS[i].h * ease(s));
+            });
+            uTube.visible = t > 4.2;
+            if (t >= 4.4 && t < 9.6) {
+              const u = ease(cl((t - 4.4) / 4.2));
+              setP(pOrb, uCurve.getPoint(u));
+            } else pOrb.visible = false;
+
+            pop(tagL, ss(3.0, 3.4, t));
+            pop(tagM, ss(3.8, 4.2, t));
+            pop(tagR, ss(4.5, 4.9, t));
+            pop(tagFloor, ss(6.2, 6.6, t));
+          },
+        };
+      }
+
+      // ================================================================
+      // 图 3 (#f-bpb-gap): Canonical (1-best) BPB vs Marginal BPB 的恒正 Gap
+      // ================================================================
+      function sMarginalGap() {
+        const g = new THREE.Group();
+        const plinthL = box(6.3, 0.14, 4.0, M.tb); plinthL.position.set(-2.15, 0.07, 0.15); g.add(plinthL);
+        const plinthR = box(3.9, 0.14, 4.0, M.tb); plinthR.position.set(3.45, 0.07, 0.15); g.add(plinthR);
+
+        // Start & merge cards
+        const startCard = card("文本 s", "tok", 0.96, 0.54, "\"hello\""); startCard.position.set(-4.65, 0.65, 0.15); g.add(startCard);
+        const endCard = card("decode=s", "sage", 1.06, 0.54, "同一字符串"); endCard.position.set(0.25, 0.65, 0.15); g.add(endCard);
+
+        // 3 branching paths (staggered tiers so cards never occlude each other)
+        const paths = [
+          { z:  1.48, y: 0.48, mat: M.y,   t: "[\"hello\"]",       s: "Canonical · 0.72", k: "y" },
+          { z:  0.15, y: 1.06, mat: M.par, t: "[\"hel\",\"lo\"]",   s: "非规范 · 0.18",   k: "f" },
+          { z: -1.18, y: 1.64, mat: M.par, t: "[\"he\",\"l\",\"lo\"]", s: "非规范 · 0.10", k: "f" },
+        ];
+        const curves = [];
+        const pathCards = [];
+        paths.forEach((p) => {
+          const cv = new THREE.CatmullRomCurve3([
+            V(-4.15, 0.65, 0.15),
+            V(-3.15, p.y, p.z),
+            V(-1.15, p.y, p.z),
+            V(-0.25, 0.65, 0.15),
+          ]);
+          curves.push(cv);
+          const tube = new THREE.Mesh(new THREE.TubeGeometry(cv, 44, p.k === "y" ? 0.055 : 0.036, 8, false), p.mat);
+          tube.castShadow = true;
+          g.add(tube);
+
+          const c = card(p.t, p.k, 1.56, 0.52, p.s);
+          c.position.set(-2.15, p.y + 0.14, p.z);
+          g.add(c);
+          pathCards.push(c);
+        });
+
+        const orbs = [pulse(0.13), pulse(0.1), pulse(0.1)];
+        orbs.forEach((o) => g.add(o));
+
+        // Right comparison bars: Marginal BPB (sage/gold) vs 1-best BPB (same base + red Gap cap!)
+        const BG = new THREE.BoxGeometry(1.02, 1, 0.92); BG.translate(0, 0.5, 0);
+        const barMarg = new THREE.Mesh(BG, M.sage); barMarg.castShadow = barMarg.receiveShadow = true; barMarg.position.set(2.55, 0.14, 0.15); g.add(barMarg);
+        const barBestBase = new THREE.Mesh(BG, M.y); barBestBase.castShadow = barBestBase.receiveShadow = true; barBestBase.position.set(4.35, 0.14, 0.15); g.add(barBestBase);
+        const barGapCap = new THREE.Mesh(BG, M.bad); barGapCap.castShadow = barGapCap.receiveShadow = true; barGapCap.position.set(4.35, 0.14, 0.15); g.add(barGapCap);
+
+        const banner = pill("同一字符串 s 存在多条合法切分，全部求和才是真实 Marginal 概率", null, "结果：1-best 只取单条路径 → BPB 恒高估（多出红色 Gap ≥ 0）", 0.84);
+        banner.position.set(0, 4.58, 0);
+        const hL = pill("多条切分路径（Token 空间）", null, null, 0.8); hL.position.set(-2.15, 3.80, 0);
+        const hR = pill("比特代价对比（BPB）", null, null, 0.8); hR.position.set(3.45, 3.80, 0);
+        const lbM = pill("Marginal", "sage", null, 0.72);
+        const lbB = pill("1-best", null, null, 0.72);
+        const tagGap = pill("Gap ≥ 0（恒高估 bit）", "bad", null, 0.76); tagGap.position.set(3.45, 3.12, 0.15);
+        const bL = pill("P(T(s)) ≤ P_marg(s)", null, null, 0.7); bL.position.set(-2.15, 0.18, 2.42);
+        [banner, hL, hR, lbM, lbB, tagGap, bL].forEach((p) => g.add(p));
+
+        return {
+          g, dur: 13.6, cam: [0, 6.4, 15.0], tgt: [0, 1.38, 0.15],
+          up(t) {
+            if (t < 6.4) banner.userData.set("同一字符串 s 存在多条合法切分，全部求和才是真实 Marginal 概率");
+            else banner.userData.set("结果：1-best 只取单条路径 → BPB 恒高估（多出红色 Gap ≥ 0）");
+
+            [banner, hL, hR, bL].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+            pop(startCard, ss(0.4, 0.75, t));
+            pathCards.forEach((c, i) => pop(c, ss(0.9 + i * 0.45, 1.3 + i * 0.45, t)));
+            pop(endCard, ss(2.3, 2.7, t));
+
+            // Pulses travel across all 3 paths repeatedly
+            if (t >= 2.6) {
+              const u = ((t - 2.6) % 3.2) / 3.2;
+              curves.forEach((cv, i) => setP(orbs[i], cv.getPoint(ease(u))));
+            } else orbs.forEach((o) => (o.visible = false));
+
+            const hBase = Math.max(0.05, 1.25 * ease(ss(3.4, 5.4, t)));
+            const hGap = Math.max(0.001, 0.78 * ease(ss(5.8, 7.6, t)));
+            barMarg.scale.y = hBase;
+            barBestBase.scale.y = hBase;
+            barGapCap.position.y = 0.14 + hBase;
+            barGapCap.scale.y = hGap;
+            barGapCap.visible = hGap > 0.02;
+
+            lbM.position.set(2.55, 0.48 + hBase, 0.15);
+            lbB.position.set(4.35, 0.48 + hBase + (hGap > 0.02 ? hGap : 0), 0.15);
+            pop(lbM, ss(3.8, 4.2, t));
+            pop(lbB, ss(3.8, 4.2, t));
+            pop(tagGap, ss(7.2, 7.6, t));
+          },
+        };
+      }
+
+      // ================================================================
+      // 图 4 (#f-bpb-window): 长文档滑窗 BPB 计算 (L=6, C=3, stride=3)
+      // ================================================================
+      function sBpbWindow() {
+        const g = new THREE.Group();
+        const N = 12, STEP = 0.88, X0 = -((N - 1) * STEP) / 2;
+        const plinth = box(11.4, 0.14, 3.85, M.tb); plinth.position.set(0, 0.07, 0.18); g.add(plinth);
+
+        const cIdle = new THREE.Color(0x8c9aa8);
+        const cCtx  = new THREE.Color(0x5c8ab0);
+        const cPred = new THREE.Color(0xffd84a);
+        const cDone = new THREE.Color(0x4c7c5c);
+
+        const tokMeshes = [], tokMats = [];
+        const bitBars = [];
+        const bitHeights = [1.45, 0.92, 1.18, 0.78, 1.32, 0.86, 1.12, 0.95, 1.24, 0.82, 1.06, 0.90];
+        const BG = new THREE.BoxGeometry(0.46, 1, 0.46); BG.translate(0, 0.5, 0);
+
+        for (let i = 0; i < N; i++) {
+          const x = X0 + i * STEP;
+          const mat = new THREE.MeshStandardMaterial({ color: 0x8c9aa8, roughness: 0.48, metalness: 0.05 });
+          const m = box(0.72, 0.48, 0.78, mat);
+          m.position.set(x, 0.38, 0.62);
+          g.add(m);
+          tokMeshes.push(m);
+          tokMats.push(mat);
+
+          const bMat = new THREE.MeshStandardMaterial({ color: 0xffd84a, emissive: 0xffc21a, emissiveIntensity: 0.25, roughness: 0.45 });
+          const bar = new THREE.Mesh(BG, bMat);
+          bar.castShadow = bar.receiveShadow = true;
+          bar.position.set(x, 0.14, -0.82);
+          bar.scale.y = 0.01;
+          bar.visible = false;
+          g.add(bar);
+          bitBars.push(bar);
+        }
+
+        // Sliding window frame group (width = 6 tokens)
+        const winG = new THREE.Group();
+        const winW = 6 * STEP + 0.16;
+        const railF = box(winW, 0.08, 0.08, M.tok); railF.position.set(0, 0.92, 1.12);
+        const railB = box(winW, 0.08, 0.08, M.tok); railB.position.set(0, 0.92, 0.12);
+        const railL = box(0.08, 0.08, 1.08, M.tok); railL.position.set(-winW / 2, 0.92, 0.62);
+        const railR = box(0.08, 0.08, 1.08, M.tok); railR.position.set(winW / 2, 0.92, 0.62);
+        const zoneCtx = box(3 * STEP, 0.04, 0.98, tr(0x5c8ab0, 0.28)); zoneCtx.position.set(-1.5 * STEP, 0.92, 0.62); zoneCtx.castShadow = false;
+        const zonePred = box(3 * STEP, 0.04, 0.98, tr(0xffd84a, 0.34)); zonePred.position.set(1.5 * STEP, 0.92, 0.62); zonePred.castShadow = false;
+        const zoneFull = box(6 * STEP, 0.04, 0.98, tr(0xffd84a, 0.30)); zoneFull.position.set(0, 0.92, 0.62); zoneFull.castShadow = false;
+        winG.add(railF, railB, railL, railR, zoneCtx, zonePred, zoneFull);
+        g.add(winG);
+
+        const banner = pill("窗口 1（首窗）：前 6 个 token 全部纳入计分", null, "窗口 3（末窗）：整篇 12 个 token 恰好各计 1 次，零重叠零遗漏", 0.82);
+        banner.position.set(0, 4.42, 0);
+        const tagDone = pill("已计分 1 次", "sage", null, 0.7); tagDone.position.set(-2.7, 2.35, -0.82);
+        const tagCtx  = pill("Context C=3 (不重复计)", null, null, 0.68);
+        const tagPred = pill("计分区 pred_len=3", "key", "首窗全计 L=6", 0.72);
+        const tagBits = pill("累加每 token 的 -log₂P(tᵢ)", null, null, 0.72); tagBits.position.set(0, 2.55, -0.82);
+        const foot = pill("总 NLL (bit) ÷ 原始 UTF-8 字节数 = BPB（连续语料用 micro 平均）", null, null, 0.74);
+        foot.position.set(0, 0.18, 2.28);
+        [banner, tagDone, tagCtx, tagPred, tagBits, foot].forEach((p) => g.add(p));
+
+        const winCenter = (startIdx) => X0 + (startIdx + 2.5) * STEP;
+
+        return {
+          g, dur: 13.6, cam: [0, 6.5, 15.2], tgt: [0, 1.32, 0.15],
+          up(t) {
+            [banner, foot, tagBits].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+
+            // 3 window stages:
+            // Stage 1: t in [0, 4.4) -> start = 0, score [0..5]
+            // Slide 1->2: t in [4.4, 5.4) -> start lerps 0 -> 3
+            // Stage 2: t in [5.4, 9.0) -> start = 3, ctx [3..5], score [6..8]
+            // Slide 2->3: t in [9.0, 10.0) -> start lerps 3 -> 6
+            // Stage 3: t in [10.0, 13.6] -> start = 6, ctx [6..8], score [9..11]
+            let startF = 0, stage = 1;
+            if (t < 4.4) { startF = 0; stage = 1; }
+            else if (t < 5.4) { startF = lerp(0, 3, ease((t - 4.4) / 1.0)); stage = 2; }
+            else if (t < 9.0) { startF = 3; stage = 2; }
+            else if (t < 10.0) { startF = lerp(3, 6, ease((t - 9.0) / 1.0)); stage = 3; }
+            else { startF = 6; stage = 3; }
+
+            const cx = winCenter(startF);
+            winG.position.x = cx;
+            winG.visible = t > 0.35;
+
+            if (stage === 1) {
+              banner.userData.set("窗口 1（首窗）：前 6 个 token 全部纳入计分");
+              zoneFull.visible = true; zoneCtx.visible = false; zonePred.visible = false;
+              tagPred.userData.set("首窗全计 L=6");
+              tagPred.position.set(cx, 1.68, 0.62);
+              pop(tagPred, ss(0.8, 1.2, t));
+              tagCtx.visible = false;
+              tagDone.visible = false;
+            } else if (stage === 2) {
+              banner.userData.set("窗口 2（步长 L−C）：前 C=3 仅作前文，只计新露出的 3 个");
+              zoneFull.visible = false; zoneCtx.visible = true; zonePred.visible = true;
+              tagCtx.position.set(cx - 1.5 * STEP, 1.72, 0.62);
+              tagPred.userData.set("计分区 pred_len=3");
+              tagPred.position.set(cx + 1.5 * STEP, 1.72, 0.62);
+              pop(tagCtx, ss(5.2, 5.6, t));
+              pop(tagPred, ss(5.2, 5.6, t));
+              tagDone.position.set(X0 + 1.0 * STEP, 1.62, 0.62);
+              pop(tagDone, ss(5.3, 5.7, t));
+            } else {
+              banner.userData.set("窗口 3（末窗）：整篇 12 个 token 恰好各计 1 次，零重叠零遗漏");
+              zoneFull.visible = false; zoneCtx.visible = true; zonePred.visible = true;
+              tagCtx.position.set(cx - 1.5 * STEP, 1.72, 0.62);
+              tagPred.userData.set("计分区 pred_len=3");
+              tagPred.position.set(cx + 1.5 * STEP, 1.72, 0.62);
+              pop(tagCtx, ss(9.6, 10.0, t));
+              pop(tagPred, ss(9.6, 10.0, t));
+              tagDone.position.set(X0 + 2.5 * STEP, 1.62, 0.62);
+              pop(tagDone, ss(9.6, 10.0, t));
+            }
+
+            for (let i = 0; i < N; i++) {
+              let scoredAt = i < 6 ? 1.0 + i * 0.28 : (i < 9 ? 5.6 + (i - 6) * 0.35 : 10.2 + (i - 9) * 0.35);
+              const barGrow = ease(ss(scoredAt, scoredAt + 0.65, t));
+              bitBars[i].visible = barGrow > 0.02;
+              bitBars[i].scale.y = Math.max(0.01, bitHeights[i] * barGrow);
+
+              let targetColor = cIdle, lift = 0;
+              if (stage === 1) {
+                if (i < 6 && t >= scoredAt - 0.15) { targetColor = cPred; lift = 0.14; }
+              } else if (stage === 2) {
+                if (i < 3) targetColor = cDone;
+                else if (i < 6) targetColor = cCtx;
+                else if (i < 9 && t >= scoredAt - 0.15) { targetColor = cPred; lift = 0.14; }
+              } else {
+                if (i < 6) targetColor = cDone;
+                else if (i < 9) targetColor = cCtx;
+                else if (t >= scoredAt - 0.15) { targetColor = cPred; lift = 0.14; }
+              }
+              tokMats[i].color.copy(targetColor);
+              tokMeshes[i].position.y = 0.38 + lift;
+            }
+          },
+        };
+      }
+
+      // ================================================================
+      // 图 5 (#f-bpb-pair): 条件 (ctx, pred) 评测 — 边界踩坑 vs input_ids 正确对齐
+      // ================================================================
+      function sBpbPair() {
+        const g = new THREE.Group();
+        const LX = -3.45, RX = 3.45;
+
+        const div = box(0.03, 0.02, 4.7, M.slL); div.position.set(0, 0.01, 0.2); div.castShadow = false; g.add(div);
+        const baseL = box(4.95, 0.14, 3.9, M.tb); baseL.position.set(LX, 0.07, 0.2); g.add(baseL);
+        const baseR = box(4.95, 0.14, 3.9, M.tb); baseR.position.set(RX, 0.07, 0.2); g.add(baseR);
+
+        // Left: broken plain-text merge / non-canonical split
+        const lCards = [
+          card("Answer:", "tok", 1.38, 0.54, "ctx 末尾"),
+          card(":Par", "bad", 1.24, 0.58, "跨界黏连 / 偏置"),
+          card("is", "f", 0.92, 0.54, "计分错位"),
+        ];
+        lCards[0].position.set(LX - 1.48, 0.52, 0.98);
+        lCards[1].position.set(LX + 0.02, 0.68, 0.98);
+        lCards[2].position.set(LX + 1.32, 0.52, 0.98);
+        lCards.forEach((c) => g.add(c));
+
+        // Right: clean input_ids with explicit BOS + masked ctx + aligned pure answer pred
+        const rCards = [
+          card("[BOS]", "sage", 0.86, 0.54, "显式前置"),
+          card("Shot + ctx", "tok", 1.66, 0.54, "mask=0 不计分"),
+          card("\" Paris\"", "y", 1.38, 0.58, "mask=1 纯答案"),
+        ];
+        rCards[0].position.set(RX - 1.68, 0.52, 0.98);
+        rCards[1].position.set(RX - 0.18, 0.52, 0.98);
+        rCards[2].position.set(RX + 1.56, 0.68, 0.98);
+        rCards.forEach((c) => g.add(c));
+
+        // Back bars: inflated broken BPB vs clean true answer BPB
+        const BG = new THREE.BoxGeometry(1.22, 1, 0.88); BG.translate(0, 0.5, 0);
+        const barBad = new THREE.Mesh(BG, M.bad); barBad.castShadow = barBad.receiveShadow = true; barBad.position.set(LX, 0.14, -0.78); g.add(barBad);
+        const barGood = new THREE.Mesh(BG, M.sage); barGood.castShadow = barGood.receiveShadow = true; barGood.position.set(RX, 0.14, -0.78); g.add(barGood);
+
+        const banner = pill("条件 (ctx, pred) 计分：避开边界黏连与非规范偏置，精准锁定纯答案区", null, null, 0.80);
+        banner.position.set(0, 4.55, 0);
+        const hL = pill("明文拼接 / 错切 pred（踩坑）", "bad", null, 0.78); hL.position.set(LX, 3.78, 0);
+        const hR = pill("input_ids 对齐边界（正确口径）", "sage", null, 0.78); hR.position.set(RX, 3.78, 0);
+        const lbBad = pill("NLL 虚高 · 边界污染", "bad", null, 0.72);
+        const lbGood = pill("仅计 pred ÷ 答案字节", "key", null, 0.72);
+        const bL = pill("漏 BOS · 缓存丢 logprob · 模板稀释", null, null, 0.66); bL.position.set(LX, 0.18, 2.38);
+        const bR = pill("关 Prefix Cache · 按题 macro 平均", null, null, 0.66); bR.position.set(RX, 0.18, 2.38);
+        [banner, hL, hR, lbBad, lbGood, bL, bR].forEach((p) => g.add(p));
+
+        return {
+          g, dur: 11.2, cam: [0, 6.5, 14.8], tgt: [0, 1.38, 0.18],
+          up(t) {
+            [banner, hL, hR, bL, bR].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+            lCards.forEach((c, i) => pop(c, ss(0.6 + i * 0.4, 1.0 + i * 0.4, t)));
+            rCards.forEach((c, i) => pop(c, ss(2.2 + i * 0.45, 2.6 + i * 0.45, t)));
+
+            const hB = Math.max(0.04, 1.98 * ease(ss(2.6, 4.6, t)));
+            const hG = Math.max(0.04, 1.08 * ease(ss(4.2, 6.0, t)));
+            barBad.scale.y = hB;
+            barGood.scale.y = hG;
+
+            lbBad.position.set(LX, 0.48 + hB, -0.78);
+            lbGood.position.set(RX, 0.48 + hG, -0.78);
+            pop(lbBad, ss(4.2, 4.6, t));
+            pop(lbGood, ss(5.6, 6.0, t));
+          },
+        };
+      }
+
+      // ================================================================
+      // 图 6 (#f-bpb-keytok): 长文 (LongPPL/LSD) 与 Agent 轨迹 (HE-SNR) 筛选 Key-Token
+      // ================================================================
+      function sBpbKeyTok() {
+        const g = new THREE.Group();
+        const LX = -3.45, RX = 3.45;
+
+        const div = box(0.03, 0.02, 4.7, M.slL); div.position.set(0, 0.01, 0.2); div.castShadow = false; g.add(div);
+        const baseL = box(4.95, 0.14, 3.9, M.tb); baseL.position.set(LX, 0.07, 0.2); g.add(baseL);
+        const baseR = box(4.95, 0.14, 3.9, M.tb); baseR.position.set(RX, 0.07, 0.2); g.add(baseR);
+
+        const BG = new THREE.BoxGeometry(0.46, 1, 0.46); BG.translate(0, 0.5, 0);
+
+        // Left: 8 long-context tokens (indices 2, 6 are high-LSD long-range key tokens)
+        const lSpec = [
+          { h: 0.45, k: "noise" }, { h: 0.38, k: "noise" }, { h: 1.82, k: "key" }, { h: 0.42, k: "noise" },
+          { h: 0.50, k: "noise" }, { h: 0.36, k: "noise" }, { h: 1.66, k: "key" }, { h: 0.44, k: "noise" },
+        ];
+        const lBars = [], lMats = [];
+        lSpec.forEach((s, i) => {
+          const mat = new THREE.MeshStandardMaterial({
+            color: s.k === "key" ? 0xffd84a : 0x7c8e9e,
+            emissive: s.k === "key" ? 0xffc21a : 0x000000,
+            emissiveIntensity: s.k === "key" ? 0.38 : 0,
+            transparent: true, opacity: 1, roughness: 0.48,
+          });
+          const m = new THREE.Mesh(BG, mat);
+          m.castShadow = m.receiveShadow = true;
+          m.position.set(LX + (-3.5 + i) * 0.56, 0.14, 0.35);
+          g.add(m);
+          lBars.push(m); lMats.push(mat);
+        });
+
+        // Right: 8 agent trajectory tokens (indices 1, 5 = high-entropy in C10 key; index 4 = style outlier not in C10; rest = low-entropy copy)
+        const rSpec = [
+          { h: 0.36, k: "noise" }, { h: 1.76, k: "key" }, { h: 0.42, k: "noise" }, { h: 0.34, k: "noise" },
+          { h: 1.28, k: "out" },   { h: 1.68, k: "key" }, { h: 0.40, k: "noise" }, { h: 0.35, k: "noise" },
+        ];
+        const rBars = [], rMats = [];
+        rSpec.forEach((s, i) => {
+          const colHex = s.k === "key" ? 0xffd84a : (s.k === "out" ? 0xd8402c : 0x7c8e9e);
+          const mat = new THREE.MeshStandardMaterial({
+            color: colHex,
+            emissive: s.k === "key" ? 0xffc21a : 0x000000,
+            emissiveIntensity: s.k === "key" ? 0.38 : 0,
+            transparent: true, opacity: 1, roughness: 0.48,
+          });
+          const m = new THREE.Mesh(BG, mat);
+          m.castShadow = m.receiveShadow = true;
+          m.position.set(RX + (-3.5 + i) * 0.56, 0.14, 0.35);
+          g.add(m);
+          rBars.push(m); rMats.push(mat);
+        });
+
+        // Translucent threshold planes (LSD threshold on left, entropy epsilon on right)
+        const gateL = box(4.65, 0.04, 1.35, M.yT); gateL.position.set(LX, 0.96, 0.35); gateL.castShadow = false; gateL.visible = false; g.add(gateL);
+        const gateR = box(4.65, 0.04, 1.35, M.sageT); gateR.position.set(RX, 0.96, 0.35); gateR.castShadow = false; gateR.visible = false; g.add(gateR);
+
+        const banner = pill("阶段 1：全量平均下，70%–90% 低熵复现与抄写 token 淹没真正信号", null, "阶段 2：阈值过滤噪音，只保留远距依赖（LongPPL）与决策分岔（HE-SNR）", 0.78);
+        banner.position.set(0, 4.55, 0);
+        const hL = pill("长文：LongPPL / LSD 对比筛", "key", null, 0.78); hL.position.set(LX, 3.76, 0);
+        const hR = pill("Agent 轨迹：HE-SNR 高熵信噪比", "sage", null, 0.78); hR.position.set(RX, 3.76, 0);
+        const tagKeyL = pill("远距关键 token (高 LSD)", "key", null, 0.68); tagKeyL.position.set(LX, 2.52, 0.35);
+        const tagKeyR = pill("决策分岔 (H > 1.24 且在 Top-10)", "key", null, 0.68); tagKeyR.position.set(RX, 2.52, 0.35);
+        const tagOutR = pill("不在 Top-10 · 风格偏差 (剔除)", "bad", null, 0.62); tagOutR.position.set(RX + 0.3, 1.55, 1.22);
+        const bL = pill("滤掉近距 n-gram · 长文基准只算纯答案 span", null, null, 0.62); bL.position.set(LX, 0.18, 2.38);
+        const bR = pill("滤掉低熵抄写 · 不受对话轮次长度干扰", null, null, 0.62); bR.position.set(RX, 0.18, 2.38);
+        [banner, hL, hR, tagKeyL, tagKeyR, tagOutR, bL, bR].forEach((p) => g.add(p));
+
+        return {
+          g, dur: 12.6, cam: [0, 6.5, 14.8], tgt: [0, 1.38, 0.18],
+          up(t) {
+            const filt = ease(ss(5.2, 8.2, t));
+            if (t < 5.2) banner.userData.set("阶段 1：全量平均下，70%–90% 低熵复现与抄写 token 淹没真正信号");
+            else banner.userData.set("阶段 2：阈值过滤噪音，只保留远距依赖（LongPPL）与决策分岔（HE-SNR）");
+
+            [banner, hL, hR, bL, bR].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+
+            const rise = ease(ss(0.6, 2.6, t));
+            lSpec.forEach((s, i) => {
+              const targetH = s.k === "key" ? lerp(s.h * 0.72, s.h, filt) : lerp(s.h * 1.35, s.h * 0.65, filt);
+              lBars[i].scale.y = Math.max(0.02, targetH * rise);
+              lMats[i].opacity = s.k === "key" ? 1 : lerp(0.95, 0.28, filt);
+            });
+            rSpec.forEach((s, i) => {
+              const targetH = s.k === "key" ? lerp(s.h * 0.72, s.h, filt) : (s.k === "out" ? lerp(s.h, s.h * 0.68, filt) : lerp(s.h * 1.35, s.h * 0.65, filt));
+              rBars[i].scale.y = Math.max(0.02, targetH * rise);
+              rMats[i].opacity = s.k === "key" ? 1 : (s.k === "out" ? lerp(0.95, 0.34, filt) : lerp(0.95, 0.28, filt));
+            });
+
+            gateL.visible = filt > 0.08;
+            gateR.visible = filt > 0.08;
+            pop(tagKeyL, ss(6.2, 6.6, t));
+            pop(tagKeyR, ss(6.2, 6.6, t));
+            pop(tagOutR, ss(7.2, 7.6, t));
+          },
+        };
+      }
+
+      function makeFig(el, sc) {
+        const cv = el.querySelector("canvas"), S = new THREE.Scene(); S.fog = new THREE.Fog(0xf2ece0, 40, 90);
+        const hemi = new THREE.HemisphereLight(0xffffff, 0xc4bdb0, 0.88); S.add(hemi);
+        const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(6, 14, 9); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+        Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 45 }); sun.shadow.bias = -0.0004; S.add(sun);
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShadowMaterial({ opacity: 0.13 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; S.add(floor);
+        sc.g.visible = true; S.add(sc.g);
+        const f = { el, cv, S, sc, hemi, floor, cam: new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 200), R: null, t: reduce ? sc.dur : 0, play: !reduce, vis: false, yaw: 0, pitch: 0, w: 0, h: 0, fit: 1, lsc: 1, bp: V3(), bt: V3(), tv: V3(), sph: new THREE.Spherical() };
+        const o = new IntersectionObserver((es) => { for (const e of es) f.vis = e.isIntersecting; }, { rootMargin: "200px 0px" });
+        o.observe(el); f.io = o;
+        el.querySelector(".rp").onclick = () => { f.t = 0; f.play = true; };
+        let drag = null;
+        cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, yaw: f.yaw, pitch: f.pitch }; cv.style.cursor = "grabbing"; });
+        cv.addEventListener("pointermove", (e) => { if (!drag) return; f.yaw = cl(drag.yaw - (e.clientX - drag.x) * 0.006, -1.15, 1.15); if (e.pointerType === "mouse") f.pitch = cl(drag.pitch + (e.clientY - drag.y) * 0.004, -0.45, 0.55); });
+        const up = () => { drag = null; cv.style.cursor = "grab"; };
+        cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); cv.addEventListener("pointerleave", up);
+        FIGS.push(f); return f;
+      }
+
+      const SCN = {
+        "f-bpb-factor": sBpbFactor,
+        "f-bpb-sweet": sBpbSweetSpot,
+        "f-bpb-gap": sMarginalGap,
+        "f-bpb-window": sBpbWindow,
+        "f-bpb-pair": sBpbPair,
+        "f-bpb-keytok": sBpbKeyTok,
+      };
+      const VIEW = {
+        "f-bpb-factor": [0.80, 0.02],
+        "f-bpb-sweet": [0.80, 0.02],
+        "f-bpb-gap": [0.80, 0.02],
+        "f-bpb-window": [0.80, 0.02],
+        "f-bpb-pair": [0.80, 0.02],
+        "f-bpb-keytok": [0.80, 0.02],
+      };
+      Object.keys(SCN).forEach((id) => { const el = document.getElementById(id); if (!el) return; const sc = SCN[id](); sc.zoom = VIEW[id][0]; sc.oy = VIEW[id][1]; makeFig(el, sc); });
+      applyPal();
+
+      const mo = new MutationObserver(applyPal);
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
+
+      let last = performance.now(), clock = 0;
+      function frame(now) {
+        requestAnimationFrame(frame);
+        if (document.hidden) { last = now; return; }
+        const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
+        for (const f of FIGS) {
+          if (!f.vis) continue;
+          if (!f.R) {
+            f.R = new THREE.WebGLRenderer({ canvas: f.cv, antialias: true });
+            f.R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+            f.R.shadowMap.enabled = true; f.R.shadowMap.type = THREE.PCFSoftShadowMap;
+          }
+          const w = f.cv.clientWidth, h = f.cv.clientHeight; if (!w || !h) continue;
+          if (w !== f.w || h !== f.h) { f.w = w; f.h = h; f.R.setSize(w, h, false); f.cam.setViewOffset(w, h, 0, h * f.sc.oy, w, h); f.cam.updateProjectionMatrix(); f.fit = Math.max(1, Math.pow(1.78 / (w / h), 1.15)); f.lsc = Math.max(1, Math.pow(470 / h, 0.8)); }
+          if (f.play) { f.t += dt; if (f.t > f.sc.dur + 2.5) { if (reduce) { f.play = false; f.t = f.sc.dur; } else f.t = 0; } }
+          lsc = f.lsc; f.sc.up(Math.min(f.t, f.sc.dur));
+          f.bp.set(...f.sc.cam); f.bt.set(...f.sc.tgt);
+          f.sph.setFromVector3(f.tv.copy(f.bp).sub(f.bt));
+          f.sph.theta += f.yaw + (reduce ? 0 : Math.sin(clock * 0.22 + f.sc.dur) * 0.1);
+          f.sph.phi = cl(f.sph.phi - f.pitch, 0.2, 1.45);
+          f.sph.radius *= f.fit * f.sc.zoom;
+          f.cam.position.copy(f.bt).add(f.tv.setFromSpherical(f.sph)); f.cam.lookAt(f.bt);
+          f.R.render(f.S, f.cam);
+        }
+      }
+      requestAnimationFrame(frame);
+    });
+  </script>
+</body>
+</html>

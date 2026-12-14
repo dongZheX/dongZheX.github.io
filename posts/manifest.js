@@ -96,6 +96,30 @@ window.BLOG_POSTS = [
     file: "posts/know-jev.html",
   },
   {
+    slug: "bpb-tokenizer-invariance",
+    date: "2026-06-22",
+    updated: "2026-12-14",
+    type: "html",
+    category: { zh: "评估与信息论", en: "Eval & Info Theory" },
+    lang: "zh",
+    readTime: 9,
+    featured: false,
+    tone: "sage",
+    art: "bpb-scale",
+    title: {
+      zh: "BPB 真的跨 Tokenizer 不变吗？",
+      en: "Is Bits-Per-Byte Really Tokenizer-Invariant?",
+    },
+    excerpt: {
+      zh: "辨析 BPB 的双因子分解、完美模型不变性前提、粒度与容量的 U 形甜点区、one-best vs marginal Gap，并用 3D 图拆解滑窗、条件打分以及长文（LongPPL）与 Agent 轨迹（HE-SNR）计算方案。",
+      en: "Dissecting BPB: two-factor decomposition, perfect-model invariance, finite-capacity U-curves, marginal gap, plus 3D visual guides to sliding-window, conditional scoring, LongPPL, and HE-SNR.",
+    },
+    file: {
+      zh: "posts/bpb-tokenizer-invariance.html",
+      en: "posts/bpb-tokenizer-invariance-en.html",
+    },
+  },
+  {
     slug: "coder-archaeology",
     date: "2026-05-19",
     updated: "2026-12-13",
