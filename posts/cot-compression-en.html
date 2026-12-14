@@ -418,10 +418,11 @@
           <span>Notes on CoT rewriting, small-model mumbles, RL, and test-time compute</span>
         </div>
         <nav class="toc" aria-label="Contents">
-          <a href="#s-rewrite">Why CoT rewriting differs</a>
+          <a href="#s-rewrite">Why rewriting breaks</a>
           <a href="#s-mumble">Mumbles &amp; weights</a>
-          <a href="#s-rl">RL</a>
+          <a href="#s-rl">Length RL</a>
           <a href="#s-compute">CoT &amp; compute</a>
+          <a href="#s-summary">Takeaways</a>
           <a href="#s-ref">References</a>
         </nav>
       </div>
@@ -433,24 +434,25 @@
       <p>Try compressing multi-thousand-token reasoning traces into tight chains of thought, and you hit a wall fast. Push the compression ratio a little too hard, or SFT a smaller model on short traces rewritten by a frontier model, and accuracy drops right away.</p>
 
       <div class="note-box">
-        <p><strong>An ideal approximation:</strong> once you exclude degenerate repetition loops caused by model capability limits, and count only <strong>valid thinking tokens</strong> (step-by-step derivation, checks, reflection, and repeated self-correction), the <strong>FLOPs spent on those tokens roughly equal reasoning strength</strong> (Fig. 1). Keeping this lens in mind connects most of what follows: why CoT rewriting breaks, why small models mumble, how RL adapts, and why large and small models behave differently.</p>
+        <p><strong>An ideal approximation:</strong> once you exclude degenerate repetition loops caused by model capability limits, and count only <strong>valid thinking tokens</strong> (step-by-step derivation, checks, reflection, and repeated self-correction), the <strong>FLOPs spent on those tokens are roughly proportional to reasoning strength</strong> (Fig. 1; here "reasoning strength" means the effective reasoning compute invested in a problem, using valid-token FLOPs as a proportional measure rather than equating units directly). Large models compute deeply per step and can stay brief; small models have shallow steps and have to write work out on paper. The exact same verbosity is often just a training-data habit on a large model, yet a hard requirement on a small one.</p>
       </div>
     </div>
 
     <figure class="fig" id="f0">
-      <div class="cvw"><canvas aria-label="3D animation illustrating valid thinking FLOPs versus reasoning strength and excluding degenerate loops"></canvas><button class="rp" type="button">Replay</button></div>
-      <figcaption><b>Fig. 1 (An ideal approximation)</b>　Both sides spend the same 4 steps of FLOPs. Left: every step does genuine derivation, checking, or reflection, lifting reasoning strength in lockstep with FLOPs. Right: capability-driven repetition burns identical FLOPs while reasoning strength stays flat, so degenerate loops must be excluded first. (All 3D figures can be dragged to rotate.)</figcaption>
+      <div class="cvw"><canvas aria-label="3D animation illustrating valid thinking FLOPs proportional to reasoning strength while excluding degenerate loops"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Fig. 1 (An ideal approximation, schematic)</b>　Both sides spend the same 4 steps of FLOPs. Left: every step does genuine derivation, checking, or reflection, lifting reasoning strength proportionally with valid FLOPs. Right: capability-driven repetition burns identical FLOPs while reasoning strength stays flat, so degenerate loops must be excluded first. (All 3D figures can be dragged to rotate.)</figcaption>
     </figure>
 
     <div class="col">
       <!-- 1 -->
-      <h2 id="s-rewrite">1. Why CoT Rewriting Is Different</h2>
-      <p>Data rewriting during pretraining (like WRAP or Nemotron-CC) mostly cleans noisy web text, smooths phrasing, and fills in missing context. Information rarely disappears. Compressing long chains of thought goes the opposite way: you are actively cutting steps out. Once you delete intermediate scratchwork a model actually needs, a single forward pass simply cannot finish the calculation.</p>
-      <p>Error tolerance and verification look completely different too. Pretraining runs over trillions of tokens, so occasional rewrite mistakes get diluted. CoT rewrite sets are orders of magnitude smaller, and the rewriter already sees the final answer in its prompt. Even if it drops a boundary condition or skips an invalid step, copying the original answer still passes outcome checks, quietly slipping "right answer, broken derivation" examples into the training set. Offline rewriters also read the full trace upfront and prune away dead ends and backtracking, leaving the model unable to recover when it takes a wrong turn at test time.</p>
-      <p>Then there is the model mismatch. Short traces written by a strong model are packed with big jumps that a smaller model simply cannot bridge. Forcing a small model to imitate those off-policy jumps via SFT easily damages the reasoning paths it already knows how to run. Solving $\sqrt{x+3} = x-3$ shows all three failure modes cleanly:</p>
+      <h2 id="s-rewrite">1. Why CoT Rewriting Fails Faster Than Pretraining Rewrites</h2>
+      <p>Data rewriting during pretraining (like WRAP or Nemotron-CC) mostly cleans noisy web text, smooths phrasing, and fills in missing context. Information rarely disappears. Compressing long chains of thought goes the opposite way: you are actively cutting steps out. Once you delete intermediate scratchwork a small model actually needs, a single forward pass simply cannot finish the calculation.</p>
+      <p>Verification looks completely different too. Pretraining runs over trillions of tokens, so occasional rewrite mistakes get diluted. CoT rewrite sets are orders of magnitude smaller, and the rewriter already sees the final answer in its prompt. Even if it drops a boundary condition or skips an invalid step, copying the original answer still passes outcome checks, quietly slipping "right answer, broken derivation" examples into the training set.</p>
+      <p>Error recovery also suffers. Offline rewriters read the entire trace before editing, cleanly pruning away dead ends and backtracking. The student only ever sees spotless paths that go right the first time, leaving it unable to recover once it takes a wrong turn at test time.</p>
+      <p>Then there is model mismatch. Short traces written by a strong model are packed with large jumps that a smaller model cannot bridge. Seen through finetuning dynamics (Ren &amp; Sutherland, 2025), running SFT directly on off-policy jumps pulls per-step updates away from the reasoning paths the student already knows how to follow. Solving $\sqrt{x+3} = x-3$, a large model might compress the whole derivation into one line: "Squaring gives $x^2 - 7x + 6 = 0$, drop extraneous $x=1$, so $x=6$." A small model imitating that has to expand $(x-3)^2$, rearrange terms, factor, and verify roots all inside one forward pass, which is right where it breaks (Example 1):</p>
 
       <div class="trace-box">
-        <div class="trace-label">Original verbose trace (heavy beginner-style mumbles + 3 core states)</div>
+        <div class="trace-label">Example 1: Verbose trace for $\sqrt{x+3} = x-3$ and three typical rewrites</div>
         <div class="trace-raw">
           <p>"Let's solve $\sqrt{x+3} = x-3$. Squaring both sides removes the square root, wait, before squaring I should note the non-negative constraint: since the left side is a principal square root, we need $x-3 \ge 0$, so $x \ge 3$. Now expand $(x-3)^2$ using $(a-b)^2 = a^2 - 2ab + b^2$ with $a=x, b=3$, giving $x^2 - 6x + 9$. Move $x+3$ to the right and flip the signs: $-6x - x = -7x$ and $9 - 3 = 6$, so $x^2 - 7x + 6 = 0$. Try factoring: two numbers whose product is $6$ and sum is $-7$ are $-1$ and $-6$, giving $(x-1)(x-6)=0$, so $x=1$ or $x=6$. Hold on, squaring isn't reversible and can introduce extraneous roots, so plug both back into the original equation: for $x=1$, left is $\sqrt{4}=2$ and right is $-2$, mismatch, drop it; for $x=6$, left is $3$ and right is $3$, works. Double check nothing else was missed, final answer is $x=6$."</p>
         </div>
@@ -458,55 +460,58 @@
         <ul class="trace-cmp">
           <li><span class="trace-tag ok">Consistent</span>"Square and rearrange to get $x^2 - 7x + 6 = 0$, so $x=1$ or $x=6$. Since $x \ge 3$, discard $x=1$; thus $x=6$." (Drops the expansion formula, sign reminders, and plug-in chatter while keeping every required state.)</li>
           <li><span class="trace-tag warn">Missing check</span>"Squaring both sides gives $x^2 - 7x + 6 = 0$, so $x=6$." (The rewriter already saw the answer $6$ and cut out $x=1$ and the root check. Right answer, broken logic.)</li>
-          <li><span class="trace-tag warn">Too big a jump</span>"From $\sqrt{x+3}=x-3$, we immediately get $x=6$." (A large model might survive this in one step; a small model cannot, and SFT on it hurts existing accuracy.)</li>
+          <li><span class="trace-tag warn">Too big a jump</span>"From $\sqrt{x+3}=x-3$, we immediately get $x=6$." (A large model might survive this in one step; a small model cannot, and running SFT directly on it hurts existing accuracy.)</li>
         </ul>
       </div>
 
       <!-- 2 -->
       <h2 id="s-mumble">2. Small-Model "Mumbles" and Weight Updates</h2>
-      <p>Read through real long-thinking logs and you notice that most of the length is not filler words like "okay" or "wait." It is beginner-style <strong>mumbling</strong>: reciting $(a-b)^2$ while expanding $(x-3)^2$, reminding itself to flip signs when moving terms, reminding itself that squaring can add extraneous roots (Fig. 2). For a stronger model, those steps are practically automatic, so cutting them barely moves accuracy (Fig. 3). A smaller model misses steps without that running commentary, so deleting it drops accuracy immediately.</p>
+      <p>Read through real long-thinking logs and you notice that most of the length is not filler words like "okay" or "wait." It is beginner-style <strong>"mumbling"</strong>: reciting $(a-b)^2$ while expanding $(x-3)^2$, reminding itself to flip signs when moving terms, reminding itself that squaring can add extraneous roots (Fig. 2, schematic). Methods like TokenSkip (Xia et al., 2025) work by pruning low-importance tokens that barely affect the derivation; for a stronger model, those routine mumbles are practically automatic, so cutting them barely moves accuracy (Fig. 3, schematic). A smaller model misses steps without that running commentary, so deleting it drops accuracy immediately.</p>
     </div>
 
     <figure class="fig" id="f1">
       <div class="cvw"><canvas aria-label="3D animation of the 8-segment verbose trace for solving sqrt(x+3) = x-3"></canvas><button class="rp" type="button">Replay</button></div>
-      <figcaption><b>Fig. 2</b>　Splitting the verbose trace for $\sqrt{x+3} = x-3$ into 8 segments: 4 light-gray mumbles and 4 dark/yellow core states (rearrange, factor, check root, final answer). Lit yellow layers indicate how much forward depth each segment uses.</figcaption>
+      <figcaption><b>Fig. 2 (schematic)</b>　Splitting the verbose trace for $\sqrt{x+3} = x-3$ into 8 segments: 4 light-gray mumbles and 4 dark/yellow core states (rearrange, factor, check root, final answer). Lit yellow layers indicate how much forward depth each segment uses.</figcaption>
     </figure>
 
     <figure class="fig" id="f3">
       <div class="cvw"><canvas aria-label="3D animation removing internalized mumbles"></canvas><button class="rp" type="button">Replay</button></div>
-      <figcaption><b>Fig. 3</b>　When a model can already bridge those steps reliably, removing the 4 mumble segments (8 → 4) leaves the core state chain intact and accuracy mostly unchanged. On a smaller model with shorter single-step reach, accuracy starts dropping right here.</figcaption>
+      <figcaption><b>Fig. 3 (schematic)</b>　When a model can already bridge those steps reliably, removing the 4 mumble segments (8 → 4) leaves the core state chain intact and accuracy mostly unchanged. On a smaller model with shorter single-step reach, accuracy starts dropping right here.</figcaption>
     </figure>
 
     <div class="col">
       <p>People learn the same way: when a math concept is new, your head is full of inner chatter; once you master it, the chatter disappears. That does not happen because you grow new neurons. Adult neuron count stays roughly flat; mastery comes from adjusting synaptic strengths and packing scattered steps into automatic chunks.</p>
-      <p>Language models work very differently. At inference time, weights are frozen (Fig. 4). A small model can mumble its way to the right answer on one problem, yet its parameters never change; open a fresh session on the same kind of problem and it has to mumble through everything again. Even during training, how much a reasoning model mumbles and what style it thinks in depend heavily on what its training data looks like, not on simply getting larger or seeing the topic often. Plenty of huge reasoning models still ramble on easy questions.</p>
-      <p>Black-box comparisons across 300 matched prompts show this directly: one cross-vendor pair scores only 0.46 (47th percentile) on ordinary prose style, yet jumps to 0.95 (100th percentile) on 192 thinking-trace discourse markers; in another family, one release writes almost entirely in third-person outlines (57 first-person hits per 1k markers), while the very next release jumps to 181 per 1k and flips to first-person narration. How to make an LLM drop its mumbles naturally just from becoming familiar with a concept, the way people do, is still an open question.</p>
+      <p>Language models work very differently. At inference time, weights are frozen (Fig. 4, schematic). A small model can mumble its way to the right answer on one problem, yet its parameters never change; open a fresh session on the same kind of problem and it has to mumble through everything again. Even during training, how much a reasoning model mumbles and what style it thinks in depend heavily on what its training data looks like, not on simply getting larger or seeing the topic often. Plenty of huge reasoning models still ramble on easy questions.</p>
+      <p>Black-box comparisons across 300 matched WildBench prompts using 192 structural and discourse features extracted from thinking traces (outline formatting, self-check headings, connectives, and pronoun habits) show this directly: one cross-vendor pair sits only at the 47th percentile on ordinary story style, yet reaches the 100th percentile (highest cross-vendor pair in the matrix) on thinking-trace structure; in another family, one release writes almost entirely in third-person outlines (57 first-person hits per 1k style markers), while the next release jumps to 181 per 1k markers and flips to first-person narration. In short, thinking style and verbosity are shaped primarily by training data rather than automatically shrinking with model scale. How to make an LLM shed its mumbles naturally just from familiarity, the way people do, is still an open question.</p>
     </div>
 
     <figure class="fig" id="fm">
       <div class="cvw"><canvas aria-label="3D animation comparing weight updates versus frozen inference weights"></canvas><button class="rp" type="button">Replay</button></div>
-      <figcaption><b>Fig. 4 (Updated weights vs. frozen inference weights)</b>　Both sides keep 9 fixed nodes (same neuron count). Left: synaptic rewiring or training-time weight updates let the second attempt jump past the mumbles. Right: an LLM with frozen weights at test time resets once context clears and has to repeat the mumbles from scratch.</figcaption>
+      <figcaption><b>Fig. 4 (Updated weights vs. frozen inference weights, schematic)</b>　Both sides keep 9 fixed nodes (same neuron count). Left: synaptic rewiring or training-time weight updates let the second attempt jump past the mumbles. Right: an LLM with frozen weights at test time resets once context clears and has to repeat the mumbles from scratch.</figcaption>
     </figure>
 
     <div class="col">
       <!-- 3 -->
-      <h2 id="s-rl">3. RL: A More Natural Way to Reshape CoT Style</h2>
-      <p>Since we do not yet know how to make models shed mumbles purely through familiarity, and weights stay frozen at inference time, changing reasoning style still means updating weights during training. Compared with static offline rewrites plus SFT, reinforcement learning is online and real-time: it samples from the model and uses reward to steer style directly.</p>
-      <p>The big advantage is staying <strong>on-policy</strong>: every sampled trajectory comes from paths the model already knows how to follow. Add a length penalty or target-length control (as in Kimi k1.5 or L1), and the model shifts probability toward its own shorter correct trajectories. Mumbles it can already skip fade out, while steps it genuinely needs stay put because skipping them loses reward. Under the same length reward, large and small models naturally settle at different lengths (Fig. 5), without the distribution shock of forcing external jumps.</p>
+      <h2 id="s-rl">3. RL: A More Natural Way to Tighten CoT Style</h2>
+      <p>Since we do not yet know how to make models shed mumbles purely through familiarity, and weights stay frozen at inference time, changing reasoning style still means updating weights during training. Compared with static offline rewrites plus SFT, RL trains on trajectories the model actually samples itself, steering style cleanly through reward.</p>
+      <p>The big advantage is staying <strong>on-policy</strong>: every sampled trajectory comes from paths the model already knows how to follow. Add a length penalty or target-length control (as in Kimi k1.5 or L1), and the model shifts probability toward its own shorter correct trajectories. Mumbles it can already skip fade out, while steps it genuinely needs stay put because skipping them loses reward. Under the same length reward, large and small models naturally settle at different lengths (Fig. 5, schematic), provided the penalty weight or target length is set reasonably—push the penalty too hard and on-policy RL can still collapse a small model.</p>
+      <p>Some recent work does compress small-model traces aggressively without losing accuracy. Extra-CoT (Tang et al., ICML 2026), for instance, cuts MATH-500 thinking tokens on Qwen3-1.7B by over 73% while gaining 0.6% accuracy. Crucially, it avoids naive single-ratio offline SFT: the authors note upfront that existing methods lose logical fidelity sharply at high compression ratios, so they build semantically preserved multi-ratio pairs, run mixed-ratio SFT so the model handles different budgets, and finish with hierarchical-reward RL (CHRPO). That reinforces both earlier points: blind offline pruning breaks derivations, while staged budgets plus RL keep small models stable.</p>
+      <p>Even so, <strong>RL itself is not the fundamental mechanism</strong>. What makes it work better than offline rewrites is really on-policy sampling paired with verification (on-policy rejection sampling or on-policy self-distillation share the same core advantage), and a length penalty still forces brevity from the outside rather than naturally internalizing steps through familiarity. The deeper constraint on how short a chain of thought can get is simply <strong>the match between how far one forward pass can compute reliably and how many serial steps the problem demands</strong>: intermediate states that a single pass cannot bridge cannot be tuned away with rewards and still have to be written into tokens for the next pass.</p>
     </div>
 
     <figure class="fig" id="frl">
       <div class="cvw"><canvas aria-label="3D animation of on-policy length RL converging to different lengths on large versus small models"></canvas><button class="rp" type="button">Replay</button></div>
-      <figcaption><b>Fig. 5 (On-policy length RL)</b>　Under the same length reward, each model samples long, medium, and short rollouts (light blocks = mumbles, dark blocks = core states). Left: the large model still answers correctly on the short rollout, so reward concentrates there. Right: the small model fails on the shortest rollout and rejects it, settling naturally on the medium length that keeps the mumbles it needs.</figcaption>
+      <figcaption><b>Fig. 5 (On-policy length RL, schematic)</b>　Under the same length reward, each model samples long, medium, and short rollouts (light blocks = mumbles, dark blocks = core states). Left: the large model still answers correctly on the short rollout, so reward concentrates there. Right: the small model fails on the shortest rollout and rejects it, settling naturally on the medium length that keeps the mumbles it needs.</figcaption>
     </figure>
 
     <div class="col">
       <!-- 4 -->
       <h2 id="s-compute">4. CoT Length and Compute</h2>
-      <p>Back to the opening approximation: excluding degenerate repetition, the FLOPs spent on valid thinking tokens (including derivation steps and repeated reflection) roughly equal reasoning strength. That raises a direct question: when a small model writes a long stream of mumbles and gets the answer right, is it basically buying extra compute with output length, whereas a larger model already has enough compute per step and might not need to write nearly as much?</p>
-      <p>Within one model, that holds fairly well. Giving small models a larger token or sampling budget to split steps and re-check really does let them match low-budget larger models on plenty of medium-difficulty math problems (Snell et al. and s1 both show this). Conversely, larger models have more active parameters and depth per step, so turning down <code>reasoning_effort</code> often leaves accuracy intact, while squeezing a small model to the same length makes it drop off much sooner (Fig. 6, Fig. 7). In our own black-box pairing on WildBench and SWE code-fix issues, after filtering out degenerate repetition loops, smaller siblings in several major families routinely write far longer valid traces:</p>
+      <p>Back to the opening approximation: excluding degenerate repetition, the FLOPs spent on valid thinking tokens (including derivation steps and repeated reflection) are roughly proportional to the reasoning strength invested in a problem. That raises a direct question: when a small model writes a long stream of mumbles and gets the answer right, is it basically buying extra compute with output length, whereas a larger model already has enough compute per step and might not need to write nearly as much?</p>
+      <p>Within the same family and architecture, that intuition holds fairly well. Giving small models a larger token or sampling budget to split steps and re-check really does let them match low-budget larger models on plenty of medium-difficulty math problems (Snell et al., 2025), and s1 (Muennighoff et al., 2025) also shows with budget forcing that extending test-time thinking keeps lifting accuracy. Conversely, larger models have more active parameters and depth per step, so turning down <code>reasoning_effort</code> often leaves accuracy intact, while squeezing a small model to the same length makes it drop off much sooner (Figs. 6 and 7 are toy-model schematics). In our own black-box pairing on 300 WildBench prompts and 300 SWE code-fix issues, after filtering out degenerate repetition loops, smaller siblings in several major families routinely write far longer valid traces (Table 1):</p>
 
       <div class="table-wrap">
+        <div class="trace-label" style="padding:10px 13px 0;margin-bottom:6px;">Table 1: Valid thinking-trace length comparison across anonymized same-family pairs on WildBench and SWE</div>
         <table>
           <thead>
             <tr>
@@ -554,39 +559,49 @@
           </tbody>
         </table>
       </div>
-      <p>On one momentum-conservation physics problem, Family A's flagship finished in 994 characters while its mid-sized sibling wrote over 62k characters checking every detail. The same run also surfaces two boundaries: one lightweight model fell into degenerate repetition loops on 10.7% (32/299) of hard SWE issues (versus under 1% in the pairs above), which is why degenerate repetition must be excluded before counting effective FLOPs; meanwhile, a few budget-capped Lite/Flash models stay at 0.2×–0.4× their larger sibling's length and Family C's flagship still has a ~29k-character median, showing output length also depends on training and budget choices.</p>
+      <p>Take one momentum-conservation physics prompt from the 300-prompt WildBench set in Table 1: overall, Family A's mid-sized sibling already has a 4.47× longer median trace, and on this question the gap is stark—the flagship finished in 994 characters while its mid-sized sibling wrote over 62k characters checking every detail. The same dataset surfaces two boundaries. First, one lightweight model fell into degenerate repetition loops on 10.7% (32/299; 299 of the 300 SWE prompts returned valid traces, with 1 empty/invalid response) of hard SWE issues versus under 1% in Table 1's pairs, which is why degenerate loops must be removed before counting effective FLOPs. Second, there are two classes of counterexamples: budget-capped Lite/Flash variants that stay at 0.2×–0.4× their larger sibling's length, and verbose flagships like Family C's Max still averaging ~29k characters, showing output length remains heavily shaped by training and budget policies.</p>
     </div>
 
     <figure class="fig" id="f4">
       <div class="cvw"><canvas aria-label="3D animation merging core reasoning steps for shallow vs deep models"></canvas><button class="rp" type="button">Replay</button></div>
-      <figcaption><b>Fig. 6</b>　Merging core derivation steps further: at 2 steps, a shallow model (6 layers schematic) still lands on $x=6$; pushed to 1 step, it runs out of depth and misses the root check ($x=1$), while a deeper model (12 layers) still solves it in one pass.</figcaption>
+      <figcaption><b>Fig. 6 (schematic)</b>　Merging core derivation steps further: at 2 steps, a shallow model (6 layers schematic) still lands on $x=6$; pushed to 1 step, it runs out of depth and misses the root check ($x=1$), while a deeper model (12 layers) still solves it in one pass.</figcaption>
     </figure>
 
     <figure class="fig" id="f5">
       <div class="cvw"><canvas aria-label="3D bar chart of compression cliffs across model depths"></canvas><button class="rp" type="button">Replay</button></div>
-      <figcaption><b>Fig. 7</b>　Tightening token budget $T$ on a 16-step serial state-tracking toy task. A 6-layer model drops off below $T=8$, 12 layers around $T=2$, while 24 layers still holds at $T=1$.</figcaption>
+      <figcaption><b>Fig. 7 (toy-model schematic)</b>　Tightening token budget $T$ on a 16-step serial state-tracking toy task. A 6-layer model drops off below $T=8$, 12 layers around $T=2$, while 24 layers still holds at $T=1$.</figcaption>
     </figure>
 
     <div class="col">
-      <p>Across models and architectures, however, surface token FLOPs do not translate one-to-one into reasoning strength. Even at identical valid FLOPs, stronger pretraining and RL weights convert each step and reflection into far more accurate progress; and the extra compute still has to advance intermediate states rather than spin in degenerate loops or emit filler tokens like <code>...</code> (Pfau et al., 2024; Fig. 8). Small-model mumbles help because they break a step that fails in one forward pass into smaller pieces and write the intermediate state down so the next pass can build on it.</p>
+      <p>Across models and architectures, however, surface token FLOPs do not map at a fixed ratio to reasoning strength. Even at identical valid FLOPs, stronger pretraining and RL weights turn each step and reflection into far more accurate progress, and the extra compute still has to advance intermediate states rather than spin in degenerate loops. As for uninformative filler tokens like <code>……</code>, Pfau et al. (2024) showed they only provide extra compute on specific parallelizable tasks trained with dedicated dense supervision, offering limited help for step-by-step serial reasoning (Fig. 8, schematic). Small-model mumbles help because they break a step that fails in one forward pass into smaller pieces and write the intermediate state down so the next pass can build on it.</p>
     </div>
 
     <figure class="fig" id="f2">
       <div class="cvw"><canvas aria-label="3D lattice animation comparing state-carrying tokens versus filler dots"></canvas><button class="rp" type="button">Replay</button></div>
-      <figcaption><b>Fig. 8</b>　Each vertical column is one forward pass. Left: writing intermediate states into tokens stacks effective serial depth to 24. Right: emitting filler dots spends the same FLOPs, but top-layer state never passes into the next step's bottom layer, capping serial depth at 6.</figcaption>
+      <figcaption><b>Fig. 8 (toy-model schematic)</b>　Each vertical column is one forward pass. Left: writing intermediate states into tokens stacks effective serial depth to 24. Right: emitting filler <code>……</code> spends the same FLOPs, but in standard single-pass serial reasoning top-layer state never passes into the next step's bottom layer, capping serial depth at 6.</figcaption>
     </figure>
 
     <div class="col">
       <p>Trading length for compute also hits a ceiling for small models: when a problem requires missing knowledge or a non-obvious insight, writing longer mumbles will not conjure it up, and going too long triggers overthinking that talks the model out of a right answer.</p>
-      <p>Another telling case is the recent wave of Looped Transformer designs (rumored to be behind models like GPT-6), which loop through internal layers multiple times before emitting a single token. With far more compute packed into each step, the visible chain-of-thought gets heavily condensed, sometimes even running words together like shorthand. In real black-box sampling, you can already see a frontier model emit this kind of article-free, words-glued-to-numbers scratchpad on a physics problem:</p>
+      <p>Another telling case is the recent wave of Looped Transformer designs (according to reporting from The Information and analysis by SemiAnalysis, GPT-6 Astra may use a similar recurrent-depth design, though without weights that remains unconfirmed), which loop through internal layers multiple times before emitting a single token. With far more compute packed into each step, the visible chain-of-thought can become heavily condensed, sometimes running words together like shorthand. In real black-box sampling on that same WildBench physics prompt, you can already see an anonymized frontier model emit an article-free, words-glued-to-numbers scratchpad (Example 2):</p>
       <div class="trace-box">
-        <div class="trace-label">Anonymized frontier model raw thinking snippet on a physics problem (1,438 chars total)</div>
+        <div class="trace-label">Example 2: Anonymized frontier model raw thinking snippet on a physics problem (1,438 chars total)</div>
         <div class="trace-raw">
           <p style="font-family:var(--mono);font-size:12.6px;line-height:1.68;color:var(--ink);">horizontal p = (57.5)(-1.82609) = -105 exactly. purse vx= perhaps at him direction +. Equation 55 v +2.5(4.2 cos20)=-105. cos .9396926, 4.2*=3.946709; times2.5=9.86677. numerator -114.86677/55=-2.0884867. speed2.09 opposite purse/man.</p>
         </div>
       </div>
-      <p>Tokens like <code>times2.5=9.86677</code>, <code>speed2.09</code>, and <code>cos20</code> pack whole steps together. Ordinary small models struggle to learn from traces like that: the printed tokens are only a compressed surface, while the real work happened inside deeper passes or hidden loops, and a standard small model with one shallow pass per token cannot bridge jumps that dense.</p>
-      <p>So back to the opening question: how short chain-of-thought can get does not have one answer across model sizes. On a large model, much of a long trace is just habit inherited from training data, so tightening it with rewrites or RL often costs little accuracy; on a small model, the exact same mumbles may be buying compute step by step, and applying a large model's short-trace standard easily pushes it past its floor.</p>
+      <p>From the outside, of course, we only see the surface text: shorthand like this could equally be produced by strong RL length pressure rather than proving a looped architecture. Either way, the takeaway for small models is identical: tokens like <code>times2.5=9.86677</code>, <code>speed2.09</code>, and <code>cos20</code> pack whole steps together, and ordinary small models struggle to learn from them because the real work happened inside deeper single steps or hidden loops that one shallow forward pass cannot bridge.</p>
+
+      <!-- 5 -->
+      <h2 id="s-summary">5. Summary and Practical Takeaways</h2>
+      <p>Returning to the opening question: how short chain-of-thought can get has no single answer across model sizes. Lee et al. (2025) frame a similar lower bound via token complexity, showing every problem carries a minimum reasoning length below which accuracy breaks down. On a large model, much of a long trace is often just a training-data habit that rewrites or RL can tighten cheaply; on a small model, the exact same mumbles may be buying compute step by step, and applying a large model's short-trace standard easily pushes it past its floor.</p>
+      <p>For practitioners building CoT compression data or training runs, four concrete rules help avoid most regressions:</p>
+      <ul>
+        <li><strong>Scale compression ratios to the student model:</strong> do not reuse a large model's short traces verbatim for a small student; if SFT is needed, use mixed compression ratios to bridge budgets.</li>
+        <li><strong>Preserve root checks, boundary conditions, and backtracking:</strong> cut repetitive algebra and filler, but keep verification checks and recovery turns intact.</li>
+        <li><strong>Verify rewrites by student continuation:</strong> feed intermediate prefixes from rewritten traces back to the student model and keep only traces the student can actually continue cleanly.</li>
+        <li><strong>Prefer on-policy RL for tightening style:</strong> keep length penalties or target lengths calibrated so each model size settles at the shortest length where it stays accurate.</li>
+      </ul>
 
       <!-- ref -->
       <h2 id="s-ref">References &amp; Further Reading</h2>
@@ -598,11 +613,11 @@
         <li><a href="https://arxiv.org/abs/2503.04697" target="_blank" rel="noopener noreferrer">L1: Controlling How Long A Reasoning Model Thinks With Reinforcement Learning</a> <span>— Pranjal Aggarwal, Sean Welleck (2025)</span></li>
         <li><a href="https://arxiv.org/abs/2503.01141" target="_blank" rel="noopener noreferrer">How Well do LLMs Compress Their Own Chain-of-Thought? A Token Complexity Approach</a> <span>— Ayeong Lee, Ethan Che, Tianyi Peng (2025)</span></li>
         <li><a href="https://arxiv.org/abs/2502.12067" target="_blank" rel="noopener noreferrer">TokenSkip: Controllable Chain-of-Thought Compression in LLMs</a> <span>— Heming Xia et al. (EMNLP 2025)</span></li>
-        <li><a href="https://arxiv.org/abs/2602.08324" target="_blank" rel="noopener noreferrer">Towards Efficient Large Language Reasoning Models via Extreme-Ratio Chain-of-Thought Compression (Extra-CoT)</a> <span>— Yuntian Tang, Bohan Jia, Wenxuan Huang et al. (2026)</span></li>
+        <li><a href="https://arxiv.org/abs/2602.08324" target="_blank" rel="noopener noreferrer">Towards Efficient Large Language Reasoning Models via Extreme-Ratio Chain-of-Thought Compression (Extra-CoT)</a> <span>— Yuntian Tang, Bohan Jia, Wenxuan Huang et al. (ICML 2026)</span></li>
         <li><a href="https://arxiv.org/abs/2407.10490" target="_blank" rel="noopener noreferrer">Learning Dynamics of LLM Finetuning</a> <span>— Yi Ren, Danica J. Sutherland (ICLR 2025)</span></li>
       </ol>
 
-      <p class="ft">Note: Fig. 1 illustrates the ideal approximation (valid thinking FLOPs vs. reasoning strength after excluding degenerate loops); Figs. 2, 3, and 6 use $\sqrt{x+3} = x-3$ to illustrate dropping mumbles and merging core steps; Fig. 4 contrasts weight updates with frozen test-time weights; Fig. 5 illustrates on-policy length RL converging to different lengths by model size; Figs. 7 and 8 show schematic toy models for budget thresholds and serial depth. Layer counts, node counts, and step counts are illustrative.</p>
+      <p class="ft">Note: Fig. 1 schematically illustrates the ideal approximation (valid thinking FLOPs proportional to reasoning strength after excluding degenerate loops); Figs. 2, 3, and 6 use $\sqrt{x+3} = x-3$ to illustrate dropping mumbles and merging core steps; Fig. 4 contrasts weight updates with frozen test-time weights; Fig. 5 illustrates on-policy length RL converging to different lengths by model size; Figs. 7 and 8 show schematic toy models for budget thresholds and serial depth. Layer counts, node counts, and step counts are illustrative.</p>
     </div>
   </main>
 
@@ -1236,7 +1251,7 @@
 
         const pL = pulse(0.12), pR = pulse(0.11); g.add(pL, pR);
 
-        const banner = pill("Same 4 steps of FLOPs: left thinks & reflects, right loops in place", null, "Ideal approximation: exclude loops first, Valid FLOPs ≈ Reasoning Strength", 0.86);
+        const banner = pill("Same 4 steps of FLOPs: left thinks & reflects, right loops in place", null, "Ideal approximation: exclude loops first, Valid FLOPs ∝ Reasoning Strength", 0.86);
         banner.position.set(0, 4.55, 0);
         const hL = pill("Valid thinking (steps + reflection)", null, null, 0.82); hL.position.set(LX, 3.82, 0);
         const hR = pill("Degenerate repetition loops", null, null, 0.82); hR.position.set(RXc, 3.82, 0);
@@ -1244,7 +1259,7 @@
         const lbSL = pill("Strength", null, null, 0.7);
         const lbFR = pill("FLOPs", null, null, 0.7);
         const lbSR = pill("Strength ≈ 0", "bad", null, 0.68);
-        const eqL = pill("Valid FLOPs ≈ Strength", "key", null, 0.8); eqL.position.set(LX, 3.12, 0.1);
+        const eqL = pill("Valid FLOPs ∝ Strength", "key", null, 0.8); eqL.position.set(LX, 3.12, 0.1);
         const eqR = pill("Exclude: not valid thinking", "bad", null, 0.8); eqR.position.set(RXc, 3.12, 0.1);
         [banner, hL, hR, lbFL, lbSL, lbFR, lbSR, eqL, eqR].forEach((p) => g.add(p));
 
@@ -1252,7 +1267,7 @@
           g, dur: 12.6, cam: [0, 6.8, 14.2], tgt: [0, 1.45, 0.2],
           up(t) {
             if (t < 6.4) banner.userData.set("Same 4 steps of FLOPs: left thinks & reflects, right loops in place");
-            else banner.userData.set("Ideal approximation: exclude loops first, Valid FLOPs ≈ Reasoning Strength");
+            else banner.userData.set("Ideal approximation: exclude loops first, Valid FLOPs ∝ Reasoning Strength");
             [banner, hL, hR, lbFL, lbSL, lbFR, lbSR].forEach((p) => pop(p, ss(0.15, 0.45, t)));
 
             let lvl = 0;
