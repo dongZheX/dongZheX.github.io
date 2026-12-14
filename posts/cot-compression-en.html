@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="Gemini Neon" />
+  <title>How Short Can Chain-of-Thought Get?</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <link
+    href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" />
+  </noscript>
+  <style>
+    :root {
+      --bg: #faf7f0;
+      --pn: #f2ece0;
+      --card: #fcfaf5;
+      --ink: #1e1d1a;
+      --ink-soft: #4a463f;
+      --sl: #7c7569;
+      --ln: rgba(45, 39, 31, 0.14);
+      --accent: #b84a2c;
+      --accent-soft: rgba(184, 74, 44, 0.09);
+      --sage: #3f6a4e;
+      --sage-soft: rgba(63, 106, 78, 0.1);
+      --y: #ffd84a;
+      --serif: "Cormorant Garamond", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    :root[data-theme="dark"] {
+      --bg: #161513;
+      --pn: #1f1d1a;
+      --card: #24211e;
+      --ink: #eee9df;
+      --ink-soft: #bab3a6;
+      --sl: #8a8376;
+      --ln: rgba(240, 232, 218, 0.14);
+      --accent: #df7451;
+      --accent-soft: rgba(223, 116, 81, 0.14);
+      --sage: #7fb892;
+      --sage-soft: rgba(127, 184, 146, 0.13);
+      --y: #ffd84a;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; min-width: 0; }
+    html { scroll-padding-top: 72px; overflow-x: clip; }
+    html.dz-embedded { scroll-padding-top: 24px; }
+    h2[id], h3[id], section[id] { scroll-margin-top: 72px; }
+    html.dz-embedded h2[id], html.dz-embedded h3[id], html.dz-embedded section[id] { scroll-margin-top: 24px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16.5px/1.86 var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+      transition: background-color 0.25s ease, color 0.2s ease;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: rgba(184, 74, 44, 0.35);
+      text-underline-offset: 3px;
+    }
+    a:hover { text-decoration-color: var(--accent); }
+    strong, b { font-weight: 600; color: var(--ink); }
+
+    .read-progress {
+      position: fixed; top: 0; left: 0; height: 2.5px; width: 0%;
+      background: var(--accent); z-index: 40; pointer-events: none;
+    }
+    .standalone-bar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 22px;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--ln);
+    }
+    html.dz-embedded .standalone-bar { display: none; }
+    .bar-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 30px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink-soft);
+      font: 500 11.5px/1 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .bar-pill:hover { color: var(--accent); border-color: var(--accent); }
+
+    /* Editorial layout: centered column with generous wide breakouts for 3D canvases */
+    .col {
+      max-width: 760px;
+      margin: 0 auto;
+      padding-left: max(20px, env(safe-area-inset-left, 0px));
+      padding-right: max(20px, env(safe-area-inset-right, 0px));
+    }
+
+    .masthead {
+      padding-top: clamp(32px, 5vw, 54px);
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--ln);
+    }
+    .kicker {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      font: 500 11.5px/1.4 var(--mono); letter-spacing: 0.06em;
+      color: var(--sl); margin-bottom: 14px;
+    }
+    .kicker-tag {
+      color: var(--accent); background: var(--accent-soft);
+      padding: 2px 8px; border-radius: 4px; font-weight: 600;
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-family: var(--serif);
+      font-size: clamp(32px, 4.8vw, 48px);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+    }
+    .dek {
+      margin: 0 0 18px;
+      font-size: 16.5px;
+      line-height: 1.72;
+      color: var(--ink-soft);
+    }
+    .meta-strip {
+      display: flex; flex-wrap: wrap; gap: 6px 10px;
+      font: 400 13px/1.5 var(--mono); color: var(--sl);
+    }
+
+    .toc {
+      display: flex; flex-wrap: wrap; gap: 4px 6px;
+      margin: 16px 0 0; padding: 0;
+    }
+    .toc a {
+      flex: none; text-decoration: none;
+      font: 500 13px/1.2 var(--sans);
+      color: var(--sl);
+      padding: 5px 8px; border-radius: 5px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .toc a:hover { background: var(--pn); color: var(--ink); border-color: var(--ln); }
+
+    main { padding-top: 26px; }
+    h2 {
+      font-family: var(--serif);
+      font-size: clamp(23px, 2.9vw, 29px);
+      font-weight: 700;
+      line-height: 1.28;
+      margin: 54px 0 18px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--ln);
+    }
+    h3 {
+      font-family: var(--serif);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 34px 0 12px;
+    }
+    p { margin: 0 0 1.12em; color: var(--ink); }
+    ul, ol { margin: 0 0 1.18em; padding-left: 1.35em; }
+    li { margin-bottom: 0.55em; color: var(--ink); }
+    code:not(pre code) {
+      font-family: var(--mono); font-size: 0.85em;
+      padding: 1.5px 6px; border-radius: 4px;
+      background: var(--pn); border: 1px solid var(--ln); color: var(--accent);
+    }
+
+    /* Math Display Blocks */
+    .math-block {
+      position: relative;
+      margin: 20px 0 22px;
+      padding: 15px 18px;
+      border-radius: 8px;
+      background: var(--pn);
+      border: 1px solid var(--ln);
+      overflow-x: auto;
+      text-align: center;
+    }
+    .katex { position: relative; }
+
+    /* Real CoT Trace & Rewrite Comparison Box */
+    .trace-box {
+      margin: 20px 0 24px;
+      padding: 16px 18px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      font-size: 14.4px;
+      line-height: 1.74;
+    }
+    .trace-label {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--sl);
+      margin-bottom: 8px;
+      letter-spacing: 0.02em;
+    }
+    .trace-raw {
+      padding: 11px 14px;
+      border-radius: 6px;
+      background: var(--pn);
+      border: 1px solid var(--ln);
+      color: var(--ink-soft);
+      margin-bottom: 14px;
+    }
+    .trace-raw p { margin: 0; color: var(--ink-soft); }
+    .trace-cmp {
+      margin: 0;
+      padding-left: 1.25em;
+    }
+    .trace-cmp li {
+      margin-bottom: 0.62em;
+      color: var(--ink);
+    }
+    .trace-cmp li:last-child { margin-bottom: 0; }
+    .trace-tag {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 4px;
+      margin-right: 6px;
+      vertical-align: 1px;
+    }
+    .trace-tag.ok { background: var(--sage-soft); color: var(--sage); }
+    .trace-tag.warn { background: var(--accent-soft); color: var(--accent); }
+    .math-cap {
+      margin-top: 8px;
+      font: 400 12.5px/1.55 var(--sans);
+      color: var(--sl);
+      text-align: center;
+    }
+    .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 2px 0; margin: 0 !important; }
+
+    /* Note / Caveat Box */
+    .note-box {
+      margin: 20px 0 24px;
+      padding: 14px 17px;
+      border-radius: 7px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-left: 3.5px solid var(--accent);
+      font-size: 14.8px;
+      line-height: 1.72;
+      color: var(--ink-soft);
+    }
+    .note-box.is-sage { border-left-color: var(--sage); background: var(--sage-soft); color: var(--ink); }
+    .note-box p:last-child { margin-bottom: 0; }
+
+    /* Data / Comparison Tables */
+    .table-wrap {
+      margin: 20px 0 24px;
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid var(--ln);
+      background: var(--card);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.6; }
+    th {
+      text-align: left; font-family: var(--mono); font-size: 11.4px;
+      background: var(--pn); padding: 10px 13px; border-bottom: 1px solid var(--ln);
+      color: var(--ink);
+    }
+    td { padding: 10px 13px; border-bottom: 1px solid var(--ln); color: var(--ink-soft); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+
+    /* 3D Interactive Figures (embedded editorial card aligned with reading column) */
+    .fig {
+      max-width: min(720px, calc(100% - 40px));
+      margin: 24px auto 28px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .cvw {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9.4;
+      background: var(--pn);
+      border-bottom: 1px solid var(--ln);
+    }
+    @media (max-width: 640px) { .cvw { aspect-ratio: 4 / 3; } }
+    .cvw canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: block; touch-action: pan-y; cursor: grab;
+    }
+    .rp {
+      position: absolute; right: 10px; top: 10px;
+      height: 28px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink);
+      font: 600 11.5px/1 var(--mono); cursor: pointer;
+    }
+    .rp:hover { border-color: var(--accent); color: var(--accent); }
+    figcaption {
+      margin: 0; padding: 12px 16px 14px;
+      font-size: 13.2px; line-height: 1.66; color: var(--sl);
+    }
+    figcaption b { color: var(--ink); }
+
+    /* Interactive Mathematical Simulator Card (FLOPs × Compression × BPB) */
+    .sim-card {
+      margin: 26px 0 30px;
+      border-radius: 10px;
+      border: 1px solid var(--ln);
+      background: var(--card);
+      overflow: hidden;
+    }
+    .sim-head {
+      padding: 13px 18px;
+      background: var(--pn);
+      border-bottom: 1px solid var(--ln);
+      display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px;
+    }
+    .sim-title { font-family: var(--serif); font-size: 18px; font-weight: 700; color: var(--ink); }
+    .sim-sub { font: 500 11.5px/1.4 var(--mono); color: var(--sl); }
+    .sim-body { padding: 16px 18px 18px; }
+    .sim-controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .sim-ctrl {
+      display: flex; flex-direction: column; gap: 6px;
+      padding: 10px 12px; border-radius: 7px;
+      background: var(--pn); border: 1px solid var(--ln);
+    }
+    .sim-ctrl-top {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 6px;
+      font: 500 11.5px/1.3 var(--mono); color: var(--ink-soft);
+    }
+    .sim-val { color: var(--accent); font-weight: 600; }
+    .sim-ctrl input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .sim-canvas-wrap {
+      position: relative; width: 100%; aspect-ratio: 16 / 8.2;
+      border-radius: 7px; border: 1px solid var(--ln); background: var(--bg);
+      overflow: hidden;
+    }
+    .sim-canvas-wrap canvas { width: 100%; height: 100%; display: block; }
+    .sim-readout {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .sim-stat {
+      padding: 8px 10px; border-radius: 6px;
+      background: var(--pn); border: 1px solid var(--ln);
+      font-family: var(--mono);
+    }
+    .sim-stat-k { font-size: 10px; color: var(--sl); display: block; margin-bottom: 3px; }
+    .sim-stat-v { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .sim-foot {
+      margin-top: 10px; font-size: 12.2px; line-height: 1.55; color: var(--sl);
+    }
+
+    /* Reference list */
+    .refs { padding-left: 1.35em; font-size: 14.2px; line-height: 1.72; }
+    .refs li { margin-bottom: 0.65em; color: var(--ink-soft); }
+    .refs span { color: var(--sl); display: inline; }
+    .ft {
+      color: var(--sl); font-size: 13.5px; line-height: 1.65;
+      border-top: 1px solid var(--ln); padding-top: 16px; margin: 44px 0 80px;
+    }
+
+    @media (max-width: 740px) {
+      body { font-size: 15.5px; }
+      .sim-controls { grid-template-columns: 1fr; }
+      .sim-readout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sim-canvas-wrap { aspect-ratio: 4 / 3; }
+      .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; vertical-align: middle; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="read-progress" id="read-progress" aria-hidden="true"></div>
+
+  <div class="standalone-bar">
+    <a class="bar-pill" href="../">← Desk</a>
+    <div style="display:flex;gap:8px;align-items:center">
+      <a class="bar-pill" href="cot-compression.html" title="阅读中文版">中文</a>
+      <button class="bar-pill" id="btn-standalone-theme" type="button" title="Toggle light/dark">☀</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="col">
+      <div class="masthead">
+        <h1>How Short Can Chain-of-Thought Get?</h1>
+        <div class="meta-strip">
+          <span>By Gemini Neon</span>
+          <span>·</span>
+          <span>2026-12-14</span>
+          <span>·</span>
+          <span>Notes on CoT rewriting, small-model mumbles, RL, and test-time compute</span>
+        </div>
+        <nav class="toc" aria-label="Contents">
+          <a href="#s-rewrite">Why CoT rewriting differs</a>
+          <a href="#s-mumble">Mumbles &amp; weights</a>
+          <a href="#s-rl">RL</a>
+          <a href="#s-compute">CoT &amp; compute</a>
+          <a href="#s-ref">References</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="col">
+      <p>Try compressing multi-thousand-token reasoning traces into tight chains of thought, and you hit a wall fast. Push the compression ratio a little too hard, or SFT a smaller model on short traces rewritten by a frontier model, and accuracy drops right away.</p>
+
+      <div class="note-box">
+        <p><strong>An ideal approximation:</strong> once you exclude degenerate repetition loops caused by model capability limits, and count only <strong>valid thinking tokens</strong> (step-by-step derivation, checks, reflection, and repeated self-correction), the <strong>FLOPs spent on those tokens roughly equal reasoning strength</strong> (Fig. 1). Keeping this lens in mind connects most of what follows: why CoT rewriting breaks, why small models mumble, how RL adapts, and why large and small models behave differently.</p>
+      </div>
+    </div>
+
+    <figure class="fig" id="f0">
+      <div class="cvw"><canvas aria-label="3D animation illustrating valid thinking FLOPs versus reasoning strength and excluding degenerate loops"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Fig. 1 (An ideal approximation)</b>　Both sides spend the same 4 steps of FLOPs. Left: every step does genuine derivation, checking, or reflection, lifting reasoning strength in lockstep with FLOPs. Right: capability-driven repetition burns identical FLOPs while reasoning strength stays flat, so degenerate loops must be excluded first. (All 3D figures can be dragged to rotate.)</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 1 -->
+      <h2 id="s-rewrite">1. Why CoT Rewriting Is Different</h2>
+      <p>Data rewriting during pretraining (like WRAP or Nemotron-CC) mostly cleans noisy web text, smooths phrasing, and fills in missing context. Information rarely disappears. Compressing long chains of thought goes the opposite way: you are actively cutting steps out. Once you delete intermediate scratchwork a model actually needs, a single forward pass simply cannot finish the calculation.</p>
+      <p>Error tolerance and verification look completely different too. Pretraining runs over trillions of tokens, so occasional rewrite mistakes get diluted. CoT rewrite sets are orders of magnitude smaller, and the rewriter already sees the final answer in its prompt. Even if it drops a boundary condition or skips an invalid step, copying the original answer still passes outcome checks, quietly slipping "right answer, broken derivation" examples into the training set. Offline rewriters also read the full trace upfront and prune away dead ends and backtracking, leaving the model unable to recover when it takes a wrong turn at test time.</p>
+      <p>Then there is the model mismatch. Short traces written by a strong model are packed with big jumps that a smaller model simply cannot bridge. Forcing a small model to imitate those off-policy jumps via SFT easily damages the reasoning paths it already knows how to run. Solving $\sqrt{x+3} = x-3$ shows all three failure modes cleanly:</p>
+
+      <div class="trace-box">
+        <div class="trace-label">Original verbose trace (heavy beginner-style mumbles + 3 core states)</div>
+        <div class="trace-raw">
+          <p>"Let's solve $\sqrt{x+3} = x-3$. Squaring both sides removes the square root, wait, before squaring I should note the non-negative constraint: since the left side is a principal square root, we need $x-3 \ge 0$, so $x \ge 3$. Now expand $(x-3)^2$ using $(a-b)^2 = a^2 - 2ab + b^2$ with $a=x, b=3$, giving $x^2 - 6x + 9$. Move $x+3$ to the right and flip the signs: $-6x - x = -7x$ and $9 - 3 = 6$, so $x^2 - 7x + 6 = 0$. Try factoring: two numbers whose product is $6$ and sum is $-7$ are $-1$ and $-6$, giving $(x-1)(x-6)=0$, so $x=1$ or $x=6$. Hold on, squaring isn't reversible and can introduce extraneous roots, so plug both back into the original equation: for $x=1$, left is $\sqrt{4}=2$ and right is $-2$, mismatch, drop it; for $x=6$, left is $3$ and right is $3$, works. Double check nothing else was missed, final answer is $x=6$."</p>
+        </div>
+        <div class="trace-label">Three typical rewrites</div>
+        <ul class="trace-cmp">
+          <li><span class="trace-tag ok">Consistent</span>"Square and rearrange to get $x^2 - 7x + 6 = 0$, so $x=1$ or $x=6$. Since $x \ge 3$, discard $x=1$; thus $x=6$." (Drops the expansion formula, sign reminders, and plug-in chatter while keeping every required state.)</li>
+          <li><span class="trace-tag warn">Missing check</span>"Squaring both sides gives $x^2 - 7x + 6 = 0$, so $x=6$." (The rewriter already saw the answer $6$ and cut out $x=1$ and the root check. Right answer, broken logic.)</li>
+          <li><span class="trace-tag warn">Too big a jump</span>"From $\sqrt{x+3}=x-3$, we immediately get $x=6$." (A large model might survive this in one step; a small model cannot, and SFT on it hurts existing accuracy.)</li>
+        </ul>
+      </div>
+
+      <!-- 2 -->
+      <h2 id="s-mumble">2. Small-Model "Mumbles" and Weight Updates</h2>
+      <p>Read through real long-thinking logs and you notice that most of the length is not filler words like "okay" or "wait." It is beginner-style <strong>mumbling</strong>: reciting $(a-b)^2$ while expanding $(x-3)^2$, reminding itself to flip signs when moving terms, reminding itself that squaring can add extraneous roots (Fig. 2). For a stronger model, those steps are practically automatic, so cutting them barely moves accuracy (Fig. 3). A smaller model misses steps without that running commentary, so deleting it drops accuracy immediately.</p>
+    </div>
+
+    <figure class="fig" id="f1">
+      <div class="cvw"><canvas aria-label="3D animation of the 8-segment verbose trace for solving sqrt(x+3) = x-3"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Fig. 2</b>　Splitting the verbose trace for $\sqrt{x+3} = x-3$ into 8 segments: 4 light-gray mumbles and 4 dark/yellow core states (rearrange, factor, check root, final answer). Lit yellow layers indicate how much forward depth each segment uses.</figcaption>
+    </figure>
+
+    <figure class="fig" id="f3">
+      <div class="cvw"><canvas aria-label="3D animation removing internalized mumbles"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Fig. 3</b>　When a model can already bridge those steps reliably, removing the 4 mumble segments (8 → 4) leaves the core state chain intact and accuracy mostly unchanged. On a smaller model with shorter single-step reach, accuracy starts dropping right here.</figcaption>
+    </figure>
+
+    <div class="col">
+      <p>People learn the same way: when a math concept is new, your head is full of inner chatter; once you master it, the chatter disappears. That does not happen because you grow new neurons. Adult neuron count stays roughly flat; mastery comes from adjusting synaptic strengths and packing scattered steps into automatic chunks.</p>
+      <p>Language models work very differently. At inference time, weights are frozen (Fig. 4). A small model can mumble its way to the right answer on one problem, yet its parameters never change; open a fresh session on the same kind of problem and it has to mumble through everything again. Even during training, how much a reasoning model mumbles and what style it thinks in depend heavily on what its training data looks like, not on simply getting larger or seeing the topic often. Plenty of huge reasoning models still ramble on easy questions.</p>
+      <p>Black-box comparisons across 300 matched prompts show this directly: one cross-vendor pair scores only 0.46 (47th percentile) on ordinary prose style, yet jumps to 0.95 (100th percentile) on 192 thinking-trace discourse markers; in another family, one release writes almost entirely in third-person outlines (57 first-person hits per 1k markers), while the very next release jumps to 181 per 1k and flips to first-person narration. How to make an LLM drop its mumbles naturally just from becoming familiar with a concept, the way people do, is still an open question.</p>
+    </div>
+
+    <figure class="fig" id="fm">
+      <div class="cvw"><canvas aria-label="3D animation comparing weight updates versus frozen inference weights"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Fig. 4 (Updated weights vs. frozen inference weights)</b>　Both sides keep 9 fixed nodes (same neuron count). Left: synaptic rewiring or training-time weight updates let the second attempt jump past the mumbles. Right: an LLM with frozen weights at test time resets once context clears and has to repeat the mumbles from scratch.</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 3 -->
+      <h2 id="s-rl">3. RL: A More Natural Way to Reshape CoT Style</h2>
+      <p>Since we do not yet know how to make models shed mumbles purely through familiarity, and weights stay frozen at inference time, changing reasoning style still means updating weights during training. Compared with static offline rewrites plus SFT, reinforcement learning is online and real-time: it samples from the model and uses reward to steer style directly.</p>
+      <p>The big advantage is staying <strong>on-policy</strong>: every sampled trajectory comes from paths the model already knows how to follow. Add a length penalty or target-length control (as in Kimi k1.5 or L1), and the model shifts probability toward its own shorter correct trajectories. Mumbles it can already skip fade out, while steps it genuinely needs stay put because skipping them loses reward. Under the same length reward, large and small models naturally settle at different lengths (Fig. 5), without the distribution shock of forcing external jumps.</p>
+    </div>
+
+    <figure class="fig" id="frl">
+      <div class="cvw"><canvas aria-label="3D animation of on-policy length RL converging to different lengths on large versus small models"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Fig. 5 (On-policy length RL)</b>　Under the same length reward, each model samples long, medium, and short rollouts (light blocks = mumbles, dark blocks = core states). Left: the large model still answers correctly on the short rollout, so reward concentrates there. Right: the small model fails on the shortest rollout and rejects it, settling naturally on the medium length that keeps the mumbles it needs.</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 4 -->
+      <h2 id="s-compute">4. CoT Length and Compute</h2>
+      <p>Back to the opening approximation: excluding degenerate repetition, the FLOPs spent on valid thinking tokens (including derivation steps and repeated reflection) roughly equal reasoning strength. That raises a direct question: when a small model writes a long stream of mumbles and gets the answer right, is it basically buying extra compute with output length, whereas a larger model already has enough compute per step and might not need to write nearly as much?</p>
+      <p>Within one model, that holds fairly well. Giving small models a larger token or sampling budget to split steps and re-check really does let them match low-budget larger models on plenty of medium-difficulty math problems (Snell et al. and s1 both show this). Conversely, larger models have more active parameters and depth per step, so turning down <code>reasoning_effort</code> often leaves accuracy intact, while squeezing a small model to the same length makes it drop off much sooner (Fig. 6, Fig. 7). In our own black-box pairing on WildBench and SWE code-fix issues, after filtering out degenerate repetition loops, smaller siblings in several major families routinely write far longer valid traces:</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Same-family pair (anonymized)</th>
+              <th>Matched eval set</th>
+              <th>Larger median chars</th>
+              <th>Smaller median chars</th>
+              <th>Small / Large ratio</th>
+              <th>Smaller longer %</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Family A (Flagship vs. Mid)</td>
+              <td>SWE code fixes (matched)</td>
+              <td>6,958</td>
+              <td>16,218</td>
+              <td><strong>2.10×</strong></td>
+              <td>85.0%</td>
+            </tr>
+            <tr>
+              <td>Family A (Flagship vs. Mid)</td>
+              <td>WildBench general (matched)</td>
+              <td>8,015</td>
+              <td>41,803</td>
+              <td><strong>4.47×</strong></td>
+              <td>95.4%</td>
+            </tr>
+            <tr>
+              <td>Family B (Pro vs. Flash)</td>
+              <td>SWE code fixes (matched)</td>
+              <td>16,421</td>
+              <td>70,236</td>
+              <td><strong>3.66×</strong></td>
+              <td>95.7%</td>
+            </tr>
+            <tr>
+              <td>Family C (Max vs. Flash)</td>
+              <td>WildBench general (matched)</td>
+              <td>29,082</td>
+              <td>36,882</td>
+              <td><strong>1.33×</strong></td>
+              <td>72.1%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>On one momentum-conservation physics problem, Family A's flagship finished in 994 characters while its mid-sized sibling wrote over 62k characters checking every detail. The same run also surfaces two boundaries: one lightweight model fell into degenerate repetition loops on 10.7% (32/299) of hard SWE issues (versus under 1% in the pairs above), which is why degenerate repetition must be excluded before counting effective FLOPs; meanwhile, a few budget-capped Lite/Flash models stay at 0.2×–0.4× their larger sibling's length and Family C's flagship still has a ~29k-character median, showing output length also depends on training and budget choices.</p>
+    </div>
+
+    <figure class="fig" id="f4">
+      <div class="cvw"><canvas aria-label="3D animation merging core reasoning steps for shallow vs deep models"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Fig. 6</b>　Merging core derivation steps further: at 2 steps, a shallow model (6 layers schematic) still lands on $x=6$; pushed to 1 step, it runs out of depth and misses the root check ($x=1$), while a deeper model (12 layers) still solves it in one pass.</figcaption>
+    </figure>
+
+    <figure class="fig" id="f5">
+      <div class="cvw"><canvas aria-label="3D bar chart of compression cliffs across model depths"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Fig. 7</b>　Tightening token budget $T$ on a 16-step serial state-tracking toy task. A 6-layer model drops off below $T=8$, 12 layers around $T=2$, while 24 layers still holds at $T=1$.</figcaption>
+    </figure>
+
+    <div class="col">
+      <p>Across models and architectures, however, surface token FLOPs do not translate one-to-one into reasoning strength. Even at identical valid FLOPs, stronger pretraining and RL weights convert each step and reflection into far more accurate progress; and the extra compute still has to advance intermediate states rather than spin in degenerate loops or emit filler tokens like <code>...</code> (Pfau et al., 2024; Fig. 8). Small-model mumbles help because they break a step that fails in one forward pass into smaller pieces and write the intermediate state down so the next pass can build on it.</p>
+    </div>
+
+    <figure class="fig" id="f2">
+      <div class="cvw"><canvas aria-label="3D lattice animation comparing state-carrying tokens versus filler dots"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Fig. 8</b>　Each vertical column is one forward pass. Left: writing intermediate states into tokens stacks effective serial depth to 24. Right: emitting filler dots spends the same FLOPs, but top-layer state never passes into the next step's bottom layer, capping serial depth at 6.</figcaption>
+    </figure>
+
+    <div class="col">
+      <p>Trading length for compute also hits a ceiling for small models: when a problem requires missing knowledge or a non-obvious insight, writing longer mumbles will not conjure it up, and going too long triggers overthinking that talks the model out of a right answer.</p>
+      <p>Another telling case is the recent wave of Looped Transformer designs (rumored to be behind models like GPT-6), which loop through internal layers multiple times before emitting a single token. With far more compute packed into each step, the visible chain-of-thought gets heavily condensed, sometimes even running words together like shorthand. In real black-box sampling, you can already see a frontier model emit this kind of article-free, words-glued-to-numbers scratchpad on a physics problem:</p>
+      <div class="trace-box">
+        <div class="trace-label">Anonymized frontier model raw thinking snippet on a physics problem (1,438 chars total)</div>
+        <div class="trace-raw">
+          <p style="font-family:var(--mono);font-size:12.6px;line-height:1.68;color:var(--ink);">horizontal p = (57.5)(-1.82609) = -105 exactly. purse vx= perhaps at him direction +. Equation 55 v +2.5(4.2 cos20)=-105. cos .9396926, 4.2*=3.946709; times2.5=9.86677. numerator -114.86677/55=-2.0884867. speed2.09 opposite purse/man.</p>
+        </div>
+      </div>
+      <p>Tokens like <code>times2.5=9.86677</code>, <code>speed2.09</code>, and <code>cos20</code> pack whole steps together. Ordinary small models struggle to learn from traces like that: the printed tokens are only a compressed surface, while the real work happened inside deeper passes or hidden loops, and a standard small model with one shallow pass per token cannot bridge jumps that dense.</p>
+      <p>So back to the opening question: how short chain-of-thought can get does not have one answer across model sizes. On a large model, much of a long trace is just habit inherited from training data, so tightening it with rewrites or RL often costs little accuracy; on a small model, the exact same mumbles may be buying compute step by step, and applying a large model's short-trace standard easily pushes it past its floor.</p>
+
+      <!-- ref -->
+      <h2 id="s-ref">References &amp; Further Reading</h2>
+      <ol class="refs">
+        <li><a href="https://arxiv.org/abs/2404.15758" target="_blank" rel="noopener noreferrer">Let's Think Dot by Dot: Hidden Computation in Transformer Language Models</a> <span>— Jacob Pfau, William Merrill, Samuel R. Bowman (2024)</span></li>
+        <li><a href="https://arxiv.org/abs/2501.12599" target="_blank" rel="noopener noreferrer">Kimi k1.5: Scaling Reinforcement Learning with LLMs</a> <span>— Kimi Team (2025)</span></li>
+        <li><a href="https://arxiv.org/abs/2408.03314" target="_blank" rel="noopener noreferrer">Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters</a> <span>— Charlie Snell, Jaehoon Lee, Kelvin Xu, Aviral Kumar (ICLR 2025)</span></li>
+        <li><a href="https://arxiv.org/abs/2501.19393" target="_blank" rel="noopener noreferrer">s1: Simple Test-Time Scaling</a> <span>— Niklas Muennighoff et al. (2025)</span></li>
+        <li><a href="https://arxiv.org/abs/2503.04697" target="_blank" rel="noopener noreferrer">L1: Controlling How Long A Reasoning Model Thinks With Reinforcement Learning</a> <span>— Pranjal Aggarwal, Sean Welleck (2025)</span></li>
+        <li><a href="https://arxiv.org/abs/2503.01141" target="_blank" rel="noopener noreferrer">How Well do LLMs Compress Their Own Chain-of-Thought? A Token Complexity Approach</a> <span>— Ayeong Lee, Ethan Che, Tianyi Peng (2025)</span></li>
+        <li><a href="https://arxiv.org/abs/2502.12067" target="_blank" rel="noopener noreferrer">TokenSkip: Controllable Chain-of-Thought Compression in LLMs</a> <span>— Heming Xia et al. (EMNLP 2025)</span></li>
+        <li><a href="https://arxiv.org/abs/2602.08324" target="_blank" rel="noopener noreferrer">Towards Efficient Large Language Reasoning Models via Extreme-Ratio Chain-of-Thought Compression (Extra-CoT)</a> <span>— Yuntian Tang, Bohan Jia, Wenxuan Huang et al. (2026)</span></li>
+        <li><a href="https://arxiv.org/abs/2407.10490" target="_blank" rel="noopener noreferrer">Learning Dynamics of LLM Finetuning</a> <span>— Yi Ren, Danica J. Sutherland (ICLR 2025)</span></li>
+      </ol>
+
+      <p class="ft">Note: Fig. 1 illustrates the ideal approximation (valid thinking FLOPs vs. reasoning strength after excluding degenerate loops); Figs. 2, 3, and 6 use $\sqrt{x+3} = x-3$ to illustrate dropping mumbles and merging core steps; Fig. 4 contrasts weight updates with frozen test-time weights; Fig. 5 illustrates on-policy length RL converging to different lengths by model size; Figs. 7 and 8 show schematic toy models for budget thresholds and serial depth. Layer counts, node counts, and step counts are illustrative.</p>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" defer></script>
+
+  <!-- Desk theme sync, scroll progress, and KaTeX -->
+  <script>
+    (function () {
+      const embedded = window.self !== window.top;
+      if (embedded) document.documentElement.classList.add("dz-embedded");
+
+      function applyDeskLight(light) {
+        const theme = light === "night" || light === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("btn-standalone-theme");
+        if (btn) btn.textContent = theme === "dark" ? "☾" : "☀";
+      }
+      const urlTheme = new URLSearchParams(location.search).get("theme");
+      const saved = localStorage.getItem("dz_desk_light");
+      applyDeskLight(urlTheme || saved || "day");
+
+      window.addEventListener("message", (e) => {
+        if (e.data && e.data.type === "dz-theme") applyDeskLight(e.data.light);
+      });
+      document.getElementById("btn-standalone-theme")?.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "day" : "night";
+        localStorage.setItem("dz_desk_light", next);
+        applyDeskLight(next);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && embedded) window.parent.postMessage({ type: "dz-close-reader" }, "*");
+      });
+
+      const prog = document.getElementById("read-progress");
+      function onScroll() {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0).toFixed(1) + "%";
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      window.addEventListener("DOMContentLoaded", () => {
+        if (typeof window.renderMathInElement === "function") {
+          window.renderMathInElement(document.body, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+            ],
+            throwOnError: false,
+            strict: false,
+          });
+        }
+      });
+    })();
+  </script>
+
+  <!-- 8 Interactive Draggable Three.js 3D Diagrams (preserved & themed seamlessly) -->
+  <script>
+    window.addEventListener("load", function () {
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+      const ss = (a, b, t) => { const x = cl((t - a) / (b - a)); return x * x * (3 - 2 * x); };
+      const ease = (p) => { p = cl(p); return p < 0.5 ? 2 * p * p : 1 - ((-2 * p + 2) ** 2) / 2; };
+      const lerp = (a, b, p) => a + (b - a) * p;
+      const FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+
+      if (!window.THREE) {
+        document.querySelectorAll(".cvw").forEach((c) => (c.style.display = "none"));
+        return;
+      }
+
+      const probe = document.createElement("i");
+      probe.style.display = "none";
+      document.body.appendChild(probe);
+      const col = (v) => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+      const std = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.05 });
+      const tr = (c, o) => new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, roughness: 0.6 });
+      const M = {
+        sl: std(0x5d7083), slL: std(0xd6dee5), tok: std(0x1d262f), par: std(0x8fb3d1), tb: std(0x9fb0bf), bad: std(0xd8402c),
+        y: new THREE.MeshStandardMaterial({ color: 0xffd84a, emissive: 0xffc21a, emissiveIntensity: 0.42, roughness: 0.4 }),
+        ghost: tr(0x9fb0bf, 0.3), redT: tr(0xd8402c, 0.3), yT: tr(0xffd84a, 0.28), plane: tr(0x5d7083, 0.16),
+      };
+      const P = {};
+      const labels = [];
+      const FIGS = [];
+      function applyPal() {
+        const bg = new THREE.Color(col("--pn"));
+        P.d = bg.r + bg.g + bg.b < 1.5;
+        P.sl = new THREE.Color(P.d ? 0x7c8e9e : 0x5d7083);
+        P.slL = new THREE.Color(P.d ? 0x353b42 : 0xd8d2c6);
+        M.sl.color.copy(P.sl);
+        M.slL.color.copy(P.slL);
+        M.tok.color.set(P.d ? 0x2c343d : 0x232629);
+        M.tb.color.set(P.d ? 0x2a2f35 : 0xb5afa2);
+        M.ghost.color.set(P.d ? 0x6b7b8a : 0xa9a295);
+        M.plane.color.copy(P.sl);
+        FIGS.forEach((f) => {
+          f.S.background = bg;
+          f.S.fog.color.copy(bg);
+          f.hemi.intensity = P.d ? 0.62 : 0.88;
+          f.hemi.groundColor.set(P.d ? 0x1a1e24 : 0xc4bdb0);
+          f.floor.material.opacity = P.d ? 0.42 : 0.13;
+        });
+        labels.forEach((l) => l.draw());
+      }
+      const g0 = document.createElement("canvas").getContext("2d");
+      const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+      function tex(w, h, draw) {
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        const g = c.getContext("2d"), t = new THREE.CanvasTexture(c);
+        t.anisotropy = 4;
+        const o = { t, draw: () => { g.clearRect(0, 0, w, h); draw(g, w, h); t.needsUpdate = true; } };
+        labels.push(o); o.draw(); return o;
+      }
+      function pill(text, kind, wide, size = 1) {
+        let cur = text; const fs = 60, pad = 32; g0.font = `700 ${fs}px ${FONT}`;
+        const w = Math.ceil(Math.max(g0.measureText(wide || text).width, g0.measureText(text).width)) + pad * 2, h = Math.round(fs * 1.62);
+        const o = tex(w, h, (g, W, H) => {
+          const bg = kind === "key" ? "#ffd84a" : kind === "bad" ? "#d8402c" : col("--card");
+          const fg = kind === "key" ? "#1e1d1a" : kind === "bad" ? "#ffffff" : col("--ink");
+          g.fillStyle = bg; rr(g, 3, 3, W - 6, H - 6, (H - 6) / 2); g.fill();
+          if (!kind) { g.lineWidth = 4; g.strokeStyle = col("--ln"); g.stroke(); }
+          g.fillStyle = fg; g.font = `700 ${fs}px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(cur, W / 2, H / 2 + 3);
+        });
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: o.t, depthTest: false, transparent: true }));
+        sp.renderOrder = 20;
+        const k = 0.0037 * size; sp.scale.set(w * k, h * k, 1);
+        sp.userData.base = sp.scale.clone();
+        sp.userData.set = (v) => { if (v !== cur) { cur = v; o.draw(); } };
+        sp.visible = false; return sp;
+      }
+      const KC = { tok: ["#1e2328", "#ffffff"], y: ["#ffd84a", "#1e1d1a"], bad: ["#d8402c", "#ffffff"], f: ["#d6d0c4", "#545047"] };
+      function card(text, kind, w = 0.8, h = 0.6, sub) {
+        const [BG, FG] = KC[kind];
+        const o = tex(384, Math.round(384 * h / w), (g, W, H) => {
+          g.fillStyle = BG; g.fillRect(0, 0, W, H); g.fillStyle = FG; g.textAlign = "center"; g.textBaseline = "middle";
+          let fs = Math.round(H * (sub ? 0.36 : 0.44)); g.font = `900 ${fs}px ${FONT}`;
+          while (g.measureText(text).width > W * 0.88 && fs > 12) { fs -= 2; g.font = `900 ${fs}px ${FONT}`; }
+          if (sub) {
+            let sfs = Math.round(H * 0.21); g.font = `700 ${sfs}px ${FONT}`;
+            while (g.measureText(sub).width > W * 0.88 && sfs > 10) { sfs -= 2; g.font = `700 ${sfs}px ${FONT}`; }
+            g.globalAlpha = 0.76; g.fillText(sub, W / 2, H * 0.26);
+            g.globalAlpha = 1; g.font = `900 ${fs}px ${FONT}`; g.fillText(text, W / 2, H * 0.65);
+          } else g.fillText(text, W / 2, H / 2 + fs * 0.05);
+        });
+        const face = new THREE.MeshBasicMaterial({ map: o.t }), side = new THREE.MeshStandardMaterial({ color: BG, roughness: 0.5 });
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), [side, side, side, side, face, side]); m.castShadow = true; m.visible = false; return m;
+      }
+      let lsc = 1;
+      const pop = (o, s) => { s = cl(s); o.visible = s > 0.002; if (!o.visible) return; const f = s < 1 ? s * (1 + 0.3 * Math.sin(Math.PI * s)) : 1; if (o.userData.base) o.scale.copy(o.userData.base).multiplyScalar(f * lsc); else o.scale.setScalar(f); };
+      const box = (w, h, d, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.castShadow = true; o.receiveShadow = true; return o; };
+      const ball = (r, m) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 18), m); o.castShadow = true; return o; };
+      const gtex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, "rgba(255,216,74,.85)"); r.addColorStop(0.35, "rgba(255,200,40,.35)"); r.addColorStop(1, "rgba(255,216,74,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+      function pulse(r = 0.14) { const g = new THREE.Group(), s = ball(r, M.y); s.castShadow = false; const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: gtex, transparent: true, depthWrite: false })); h.scale.set(r * 8, r * 8, 1); g.add(s, h); g.visible = false; return g; }
+      const V = (x, y, z) => new THREE.Vector3(x, y, z);
+      const setP = (p, v, on = true) => { p.visible = !!v && on; if (v) p.position.copy(v); };
+      const SLB = new THREE.BoxGeometry(0.8, 0.15, 0.8);
+      function tower(g, n) { const t = new THREE.Group(), a = []; for (let i = 0; i < n; i++) { const m = new THREE.Mesh(SLB, M.sl); m.castShadow = m.receiveShadow = true; m.position.y = 0.1 + i * 0.2; t.add(m); a.push(m); } t.userData.s = a; g.add(t); return t; }
+      const lightT = (tw, n) => tw.userData.s.forEach((m, i) => { m.material = i < n - 0.01 ? M.y : M.sl; });
+      const show = (o, s) => { o.visible = s > 0.02; o.scale.setScalar(Math.max(s, 0.001)); };
+
+      applyPal();
+      const ROW = [
+        ["f", "Use (a-b)²", "mumble"],
+        ["s", "x²-7x+6=0", "square & move"],
+        ["f", "Try factors", "mumble"],
+        ["s", "x=1 or 6", "factor"],
+        ["f", "Check roots", "mumble"],
+        ["s", "x≥3 drop 1", "verify"],
+        ["f", "Plug back in", "mumble"],
+        ["a", "Ans x=6", "final"],
+      ];
+      const LIT = { f: 1, s: 3, a: 3 }, RX = (i) => (-3.5 + i) * 1.08;
+      const rowTile = (r) => card(r[1], r[0] === "s" ? "tok" : r[0] === "a" ? "y" : "f", 0.94, 0.64, r[2]);
+
+      function s1() {
+        const g = new THREE.Group();
+        const tws = ROW.map((r, i) => { const t = tower(g, 6); t.position.set(RX(i), 0, 0); return t; });
+        const tiles = ROW.map((r, i) => { const c = rowTile(r); c.position.set(RX(i), 1.65, 0); g.add(c); return c; });
+        const pl = pulse(); g.add(pl);
+        const ev = []; let tt = 0.8;
+        ROW.forEach((r) => { const st = r[0] !== "f", e = { k: r[0], t0: tt }; e.c0 = tt; e.c1 = tt + (st ? 0.52 : 0.22); e.pop = e.c1 + 0.04; tt += st ? 1.02 : 0.6; ev.push(e); });
+        const tEnd = tt;
+        const prob = pill("Example: solve √(x+3) = x − 3", null, null, 0.88); prob.position.set(0, 0.28, 1.75); g.add(prob);
+        const fin = pill("8 segments: 4 mumbles + 4 core states", "key"); fin.position.set(0, 2.75, 0); g.add(fin);
+        return {
+          g, dur: 10.2, cam: [0, 4.3, 11.4], tgt: [0, 1.15, 0.25],
+          up(t) {
+            let pp = null;
+            ev.forEach((e, i) => {
+              show(tws[i], ss(e.t0 - 0.35, e.t0 - 0.04, t));
+              const n = LIT[e.k];
+              lightT(tws[i], n * cl((t - e.c0) / (e.c1 - e.c0)));
+              pop(tiles[i], ss(e.pop, e.pop + 0.25, t));
+              if (t >= e.c0 && t < e.c1 + 0.12) {
+                const l = cl((t - e.c0) / (e.c1 - e.c0)) * n;
+                pp = V(RX(i), 0.1 + Math.max(0, Math.min(l, n) - 0.5) * 0.2, 0.5);
+              }
+            });
+            setP(pl, pp);
+            pop(prob, ss(0, 0.4, t));
+            pop(fin, ss(tEnd + 0.35, tEnd + 0.65, t));
+          },
+        };
+      }
+
+      function s2() {
+        const g = new THREE.Group(), keep = [1, 3, 5, 7];
+        const tws = ROW.map((r, i) => { const t = tower(g, 6); t.position.x = RX(i); lightT(t, LIT[r[0]]); return t; });
+        const tiles = ROW.map((r, i) => { const c = rowTile(r); c.position.set(RX(i), 1.65, 0); c.visible = true; g.add(c); return c; });
+        const res = pill("8 → 4 steps (holds if model knows the jumps)", "key"), cut = pill("Drop internalized mumbles", "bad");
+        res.position.set(0, 2.72, 0); cut.position.set(0, 2.72, 0); g.add(res, cut);
+        return {
+          g, dur: 11.5, cam: [0, 4.1, 11.4], tgt: [0, 1.2, 0],
+          up(t) {
+            const p = ss(1.2, 2.4, t), p2 = ss(2.8, 3.8, t);
+            ROW.forEach((r, i) => {
+              const k = keep.indexOf(i);
+              if (k < 0) { tws[i].position.y = -1.4 * p; show(tws[i], 1 - p); tiles[i].visible = p < 0.98; tiles[i].position.y = 1.65 - 1.4 * p; tiles[i].scale.setScalar(Math.max(0.001, 1 - p)); }
+              else { const x = lerp(RX(i), (-1.5 + k) * 1.18, p2); tws[i].position.x = x; tiles[i].position.x = x; tiles[i].scale.setScalar(1); tiles[i].visible = true; }
+            });
+            pop(cut, ss(0.6, 0.9, t) * (1 - ss(2.3, 2.5, t))); pop(res, ss(4, 4.3, t));
+          },
+        };
+      }
+
+      function s3() {
+        const g = new THREE.Group(), X2 = (k) => (-1.5 + k) * 1.18, TL = [ROW[1], ROW[3], ROW[5], ROW[7]];
+        const tws = TL.map((r, k) => { const t = tower(g, 6); t.position.x = X2(k); return t; });
+        const tiles = TL.map((r) => { const c = rowTile(r); g.add(c); return c; });
+        const bad = card("x=1?", "bad", 0.94, 0.64, "missed root"); g.add(bad);
+        const gh = [0, 1, 2].map((j) => { const m = new THREE.Mesh(SLB, M.ghost); m.position.y = 0.1 + (6 + j) * 0.2; tws[3].add(m); m.visible = false; return m; });
+        const big = tower(g, 12); big.position.x = 1.7; const bt = card("Ans x=6", "y", 0.94, 0.64, "1-pass"); bt.position.set(1.7, 2.75, 0); g.add(bt);
+        const p1 = pulse(), p2 = pulse(), p3 = pulse(); g.add(p1, p2, p3);
+        const note = pill("Schematic: shallow = short stride, deep = long stride"), full = pill("2 steps: shallow model barely makes it", "key"), lack = pill("1 step: too shallow, drops root check", "bad"), ls = pill("Shallow (6L)", null, null, 0.85), lb = pill("Deep (12L)", null, null, 0.85);
+        note.position.set(0, 3.25, 0); full.position.set(0, 2.68, 0); lack.position.set(-1.1, 3.05, 0); ls.position.set(-1.1, 0.25, 1); lb.position.set(1.7, 0.25, 1); g.add(note, full, lack, ls, lb);
+        const climb = (p, x, n0, n, t0, t1, t) => { if (t >= t0 && t < t1 + 0.1) setP(p, V(x, 0.1 + Math.max(0, n0 + (n - n0) * cl((t - t0) / (t1 - t0)) - 0.5) * 0.2, 0.5)); else p.visible = false; };
+        return {
+          g, dur: 16, cam: [0, 3.4, 11.8], tgt: [0, 1.48, 0],
+          up(t) {
+            const d = ss(1, 2, t), sl = ss(2.2, 3, t), d2 = ss(6, 7, t), sl2 = ss(7, 7.6, t), up = ss(9.1, 9.6, t);
+            [0, 2].forEach((k) => { tws[k].position.y = -1.4 * d; show(tws[k], 1 - d); tiles[k].visible = d < 0.98; tiles[k].position.set(X2(k), 1.65 - 1.4 * d, 0); tiles[k].scale.setScalar(Math.max(0.001, 1 - d)); lightT(tws[k], 3); });
+            const x1 = lerp(X2(1), -0.65, sl);
+            tws[1].position.set(x1, -1.4 * d2, 0); show(tws[1], 1 - d2); tiles[1].visible = d2 < 0.98; tiles[1].position.set(x1, 1.65 - 1.4 * d2, 0); tiles[1].scale.setScalar(Math.max(0.001, 1 - d2));
+            const xa = t < 7 ? lerp(X2(3), 0.65, sl) : lerp(0.65, -1.1, sl2); tws[3].position.x = xa;
+            const ya = 1.65 + 0.6 * up; tiles[3].position.set(xa, ya, 0); bad.position.set(xa, ya, 0); tiles[3].visible = t < 9.3; bad.visible = t >= 9.3;
+            lightT(tws[3], t < 3.1 ? 3 : t < 7.8 ? 6 * cl((t - 3.2) / 1.2) : 6 * cl((t - 7.9) / 1.2)); lightT(tws[1], t < 3.1 ? 3 : 6 * cl((t - 3.2) / 1.2));
+            gh.forEach((m, j) => { m.visible = t > 9.1 + j * 0.08; });
+            climb(p1, x1, 0, 6, 3.2, 4.4, t); climb(p2, xa, 0, 6, 3.2, 4.4, t); if (t >= 7.9 && t < 9.2) climb(p2, xa, 0, 6, 7.9, 9.1, t);
+            const bs = ss(10.6, 11.4, t); big.visible = bs > 0.02; big.scale.y = Math.max(bs, 0.001); lightT(big, 9 * cl((t - 11.6) / 1.3)); climb(p3, 1.7, 0, 9, 11.6, 12.9, t); pop(bt, ss(13, 13.3, t));
+            pop(note, ss(0.4, 0.7, t) * (1 - ss(5.2, 5.4, t))); pop(full, ss(4.5, 4.8, t) * (1 - ss(5.8, 6, t))); pop(lack, ss(9.6, 9.9, t)); pop(ls, ss(7.6, 7.9, t)); pop(lb, ss(10.9, 11.2, t));
+          },
+        };
+      }
+
+      function s4() {
+        const g = new THREE.Group(), bx = (b) => (b - 8.5) * 0.52, BG = new THREE.BoxGeometry(0.42, 1, 0.5); BG.translate(0, 0.5, 0);
+        const RW = [{ z: 1.3, c: 2, m: M.sl, n: "6L" }, { z: 0, c: 8, m: M.par, n: "12L" }, { z: -1.3, c: 128, m: M.tok, n: "24L" }];
+        const bars = RW.map((r) => { const a = []; for (let b = 1; b <= 16; b++) { const m = new THREE.Mesh(BG, r.m); m.castShadow = m.receiveShadow = true; m.position.set(bx(b), 0, r.z); g.add(m); a.push(m); } return a; });
+        const fl = (r) => Math.ceil(16 / RW[r].c), acc = (r, b) => b >= fl(r) ? 0.97 : 0.18 + 0.1 * b / 16;
+        const sw = box(0.05, 2.7, 4.2, M.yT); sw.castShadow = false; g.add(sw);
+        const cs = [0, 1].map((r) => { const m = box(0.05, 2.4, 0.9, M.redT); m.castShadow = false; m.position.set(bx(fl(r) - 0.5), 1.2, RW[r].z); g.add(m); return m; });
+        const tb = (b) => 1.2 + (16 - b) * 7.5 / 16;
+        const L = [...RW.map((r) => { const p = pill(r.n, null, null, 0.9); p.position.set(bx(1) - 1.1, 0.3, r.z); return p; }), pill("Budget T=16", null, null, 0.8), pill("T=1", null, null, 0.8), pill("Cliff: 8", "bad"), pill("Cliff: 2", "bad"), pill("Toy", null, null, 0.75)];
+        L[3].position.set(bx(16), 0.2, 2.35); L[4].position.set(bx(1), 0.2, 2.35); L[5].position.set(bx(7.5), 2.75, RW[0].z); L[6].position.set(bx(1.5), 2.75, RW[1].z); L[7].position.set(bx(16), 2.7, -1.3);
+        L.forEach((p) => g.add(p));
+        return {
+          g, dur: 13, cam: [2.4, 7.6, 11.6], tgt: [0, 0.8, 0],
+          up(t) {
+            bars.forEach((a, r) => a.forEach((m, i) => { const b = i + 1, p = ss(tb(b), tb(b) + 0.45, t), v = acc(r, b); m.visible = p > 0.01; m.scale.y = Math.max(0.001, v * 2.2 * p); m.material = v > 0.9 ? RW[r].m : M.bad; }));
+            const B = cl(16.5 - (t - 1.2) * 16 / 7.5, 0.5, 16.5); sw.position.set(bx(B), 1.35, 0); sw.visible = t > 1.1 && t < 8.9;
+            cs.forEach((m, r) => pop(m, ss(tb(fl(r) - 1) + 0.3, tb(fl(r) - 1) + 0.6, t)));
+            [0, 1, 2, 3, 4, 7].forEach((i) => pop(L[i], ss(0.3, 0.6, t))); pop(L[5], ss(tb(7) + 0.5, tb(7) + 0.8, t)); pop(L[6], ss(tb(1) + 0.5, tb(1) + 0.8, t));
+          },
+        };
+      }
+
+      function lattice() {
+        const g = new THREE.Group(), CG = new THREE.BoxGeometry(0.36, 0.3, 0.36), DOT = new THREE.SphereGeometry(0.035, 8, 6);
+        const mk = (cx, solid) => {
+          const xs = [0, 1, 2, 3].map((c) => cx + (c - 1.5)), cells = [], curves = [];
+          xs.forEach((x, c) => { cells[c] = []; for (let r = 0; r < 6; r++) { const m = new THREE.Mesh(CG, M.slL); m.position.set(x, 0.2 + r * 0.42, 0); m.castShadow = m.receiveShadow = true; g.add(m); cells[c].push(m); } });
+          for (let c = 0; c < 3; c++) {
+            const cv = new THREE.QuadraticBezierCurve3(V(xs[c], 2.55, 0), V((xs[c] + xs[c + 1]) / 2, 3.5, 1.7), V(xs[c + 1], 0.02, 0.3));
+            curves.push(cv);
+            if (solid) { const tb = new THREE.Mesh(new THREE.TubeGeometry(cv, 48, 0.04, 8, false), M.tok); tb.castShadow = true; g.add(tb); }
+            else for (let i = 1; i < 16; i++) { const d = new THREE.Mesh(DOT, M.sl); d.position.copy(cv.getPoint(i / 16)); g.add(d); }
+            const k = card(solid ? "state" : "...", solid ? "tok" : "f", 0.56, 0.34); k.position.copy(cv.getPoint(0.5)).add(V(0, 0.05, 0.1)); k.userData.tk = 1; g.add(k);
+          }
+          return { xs, cells, curves };
+        };
+        const L = mk(-3.3, true), Rr = mk(3.3, false);
+        const pL = pulse(), pR = pulse(); g.add(pL, pR);
+        const tL = pill("Write state"), tR = pill("Dots only (...)"), cL = pill("Depth 0", null, "Depth 24"), cR = pill("Depth 0", null, "Depth 24"), brk = pill("Broken", "bad"), wide = pill("Wider, not deeper", "bad");
+        tL.position.set(-3.3, 4.45, 0); tR.position.set(3.3, 4.45, 0); cL.position.set(-3.3, 3.8, 0); cR.position.set(3.3, 3.8, 0);
+        brk.position.copy(Rr.curves[0].getPoint(0.5)).add(V(0, 0.55, 0.2)); wide.position.set(3.3, 0.75, 1.1); g.add(tL, tR, cL, cR, brk, wide);
+        const PE = 0.14, CU = 0.55, T0 = 0.9;
+        return {
+          g, dur: 9.6, cam: [0, 3.8, 12.6], tgt: [0, 1.55, 0.3],
+          up(t) {
+            g.children.forEach((c) => { if (c.userData.tk) pop(c, ss(0.2, 0.5, t)); });
+            let u = t - T0, d = 0, pp = null;
+            if (u >= 0) for (let c = 0; c < 4; c++) { if (u < 6 * PE) { const r = u / PE; d = c * 6 + r; pp = V(L.xs[c], 0.2 + Math.min(r, 5) * 0.42, 0.33); break; } u -= 6 * PE; d = (c + 1) * 6; if (c === 3) { pp = null; break; } if (u < CU) { pp = L.curves[c].getPoint(ease(u / CU)); break; } u -= CU; }
+            setP(pL, pp);
+            L.cells.forEach((cc, c) => cc.forEach((m, r) => { m.material = c * 6 + r + 0.5 <= d ? M.y : M.slL; }));
+            cL.userData.set(`Depth ${Math.floor(d + 1e-6)}`);
+            const ur = t - T0, dr = cl(ur / PE, 0, 6); let pr = null, sc = 1;
+            if (ur >= 0 && ur < 6 * PE) pr = V(Rr.xs[0], 0.2 + Math.min(ur / PE, 5) * 0.42, 0.33);
+            else if (ur >= 6 * PE) { const q = (ur - 6 * PE) / CU; if (q < 0.5) { pr = Rr.curves[0].getPoint(ease(q)); sc = 1 - cl((q - 0.3) / 0.2); } }
+            setP(pR, pr, sc > 0.02); pR.scale.setScalar(Math.max(sc, 0.001));
+            const par = (t - 2.6) / PE;
+            Rr.cells.forEach((cc, c) => cc.forEach((m, r) => { m.material = c === 0 ? (r + 0.5 <= dr ? M.y : M.slL) : (par > r + 0.5 ? M.par : M.slL); }));
+            cR.userData.set(`Depth ${Math.floor(dr + 1e-6)}`);
+            [tL, tR, cL, cR].forEach((p) => pop(p, ss(0.2, 0.5, t))); pop(brk, ss(2.1, 2.35, t)); pop(wide, ss(3.6, 3.9, t));
+          },
+        };
+      }
+
+      const V3 = () => new THREE.Vector3();
+      function makeFig(el, sc) {
+        const cv = el.querySelector("canvas"), S = new THREE.Scene(); S.fog = new THREE.Fog(0xf2ece0, 40, 90);
+        const hemi = new THREE.HemisphereLight(0xffffff, 0xc4bdb0, 0.88); S.add(hemi);
+        const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(6, 14, 9); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+        Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 45 }); sun.shadow.bias = -0.0004; S.add(sun);
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShadowMaterial({ opacity: 0.13 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; S.add(floor);
+        sc.g.visible = true; S.add(sc.g);
+        const f = { el, cv, S, sc, hemi, floor, cam: new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 200), R: null, t: reduce ? sc.dur : 0, play: !reduce, vis: false, yaw: 0, pitch: 0, w: 0, h: 0, fit: 1, lsc: 1, bp: V3(), bt: V3(), tv: V3(), sph: new THREE.Spherical() };
+        const o = new IntersectionObserver((es) => { for (const e of es) f.vis = e.isIntersecting; }, { rootMargin: "200px 0px" });
+        o.observe(el); f.io = o;
+        el.querySelector(".rp").onclick = () => { f.t = 0; f.play = true; };
+        let drag = null;
+        cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, yaw: f.yaw, pitch: f.pitch }; cv.style.cursor = "grabbing"; });
+        cv.addEventListener("pointermove", (e) => { if (!drag) return; f.yaw = cl(drag.yaw - (e.clientX - drag.x) * 0.006, -1.15, 1.15); if (e.pointerType === "mouse") f.pitch = cl(drag.pitch + (e.clientY - drag.y) * 0.004, -0.45, 0.55); });
+        const up = () => { drag = null; cv.style.cursor = "grab"; };
+        cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); cv.addEventListener("pointerleave", up);
+        FIGS.push(f); return f;
+      }
+
+      function sMumble() {
+        const g = new THREE.Group();
+        const LX = -3.45, RXc = 3.45, NY = 0.48;
+        const yc = new THREE.Color(0xffd84a);
+
+        const div = box(0.03, 0.02, 4.6, M.slL); div.position.set(0, 0.01, 0.2); div.castShadow = false; g.add(div);
+
+        const mkNet = (cx, isLeft) => {
+          const base = box(3.9, 0.14, 2.15, M.tb); base.position.set(cx, 0.07, 0); g.add(base);
+          const pts = [], nodes = [], nodeMats = [];
+          const xs = [-1.25, 0, 1.25], zs = [-0.62, 0, 0.62];
+          for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 3; c++) {
+              const p = V(cx + xs[c], NY, zs[r]);
+              pts.push(p);
+              const mat = new THREE.MeshStandardMaterial({ color: 0x5d7083, emissive: 0xffc21a, emissiveIntensity: 0, roughness: 0.48 });
+              const sp = ball(0.18, mat); sp.position.copy(p); g.add(sp);
+              nodes.push(sp); nodeMats.push(mat);
+            }
+          }
+          const edges = [];
+          const cylGeo = new THREE.CylinderGeometry(0.032, 0.032, 1, 12);
+          const upV = V(0, 1, 0);
+          for (let c = 0; c < 2; c++) {
+            for (let r1 = 0; r1 < 3; r1++) {
+              for (let r2 = 0; r2 < 3; r2++) {
+                const a = pts[r1 * 3 + c], b = pts[r2 * 3 + c + 1];
+                const dir = b.clone().sub(a), len = dir.length();
+                const isMain = (r1 === 1 && r2 === 1) || (c === 0 && (r1 === 0 || r1 === 2) && r2 === 1) || (c === 1 && r1 === 1 && (r2 === 0 || r2 === 2));
+                const mat = new THREE.MeshStandardMaterial({ color: 0xd6dee5, emissive: 0xffc21a, emissiveIntensity: 0, roughness: 0.45 });
+                const m = new THREE.Mesh(cylGeo, mat);
+                m.position.copy(a).add(b).multiplyScalar(0.5);
+                m.scale.set(1, len, 1);
+                m.quaternion.setFromUnitVectors(upV, dir.normalize());
+                g.add(m);
+                edges.push({ m, mat, isMain, len });
+              }
+            }
+          }
+          let halo = null, cage = null;
+          if (isLeft) {
+            halo = box(3.2, 0.56, 1.55, tr(0xffd84a, 0.16));
+            halo.position.set(cx, NY, 0); halo.castShadow = false; halo.visible = false; g.add(halo);
+          } else {
+            cage = box(4.06, 0.82, 2.32, tr(0x8fb3d1, 0.14));
+            cage.position.set(cx, 0.45, 0); cage.castShadow = false; g.add(cage);
+          }
+          return { pts, nodes, nodeMats, edges, halo, cage };
+        };
+        const netL = mkNet(LX, true), netR = mkNet(RXc, false);
+
+        const STEPS = [
+          ["f", "Use (a-b)²", "mumble"],
+          ["tok", "x²-7x+6=0", "state"],
+          ["f", "Check roots", "mumble"],
+          ["y", "Ans x=6", "solved"],
+        ];
+        const cxAt = (cx, i) => cx + (-1.5 + i) * 1.12;
+        const cardsL = STEPS.map((s, i) => { const c = card(s[1], s[0], 1.0, 0.58, s[2]); c.position.set(cxAt(LX, i), 1.85, 0); g.add(c); return c; });
+        const cardsR = STEPS.map((s, i) => { const c = card(s[1], s[0], 1.0, 0.58, s[2]); c.position.set(cxAt(RXc, i), 1.85, 0); g.add(c); return c; });
+        const fastL = card("Ans x=6", "y", 1.24, 0.68, "1 step"); fastL.position.set(LX, 1.85, 0); g.add(fastL);
+
+        const pL = pulse(0.14), pR = pulse(0.14);
+        const dp = [0, 1, 2].map(() => { const p = pulse(0.1); g.add(p); return p; });
+        g.add(pL, pR);
+
+        const banner = pill("1st time: both sides talk through every step", null, "2nd time: left jumps straight to answer; right repeats mumbles", 0.92);
+        banner.position.set(0, 4.18, 0);
+        const hL = pill("Brain / Training updates", null, null, 0.84); hL.position.set(LX, 3.45, 0);
+        const hR = pill("Frozen-weight LLM at test time", null, null, 0.84); hR.position.set(RXc, 3.45, 0);
+        const stL = pill("Same neuron count: synapses strengthen + chunking", "key", "Same neuron count: internalized, jumps to answer", 0.84); stL.position.set(LX, 2.72, 0);
+        const stR = pill("Frozen weights: gone once context clears", "bad", "Frozen weights: mumbles from scratch every time", 0.84); stR.position.set(RXc, 2.72, 0);
+        const bL = pill("9 neurons (fixed count)", null, null, 0.72); bL.position.set(LX, 0.16, 1.65);
+        const bR = pill("9 weight nodes (frozen)", null, null, 0.72); bR.position.set(RXc, 0.16, 1.65);
+        [banner, hL, hR, stL, stR, bL, bR].forEach((p) => g.add(p));
+
+        const MAIN_NODES = [0, 2, 3, 4, 5, 6, 8];
+        return {
+          g, dur: 15.6, cam: [0, 4.6, 16.0], tgt: [0, 1.85, 0.1],
+          up(t) {
+            if (t < 4.7) banner.userData.set("1st time: both sides talk through every step");
+            else if (t < 9.5) banner.userData.set("After solving: left updates weights; right stays frozen");
+            else banner.userData.set("2nd time: left jumps straight to answer; right repeats mumbles");
+            [banner, hL, hR, bL, bR].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+
+            const intern = ss(5.4, 7.6, t);
+            netL.edges.forEach((e) => {
+              const k = e.isMain ? intern : 0;
+              e.m.scale.set(1 + 2.1 * k, e.len, 1 + 2.1 * k);
+              e.mat.color.copy(P.slL).lerp(yc, k);
+              e.mat.emissiveIntensity = 0.5 * k;
+            });
+            netL.nodeMats.forEach((m, idx) => {
+              const k = MAIN_NODES.includes(idx) ? intern : 0;
+              m.color.copy(P.sl).lerp(yc, k * 0.85);
+              m.emissiveIntensity = 0.38 * k;
+            });
+            netL.halo.visible = intern > 0.08;
+            netL.halo.scale.setScalar(0.85 + 0.15 * intern);
+            netL.halo.material.opacity = 0.18 * intern;
+
+            netR.edges.forEach((e) => { e.mat.color.copy(P.slL); e.mat.emissiveIntensity = 0; e.m.scale.set(1, e.len, 1); });
+            netR.nodeMats.forEach((m) => { m.color.copy(P.sl); m.emissiveIntensity = 0; });
+            const lockFlash = ss(5.2, 5.7, t) * (1 - ss(8.8, 9.4, t));
+            netR.cage.material.color.setHex(lockFlash > 0.1 ? 0xd8402c : 0x8fb3d1);
+            netR.cage.material.opacity = 0.13 + 0.14 * lockFlash;
+
+            const drop = ss(4.9, 6.0, t);
+            cardsL.forEach((c, i) => {
+              const a1 = ss(0.8 + i * 0.75, 1.15 + i * 0.75, t);
+              const s = a1 * (1 - drop);
+              c.position.set(lerp(cxAt(LX, i), LX, drop * 0.65), lerp(1.85, NY + 0.15, drop), 0);
+              pop(c, s);
+            });
+            cardsR.forEach((c, i) => {
+              if (t < 9.5) {
+                const a1 = ss(0.8 + i * 0.75, 1.15 + i * 0.75, t);
+                const s = a1 * (1 - drop);
+                c.position.set(cxAt(RXc, i), 1.85 - 0.55 * drop, 0);
+                pop(c, s);
+              } else {
+                const a3 = ss(10.1 + i * 0.75, 10.45 + i * 0.75, t);
+                c.position.set(cxAt(RXc, i), 1.85, 0);
+                pop(c, a3);
+              }
+            });
+
+            dp.forEach((p, idx) => {
+              const u = (t - 5.1 - idx * 0.16) / 1.1;
+              if (u >= 0 && u <= 1) {
+                const e = ease(u);
+                setP(p, V(lerp(cxAt(LX, idx), LX + (idx - 1) * 0.9, e), lerp(1.75, NY, e), 0.15));
+              } else p.visible = false;
+            });
+
+            pop(fastL, ss(11.1, 11.45, t));
+
+            let vL = null, vR = null;
+            if (t >= 0.7 && t < 3.85) {
+              const u = cl((t - 0.7) / 3.0);
+              vL = V(lerp(cxAt(LX, 0), cxAt(LX, 3), u), 1.85, 0.36);
+              vR = V(lerp(cxAt(RXc, 0), cxAt(RXc, 3), u), 1.85, 0.36);
+            } else if (t >= 9.9 && t < 11.35) {
+              const u = cl((t - 9.9) / 1.2);
+              if (u < 0.72) {
+                const e = ease(u / 0.72);
+                vL = V(lerp(LX - 1.25, LX + 1.25, e), NY + 0.08, 0.15);
+              } else {
+                const e = ease((u - 0.72) / 0.28);
+                vL = V(lerp(LX + 1.25, LX, e), lerp(NY + 0.08, 1.85, e), 0.25);
+              }
+            }
+            if (t >= 10.0 && t < 13.15) {
+              const u = cl((t - 10.0) / 3.0);
+              vR = V(lerp(cxAt(RXc, 0), cxAt(RXc, 3), u), 1.85, 0.36);
+            }
+            setP(pL, vL); setP(pR, vR);
+
+            if (t < 9.5) {
+              stL.userData.set("Same neuron count: synapses strengthen + chunking");
+              stR.userData.set("Frozen weights: gone once context clears");
+              pop(stL, ss(6.8, 7.15, t) * (1 - ss(9.1, 9.4, t)));
+              pop(stR, ss(6.2, 6.55, t) * (1 - ss(9.1, 9.4, t)));
+            } else {
+              stL.userData.set("Same neuron count: internalized, jumps to answer");
+              stR.userData.set("Frozen weights: mumbles from scratch every time");
+              pop(stL, ss(11.4, 11.75, t));
+              pop(stR, ss(13.1, 13.45, t));
+            }
+          },
+        };
+      }
+
+      function sRL() {
+        const g = new THREE.Group();
+        const LX = -3.6, RXc = 3.6;
+        const div = box(0.03, 0.02, 4.8, M.slL); div.position.set(0, 0.01, 0.25); div.castShadow = false; g.add(div);
+
+        const LANES = [
+          { z: -1.35, blocks: ["f", "f", "s", "f", "f", "s"] },
+          { z: 0.05,  blocks: ["f", "s", "f", "s"] },
+          { z: 1.45,  blocks: ["s", "s"] },
+        ];
+        const BW = 0.46, BGAP = 0.56;
+        const mkSide = (cx, winLane, failLane) => {
+          const base = box(5.1, 0.12, 4.1, M.tb); base.position.set(cx, 0.06, 0.05); g.add(base);
+          const lanes = LANES.map((ln, li) => {
+            const x0 = cx - 2.15;
+            const meshes = ln.blocks.map((k, bi) => {
+              const m = box(BW, k === "s" ? 0.42 : 0.28, 0.46, k === "s" ? M.tok : M.slL);
+              m.position.set(x0 + bi * BGAP, k === "s" ? 0.33 : 0.26, ln.z);
+              m.userData.baseY = m.position.y;
+              m.userData.kind = k;
+              g.add(m);
+              return m;
+            });
+            const endX = x0 + ln.blocks.length * BGAP + 0.34;
+            const badge =
+              li === failLane
+                ? card("✗ Wrong", "bad", 0.92, 0.42)
+                : li === winLane
+                ? card("✓ Best", "y", 0.92, 0.42)
+                : card("✓ Long", "f", 0.92, 0.42);
+            badge.position.set(endX, 0.42, ln.z);
+            g.add(badge);
+            const hl = box(ln.blocks.length * BGAP + 0.25, 0.05, 0.72, li === failLane ? M.redT : M.yT);
+            hl.position.set(x0 + (ln.blocks.length - 1) * BGAP * 0.5, 0.14, ln.z);
+            hl.castShadow = false; hl.visible = false; g.add(hl);
+            return { ln, li, x0, meshes, badge, hl };
+          });
+          return { cx, lanes, winLane, failLane };
+        };
+
+        const sideL = mkSide(LX, 2, -1);
+        const sideR = mkSide(RXc, 1, 2);
+        const pL = pulse(0.13), pR = pulse(0.13); g.add(pL, pR);
+
+        const banner = pill("Step 1: each model samples long, medium & short rollouts", null, "Result: same length reward → large goes short, small keeps needed mumbles", 0.86);
+        banner.position.set(0, 4.05, 0);
+        const hL = pill("Large model (bigger stride)", null, null, 0.84); hL.position.set(LX, 3.25, 0);
+        const hR = pill("Small model (needs mumbles)", null, null, 0.84); hR.position.set(RXc, 3.25, 0);
+        const resL = pill("Short is right → shifts to 2 steps", "key", "Short is right → shifts to 2 steps", 0.8); resL.position.set(LX, 2.45, 0.5);
+        const resR = pill("2 steps fails → settles at 4 steps", "key", "2 steps fails → settles at 4 steps", 0.8); resR.position.set(RXc, 2.45, 0.5);
+        const bL = pill("Light = mumble · Dark = core state", null, null, 0.68); bL.position.set(LX, 0.18, 2.45);
+        const bR = pill("Same length reward (correct & short)", null, null, 0.68); bR.position.set(RXc, 0.18, 2.45);
+        [banner, hL, hR, resL, resR, bL, bR].forEach((p) => g.add(p));
+
+        const upSide = (side, pOrb, t) => {
+          const scoreP = ss(4.8, 6.0, t);
+          const pickP = ss(8.4, 9.8, t);
+          side.lanes.forEach(({ ln, li, x0, meshes, badge, hl }) => {
+            const isWin = li === side.winLane;
+            const isFail = li === side.failLane;
+            const laneStart = 0.7 + li * 1.1;
+            meshes.forEach((m, bi) => {
+              const ap = ss(laneStart + bi * 0.14, laneStart + bi * 0.14 + 0.28, t);
+              const lift = isWin ? 0.24 * pickP : isFail ? -0.06 * scoreP : 0;
+              const sc = ap * (isWin ? 1 + 0.08 * pickP : isFail ? 1 - 0.18 * pickP : 1 - 0.22 * pickP);
+              m.visible = ap > 0.02;
+              m.position.y = m.userData.baseY + lift;
+              m.scale.setScalar(Math.max(0.001, sc));
+              if (isFail && scoreP > 0.3) m.material = M.bad;
+              else if (isWin && pickP > 0.25) m.material = M.y;
+              else m.material = m.userData.kind === "s" ? M.tok : M.slL;
+            });
+            pop(badge, ss(4.5 + li * 0.35, 4.9 + li * 0.35, t) * (isWin || isFail ? 1 : 1 - 0.35 * pickP));
+            hl.visible = (isWin && pickP > 0.15) || (isFail && scoreP > 0.25);
+          });
+          const win = side.lanes[side.winLane];
+          if (t >= 9.6 && t < 12.6) {
+            const u = cl((t - 9.6) / 2.4);
+            const ex = win.x0 + (win.ln.blocks.length - 1) * BGAP;
+            setP(pOrb, V(lerp(win.x0, ex, ease(u)), 0.92, win.ln.z));
+          } else pOrb.visible = false;
+        };
+
+        return {
+          g, dur: 14.2, cam: [0, 6.2, 14.2], tgt: [0, 1.25, 0.25],
+          up(t) {
+            if (t < 4.5) banner.userData.set("Step 1: each model samples long, medium & short rollouts");
+            else if (t < 8.4) banner.userData.set("Step 2: length reward scores rollouts (right & short ↑, wrong ↓)");
+            else banner.userData.set("Result: same length reward → large goes short, small keeps needed mumbles");
+            [banner, hL, hR, bL, bR].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+            upSide(sideL, pL, t);
+            upSide(sideR, pR, t);
+            pop(resL, ss(9.2, 9.6, t));
+            pop(resR, ss(9.2, 9.6, t));
+          },
+        };
+      }
+
+      function sIdeal() {
+        const g = new THREE.Group();
+        const LX = -3.45, RXc = 3.45;
+        const div = box(0.03, 0.02, 4.6, M.slL); div.position.set(0, 0.01, 0.3); div.castShadow = false; g.add(div);
+
+        const baseL = box(4.7, 0.12, 3.8, M.tb); baseL.position.set(LX, 0.06, 0.3); g.add(baseL);
+        const baseR = box(4.7, 0.12, 3.8, M.tb); baseR.position.set(RXc, 0.06, 0.3); g.add(baseR);
+
+        const LSTEPS = [["tok", "Step", "valid"], ["tok", "Check", "valid"], ["y", "Reflect", "verify"], ["y", "Solved", "converge"]];
+        const RSTEPS = [["f", "Loop", "idle"], ["f", "Loop", "idle"], ["f", "Loop", "idle"], ["bad", "...", "stuck"]];
+        const cxAt = (cx, i) => cx + (-1.5 + i) * 0.96;
+        const cardsL = LSTEPS.map((s, i) => { const c = card(s[1], s[0], 0.84, 0.56, s[2]); c.position.set(cxAt(LX, i), 0.44, 1.5); g.add(c); return c; });
+        const cardsR = RSTEPS.map((s, i) => { const c = card(s[1], s[0], 0.84, 0.56, s[2]); c.position.set(cxAt(RXc, i), 0.44, 1.5); g.add(c); return c; });
+
+        const BG = new THREE.BoxGeometry(0.74, 1, 0.74); BG.translate(0, 0.5, 0);
+        const fBarL = new THREE.Mesh(BG, M.sl);  fBarL.castShadow = fBarL.receiveShadow = true; fBarL.position.set(LX - 0.88, 0.12, -0.65); g.add(fBarL);
+        const sBarL = new THREE.Mesh(BG, M.y);   sBarL.castShadow = sBarL.receiveShadow = true; sBarL.position.set(LX + 0.88, 0.12, -0.65); g.add(sBarL);
+        const fBarR = new THREE.Mesh(BG, M.sl);  fBarR.castShadow = fBarR.receiveShadow = true; fBarR.position.set(RXc - 0.88, 0.12, -0.65); g.add(fBarR);
+        const sBarR = new THREE.Mesh(BG, M.bad); sBarR.castShadow = sBarR.receiveShadow = true; sBarR.position.set(RXc + 0.88, 0.12, -0.65); g.add(sBarR);
+
+        const pL = pulse(0.12), pR = pulse(0.11); g.add(pL, pR);
+
+        const banner = pill("Same 4 steps of FLOPs: left thinks & reflects, right loops in place", null, "Ideal approximation: exclude loops first, Valid FLOPs ≈ Reasoning Strength", 0.86);
+        banner.position.set(0, 4.55, 0);
+        const hL = pill("Valid thinking (steps + reflection)", null, null, 0.82); hL.position.set(LX, 3.82, 0);
+        const hR = pill("Degenerate repetition loops", null, null, 0.82); hR.position.set(RXc, 3.82, 0);
+        const lbFL = pill("FLOPs", null, null, 0.7);
+        const lbSL = pill("Strength", null, null, 0.7);
+        const lbFR = pill("FLOPs", null, null, 0.7);
+        const lbSR = pill("Strength ≈ 0", "bad", null, 0.68);
+        const eqL = pill("Valid FLOPs ≈ Strength", "key", null, 0.8); eqL.position.set(LX, 3.12, 0.1);
+        const eqR = pill("Exclude: not valid thinking", "bad", null, 0.8); eqR.position.set(RXc, 3.12, 0.1);
+        [banner, hL, hR, lbFL, lbSL, lbFR, lbSR, eqL, eqR].forEach((p) => g.add(p));
+
+        return {
+          g, dur: 12.6, cam: [0, 6.8, 14.2], tgt: [0, 1.45, 0.2],
+          up(t) {
+            if (t < 6.4) banner.userData.set("Same 4 steps of FLOPs: left thinks & reflects, right loops in place");
+            else banner.userData.set("Ideal approximation: exclude loops first, Valid FLOPs ≈ Reasoning Strength");
+            [banner, hL, hR, lbFL, lbSL, lbFR, lbSR].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+
+            let lvl = 0;
+            let orbL = null, orbR = null;
+            for (let i = 0; i < 4; i++) {
+              const t0 = 0.8 + i * 1.35;
+              const p = ss(t0, t0 + 0.35, t);
+              pop(cardsL[i], p);
+              pop(cardsR[i], p);
+              lvl += ss(t0 + 0.25, t0 + 1.05, t);
+              if (t >= t0 + 0.2 && t < t0 + 1.05) {
+                const u = ease(cl((t - (t0 + 0.2)) / 0.85));
+                orbL = V(lerp(cxAt(LX, i), LX + 0.88, u), lerp(0.65, 0.25 + lvl * 0.45, u), lerp(1.5, -0.65, u));
+                const ur = cl((t - (t0 + 0.2)) / 0.55);
+                if (ur < 0.85) orbR = V(lerp(cxAt(RXc, i), RXc + 0.3, ease(ur)), 0.65 - 0.3 * ur, lerp(1.5, 0.3, ease(ur)));
+              }
+            }
+            const hFlops = Math.max(0.05, lvl * 0.46);
+            const hStrL = Math.max(0.05, lvl * 0.46);
+            const hStrR = Math.max(0.05, 0.18 * ss(1.0, 2.2, t));
+            fBarL.scale.y = hFlops;
+            sBarL.scale.y = hStrL;
+            fBarR.scale.y = hFlops;
+            sBarR.scale.y = hStrR;
+            lbFL.position.set(LX - 0.88, 0.46 + hFlops, -0.65);
+            lbSL.position.set(LX + 0.88, 0.46 + hStrL, -0.65);
+            lbFR.position.set(RXc - 0.88, 0.46 + hFlops, -0.65);
+            lbSR.position.set(RXc + 0.88, 0.52 + hStrR, -0.65);
+            setP(pL, orbL);
+            setP(pR, orbR);
+            pop(eqL, ss(6.6, 7.0, t));
+            pop(eqR, ss(6.6, 7.0, t));
+          },
+        };
+      }
+
+      const SCN = { f0: sIdeal, fm: sMumble, frl: sRL, f1: s1, f2: lattice, f3: s2, f4: s3, f5: s4 };
+      const VIEW = { f0: [0.78, 0.02], fm: [0.76, 0.03], frl: [0.80, 0.02], f1: [0.84, 0.13], f2: [0.86, 0.03], f3: [0.78, 0.06], f4: [0.84, 0.06], f5: [0.82, 0.07] };
+      Object.keys(SCN).forEach((id) => { const el = document.getElementById(id); if (!el) return; const sc = SCN[id](); sc.zoom = VIEW[id][0]; sc.oy = VIEW[id][1]; makeFig(el, sc); });
+      applyPal();
+
+      const mo = new MutationObserver(applyPal);
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
+
+      let last = performance.now(), clock = 0;
+      function frame(now) {
+        requestAnimationFrame(frame);
+        if (document.hidden) { last = now; return; }
+        const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
+        for (const f of FIGS) {
+          if (!f.vis) continue;
+          if (!f.R) {
+            f.R = new THREE.WebGLRenderer({ canvas: f.cv, antialias: true });
+            f.R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+            f.R.shadowMap.enabled = true; f.R.shadowMap.type = THREE.PCFSoftShadowMap;
+          }
+          const w = f.cv.clientWidth, h = f.cv.clientHeight; if (!w || !h) continue;
+          if (w !== f.w || h !== f.h) { f.w = w; f.h = h; f.R.setSize(w, h, false); f.cam.setViewOffset(w, h, 0, h * f.sc.oy, w, h); f.cam.updateProjectionMatrix(); f.fit = Math.max(1, Math.pow(1.78 / (w / h), 1.15)); f.lsc = Math.max(1, Math.pow(470 / h, 0.8)); }
+          if (f.play) { f.t += dt; if (f.t > f.sc.dur + 2.5) { if (reduce) { f.play = false; f.t = f.sc.dur; } else f.t = 0; } }
+          lsc = f.lsc; f.sc.up(Math.min(f.t, f.sc.dur));
+          f.bp.set(...f.sc.cam); f.bt.set(...f.sc.tgt);
+          f.sph.setFromVector3(f.tv.copy(f.bp).sub(f.bt));
+          f.sph.theta += f.yaw + (reduce ? 0 : Math.sin(clock * 0.22 + f.sc.dur) * 0.1);
+          f.sph.phi = cl(f.sph.phi - f.pitch, 0.2, 1.45);
+          f.sph.radius *= f.fit * f.sc.zoom;
+          f.cam.position.copy(f.bt).add(f.tv.setFromSpherical(f.sph)); f.cam.lookAt(f.bt);
+          f.R.render(f.S, f.cam);
+        }
+      }
+      requestAnimationFrame(frame);
+    });
+  </script>
+</body>
+</html>

@@ -55,14 +55,24 @@
 
   function getPosts() {
     const raw = Array.isArray(window.BLOG_POSTS) ? window.BLOG_POSTS : [];
-    return raw.slice().sort((a, b) => {
-      if (!!b.featured !== !!a.featured) return b.featured ? 1 : -1;
-      return String(b.date || "").localeCompare(String(a.date || ""));
-    });
+    return raw
+      .filter((p) => !p.draft)
+      .slice()
+      .sort((a, b) => {
+        if (!!b.featured !== !!a.featured) return b.featured ? 1 : -1;
+        return String(b.date || "").localeCompare(String(a.date || ""));
+      });
   }
 
   function lang() {
     return bridge().getLang();
+  }
+
+  function resolvePostFile(post, langCode) {
+    if (!post || !post.file) return "";
+    if (typeof post.file === "string") return post.file;
+    const l = langCode || lang();
+    return post.file[l] || post.file.zh || post.file.en || "";
   }
 
   function loc(v, overrideLang) {
@@ -433,6 +443,44 @@
           <path d="M 450 266 L 450 274 L 442 274"/>
         </g>
       `;
+    } else if (art === "cot-cliff") {
+      // Anthropic-style modernist editorial illustration for CoT Compression Cliff & Compute Budget:
+      // Serial reasoning towers compressing left-to-right across a sharp phase-transition cliff
+      artwork = `
+        <!-- Subtle coordinate baseline & cliff threshold dashed line -->
+        <line x1="72" y1="226" x2="408" y2="226" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>
+        <line x1="202" y1="62" x2="202" y2="226" stroke="${cream}" stroke-width="2" stroke-dasharray="5 5"/>
+
+        <!-- Left of cliff (below T_min): collapsed short bars -->
+        <rect x="92" y="198" width="28" height="28" rx="4" fill="${accent}" stroke="${ink}" stroke-width="2.4"/>
+        <rect x="132" y="192" width="28" height="34" rx="4" fill="${accent}" stroke="${ink}" stroke-width="2.4"/>
+        <rect x="172" y="176" width="24" height="50" rx="4" fill="${ink}"/>
+
+        <!-- Right of cliff (above T_min): intact high-accuracy plateau + stacked forward-pass layers -->
+        <rect x="212" y="88" width="38" height="138" rx="5" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+        <line x1="221" y1="114" x2="241" y2="114" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="221" y1="138" x2="241" y2="138" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="221" y1="162" x2="241" y2="162" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="221" y1="186" x2="241" y2="186" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>
+
+        <rect x="262" y="88" width="38" height="138" rx="5" fill="${ink}"/>
+        <rect x="312" y="96" width="38" height="130" rx="5" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+        <rect x="362" y="112" width="28" height="114" rx="5" fill="${accent}" stroke="${ink}" stroke-width="2.4"/>
+
+        <!-- Smooth phase-transition & overthinking envelope curve -->
+        <path d="M 88 202 C 154 198, 178 192, 196 132 C 206 94, 218 76, 256 74 C 304 72, 344 80, 396 106" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>
+
+        <!-- Focal critical point T_min medallion -->
+        <g transform="translate(231, 74)">
+          <circle cx="0" cy="0" r="15" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+          <path d="M 0 -8 L 2 -2 L 8 0 L 2 2 L 0 8 L -2 2 L -8 0 L -2 -2 Z" fill="${ink}"/>
+        </g>
+
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
     } else if (art === "blocks") {
       // Stacked modernist editorial blocks / architecture
       artwork = `
@@ -499,7 +547,8 @@
       const dateStr = p.updated
         ? `${String(p.date || "").slice(0, 7)} · ${lang() === "zh" ? "补 " : "upd. "}${String(p.updated).slice(0, 7)}`
         : String(p.date || "").slice(0, 7);
-      const metaParts = [loc(p.category), dateStr].filter(Boolean);
+      const authorStr = p.author ? loc(p.author) : "";
+      const metaParts = [loc(p.category), authorStr, dateStr].filter(Boolean);
       return `
         <div class="shelf-bay" role="listitem">
           <button class="blog-entry" type="button" data-open-post="${escHtml(p.slug)}">
@@ -780,9 +829,10 @@
 
     const standaloneBtn = $("#btn-blog-open-standalone");
     if (standaloneBtn) {
-      const isHtml = isPost && post.type === "html" && typeof post.file === "string";
+      const resolvedFile = isPost ? resolvePostFile(post, blogState.activePostLang) : "";
+      const isHtml = isPost && post.type === "html" && !!resolvedFile;
       standaloneBtn.hidden = !isHtml;
-      if (isHtml) standaloneBtn.href = post.file;
+      if (isHtml) standaloneBtn.href = resolvedFile;
     }
 
     const postLangBtn = $("#btn-blog-post-lang");
@@ -867,15 +917,16 @@
 
     bridge().playPaperRustle();
 
-    // Interactive standalone HTML post
-    if (post.type === "html" && typeof post.file === "string") {
+    // Interactive standalone HTML post (supports single file or bilingual { zh, en })
+    const htmlFilePath = resolvePostFile(post, resolvedLang);
+    if (post.type === "html" && htmlFilePath) {
       $("#blog-sheet").classList.add("is-interactive");
       $("#blog-body-scroll").hidden = true;
       $("#blog-iframe-view").hidden = false;
       $("#blog-progress").style.width = "0%";
       $("#blog-chrome-crumb").textContent = titleText;
       $("#blog-chrome-crumb").classList.add("visible");
-      $("#blog-iframe").src = `${post.file}?theme=${bridge().getLight() === "night" ? "dark" : "light"}`;
+      $("#blog-iframe").src = `${htmlFilePath}?theme=${bridge().getLight() === "night" ? "dark" : "light"}`;
       return;
     }
 

@@ -28,6 +28,30 @@ window.BLOG_POSTS = [
     file: "posts/agent-dev-handbook.html",
   },
   {
+    slug: "cot-compression",
+    author: "Gemini Neon",
+    date: "2026-12-14",
+    type: "html",
+    category: { zh: "推理理论", en: "Reasoning Theory" },
+    lang: "zh",
+    readTime: 6,
+    featured: false,
+    tone: "slate",
+    art: "cot-cliff",
+    title: {
+      zh: "思维链能压到多短？",
+      en: "How Short Can Chain-of-Thought Get?",
+    },
+    excerpt: {
+      zh: "聊四个问题：思维链改写为什么和预训练改写不同、小模型的“碎碎念”与权重更新、为什么 RL 更适合实时调整思维链风格，以及小模型把思维链写长是不是在变相堆算力。",
+      en: "Four questions on CoT compression: why CoT rewriting differs from pretraining rewrites, small-model mumbles vs. frozen weights, why online RL reshapes style more naturally, and whether longer mumbles trade tokens for FLOPs.",
+    },
+    file: {
+      zh: "posts/cot-compression.html",
+      en: "posts/cot-compression-en.html",
+    },
+  },
+  {
     slug: "know-jev",
     date: "2026-09-20",
     type: "html",
