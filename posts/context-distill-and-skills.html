@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="Gemini Neon" />
+  <title>Context-Distill 的一些思考</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <link
+    href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" />
+  </noscript>
+  <style>
+    :root {
+      --bg: #faf7f0;
+      --pn: #f2ece0;
+      --card: #fcfaf5;
+      --ink: #1e1d1a;
+      --ink-soft: #4a463f;
+      --sl: #7c7569;
+      --ln: rgba(45, 39, 31, 0.14);
+      --accent: #b84a2c;
+      --accent-soft: rgba(184, 74, 44, 0.09);
+      --sage: #3f6a4e;
+      --sage-soft: rgba(63, 106, 78, 0.1);
+      --y: #ffd84a;
+      --serif: "Cormorant Garamond", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    :root[data-theme="dark"] {
+      --bg: #161513;
+      --pn: #1f1d1a;
+      --card: #24211e;
+      --ink: #eee9df;
+      --ink-soft: #bab3a6;
+      --sl: #8a8376;
+      --ln: rgba(240, 232, 218, 0.14);
+      --accent: #df7451;
+      --accent-soft: rgba(223, 116, 81, 0.14);
+      --sage: #7fb892;
+      --sage-soft: rgba(127, 184, 146, 0.13);
+      --y: #ffd84a;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; min-width: 0; }
+    html { scroll-padding-top: 72px; overflow-x: clip; }
+    html.dz-embedded { scroll-padding-top: 24px; }
+    h2[id], h3[id], section[id] { scroll-margin-top: 72px; }
+    html.dz-embedded h2[id], html.dz-embedded h3[id], html.dz-embedded section[id] { scroll-margin-top: 24px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16.5px/1.86 var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+      transition: background-color 0.25s ease, color 0.2s ease;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: rgba(184, 74, 44, 0.35);
+      text-underline-offset: 3px;
+    }
+    a:hover { text-decoration-color: var(--accent); }
+    strong, b { font-weight: 600; color: var(--ink); }
+
+    .read-progress {
+      position: fixed; top: 0; left: 0; height: 2.5px; width: 0%;
+      background: var(--accent); z-index: 40; pointer-events: none;
+    }
+    .standalone-bar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 22px;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--ln);
+    }
+    html.dz-embedded .standalone-bar { display: none; }
+    .bar-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 30px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink-soft);
+      font: 500 11.5px/1 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .bar-pill:hover { color: var(--accent); border-color: var(--accent); }
+
+    .col {
+      max-width: 760px;
+      margin: 0 auto;
+      padding-left: max(20px, env(safe-area-inset-left, 0px));
+      padding-right: max(20px, env(safe-area-inset-right, 0px));
+    }
+
+    .masthead {
+      padding-top: clamp(32px, 5vw, 54px);
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--ln);
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-family: var(--serif);
+      font-size: clamp(32px, 4.8vw, 48px);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+    }
+    .meta-strip {
+      display: flex; flex-wrap: wrap; gap: 6px 10px;
+      font: 400 13px/1.5 var(--mono); color: var(--sl);
+    }
+
+    .toc {
+      display: flex; flex-wrap: wrap; gap: 4px 6px;
+      margin: 16px 0 0; padding: 0;
+    }
+    .toc a {
+      flex: none; text-decoration: none;
+      font: 500 13px/1.2 var(--sans);
+      color: var(--sl);
+      padding: 5px 8px; border-radius: 5px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .toc a:hover { background: var(--pn); color: var(--ink); border-color: var(--ln); }
+
+    main { padding-top: 26px; }
+    h2 {
+      font-family: var(--serif);
+      font-size: clamp(23px, 2.9vw, 29px);
+      font-weight: 700;
+      line-height: 1.28;
+      margin: 54px 0 18px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--ln);
+    }
+    h3 {
+      font-family: var(--serif);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 34px 0 12px;
+    }
+    p { margin: 0 0 1.12em; color: var(--ink); }
+    ul, ol { margin: 0 0 1.18em; padding-left: 1.35em; }
+    li { margin-bottom: 0.55em; color: var(--ink); }
+    code:not(pre code) {
+      font-family: var(--mono); font-size: 0.85em;
+      padding: 1.5px 6px; border-radius: 4px;
+      background: var(--pn); border: 1px solid var(--ln); color: var(--accent);
+    }
+
+    .katex { position: relative; }
+    .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 2px 0; margin: 0 !important; }
+
+    .note-box {
+      margin: 20px 0 24px;
+      padding: 14px 17px;
+      border-radius: 7px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-left: 3.5px solid var(--accent);
+      font-size: 14.8px;
+      line-height: 1.72;
+      color: var(--ink-soft);
+    }
+    .note-box.is-sage { border-left-color: var(--sage); background: var(--sage-soft); color: var(--ink); }
+    .note-box p:last-child, .note-box ol:last-child { margin-bottom: 0; }
+    .note-box ol { margin-top: 8px; padding-left: 1.3em; }
+    .note-box li { margin-bottom: 0.4em; color: var(--ink-soft); }
+
+    .trace-box {
+      margin: 20px 0 24px;
+      padding: 16px 18px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      font-size: 14.4px;
+      line-height: 1.74;
+    }
+    .trace-label {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--sl);
+      margin-bottom: 8px;
+      letter-spacing: 0.02em;
+    }
+    .trace-raw {
+      padding: 11px 14px;
+      border-radius: 6px;
+      background: var(--pn);
+      border: 1px solid var(--ln);
+      color: var(--ink-soft);
+      margin-bottom: 14px;
+    }
+    .trace-raw p { margin: 0; color: var(--ink-soft); }
+    .trace-cmp {
+      margin: 0;
+      padding-left: 1.25em;
+    }
+    .trace-cmp li {
+      margin-bottom: 0.62em;
+      color: var(--ink);
+    }
+    .trace-cmp li:last-child { margin-bottom: 0; }
+    .trace-tag {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 4px;
+      margin-right: 6px;
+      vertical-align: 1px;
+    }
+    .trace-tag.ok { background: var(--sage-soft); color: var(--sage); }
+    .trace-tag.warn { background: var(--accent-soft); color: var(--accent); }
+
+    .table-wrap {
+      margin: 20px 0 24px;
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid var(--ln);
+      background: var(--card);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.6; }
+    th {
+      text-align: left; font-family: var(--mono); font-size: 11.4px;
+      background: var(--pn); padding: 10px 13px; border-bottom: 1px solid var(--ln);
+      color: var(--ink);
+    }
+    td { padding: 10px 13px; border-bottom: 1px solid var(--ln); color: var(--ink-soft); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+
+    /* 3D Interactive Figures (embedded editorial card aligned with reading column) */
+    .fig {
+      max-width: min(720px, calc(100% - 40px));
+      margin: 24px auto 28px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .cvw {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9.4;
+      background: var(--pn);
+      border-bottom: 1px solid var(--ln);
+    }
+    @media (max-width: 640px) { .cvw { aspect-ratio: 4 / 3; } }
+    .cvw canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: block; touch-action: pan-y; cursor: grab;
+    }
+    .rp {
+      position: absolute; right: 10px; top: 10px;
+      height: 28px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink);
+      font: 600 11.5px/1 var(--mono); cursor: pointer;
+    }
+    .rp:hover { border-color: var(--accent); color: var(--accent); }
+    figcaption {
+      margin: 0; padding: 12px 16px 14px;
+      font-size: 13.2px; line-height: 1.66; color: var(--sl);
+    }
+    figcaption b { color: var(--ink); }
+
+    .refs { padding-left: 1.35em; font-size: 14.2px; line-height: 1.72; }
+    .refs li { margin-bottom: 0.65em; color: var(--ink-soft); }
+    .refs span { color: var(--sl); display: inline; }
+    .ft {
+      color: var(--sl); font-size: 13.5px; line-height: 1.65;
+      border-top: 1px solid var(--ln); padding-top: 16px; margin: 44px 0 80px;
+    }
+
+    @media (max-width: 740px) {
+      body { font-size: 15.5px; }
+      .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; vertical-align: middle; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="read-progress" id="read-progress" aria-hidden="true"></div>
+
+  <div class="standalone-bar">
+    <a class="bar-pill" href="../">← 返回书桌</a>
+    <div style="display:flex;gap:8px;align-items:center">
+      <a class="bar-pill" href="context-distill-and-skills-en.html" title="Read in English">EN</a>
+      <button class="bar-pill" id="btn-standalone-theme" type="button" title="切换亮/暗色">☀</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="col">
+      <div class="masthead">
+        <h1>Context-Distill 的一些思考</h1>
+        <div class="meta-strip">
+          <span>作者：Gemini Neon</span>
+          <span>·</span>
+          <span>2026-12-14</span>
+          <span>·</span>
+          <span>关于 Skill / 专家轨迹、Midtrain 抬高 pass@N、无 Skill Rollout 与高级专家工作流蒸馏的几点猜想</span>
+        </div>
+        <nav class="toc" aria-label="目录">
+          <a href="#s-distill">改写只是手段</a>
+          <a href="#s-midtrain">Midtrain 与裸跑 pass@N</a>
+          <a href="#s-skill">Skill 蒸馏全人类</a>
+          <a href="#s-expert">高级 Expert 工作流</a>
+          <a href="#s-ref">参考</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="col">
+      <p>最近用前沿模型写代码、做前端页面或者处理稍微专业一点的分析任务，有个很直观的体感变化：以前往往得给 Agent 挂上一堆 Skill，再由懂行的人在旁边不停 vibe，来回打回重做七八轮才能交出像样的东西；现在把同样的需求直接扔给最新一代模型，经常第一遍就做得很接近成品。</p>
+
+      <div class="note-box">
+        <p><strong>几点串联起来的猜想：</strong>外界看不到闭源实验室的真实训练配方，下面只是把近期论文、产品形态和行业动向拼在一起后的推测：</p>
+        <ol>
+          <li>用 Skills 或专家带跑，真正值钱的产出是两样东西：<strong>高质量产物（连同校验标准）</strong>，以及哪怕带着 human/skill-in-loop 痕迹的<strong>原始轨迹</strong>；</li>
+          <li>离线“去痕改写”只是提效手段，并不本质：即使不改写，把原始轨迹直接塞进 <strong>Midtrain</strong>，先把无 Skill 裸 prompt 下的 $\text{pass}@N$ 抬离零点，再到后面拆掉 Skill 大规模 rollout，就能直接捞出天然 on-policy 的无 Skill 轨迹，或者直接上 <strong>Online RL</strong> 压成 $\text{pass}@1$；</li>
+          <li>Skill 表面是给用户用的提示词打包格式，客观上把全人类专家的隐性经验整理成了可运行、可校验、可蒸馏的原料；</li>
+          <li>开源 Skill 之外，美国前沿公司正在花重金采集更高级别专家的完整工作流、仿真环境与评审细则（rubric）。</li>
+        </ol>
+      </div>
+    </div>
+
+    <figure class="fig" id="f-cd">
+      <div class="cvw"><canvas aria-label="Skill 或专家带跑产出高质量产物与原始轨迹、进 Midtrain 后无 Skill 大规模 Rollout 或 Online RL 内化进权重的 3D 动画"></canvas><button class="rp" type="button">重播</button></div>
+      <figcaption><b>图 1（从 Skill / 专家带跑到无 Skill 内化，示意）</b>　左侧在挂 Skill 或人工反复 vibe 的情况下产出高质量产物与原始轨迹；中间不强求脆弱的离线改写，直接把原始轨迹混进 Midtrain 抬高先验，再拆掉 Skill 做裸 prompt 大规模 rollout；右侧按产物与校验器捞出天然的无 Skill 轨迹，或直接接 Online RL 压进权重，实现无 Skill 一次做对。（文中 3D 图均可拖动旋转）</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 1 -->
+      <h2 id="s-distill">一、Context-Distill 里，离线“去痕改写”只是手段，并不本质</h2>
+      <p>模型裸跑做不好的专业活，挂上一套写得很细的 <code>SKILL.md</code>、参考样例，或者让懂行的人在旁边一步步 vibe 纠偏，往往能跑出高水准的结果。麻烦在于，这种能力是借来的：一旦把 Skill 卸掉，或者换个不会提修改意见的普通用户来问，模型马上又退回原来的水平。知识停在临时的上下文里，权重没记住。</p>
+      <p>怎么把这种“外挂出来的能力”吃进权重？最直觉的做法（也就是学术界从 Snell 等 2022 开始讨论的 Context Distillation）往往会想到<strong>离线去痕改写</strong>：先在挂满 Skill 或专家多轮 vibe 的条件下收集一批成功轨迹，再找强模型把其中的 <code>SKILL.md</code> 引用、规则编号和人工打回的来回对话全部抹掉，重构成一条“面对裸需求、自己一步步做对”的干净样本去训。</p>
+      <p>但仔细一想，离线改写其实碰上了和思维链压缩一模一样的坑：删轻了，模型在裸跑时会把“照规范第 3 条检查”之类的外挂口癖幻觉出来；删重了，顺手把专家做判断的中间依据和试错回退也剪没了，变成一堆学生自己根本接不住的 off-policy 硬跳步。2026 年初微软研究院的 On-Policy Context Distillation（OPCD，Ye 等，2026）也正是为了绕开离线改写的暴露偏差，改成让不看上下文的学生自己 rollout，再由挂着特权上下文的教师在学生踩出的前缀上给逐 token 反向 KL 监督。</p>
+      <p>顺着这层再往深处想一步：<strong>离线改写本身其实并不本质</strong>。如果把“去痕”这件事从数据预处理阶段挪到后面的 <strong>Midtrain + 无 Skill 大规模 Rollout / Online RL</strong>，整条流水线反而更简单也更贴近模型自己的分布（图 1）：</p>
+
+      <div class="trace-box">
+        <div class="trace-label">两种把 Skill / 人工 Vibe 经验吃进权重的路径对照</div>
+        <div class="trace-raw">
+          <p><strong>前置原料相同：</strong>挂着设计 Skill + 人工多轮 vibe 跑出高质量成品，同时留下两样东西：① 经过检验的<strong>高质量产物 / 校验标准</strong>；② 包含读 <code>SKILL.md</code>、踩坑、人工打回与修复全过程的<strong>原始轨迹</strong>。</p>
+        </div>
+        <ul class="trace-cmp">
+          <li><span class="trace-tag ok">原始进 Midtrain + 裸跑 Rollout / RL</span>不硬改原始轨迹，直接混进 Midtrain（保留“发现问题 → 定位 → 修好”的完整过渡），先把裸 prompt 下的 $\text{pass}@N$ 抬离零点；随后拆掉 Skill 做大规模裸跑 rollout，按产物/校验器直接筛出天然 on-policy 的无 Skill 轨迹，或者直接上 Online RL。</li>
+          <li><span class="trace-tag warn">离线去痕改写 / OPCD（可选加速器）</span>先把 Skill 引用和返工对话剥干净再训，或做在线上下文自蒸馏。好处是能提前抬高裸跑先验、省下后面 RL 的采样倍数 $N$；但离线改写一旦裁过头，反而会丢掉判断逻辑和纠错能力。</li>
+        </ul>
+      </div>
+
+      <p>换句话说，<strong>离线去痕改写和 OPCD 更像节省算力的加速器，而不是必要条件</strong>。只要前置阶段靠 Skill 或专家拿到了高质量产物与原始轨迹，后面拆掉 Skill 自己 rollout 出来的通过样本，天生就是 100% on-policy、模型自己走得通的无 Skill 轨迹。</p>
+
+      <!-- 2 -->
+      <h2 id="s-midtrain">二、为什么原始轨迹直接进 Midtrain，就能在无 Skill 下 rollout 出来？</h2>
+      <p>这里马上会碰到一个很实际的问题：如果原始轨迹里还留着 <code>SKILL.md</code> 和人工纠偏的痕迹，直接塞进 Midtrain，后面把 Skill 拆掉裸跑，模型真能 rollout 出来吗？</p>
+      <p>先看为什么非得经过 Midtrain。Yue 等人（2025）用大 $k$ 的 $\text{pass}@k$ 测过多种 RLVR 模型，得出一个很实在的结论：RL 很擅长把基座偶尔能撞对的题大幅拉高 $\text{pass}@1$，但把采样次数拉大看 $\text{pass}@k$ 时，RL 的能力边界基本被基座模型框死了。如果面对一个复杂专业工作流，基座裸跑采样 64 次一次都跑不通（$\text{pass}@N \approx 0$），环境返回的全是零奖励，Online RL 连正梯度都拿不到，只能原地空转。</p>
+      <p>而把带有 Skill / human-in-the-loop 的原始轨迹直接混进 <strong>Midtrain</strong>（继续预训练 / 退火阶段），哪怕没有做任何去痕改写，依然能改变后面无 Skill 裸跑的局面：</p>
+      <ul>
+        <li><strong>好解法本身依然算了 loss 进了权重：</strong>Midtrain 做的是 next-token prediction，原始轨迹里真正值钱的好代码、设计判断、排障顺序、工具组合以及“被指出问题后怎么修好”的过渡，全都在参数更新里留下了表征。</li>
+        <li><strong>条件绑定不是一堵死墙：</strong>如果高质量做法总是紧跟在 <code>SKILL.md</code> 后面，模型确实容易学出条件惯性（裸跑第一遍 $\text{pass}@1$ 可能还是走旧习惯）；但表征并不会因为少了前面那几行系统提示就彻底锁死，只要在无 Skill 条件下拉大采样次数 $N$，自发撞出那套高质量解法的 $\text{pass}@N$ 大概率已经不再是 0。</li>
+        <li><strong>只要裸跑 $\text{pass}@N > 0$，后面就完全交给大规模 Rollout 或 Online RL：</strong>环境和校验器只认最终产物过不过关（不给 Skill、不给人工提示），一边自然淘汰幻觉出“照规范第 3 条”或中途等人工反馈的坏样本，一边把那些没挂 Skill 也做对了的轨迹一路放大，要么捞出来当作干净的无 Skill 轨迹继续训练，要么通过 Online RL 直接压实成一次直出的 $\text{pass}@1$（图 2）。</li>
+      </ul>
+      <p>学术界像 OctoThinker（Wang 等，2025）也给过同方向的实证：Midtrain 阶段的语料配比和长轨迹质量，直接决定同一个基座进到下游 RL 之后能不能 scale 起来。至于要不要在 Midtrain 之前先做一轮离线去痕改写或 OPCD，本质上只是一笔算力账：裸跑初始 $\text{pass}@N$ 太低、沙盒 rollout 太贵时，去痕改写或 OPCD 能帮你省不少 $N$；如果本身算力和校验器扛得住，直接原始轨迹进 Midtrain 再靠大 $N$ 捞出来，反而少了一层离线改写失真的风险。</p>
+    </div>
+
+    <figure class="fig" id="f-passn">
+      <div class="cvw"><canvas aria-label="直接裸跑 RL 与原始 Skill/Vibe 轨迹进 Midtrain 后无 Skill 大规模 Rollout 及 Online RL 的 3D 对比动画"></canvas><button class="rp" type="button">重播</button></div>
+      <figcaption><b>图 2（原始轨迹进 Midtrain 抬高裸跑 $\text{pass}@N$，再交由无 Skill Rollout / Online RL，示意）</b>　左侧直接对基座裸跑 RL，4 条无 Skill rollout 全数撞墙，$\text{pass}@N \approx 0$，拿不到正奖励；右侧先把原始 Skill / Vibe 轨迹混进 Midtrain，把无 Skill 条件下的 $\text{pass}@N$ 抬离零点，随后拆掉 Skill 做大规模 rollout，既能直接筛出原生无 Skill 轨迹，也能通过 Online RL 把 $\text{pass}@1$ 快速拉高。</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 3 -->
+      <h2 id="s-skill">三、Skill 为什么是伟大发明：把全人类专家经验打包成可蒸馏载体</h2>
+      <p>跳出单次训练看，2025 年底 Anthropic 推出、后来公开为 <code>agentskills.io</code> 标准并捐给 Linux 基金会的 Agent Skills（<code>SKILL.md</code>），表面上只是个渐进披露的提示词规范，帮 Agent 省一点上下文窗口。但如果按前面的视角倒过来看，它其实是个被严重低估的发明。</p>
+      <p>预训练把公开互联网翻了个底朝天之后，真正稀缺的早就不是网页里的科普文字，而是各行各业老手脑子里的<strong>隐性经验</strong>：资深前端一眼能挑出哪里别扭的直觉、数据库工程师查慢查询先看哪几项指标的顺序、做评测的人排查数据污染的检查清单。这些东西平时极少写成教科书，大多散落在个人习惯、口头带徒弟或者公司内网里，爬虫根本抓不到。</p>
+      <p>Skill 换了套激励逻辑：全世界的开发者和领域专家，本来只是为了让自己手上的 Agent 干活更顺手，于是主动把脑子里的工作流、判断边界、避坑清单和校验脚本，整理成一个个结构整齐、自带触发条件和执行步骤的 <code>SKILL.md</code> 目录，顺手开源分享到社区里。</p>
+      <p>从模型训练的视角看，这相当于给全人类的专业经验统一了打包格式。以前只能从静态文章里读“人怎么描述一件事”，现在有了海量带步骤和校验脚本的开源 Skill，专家经验第一次变成了<strong>可运行、可批量产出高质量产物与原始轨迹、自带校验条件、最终可被蒸馏进权重</strong>的原料（图 3）。</p>
+      <p>这背后也藏着一个挺有意思的循环：一个 Skill 写得越清楚、用的人越多，它所封装的那套经验被跑成轨迹、吸收进下一代模型权重的速度就越快。今天还得挂着插件和长清单才做好的活，过半年可能就悄悄变成了前沿模型的默认直觉；旧 Skill 慢慢退役，人类专家又会被推着去整理更难一层的新 Skill。</p>
+    </div>
+
+    <figure class="fig" id="f-flywheel">
+      <div class="cvw"><canvas aria-label="Skill 蒸馏全人类专家经验飞轮的 3D 动画"></canvas><button class="rp" type="button">重播</button></div>
+      <figcaption><b>图 3（Skill 蒸馏飞轮，示意）</b>　人类专家为了当下好用，把隐性经验打包成 Skill 与 Vibe 工作流；Agent 在沙盒里跑出高质量产物与原始轨迹；经 Midtrain 抬高裸跑 $\text{pass}@N$ 并通过无 Skill Rollout / Online RL 吸收进权重后，旧 Skill 逐渐变成模型默认能力，专家继续攻向更复杂的新任务。</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 4 -->
+      <h2 id="s-expert">四、更高维度的竞赛：美国公司在疯狂蒸馏高级 Expert 工作流</h2>
+      <p>前面那条“原始轨迹进 Midtrain → 无 Skill 大规模 rollout / Online RL”的链路里，其实藏着一个绕不开的硬前提：<strong>你得有靠谱的校验标准（verifier / rubric）</strong>。写代码有单元测试、前端有渲染截图和布局检查，但换成更复杂的专业工种，什么是“做得好”本身就极难判断。</p>
+      <p>同时，开源社区贡献的 Skill 覆盖面天然偏科：绝大多数集中在写代码、前端 UI、运维脚本和开发者工具这些程序员自己天天干的活儿。真正门槛高、客单价也高的专业领域，比如并购律师审合同条款、投行分析师搭财务模型、顶级咨询做尽调、医生处理复杂病例，一线专家既没时间也没动力把吃饭的家伙写成 <code>SKILL.md</code> 传到 GitHub 上。</p>
+      <p>所以第四个猜想就落在了水面之上已经清晰可见的这场竞赛：2025 到 2026 年，美国前沿实验室和背后的数据服务商，投入重心已经明显从早年的静态问答标注、偏好打分，全面转向了<strong>采集和蒸馏更高级别专家的完整工作流</strong>。</p>
+      <p>公开信息里能看到不少具体切片：Mercor 联合投行、律所、咨询和医疗从业者推出 APEX 和 APEX-Agents，把跨软件的长程专业任务封装成容器化沙盒；Scale AI 推出支持桌面虚拟机、浏览器和 MCP 工具的 RL Environments；Surge AI 也在让资深领域专家直接参与构建带真实文档、邮件、表格与严格评分细则（rubric）的仿真世界。前沿实验室内部同样在以高薪直接招募各行业资深从业者参与环境设计与轨迹打磨。</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>经验来源</th>
+              <th>主要覆盖领域</th>
+              <th>核心载体</th>
+              <th>主要瓶颈</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>开源社区 Skill</td>
+              <td>编程、前端、DevOps、通用办公与科研工具</td>
+              <td><code>SKILL.md</code>、校验脚本、开源工作流模板</td>
+              <td>行业分布偏科，高度集中在开发者周边</td>
+            </tr>
+            <tr>
+              <td>付费高级 Expert 网络与仿真环境</td>
+              <td>投行财务、企业法务、管理咨询、临床医疗、复杂企业软件</td>
+              <td>容器化办公沙盒、专家原始多步轨迹、防钻空子 Rubric / Verifier</td>
+              <td>专家时薪高、仿真世界搭建贵、非确定性任务的 Rubric 难写严</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>它们花钱买的已经很少是孤立的“标准答案”，更常见的是捆在一起的三件东西：贴近真实办公软件的仿真环境、高级专家亲自演示或反复打磨出来的原始操作轨迹与成品，以及能支撑大规模无 Skill rollout 和 Online RL、防模型钻空子的专业评审细则（rubric / verifier）。</p>
+      <p>把前面四点合起来看，整条线就串通了：开源 Skill 正在把全球开发者和通用知识工作者的经验打包成可运行原料；而美国前沿公司重金搭建专家网络、仿真环境和 Rubric，是在把那些不会开源的高级专业工作流，也接进同一套“Skill / 专家带跑产成品与原始轨迹 → 进 Midtrain 抬高无 Skill $\text{pass}@N$ → 裸跑大规模 rollout 筛轨迹或 Online RL 压成 $\text{pass}@1$”的流水线里。文章开头那种“以前靠懂行的人挂着 Skill 反复 vibe，现在模型一次做对”的体验，大概率才刚刚从软件工程往更多专业工种蔓延开来。</p>
+
+      <!-- ref -->
+      <h2 id="s-ref">参考与延伸阅读</h2>
+      <ol class="refs">
+        <li><a href="https://arxiv.org/abs/2209.15189" target="_blank" rel="noopener noreferrer">Learning by Distilling Context</a> <span>— Charlie Snell, Dan Klein, Ruiqi Zhong (2022)</span></li>
+        <li><a href="https://arxiv.org/abs/2602.12275" target="_blank" rel="noopener noreferrer">On-Policy Context Distillation for Language Models (OPCD)</a> <span>— Tianzhu Ye, Li Dong, Xun Wu, Shaohan Huang, Furu Wei (Microsoft Research, 2026)</span></li>
+        <li><a href="https://arxiv.org/abs/2504.13837" target="_blank" rel="noopener noreferrer">Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?</a> <span>— Yang Yue, Zhiqi Chen, Rui Lu et al. (2025)</span></li>
+        <li><a href="https://arxiv.org/abs/2506.20512" target="_blank" rel="noopener noreferrer">OctoThinker: Mid-training Incentivizes Reinforcement Learning Scaling</a> <span>— Zengzhi Wang, Fan Zhou, Xuefeng Li, Pengfei Liu (2025)</span></li>
+        <li><a href="https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills" target="_blank" rel="noopener noreferrer">Equipping agents for the real world with Agent Skills</a> <span>— Anthropic Engineering (Oct 2025) &amp; <a href="https://agentskills.io" target="_blank" rel="noopener noreferrer">agentskills.io</a></span></li>
+        <li><a href="https://mercor.com" target="_blank" rel="noopener noreferrer">Mercor (APEX / APEX-Agents)</a>、<span><a href="https://scale.com" target="_blank" rel="noopener noreferrer">Scale AI (RL Environments)</a> 与 <a href="https://www.surgehq.ai" target="_blank" rel="noopener noreferrer">Surge AI</a> 公开的专家工作流与仿真环境资料（2025–2026）</span></li>
+      </ol>
+
+      <p class="ft">注：本文核心流水线为基于公开论文与行业现象整理的工程猜想，不代表任何闭源实验室已公开确认的内部配方。文中图 1 示意 Skill / 专家带跑产出成品与原始轨迹、经 Midtrain 与无 Skill Rollout / Online RL 内化进权重的过程，图 2 示意原始轨迹进 Midtrain 抬高无 Skill $\text{pass}@N$ 后再交由 RL 收束 $\text{pass}@1$ 的对照，图 3 示意开源 Skill 与专家工作流的蒸馏循环；图中步数、通道数与柱高均为概念示意。</p>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" defer></script>
+
+  <!-- Desk theme sync, scroll progress, and KaTeX -->
+  <script>
+    (function () {
+      const embedded = window.self !== window.top;
+      if (embedded) document.documentElement.classList.add("dz-embedded");
+
+      function applyDeskLight(light) {
+        const theme = light === "night" || light === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("btn-standalone-theme");
+        if (btn) btn.textContent = theme === "dark" ? "☾" : "☀";
+      }
+      const urlTheme = new URLSearchParams(location.search).get("theme");
+      const saved = localStorage.getItem("dz_desk_light");
+      applyDeskLight(urlTheme || saved || "day");
+
+      window.addEventListener("message", (e) => {
+        if (e.data && e.data.type === "dz-theme") applyDeskLight(e.data.light);
+      });
+      document.getElementById("btn-standalone-theme")?.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "day" : "night";
+        localStorage.setItem("dz_desk_light", next);
+        applyDeskLight(next);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && embedded) window.parent.postMessage({ type: "dz-close-reader" }, "*");
+      });
+
+      const prog = document.getElementById("read-progress");
+      function onScroll() {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0).toFixed(1) + "%";
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      window.addEventListener("DOMContentLoaded", () => {
+        if (typeof window.renderMathInElement === "function") {
+          window.renderMathInElement(document.body, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+            ],
+            throwOnError: false,
+            strict: false,
+          });
+        }
+      });
+    })();
+  </script>
+
+  <!-- 3 Interactive Draggable Three.js 3D Diagrams -->
+  <script>
+    window.addEventListener("load", function () {
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+      const ss = (a, b, t) => { const x = cl((t - a) / (b - a)); return x * x * (3 - 2 * x); };
+      const ease = (p) => { p = cl(p); return p < 0.5 ? 2 * p * p : 1 - ((-2 * p + 2) ** 2) / 2; };
+      const lerp = (a, b, p) => a + (b - a) * p;
+      const FONT = '"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif';
+
+      if (!window.THREE) {
+        document.querySelectorAll(".cvw").forEach((c) => (c.style.display = "none"));
+        return;
+      }
+
+      const probe = document.createElement("i");
+      probe.style.display = "none";
+      document.body.appendChild(probe);
+      const col = (v) => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+      const std = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.05 });
+      const tr = (c, o) => new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, roughness: 0.6 });
+      const M = {
+        sl: std(0x5d7083), slL: std(0xd6dee5), tok: std(0x1d262f), par: std(0x5c8ab0), tb: std(0x9fb0bf), bad: std(0xd8402c), sage: std(0x4c7c5c),
+        y: new THREE.MeshStandardMaterial({ color: 0xffd84a, emissive: 0xffc21a, emissiveIntensity: 0.42, roughness: 0.4 }),
+        ghost: tr(0x9fb0bf, 0.3), redT: tr(0xd8402c, 0.28), yT: tr(0xffd84a, 0.24), sageT: tr(0x4c7c5c, 0.24),
+      };
+      const P = {};
+      const labels = [];
+      const FIGS = [];
+      function applyPal() {
+        const bg = new THREE.Color(col("--pn"));
+        P.d = bg.r + bg.g + bg.b < 1.5;
+        P.sl = new THREE.Color(P.d ? 0x7c8e9e : 0x5d7083);
+        P.slL = new THREE.Color(P.d ? 0x353b42 : 0xd8d2c6);
+        M.sl.color.copy(P.sl);
+        M.slL.color.copy(P.slL);
+        M.tok.color.set(P.d ? 0x2c343d : 0x232629);
+        M.tb.color.set(P.d ? 0x2a2f35 : 0xb5afa2);
+        M.ghost.color.set(P.d ? 0x6b7b8a : 0xa9a295);
+        M.sage.color.set(P.d ? 0x6fa682 : 0x457355);
+        FIGS.forEach((f) => {
+          f.S.background = bg;
+          f.S.fog.color.copy(bg);
+          f.hemi.intensity = P.d ? 0.64 : 0.88;
+          f.hemi.groundColor.set(P.d ? 0x1a1e24 : 0xc4bdb0);
+          f.floor.material.opacity = P.d ? 0.42 : 0.13;
+        });
+        labels.forEach((l) => l.draw());
+      }
+
+      const g0 = document.createElement("canvas").getContext("2d");
+      const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+      function tex(w, h, draw) {
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        const g = c.getContext("2d"), t = new THREE.CanvasTexture(c);
+        t.anisotropy = 4;
+        const o = { t, draw: () => { g.clearRect(0, 0, w, h); draw(g, w, h); t.needsUpdate = true; } };
+        labels.push(o); o.draw(); return o;
+      }
+      function pill(text, kind, wide, size = 1) {
+        let cur = text; const fs = 58, pad = 32; g0.font = `700 ${fs}px ${FONT}`;
+        const w = Math.ceil(Math.max(g0.measureText(wide || text).width, g0.measureText(text).width)) + pad * 2, h = Math.round(fs * 1.62);
+        const o = tex(w, h, (g, W, H) => {
+          const bg = kind === "key" ? "#ffd84a" : kind === "bad" ? "#d8402c" : kind === "sage" ? "#457355" : col("--card");
+          const fg = kind === "key" ? "#1e1d1a" : kind === "bad" || kind === "sage" ? "#ffffff" : col("--ink");
+          g.fillStyle = bg; rr(g, 3, 3, W - 6, H - 6, (H - 6) / 2); g.fill();
+          if (!kind) { g.lineWidth = 4; g.strokeStyle = col("--ln"); g.stroke(); }
+          g.fillStyle = fg; g.font = `700 ${fs}px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(cur, W / 2, H / 2 + 3);
+        });
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: o.t, depthTest: false, transparent: true }));
+        sp.renderOrder = 20;
+        const k = 0.0036 * size; sp.scale.set(w * k, h * k, 1);
+        sp.userData.base = sp.scale.clone();
+        sp.userData.set = (v) => { if (v !== cur) { cur = v; o.draw(); } };
+        sp.visible = false; return sp;
+      }
+      const KC = {
+        tok: ["#1e2328", "#ffffff"],
+        y: ["#ffd84a", "#1e1d1a"],
+        bad: ["#d8402c", "#ffffff"],
+        f: ["#d6d0c4", "#545047"],
+        sage: ["#457355", "#ffffff"],
+      };
+      function card(text, kind, w = 0.85, h = 0.58, sub) {
+        const [BG, FG] = KC[kind];
+        const o = tex(384, Math.round(384 * h / w), (g, W, H) => {
+          g.fillStyle = BG; g.fillRect(0, 0, W, H); g.fillStyle = FG; g.textAlign = "center"; g.textBaseline = "middle";
+          let fs = Math.round(H * (sub ? 0.36 : 0.44)); g.font = `900 ${fs}px ${FONT}`;
+          while (g.measureText(text).width > W * 0.88 && fs > 12) { fs -= 2; g.font = `900 ${fs}px ${FONT}`; }
+          if (sub) {
+            let sfs = Math.round(H * 0.21); g.font = `700 ${sfs}px ${FONT}`;
+            while (g.measureText(sub).width > W * 0.88 && sfs > 10) { sfs -= 2; g.font = `700 ${sfs}px ${FONT}`; }
+            g.globalAlpha = 0.78; g.fillText(sub, W / 2, H * 0.26);
+            g.globalAlpha = 1; g.font = `900 ${fs}px ${FONT}`; g.fillText(text, W / 2, H * 0.65);
+          } else g.fillText(text, W / 2, H / 2 + fs * 0.05);
+        });
+        const face = new THREE.MeshBasicMaterial({ map: o.t }), side = new THREE.MeshStandardMaterial({ color: BG, roughness: 0.5 });
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), [side, side, side, side, face, side]); m.castShadow = true; m.visible = false; return m;
+      }
+      let lsc = 1;
+      const pop = (o, s) => { s = cl(s); o.visible = s > 0.002; if (!o.visible) return; const f = s < 1 ? s * (1 + 0.28 * Math.sin(Math.PI * s)) : 1; if (o.userData.base) o.scale.copy(o.userData.base).multiplyScalar(f * lsc); else o.scale.setScalar(f); };
+      const box = (w, h, d, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.castShadow = true; o.receiveShadow = true; return o; };
+      const ball = (r, m) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), m); o.castShadow = true; return o; };
+      const gtex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, "rgba(255,216,74,.88)"); r.addColorStop(0.35, "rgba(255,200,40,.35)"); r.addColorStop(1, "rgba(255,216,74,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+      function pulse(r = 0.13) { const g = new THREE.Group(), s = ball(r, M.y); s.castShadow = false; const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: gtex, transparent: true, depthWrite: false })); h.scale.set(r * 8, r * 8, 1); g.add(s, h); g.visible = false; return g; }
+      const V = (x, y, z) => new THREE.Vector3(x, y, z);
+      const V3 = () => new THREE.Vector3();
+      const setP = (p, v, on = true) => { p.visible = !!v && on; if (v) p.position.copy(v); };
+
+      applyPal();
+
+      // ================================================================
+      // 图 1 (#f-cd): Skill/专家产成品与原始轨迹 → Midtrain + 无 Skill 大规模 Rollout → 内化进权重
+      // ================================================================
+      function sContextDistill() {
+        const g = new THREE.Group();
+        const LX = -4.25, CX = 0, RX = 4.25;
+        const yc = new THREE.Color(0xffd84a);
+
+        const p1 = box(3.25, 0.14, 3.1, M.tb); p1.position.set(LX, 0.07, 0.15); g.add(p1);
+        const p2Mat = new THREE.MeshStandardMaterial({ color: 0xb5afa2, emissive: 0xffc21a, emissiveIntensity: 0, roughness: 0.55 });
+        const p2 = box(2.95, 0.14, 3.1, p2Mat); p2.position.set(CX, 0.07, 0.15); g.add(p2);
+        const p3 = box(3.25, 0.14, 3.1, M.tb); p3.position.set(RX, 0.07, 0.15); g.add(p3);
+
+        const railL = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.04, 0.16), M.slL); railL.position.set(-2.08, 0.12, 0.55); g.add(railL);
+        const railR = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.04, 0.16), M.slL); railR.position.set(2.08, 0.12, 0.55); g.add(railR);
+
+        // Stage 1 (Left): Skills + Expert Vibe producing Artifacts + Raw Traces
+        const skillCards = [
+          card("SKILL.md", "sage", 1.12, 0.52, "规则规范"),
+          card("专家 Vibe", "sage", 1.12, 0.52, "多轮纠偏"),
+        ];
+        skillCards[0].position.set(LX - 0.65, 0.72, -0.78);
+        skillCards[1].position.set(LX + 0.65, 0.72, -0.78);
+        skillCards.forEach((c) => g.add(c));
+
+        const rawItems = [
+          ["f", "原始轨迹", "含 Skill"],
+          ["tok", "试错修复", "完整过程"],
+          ["y", "高质产物", "校验标准"],
+        ];
+        const rawCards = rawItems.map((it, i) => {
+          const c = card(it[1], it[0], 0.96, 0.54, it[2]);
+          c.position.set(LX + (-1.0 + i * 1.0), 0.52, 0.92);
+          g.add(c);
+          return c;
+        });
+
+        // Stage 2 (Center): Raw trace enters Midtrain -> bare-prompt rollouts (pass/fail filtered by artifact/verifier)
+        const mtBadge = card("Midtrain", "sage", 1.24, 0.52, "吃原始轨迹");
+        mtBadge.position.set(CX, 1.48, -0.72);
+        g.add(mtBadge);
+
+        const rollSpecs = [
+          { x: CX - 0.9, z: 0.85, win: false, t: "失误", s: "淘汰" },
+          { x: CX,       z: 0.85, win: true,  t: "无Skill过", s: "on-policy" },
+          { x: CX + 0.9, z: 0.85, win: true,  t: "无Skill过", s: "on-policy" },
+        ];
+        const rollCards = rollSpecs.map((r) => {
+          const c = card(r.t, r.win ? "y" : "bad", 0.84, 0.52, r.s);
+          c.position.set(r.x, 0.58, r.z);
+          g.add(c);
+          return { c, ...r };
+        });
+
+        // Stage 3 (Right): 3x3 weight lattice + bare prompt -> one-shot gold result
+        const NY = 0.46;
+        const pts = [], nodeMats = [], edges = [];
+        const xs = [-0.95, 0, 0.95], zs = [-0.65, 0.05, 0.75];
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            const pt = V(RX + xs[c], NY, zs[r]);
+            pts.push(pt);
+            const mat = new THREE.MeshStandardMaterial({ color: 0x5d7083, emissive: 0xffc21a, emissiveIntensity: 0, roughness: 0.48 });
+            const sp = ball(0.14, mat); sp.position.copy(pt); g.add(sp);
+            nodeMats.push(mat);
+          }
+        }
+        const cylGeo = new THREE.CylinderGeometry(0.028, 0.028, 1, 10);
+        const upV = V(0, 1, 0);
+        for (let c = 0; c < 2; c++) {
+          for (let r1 = 0; r1 < 3; r1++) {
+            for (let r2 = 0; r2 < 3; r2++) {
+              const a = pts[r1 * 3 + c], b = pts[r2 * 3 + c + 1];
+              const dir = b.clone().sub(a), len = dir.length();
+              const isMain = (r1 === 1 && r2 === 1) || (c === 0 && (r1 === 0 || r1 === 2) && r2 === 1) || (c === 1 && r1 === 1 && (r2 === 0 || r2 === 2));
+              const mat = new THREE.MeshStandardMaterial({ color: 0xd6dee5, emissive: 0xffc21a, emissiveIntensity: 0, roughness: 0.45 });
+              const m = new THREE.Mesh(cylGeo, mat);
+              m.position.copy(a).add(b).multiplyScalar(0.5);
+              m.scale.set(1, len, 1);
+              m.quaternion.setFromUnitVectors(upV, dir.normalize());
+              g.add(m);
+              edges.push({ m, mat, isMain, len });
+            }
+          }
+        }
+        const onePrompt = card("裸需求", "tok", 0.88, 0.54, "无 Skill"); onePrompt.position.set(RX - 0.82, 1.72, 0.05); g.add(onePrompt);
+        const oneAns = card("一次做对", "y", 0.96, 0.58, "直出成品"); oneAns.position.set(RX + 0.82, 1.72, 0.05); g.add(oneAns);
+
+        const pOrb1 = pulse(0.12), pOrb2 = pulse(0.13); g.add(pOrb1, pOrb2);
+
+        const banner = pill("第 1 步：Skill / 专家带跑，产出高质量产物与原始轨迹", null, "第 3 步：捞出无 Skill 轨迹或直接 Online RL，裸需求一次做对", 0.84);
+        banner.position.set(0, 4.35, 0);
+        const h1 = pill("① Skill / 专家带跑", null, null, 0.78); h1.position.set(LX, 3.42, 0);
+        const h2 = pill("② Midtrain + 裸跑 Rollout", null, null, 0.78); h2.position.set(CX, 3.42, 0);
+        const h3 = pill("③ Online RL / 权重内化", null, null, 0.78); h3.position.set(RX, 3.42, 0);
+        const tagMid = pill("不改写也能抬高裸跑 pass@N", "sage", null, 0.72); tagMid.position.set(CX, 2.55, 0.1);
+        const tagWin = pill("无 Skill · 一次直出", "key", null, 0.78); tagWin.position.set(RX, 2.62, 0.1);
+        const b1 = pill("原始轨迹 + 校验标准", null, null, 0.68); b1.position.set(LX, 0.18, 2.02);
+        const b2 = pill("拆掉 Skill 大规模采样", null, null, 0.68); b2.position.set(CX, 0.18, 2.02);
+        const b3 = pill("Context → Weights", null, null, 0.68); b3.position.set(RX, 0.18, 2.02);
+        [banner, h1, h2, h3, tagMid, tagWin, b1, b2, b3].forEach((p) => g.add(p));
+
+        const MAIN_NODES = [0, 2, 3, 4, 5, 6, 8];
+        return {
+          g, dur: 14.4, cam: [0, 5.9, 15.2], tgt: [0, 1.38, 0.1],
+          up(t) {
+            if (t < 4.4) banner.userData.set("第 1 步：Skill / 专家带跑，产出高质量产物与原始轨迹");
+            else if (t < 9.0) banner.userData.set("第 2 步：原始轨迹进 Midtrain，拆掉 Skill 做大规模 Rollout");
+            else banner.userData.set("第 3 步：捞出无 Skill 轨迹或直接 Online RL，裸需求一次做对");
+
+            [banner, h1, h2, h3, b1, b2, b3].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+
+            skillCards.forEach((c, i) => pop(c, ss(0.4 + i * 0.35, 0.75 + i * 0.35, t)));
+            rawCards.forEach((c, i) => pop(c, ss(1.2 + i * 0.65, 1.6 + i * 0.65, t)));
+
+            let o1 = null;
+            if (t >= 3.7 && t < 4.9) {
+              const u = ease((t - 3.7) / 1.2);
+              o1 = V(lerp(LX + 1.15, CX, u), 0.72 + Math.sin(u * Math.PI) * 0.4, 0.35);
+            } else if (t >= 8.2 && t < 9.5) {
+              const u = ease((t - 8.2) / 1.3);
+              o1 = V(lerp(CX + 0.9, RX, u), 1.05 + Math.sin(u * Math.PI) * 0.45, 0.15);
+            }
+            setP(pOrb1, o1);
+
+            pop(mtBadge, ss(4.7, 5.15, t));
+            const midGlow = ss(4.9, 5.8, t) * (1 - ss(8.8, 9.6, t) * 0.6);
+            p2Mat.color.copy(P.d ? new THREE.Color(0x2a2f35) : new THREE.Color(0xb5afa2)).lerp(yc, midGlow * 0.2);
+            p2Mat.emissiveIntensity = midGlow * 0.22;
+
+            rollCards.forEach((r, i) => {
+              const ap = ss(5.6 + i * 0.45, 6.05 + i * 0.45, t);
+              const fadeBad = r.win ? 1 : 1 - 0.55 * ss(7.4, 8.2, t);
+              r.c.position.y = r.win ? lerp(0.58, 0.92, ss(7.4, 8.2, t)) : 0.48;
+              pop(r.c, ap * fadeBad);
+            });
+            pop(tagMid, ss(6.2, 6.6, t));
+
+            const absorb = ss(9.2, 10.9, t);
+            edges.forEach((e) => {
+              const k = e.isMain ? absorb : 0;
+              e.m.scale.set(1 + 2.0 * k, e.len, 1 + 2.0 * k);
+              e.mat.color.copy(P.slL).lerp(yc, k);
+              e.mat.emissiveIntensity = 0.48 * k;
+            });
+            nodeMats.forEach((m, idx) => {
+              const k = MAIN_NODES.includes(idx) ? absorb : 0;
+              m.color.copy(P.sl).lerp(yc, k * 0.85);
+              m.emissiveIntensity = 0.4 * k;
+            });
+
+            pop(onePrompt, ss(10.8, 11.2, t));
+            if (t >= 11.25 && t < 12.25) {
+              const u = ease((t - 11.25) / 1.0);
+              setP(pOrb2, V(lerp(RX - 0.65, RX + 0.65, u), 1.72 + Math.sin(u * Math.PI) * 0.36, 0.25));
+            } else pOrb2.visible = false;
+            pop(oneAns, ss(12.05, 12.45, t));
+            pop(tagWin, ss(12.2, 12.6, t));
+          },
+        };
+      }
+
+      // ================================================================
+      // 图 2 (#f-passn): 原始轨迹进 Midtrain 抬高无 Skill pass@N，RL 再压成 pass@1
+      // ================================================================
+      function sMidtrainPassN() {
+        const g = new THREE.Group();
+        const LX = -3.5, RX = 3.5;
+        const yc = new THREE.Color(0xffd84a);
+
+        const div = box(0.03, 0.02, 4.7, M.slL); div.position.set(0, 0.01, 0.25); div.castShadow = false; g.add(div);
+        const baseL = box(4.9, 0.14, 4.1, M.tb); baseL.position.set(LX, 0.07, 0.25); g.add(baseL);
+        const baseRMat = new THREE.MeshStandardMaterial({ color: 0xb5afa2, emissive: 0xffc21a, emissiveIntensity: 0, roughness: 0.55 });
+        const baseR = box(4.9, 0.14, 4.1, baseRMat); baseR.position.set(RX, 0.07, 0.25); g.add(baseR);
+
+        const ZLANES = [1.85, 1.32, 0.79, 0.26];
+        const mkLanes = (cx, winIdx) => {
+          const gate = box(0.08, 0.78, 2.05, M.yT);
+          gate.position.set(cx + 1.88, 0.53, 1.05);
+          gate.castShadow = false;
+          g.add(gate);
+          return ZLANES.map((z, li) => {
+            const isWin = winIdx.includes(li);
+            const steps = [];
+            for (let s = 0; s < 4; s++) {
+              const m = box(0.58, 0.24, 0.32, M.slL);
+              m.position.set(cx - 1.55 + s * 0.88, 0.26, z);
+              m.visible = false;
+              g.add(m);
+              steps.push(m);
+            }
+            return { z, li, isWin, steps };
+          });
+        };
+        const lanesL = mkLanes(LX, []);
+        const lanesR = mkLanes(RX, [1, 2]);
+
+        const mtTiles = [0, 1, 2].map((i) => {
+          const c = card(i === 0 ? "原始轨迹" : i === 1 ? "Vibe 纠偏" : "专业解法", "sage", 0.96, 0.44);
+          c.position.set(RX + (-1.15 + i * 1.15), 2.1, 1.05);
+          g.add(c);
+          return c;
+        });
+
+        const BG = new THREE.BoxGeometry(0.74, 1, 0.74); BG.translate(0, 0.5, 0);
+        const pNL = new THREE.Mesh(BG, M.bad); pNL.castShadow = pNL.receiveShadow = true; pNL.position.set(LX - 0.95, 0.14, -1.05); g.add(pNL);
+        const p1L = new THREE.Mesh(BG, M.bad); p1L.castShadow = p1L.receiveShadow = true; p1L.position.set(LX + 0.95, 0.14, -1.05); g.add(p1L);
+        const pNR = new THREE.Mesh(BG, M.par); pNR.castShadow = pNR.receiveShadow = true; pNR.position.set(RX - 0.95, 0.14, -1.05); g.add(pNR);
+        const p1R = new THREE.Mesh(BG, M.y);   p1R.castShadow = p1R.receiveShadow = true; p1R.position.set(RX + 0.95, 0.14, -1.05); g.add(p1R);
+
+        const pOrb1 = pulse(0.11), pOrb2 = pulse(0.11); g.add(pOrb1, pOrb2);
+
+        const banner = pill("第 1 步：右侧直接把原始 Skill/Vibe 轨迹混进 Midtrain", null, "结果：裸跑 pass@N 抬离零点，再交由 Online RL 拉高 pass@1", 0.86);
+        banner.position.set(0, 4.55, 0);
+        const hL = pill("直接裸跑 RL（无 Midtrain）", null, null, 0.82); hL.position.set(LX, 3.82, 0);
+        const hR = pill("原始轨迹进 Midtrain → 无 Skill RL", null, null, 0.82); hR.position.set(RX, 3.82, 0);
+        const resL = pill("全军覆没：RL 拿不到正梯度", "bad", null, 0.78); resL.position.set(LX, 3.08, 0.12);
+        const resR = pill("无 Skill 撞出正奖励 → pass@1 陡升", "key", null, 0.76); resR.position.set(RX, 3.08, 0.12);
+
+        const lbPNL = pill("pass@N ≈ 0", "bad", null, 0.68);
+        const lbP1L = pill("pass@1 ≈ 0", "bad", null, 0.68);
+        const lbPNR = pill("无Skill pass@N", null, null, 0.68);
+        const lbP1R = pill("pass@1", "key", null, 0.7);
+        [banner, hL, hR, resL, resR, lbPNL, lbP1L, lbPNR, lbP1R].forEach((p) => g.add(p));
+
+        return {
+          g, dur: 14.4, cam: [0, 6.7, 14.9], tgt: [0, 1.4, 0.18],
+          up(t) {
+            if (t < 3.6) banner.userData.set("第 1 步：右侧直接把原始 Skill/Vibe 轨迹混进 Midtrain");
+            else if (t < 8.4) banner.userData.set("第 2 步：拆掉 Skill 大规模采样，右侧裸跑撞出成功路径");
+            else banner.userData.set("结果：裸跑 pass@N 抬离零点，再交由 Online RL 拉高 pass@1");
+
+            [banner, hL, hR, lbPNL, lbP1L, lbPNR, lbP1R].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+
+            const mtIn = ss(0.6, 1.2, t);
+            const mtDrop = ss(1.5, 3.1, t);
+            mtTiles.forEach((c) => {
+              c.position.y = lerp(2.05, 0.28, ease(mtDrop));
+              pop(c, mtIn * (1 - ss(2.8, 3.3, t)));
+            });
+            const baseGlow = ss(2.1, 3.1, t) * (1 - ss(3.5, 4.6, t) * 0.65);
+            baseRMat.color.copy(P.d ? new THREE.Color(0x2a2f35) : new THREE.Color(0xb5afa2)).lerp(yc, baseGlow * 0.25);
+            baseRMat.emissiveIntensity = baseGlow * 0.28;
+
+            const rlAmp = ss(8.5, 11.4, t);
+            const upLanes = (lanes, isRight) => {
+              lanes.forEach(({ li, isWin, steps }) => {
+                const t0 = 3.8 + li * 0.35;
+                steps.forEach((m, si) => {
+                  const ap = ss(t0 + si * 0.36, t0 + si * 0.36 + 0.25, t);
+                  const stopped = !isWin && si === 3;
+                  m.visible = ap > 0.02 && !stopped;
+                  const lift = isWin ? 0.18 * rlAmp : 0;
+                  m.position.y = 0.26 + lift;
+                  m.scale.setScalar(Math.max(0.001, ap * (isWin ? 1 + 0.08 * rlAmp : 1)));
+                  const failHit = ss(t0 + 1.15, t0 + 1.4, t);
+                  if (!isWin && failHit > 0.25) m.material = M.bad;
+                  else if (isWin && ss(t0 + 1.3, t0 + 1.55, t) > 0.2) m.material = M.y;
+                  else m.material = isRight ? M.par : M.slL;
+                });
+              });
+            };
+            upLanes(lanesL, false);
+            upLanes(lanesR, true);
+
+            if (t >= 8.2 && t < 10.6) {
+              const u = ease((t - 8.2) / 2.4);
+              setP(pOrb1, V(lerp(RX + 1.5, RX + 0.95, u), 0.75 + Math.sin(u * Math.PI) * 0.75, lerp(ZLANES[1], -1.05, u)));
+              setP(pOrb2, V(lerp(RX + 1.5, RX + 0.95, u), 0.75 + Math.sin(u * Math.PI) * 0.75, lerp(ZLANES[2], -1.05, u)));
+            } else { pOrb1.visible = false; pOrb2.visible = false; }
+
+            const hPNL = 0.14;
+            const hP1L = 0.12;
+            const hPNR = Math.max(0.14, 0.14 + 1.72 * ss(4.9, 7.6, t));
+            const hP1R = Math.max(0.14, 0.14 + 0.32 * ss(5.6, 7.6, t) + 1.32 * rlAmp);
+            pNL.scale.y = hPNL;
+            p1L.scale.y = hP1L;
+            pNR.scale.y = hPNR;
+            p1R.scale.y = hP1R;
+
+            lbPNL.position.set(LX - 0.95, 0.48 + hPNL, -1.05);
+            lbP1L.position.set(LX + 0.95, 0.48 + hP1L, -1.05);
+            lbPNR.position.set(RX - 0.95, 0.48 + hPNR, -1.05);
+            lbP1R.position.set(RX + 0.95, 0.48 + hP1R, -1.05);
+
+            pop(resL, ss(6.8, 7.2, t));
+            pop(resR, ss(9.2, 9.6, t));
+          },
+        };
+      }
+
+      // ================================================================
+      // 图 3 (#f-flywheel): Skill 飞轮（蒸馏全人类专家经验）
+      // ================================================================
+      function sSkillFlywheel() {
+        const g = new THREE.Group();
+        const yc = new THREE.Color(0xffd84a);
+
+        const coreBase = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.32, 0.22, 24), M.tb);
+        coreBase.position.set(0, 0.11, 0); coreBase.receiveShadow = coreBase.castShadow = true; g.add(coreBase);
+        const rings = [];
+        for (let i = 0; i < 5; i++) {
+          const mat = new THREE.MeshStandardMaterial({ color: 0x5d7083, emissive: 0xffc21a, emissiveIntensity: 0, roughness: 0.42 });
+          const r = new THREE.Mesh(new THREE.CylinderGeometry(0.84 - i * 0.04, 0.88 - i * 0.04, 0.24, 24), mat);
+          r.position.set(0, 0.36 + i * 0.3, 0);
+          r.castShadow = r.receiveShadow = true;
+          g.add(r);
+          rings.push({ mesh: r, mat });
+        }
+
+        const ST = [
+          { x: -4.2, z: 1.75,  k: "sage", t: "人类专家", s: "隐性经验",    lb: "① 专家写 Skill / Vibe",   ly: 0.2,  lz: 2.82 },
+          { x: 4.2,  z: 1.75,  k: "tok",  t: "SKILL.md", s: "产物+轨迹",   lb: "② 产出成品与原始轨迹",     ly: 0.2,  lz: 2.82 },
+          { x: 4.2,  z: -1.75, k: "tok",  t: "Midtrain", s: "裸跑+RL",     lb: "③ 进 Midtrain · 裸跑 RL", ly: 2.05, lz: -1.75 },
+          { x: -4.2, z: -1.75, k: "y",    t: "一次做对", s: "旧 Skill 退役", lb: "④ 吃进权重 · 推高任务",   ly: 2.05, lz: -1.75 },
+        ];
+        const stCards = [];
+        const stPills = [];
+        ST.forEach((st) => {
+          const pad = box(1.9, 0.14, 1.25, M.tb); pad.position.set(st.x, 0.07, st.z); g.add(pad);
+          const c = card(st.t, st.k, 1.32, 0.72, st.s);
+          c.position.set(st.x, 0.62, st.z);
+          g.add(c);
+          stCards.push(c);
+          const p = pill(st.lb, st.k === "y" ? "key" : null, null, 0.78);
+          p.position.set(st.x, st.ly, st.lz);
+          g.add(p);
+          stPills.push(p);
+        });
+
+        const loopPts = [
+          V(-4.2, 0.32, 1.75),
+          V(0, 0.32, 2.35),
+          V(4.2, 0.32, 1.75),
+          V(4.95, 0.32, 0),
+          V(4.2, 0.32, -1.75),
+          V(0, 0.32, -2.35),
+          V(-4.2, 0.32, -1.75),
+          V(-4.95, 0.32, 0),
+        ];
+        const loopCurve = new THREE.CatmullRomCurve3(loopPts, true);
+        const loopTube = new THREE.Mesh(new THREE.TubeGeometry(loopCurve, 96, 0.048, 8, true), M.slL);
+        loopTube.castShadow = true;
+        g.add(loopTube);
+
+        const feedCurve = new THREE.QuadraticBezierCurve3(V(4.2, 0.45, -1.75), V(2.1, 1.65, -0.95), V(0, 1.45, 0));
+        const feedTube = new THREE.Mesh(new THREE.TubeGeometry(feedCurve, 36, 0.04, 8, false), M.yT);
+        g.add(feedTube);
+
+        const pA = pulse(0.14), pB = pulse(0.12), pFeed = pulse(0.13);
+        g.add(pA, pB, pFeed);
+
+        const banner = pill("Skill 飞轮：把散落的专家经验打包成可蒸馏原料", null, "每一轮循环：旧 Skill 内化进权重，前沿模型能力台阶上移", 0.88);
+        banner.position.set(0, 4.35, 0);
+        const coreLb = pill("前沿模型权重", "key", null, 0.82); coreLb.position.set(0, 2.52, 0);
+        g.add(banner, coreLb);
+
+        return {
+          g, dur: 13.6, cam: [0, 6.9, 14.8], tgt: [0, 1.28, 0.1],
+          up(t) {
+            if (t < 6.4) banner.userData.set("Skill 飞轮：把散落的专家经验打包成可蒸馏原料");
+            else banner.userData.set("每一轮循环：旧 Skill 内化进权重，前沿模型能力台阶上移");
+
+            pop(banner, ss(0.15, 0.45, t));
+            pop(coreLb, ss(0.3, 0.65, t));
+            stCards.forEach((c, i) => pop(c, ss(0.4 + i * 0.45, 0.8 + i * 0.45, t)));
+            stPills.forEach((p, i) => pop(p, ss(0.6 + i * 0.45, 1.0 + i * 0.45, t)));
+
+            const u1 = ((t - 0.8) / 6.2) % 1;
+            const u2 = ((t + 2.3) / 6.2) % 1;
+            if (t >= 0.8) {
+              setP(pA, loopCurve.getPoint((u1 + 1) % 1));
+              setP(pB, loopCurve.getPoint((u2 + 1) % 1));
+            } else { pA.visible = false; pB.visible = false; }
+
+            const feedPhase = ((t - 2.6) % 2.2) / 2.2;
+            if (t >= 2.6 && feedPhase < 0.72) {
+              setP(pFeed, feedCurve.getPoint(ease(feedPhase / 0.72)));
+            } else pFeed.visible = false;
+
+            rings.forEach((rg, i) => {
+              const k = ss(2.8 + i * 1.65, 3.6 + i * 1.65, t);
+              rg.mat.color.copy(P.sl).lerp(yc, k * 0.9);
+              rg.mat.emissiveIntensity = 0.46 * k;
+              rg.mesh.scale.set(1 + 0.08 * k, 1, 1 + 0.08 * k);
+            });
+          },
+        };
+      }
+
+      function makeFig(el, sc) {
+        const cv = el.querySelector("canvas"), S = new THREE.Scene(); S.fog = new THREE.Fog(0xf2ece0, 40, 90);
+        const hemi = new THREE.HemisphereLight(0xffffff, 0xc4bdb0, 0.88); S.add(hemi);
+        const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(6, 14, 9); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+        Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 45 }); sun.shadow.bias = -0.0004; S.add(sun);
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShadowMaterial({ opacity: 0.13 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; S.add(floor);
+        sc.g.visible = true; S.add(sc.g);
+        const f = { el, cv, S, sc, hemi, floor, cam: new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 200), R: null, t: reduce ? sc.dur : 0, play: !reduce, vis: false, yaw: 0, pitch: 0, w: 0, h: 0, fit: 1, lsc: 1, bp: V3(), bt: V3(), tv: V3(), sph: new THREE.Spherical() };
+        const o = new IntersectionObserver((es) => { for (const e of es) f.vis = e.isIntersecting; }, { rootMargin: "200px 0px" });
+        o.observe(el); f.io = o;
+        el.querySelector(".rp").onclick = () => { f.t = 0; f.play = true; };
+        let drag = null;
+        cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, yaw: f.yaw, pitch: f.pitch }; cv.style.cursor = "grabbing"; });
+        cv.addEventListener("pointermove", (e) => { if (!drag) return; f.yaw = cl(drag.yaw - (e.clientX - drag.x) * 0.006, -1.15, 1.15); if (e.pointerType === "mouse") f.pitch = cl(drag.pitch + (e.clientY - drag.y) * 0.004, -0.45, 0.55); });
+        const up = () => { drag = null; cv.style.cursor = "grab"; };
+        cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); cv.addEventListener("pointerleave", up);
+        FIGS.push(f); return f;
+      }
+
+      const SCN = { "f-cd": sContextDistill, "f-passn": sMidtrainPassN, "f-flywheel": sSkillFlywheel };
+      const VIEW = { "f-cd": [0.80, 0.02], "f-passn": [0.80, 0.02], "f-flywheel": [0.80, 0.02] };
+      Object.keys(SCN).forEach((id) => { const el = document.getElementById(id); if (!el) return; const sc = SCN[id](); sc.zoom = VIEW[id][0]; sc.oy = VIEW[id][1]; makeFig(el, sc); });
+      applyPal();
+
+      const mo = new MutationObserver(applyPal);
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
+
+      let last = performance.now(), clock = 0;
+      function frame(now) {
+        requestAnimationFrame(frame);
+        if (document.hidden) { last = now; return; }
+        const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
+        for (const f of FIGS) {
+          if (!f.vis) continue;
+          if (!f.R) {
+            f.R = new THREE.WebGLRenderer({ canvas: f.cv, antialias: true });
+            f.R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+            f.R.shadowMap.enabled = true; f.R.shadowMap.type = THREE.PCFSoftShadowMap;
+          }
+          const w = f.cv.clientWidth, h = f.cv.clientHeight; if (!w || !h) continue;
+          if (w !== f.w || h !== f.h) { f.w = w; f.h = h; f.R.setSize(w, h, false); f.cam.setViewOffset(w, h, 0, h * f.sc.oy, w, h); f.cam.updateProjectionMatrix(); f.fit = Math.max(1, Math.pow(1.78 / (w / h), 1.15)); f.lsc = Math.max(1, Math.pow(470 / h, 0.8)); }
+          if (f.play) { f.t += dt; if (f.t > f.sc.dur + 2.5) { if (reduce) { f.play = false; f.t = f.sc.dur; } else f.t = 0; } }
+          lsc = f.lsc; f.sc.up(Math.min(f.t, f.sc.dur));
+          f.bp.set(...f.sc.cam); f.bt.set(...f.sc.tgt);
+          f.sph.setFromVector3(f.tv.copy(f.bp).sub(f.bt));
+          f.sph.theta += f.yaw + (reduce ? 0 : Math.sin(clock * 0.22 + f.sc.dur) * 0.1);
+          f.sph.phi = cl(f.sph.phi - f.pitch, 0.2, 1.45);
+          f.sph.radius *= f.fit * f.sc.zoom;
+          f.cam.position.copy(f.bt).add(f.tv.setFromSpherical(f.sph)); f.cam.lookAt(f.bt);
+          f.R.render(f.S, f.cam);
+        }
+      }
+      requestAnimationFrame(frame);
+    });
+  </script>
+</body>
+</html>

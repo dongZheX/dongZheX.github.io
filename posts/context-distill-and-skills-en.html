@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="Gemini Neon" />
+  <title>Some Thoughts on Context Distillation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <link
+    href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" />
+  </noscript>
+  <style>
+    :root {
+      --bg: #faf7f0;
+      --pn: #f2ece0;
+      --card: #fcfaf5;
+      --ink: #1e1d1a;
+      --ink-soft: #4a463f;
+      --sl: #7c7569;
+      --ln: rgba(45, 39, 31, 0.14);
+      --accent: #b84a2c;
+      --accent-soft: rgba(184, 74, 44, 0.09);
+      --sage: #3f6a4e;
+      --sage-soft: rgba(63, 106, 78, 0.1);
+      --y: #ffd84a;
+      --serif: "Cormorant Garamond", "Noto Serif SC", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    :root[data-theme="dark"] {
+      --bg: #161513;
+      --pn: #1f1d1a;
+      --card: #24211e;
+      --ink: #eee9df;
+      --ink-soft: #bab3a6;
+      --sl: #8a8376;
+      --ln: rgba(240, 232, 218, 0.14);
+      --accent: #df7451;
+      --accent-soft: rgba(223, 116, 81, 0.14);
+      --sage: #7fb892;
+      --sage-soft: rgba(127, 184, 146, 0.13);
+      --y: #ffd84a;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; min-width: 0; }
+    html { scroll-padding-top: 72px; overflow-x: clip; }
+    html.dz-embedded { scroll-padding-top: 24px; }
+    h2[id], h3[id], section[id] { scroll-margin-top: 72px; }
+    html.dz-embedded h2[id], html.dz-embedded h3[id], html.dz-embedded section[id] { scroll-margin-top: 24px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16.5px/1.82 var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+      transition: background-color 0.25s ease, color 0.2s ease;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: rgba(184, 74, 44, 0.35);
+      text-underline-offset: 3px;
+    }
+    a:hover { text-decoration-color: var(--accent); }
+    strong, b { font-weight: 600; color: var(--ink); }
+
+    .read-progress {
+      position: fixed; top: 0; left: 0; height: 2.5px; width: 0%;
+      background: var(--accent); z-index: 40; pointer-events: none;
+    }
+    .standalone-bar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 22px;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--ln);
+    }
+    html.dz-embedded .standalone-bar { display: none; }
+    .bar-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 30px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink-soft);
+      font: 500 11.5px/1 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .bar-pill:hover { color: var(--accent); border-color: var(--accent); }
+
+    .col {
+      max-width: 760px;
+      margin: 0 auto;
+      padding-left: max(20px, env(safe-area-inset-left, 0px));
+      padding-right: max(20px, env(safe-area-inset-right, 0px));
+    }
+
+    .masthead {
+      padding-top: clamp(32px, 5vw, 54px);
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--ln);
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-family: var(--serif);
+      font-size: clamp(34px, 5vw, 50px);
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: -0.015em;
+    }
+    .meta-strip {
+      display: flex; flex-wrap: wrap; gap: 6px 10px;
+      font: 400 13px/1.5 var(--mono); color: var(--sl);
+    }
+
+    .toc {
+      display: flex; flex-wrap: wrap; gap: 4px 6px;
+      margin: 16px 0 0; padding: 0;
+    }
+    .toc a {
+      flex: none; text-decoration: none;
+      font: 500 13px/1.2 var(--sans);
+      color: var(--sl);
+      padding: 5px 8px; border-radius: 5px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .toc a:hover { background: var(--pn); color: var(--ink); border-color: var(--ln); }
+
+    main { padding-top: 26px; }
+    h2 {
+      font-family: var(--serif);
+      font-size: clamp(24px, 3vw, 31px);
+      font-weight: 700;
+      line-height: 1.26;
+      margin: 54px 0 18px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--ln);
+    }
+    h3 {
+      font-family: var(--serif);
+      font-size: 21px;
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 34px 0 12px;
+    }
+    p { margin: 0 0 1.12em; color: var(--ink); }
+    ul, ol { margin: 0 0 1.18em; padding-left: 1.35em; }
+    li { margin-bottom: 0.55em; color: var(--ink); }
+    code:not(pre code) {
+      font-family: var(--mono); font-size: 0.85em;
+      padding: 1.5px 6px; border-radius: 4px;
+      background: var(--pn); border: 1px solid var(--ln); color: var(--accent);
+    }
+
+    .katex { position: relative; }
+    .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 2px 0; margin: 0 !important; }
+
+    .note-box {
+      margin: 20px 0 24px;
+      padding: 14px 17px;
+      border-radius: 7px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-left: 3.5px solid var(--accent);
+      font-size: 14.8px;
+      line-height: 1.7;
+      color: var(--ink-soft);
+    }
+    .note-box.is-sage { border-left-color: var(--sage); background: var(--sage-soft); color: var(--ink); }
+    .note-box p:last-child, .note-box ol:last-child { margin-bottom: 0; }
+    .note-box ol { margin-top: 8px; padding-left: 1.3em; }
+    .note-box li { margin-bottom: 0.4em; color: var(--ink-soft); }
+
+    .trace-box {
+      margin: 20px 0 24px;
+      padding: 16px 18px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      font-size: 14.4px;
+      line-height: 1.72;
+    }
+    .trace-label {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--sl);
+      margin-bottom: 8px;
+      letter-spacing: 0.02em;
+    }
+    .trace-raw {
+      padding: 11px 14px;
+      border-radius: 6px;
+      background: var(--pn);
+      border: 1px solid var(--ln);
+      color: var(--ink-soft);
+      margin-bottom: 14px;
+    }
+    .trace-raw p { margin: 0; color: var(--ink-soft); }
+    .trace-cmp {
+      margin: 0;
+      padding-left: 1.25em;
+    }
+    .trace-cmp li {
+      margin-bottom: 0.62em;
+      color: var(--ink);
+    }
+    .trace-cmp li:last-child { margin-bottom: 0; }
+    .trace-tag {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 4px;
+      margin-right: 6px;
+      vertical-align: 1px;
+    }
+    .trace-tag.ok { background: var(--sage-soft); color: var(--sage); }
+    .trace-tag.warn { background: var(--accent-soft); color: var(--accent); }
+
+    .table-wrap {
+      margin: 20px 0 24px;
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid var(--ln);
+      background: var(--card);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.6; }
+    th {
+      text-align: left; font-family: var(--mono); font-size: 11.4px;
+      background: var(--pn); padding: 10px 13px; border-bottom: 1px solid var(--ln);
+      color: var(--ink);
+    }
+    td { padding: 10px 13px; border-bottom: 1px solid var(--ln); color: var(--ink-soft); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+
+    /* 3D Interactive Figures (embedded editorial card aligned with reading column) */
+    .fig {
+      max-width: min(720px, calc(100% - 40px));
+      margin: 24px auto 28px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .cvw {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9.4;
+      background: var(--pn);
+      border-bottom: 1px solid var(--ln);
+    }
+    @media (max-width: 640px) { .cvw { aspect-ratio: 4 / 3; } }
+    .cvw canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: block; touch-action: pan-y; cursor: grab;
+    }
+    .rp {
+      position: absolute; right: 10px; top: 10px;
+      height: 28px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink);
+      font: 600 11.5px/1 var(--mono); cursor: pointer;
+    }
+    .rp:hover { border-color: var(--accent); color: var(--accent); }
+    figcaption {
+      margin: 0; padding: 12px 16px 14px;
+      font-size: 13.2px; line-height: 1.64; color: var(--sl);
+    }
+    figcaption b { color: var(--ink); }
+
+    .refs { padding-left: 1.35em; font-size: 14.2px; line-height: 1.7; }
+    .refs li { margin-bottom: 0.65em; color: var(--ink-soft); }
+    .refs span { color: var(--sl); display: inline; }
+    .ft {
+      color: var(--sl); font-size: 13.5px; line-height: 1.65;
+      border-top: 1px solid var(--ln); padding-top: 16px; margin: 44px 0 80px;
+    }
+
+    @media (max-width: 740px) {
+      body { font-size: 15.5px; }
+      .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; vertical-align: middle; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="read-progress" id="read-progress" aria-hidden="true"></div>
+
+  <div class="standalone-bar">
+    <a class="bar-pill" href="../">← Back to Desk</a>
+    <div style="display:flex;gap:8px;align-items:center">
+      <a class="bar-pill" href="context-distill-and-skills.html" title="阅读中文版">中文</a>
+      <button class="bar-pill" id="btn-standalone-theme" type="button" title="Toggle Light / Dark">☀</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="col">
+      <div class="masthead">
+        <h1>Some Thoughts on Context Distillation</h1>
+        <div class="meta-strip">
+          <span>Author: Gemini Neon</span>
+          <span>·</span>
+          <span>2026-12-14</span>
+          <span>·</span>
+          <span>Hypotheses on skill/expert traces, lifting bare-prompt pass@N via midtraining, skill-free rollouts, and distilling senior expert workflows</span>
+        </div>
+        <nav class="toc" aria-label="Contents">
+          <a href="#s-distill">Rewriting Is Optional</a>
+          <a href="#s-midtrain">Midtrain &amp; Bare pass@N</a>
+          <a href="#s-skill">Skills as Fuel</a>
+          <a href="#s-expert">Senior Expert Workflows</a>
+          <a href="#s-ref">References</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="col">
+      <p>Anyone using frontier models for coding, frontend design, or domain-specific analysis has probably noticed a sharp shift lately. Tasks that used to take a stack of skills plus a specialist iteratively vibe-coding for seven or eight rounds now often land close to production quality on the very first shot.</p>
+
+      <div class="note-box">
+        <p><strong>Four connected hypotheses:</strong> Nobody outside closed labs sees their exact training recipe, so what follows is an informed guess pieced together from recent papers, tooling standards, and industry moves:</p>
+        <ol>
+          <li>Running with skills or human experts in the loop produces two valuable outputs: <strong>verified high-quality artifacts (and grading criteria)</strong>, plus the <strong>raw human/skill-in-loop trajectories</strong>;</li>
+          <li>Offline trace rewriting is only an efficiency shortcut, not the core mechanism: even without rewriting, blending raw trajectories into <strong>midtraining</strong> lifts bare-prompt $\text{pass}@N$ above zero, after which large-scale skill-free rollouts harvest natively on-policy traces or feed straight into <strong>online RL</strong>;</li>
+          <li>Skills look like a prompting convenience for users, yet they standardize tacit human expertise into an executable, verifiable format ready for distillation;</li>
+          <li>Beyond open community skills, US frontier labs are spending heavily to capture senior professionals' full workflows, simulated workspaces, and tight rubrics.</li>
+        </ol>
+      </div>
+    </div>
+
+    <figure class="fig" id="f-cd">
+      <div class="cvw"><canvas aria-label="3D animation of skill or expert sessions producing artifacts and raw traces, midtraining lifting bare pass@N, and skill-free rollouts or online RL internalizing into weights"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Figure 1 (From Skill/Expert Sessions to Skill-Free Weights, schematic)</b>　Left: skills and expert vibe turns produce both verified artifacts and raw multi-turn traces. Center: without fragile offline rewriting, raw traces enter midtraining to raise the bare-prompt prior, followed by large-scale skill-free rollouts. Right: passing rollouts yield native skill-free traces or feed directly into online RL, internalizing one-shot behavior into weights. (Drag any 3D figure to rotate.)</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 1 -->
+      <h2 id="s-distill">1. In Context Distillation, Offline Rewriting Is a Tool, Not the Essence</h2>
+      <p>Give a model a detailed <code>SKILL.md</code>, reference examples, or an experienced human nudging it back on track across several turns, and it can deliver impressive work well above its raw baseline. The catch is that the capability is rented: detach the skill or hand the prompt to someone who does not know what critique to give, and the model falls right back to baseline. The know-how lived in the temporary context window, never in the parameters.</p>
+      <p>When thinking about how to move that context into weights—a family of ideas going back to Snell et al. (2022) on context distillation—the first instinct is usually <strong>offline trace stripping</strong>: generate verified traces with skills or human vibe turns, then run a strong rewriter to erase every <code>SKILL.md</code> reference, rule citation, and human correction so the training example looks like a spotless single-turn solve from a bare prompt.</p>
+      <p>Look closely, however, and offline rewriting hits the exact same failure modes as aggressive chain-of-thought compression. Strip too lightly and the bare model hallucinates "checking rule #3 of the skill file"; strip too hard and you delete the expert's actual judgment criteria and recovery turns, leaving off-policy jumps the student cannot follow. Microsoft Research's On-Policy Context Distillation (OPCD; Ye et al., 2026) directly targeted that offline exposure bias by having the context-free student roll out on-policy while a context-conditioned teacher gives per-token reverse-KL guidance.</p>
+      <p>Push that line of thought one step further: <strong>offline rewriting itself is not even necessary</strong>. Move the "strip the skill" step out of data preprocessing and into <strong>midtraining + large-scale bare-prompt rollout / online RL</strong>, and the whole pipeline becomes cleaner and stays on-policy by construction (Figure 1):</p>
+
+      <div class="trace-box">
+        <div class="trace-label">Two Ways to Internalize Skill / Human-Vibe Expertise</div>
+        <div class="trace-raw">
+          <p><strong>Same upstream ingredients:</strong> run with skills and multi-turn expert vibe sessions to produce (1) verified <strong>high-quality artifacts / check criteria</strong> and (2) the <strong>raw traces</strong> containing skill reads, dead ends, human critiques, and fixes.</p>
+        </div>
+        <ul class="trace-cmp">
+          <li><span class="trace-tag ok">Raw into Midtrain + Bare Rollout / RL</span>Skip fragile offline rewriting and mix the raw traces directly into midtraining (preserving the full mistake → diagnosis → repair transitions) to raise bare-prompt $\text{pass}@N$ above zero. Then drop all skills and run large-scale bare rollouts: filter passes by artifact/verifier to harvest native on-policy skill-free traces, or run online RL directly.</li>
+          <li><span class="trace-tag warn">Offline Strip / OPCD (Optional Accelerator)</span>Strip skill references upfront or distill on-policy against a context-conditioned teacher. This raises the bare-prompt prior earlier and cuts RL rollout budget $N$, though over-aggressive offline rewriting risks shearing off reasoning and recovery steps.</li>
+        </ul>
+      </div>
+
+      <p>Put simply, <strong>offline rewriting and OPCD are compute accelerators, not prerequisites</strong>. Once skills or experts produce strong artifacts and raw trajectories, any bare-prompt rollout that later passes the verifier without skills is already a native, 100% on-policy skill-free trajectory.</p>
+
+      <!-- 2 -->
+      <h2 id="s-midtrain">2. Why Raw Traces in Midtraining Still Unlock Bare-Prompt Rollouts</h2>
+      <p>A practical question follows immediately: if the raw trajectories still contain <code>SKILL.md</code> blocks and human vibe turns when they enter midtraining, can the model actually roll out passing solutions later with zero skills attached?</p>
+      <p>First, consider why midtraining matters at all. Yue et al. (2025) evaluated RLVR-trained models at large $k$ using $\text{pass}@k$ and found that while RL sharply boosts $\text{pass}@1$, the high-$k$ capability boundary stays tightly bounded by the base model. If a base model attempts a hard workflow 64 times on a bare prompt and fails all 64 ($\text{pass}@N \approx 0$), every rollout scores zero and online RL gets no positive gradient.</p>
+      <p>Mixing raw human/skill-in-loop trajectories directly into <strong>midtraining</strong> (continued pretraining / annealing) changes that bare-prompt boundary even without rewriting:</p>
+      <ul>
+        <li><strong>The solution patterns still enter the weights:</strong> under next-token prediction, the model still computes loss on every good code edit, design choice, debugging order, tool call, and recovery move inside those raw traces.</li>
+        <li><strong>Conditional triggers are soft, not airtight walls:</strong> when good solutions always follow a <code>SKILL.md</code> header in midtraining, the model can form a conditional habit so bare-prompt $\text{pass}@1$ stays weak at first. Yet representations are not hermetically locked behind a literal system prompt; widen the rollout budget $N$ without skills, and bare-prompt $\text{pass}@N$ typically lifts well above zero.</li>
+        <li><strong>Once bare $\text{pass}@N > 0$, large-scale rollouts or online RL take over:</strong> the verifier scores only whether the skill-free output passes, naturally discarding traces that hallucinate missing skill files or pause for human feedback while amplifying genuine skill-free solves—either harvesting them as clean data or driving $\text{pass}@1$ upward via online RL (Figure 2).</li>
+      </ul>
+      <p>Published studies such as OctoThinker (Wang et al., 2025) point in the same direction, showing midtraining corpus mix and trajectory quality directly determine downstream RL scaling. Whether to add offline rewriting or OPCD beforehand becomes a pure compute trade-off: if bare $\text{pass}@N$ starts very low and sandbox rollouts are costly, rewriting or OPCD saves rollout budget $N$; if rollout compute and verifiers can carry it, raw midtraining plus large-$N$ bare rollouts avoids offline rewrite distortion altogether.</p>
+    </div>
+
+    <figure class="fig" id="f-passn">
+      <div class="cvw"><canvas aria-label="3D comparison of direct bare RL with zero pass@N versus raw skill/vibe traces in midtraining lifting bare-prompt pass@N for skill-free rollouts and online RL"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Figure 2 (Raw Traces in Midtraining Lift Bare $\text{pass}@N$, Then Skill-Free Rollout / Online RL Takes Over, schematic)</b>　Left: running RL directly on a bare base model stalls when all 4 skill-free rollouts fail ($\text{pass}@N \approx 0$, zero reward). Right: mixing raw skill/vibe traces into midtraining lifts bare-prompt $\text{pass}@N$ above zero, so skill-free rollouts hit passing solutions that can be harvested directly or sharpened into high $\text{pass}@1$ via online RL.</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 3 -->
+      <h2 id="s-skill">3. Why Skills Are a Remarkable Invention: Packaging Human Expertise</h2>
+      <p>Zoom out from a single training run, and Agent Skills (<code>SKILL.md</code>), introduced by Anthropic in late 2025, opened via <code>agentskills.io</code>, and later donated to the Linux Foundation, look much bigger than a context-saving progressive disclosure spec.</p>
+      <p>Once pretraining scraped most of the public web, the real bottleneck stopped being generic prose and became <strong>tacit workflow knowledge</strong>: why a senior frontend engineer immediately spots an awkward spacing ratio, which three tables a database engineer inspects first during a latency spike, or how an eval researcher hunts for contamination in agent logs. Very little of that lives in textbooks. Most of it sits inside individual habits, oral mentorship, or private company docs.</p>
+      <p>Skills changed the incentive structure. Developers and domain practitioners around the world wanted their own agents to perform better today, so they voluntarily wrote down their checklists, failure modes, decision boundaries, and verification scripts into tidy <code>SKILL.md</code> folders and published them openly.</p>
+      <p>From a training standpoint, Skills quietly standardized human expertise into a machine-runnable package. Instead of only reading static essays describing how work gets done, labs and agent pipelines can now run open skills inside sandboxes, generate verified artifacts plus raw trajectories at scale, and distill those patterns into weights (Figure 3).</p>
+      <p>There is an ironic lifecycle built into this loop. The clearer and more popular a skill becomes, the faster its workflows get executed, verified, and absorbed into the next model generation. Workflows that require stacked skills today quietly turn into default behavior six months later, retiring old skills and pushing human experts up to harder, messier tasks.</p>
+    </div>
+
+    <figure class="fig" id="f-flywheel">
+      <div class="cvw"><canvas aria-label="3D orbital flywheel showing human experts writing skills, agents producing artifacts and raw trajectories, midtraining plus bare RL absorbing them into weights, and old skills retiring"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Figure 3 (The Skill Distillation Flywheel, schematic)</b>　Experts package tacit know-how into Skills and Vibe sessions for immediate utility; agents run them in sandboxes to produce verified artifacts and raw traces; midtraining plus bare-prompt rollouts / online RL absorb those patterns into the central weights; old skills retire into default instincts as experts move up to harder work.</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 4 -->
+      <h2 id="s-expert">4. The Next Arena: Distilling Senior Expert Workflows</h2>
+      <p>There is one unavoidable requirement in the "raw traces into midtraining → large-scale bare-prompt rollout / online RL" pipeline: <strong>you need trustworthy verification (a verifier or rubric)</strong>. Software tasks have unit tests and UI renders, whereas in high-stakes professions judging what counts as good work is much harder.</p>
+      <p>Meanwhile, open community skills are heavily skewed toward software engineering, UI design, DevOps, and developer tooling. In professions such as M&amp;A law, investment banking, management consulting, or clinical medicine, senior practitioners have neither the time nor the incentive to publish their playbook as a <code>SKILL.md</code> repo on GitHub.</p>
+      <p>That brings us to the fourth hypothesis, already playing out in plain sight. Across 2025 and 2026, US frontier labs and their specialist data partners shifted aggressively away from static Q&amp;A annotation and preference ratings toward <strong>capturing and distilling end-to-end senior expert workflows</strong>.</p>
+      <p>Public signals are everywhere. Mercor has built APEX and APEX-Agents with lawyers, investment bankers, consultants, and physicians, packaging multi-app professional workflows inside containerized sandboxes. Scale AI launched RL Environments spanning desktop VMs, browsers, and MCP tool servers. Surge AI embeds vetted domain specialists to construct realistic enterprise worlds populated with documents, emails, spreadsheets, and tight grading rubrics. Frontier labs themselves are also hiring senior domain professionals directly to author environments and refine trajectories.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Source of Expertise</th>
+              <th>Primary Coverage</th>
+              <th>Core Packaging</th>
+              <th>Main Bottleneck</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Open Community Skills</td>
+              <td>Coding, frontend UI, DevOps, general productivity &amp; research tools</td>
+              <td><code>SKILL.md</code>, check scripts, open workflow templates</td>
+              <td>Strongly skewed toward software and developer-adjacent work</td>
+            </tr>
+            <tr>
+              <td>Paid Senior Expert Networks &amp; Sim Environments</td>
+              <td>Investment banking, corporate law, consulting, medicine, enterprise software</td>
+              <td>Containerized office sandboxes, raw multi-step expert traces, anti-hacking rubrics &amp; verifiers</td>
+              <td>High expert hourly cost, expensive world building, hard-to-game rubrics for open-ended work</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>What these companies are buying is rarely a single gold-standard final answer. It is a bundle of three assets: a realistic simulated workspace, raw multi-step trajectories and finished artifacts demonstrated by senior practitioners, and a rubric or verifier strict enough to anchor large-scale bare-prompt rollouts and online RL without reward hacking.</p>
+      <p>Put all four pieces together and the trajectory is clear. Open skills are packaging the collective playbook of software developers and general knowledge workers, while US frontier labs are paying to feed non-public professional workflows into the same underlying loop: produce strong artifacts and raw human/skill-in-loop traces, lift bare-prompt $\text{pass}@N$ in midtraining, then harvest native skill-free trajectories or run online RL straight into one-shot $\text{pass}@1$. The shift from multi-turn expert vibe sessions to clean one-shot execution is likely just beginning to spread beyond software engineering.</p>
+
+      <!-- ref -->
+      <h2 id="s-ref">References &amp; Further Reading</h2>
+      <ol class="refs">
+        <li><a href="https://arxiv.org/abs/2209.15189" target="_blank" rel="noopener noreferrer">Learning by Distilling Context</a> <span>— Charlie Snell, Dan Klein, Ruiqi Zhong (2022)</span></li>
+        <li><a href="https://arxiv.org/abs/2602.12275" target="_blank" rel="noopener noreferrer">On-Policy Context Distillation for Language Models (OPCD)</a> <span>— Tianzhu Ye, Li Dong, Xun Wu, Shaohan Huang, Furu Wei (Microsoft Research, 2026)</span></li>
+        <li><a href="https://arxiv.org/abs/2504.13837" target="_blank" rel="noopener noreferrer">Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?</a> <span>— Yang Yue, Zhiqi Chen, Rui Lu et al. (2025)</span></li>
+        <li><a href="https://arxiv.org/abs/2506.20512" target="_blank" rel="noopener noreferrer">OctoThinker: Mid-training Incentivizes Reinforcement Learning Scaling</a> <span>— Zengzhi Wang, Fan Zhou, Xuefeng Li, Pengfei Liu (2025)</span></li>
+        <li><a href="https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills" target="_blank" rel="noopener noreferrer">Equipping agents for the real world with Agent Skills</a> <span>— Anthropic Engineering (Oct 2025) &amp; <a href="https://agentskills.io" target="_blank" rel="noopener noreferrer">agentskills.io</a></span></li>
+        <li><a href="https://mercor.com" target="_blank" rel="noopener noreferrer">Mercor (APEX / APEX-Agents)</a>, <span><a href="https://scale.com" target="_blank" rel="noopener noreferrer">Scale AI (RL Environments)</a>, and <a href="https://www.surgehq.ai" target="_blank" rel="noopener noreferrer">Surge AI</a> public documentation on expert workflows and RL simulation environments (2025–2026)</span></li>
+      </ol>
+
+      <p class="ft">Note: The training pipeline outlined here is an engineering hypothesis synthesized from public papers and industry trends rather than a confirmed recipe from any closed lab. Figure 1 schematically shows skill/expert sessions producing artifacts and raw traces for midtraining and bare-prompt rollouts/online RL; Figure 2 contrasts direct RL against raw-trace midtraining lifting bare $\text{pass}@N$; Figure 3 depicts the skill-to-weights flywheel. Step counts, lane counts, and bar heights are conceptual.</p>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" defer></script>
+
+  <!-- Desk theme sync, scroll progress, and KaTeX -->
+  <script>
+    (function () {
+      const embedded = window.self !== window.top;
+      if (embedded) document.documentElement.classList.add("dz-embedded");
+
+      function applyDeskLight(light) {
+        const theme = light === "night" || light === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("btn-standalone-theme");
+        if (btn) btn.textContent = theme === "dark" ? "☾" : "☀";
+      }
+      const urlTheme = new URLSearchParams(location.search).get("theme");
+      const saved = localStorage.getItem("dz_desk_light");
+      applyDeskLight(urlTheme || saved || "day");
+
+      window.addEventListener("message", (e) => {
+        if (e.data && e.data.type === "dz-theme") applyDeskLight(e.data.light);
+      });
+      document.getElementById("btn-standalone-theme")?.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "day" : "night";
+        localStorage.setItem("dz_desk_light", next);
+        applyDeskLight(next);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && embedded) window.parent.postMessage({ type: "dz-close-reader" }, "*");
+      });
+
+      const prog = document.getElementById("read-progress");
+      function onScroll() {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0).toFixed(1) + "%";
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      window.addEventListener("DOMContentLoaded", () => {
+        if (typeof window.renderMathInElement === "function") {
+          window.renderMathInElement(document.body, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+            ],
+            throwOnError: false,
+            strict: false,
+          });
+        }
+      });
+    })();
+  </script>
+
+  <!-- 3 Interactive Draggable Three.js 3D Diagrams (English localized) -->
+  <script>
+    window.addEventListener("load", function () {
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+      const ss = (a, b, t) => { const x = cl((t - a) / (b - a)); return x * x * (3 - 2 * x); };
+      const ease = (p) => { p = cl(p); return p < 0.5 ? 2 * p * p : 1 - ((-2 * p + 2) ** 2) / 2; };
+      const lerp = (a, b, p) => a + (b - a) * p;
+      const FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif';
+
+      if (!window.THREE) {
+        document.querySelectorAll(".cvw").forEach((c) => (c.style.display = "none"));
+        return;
+      }
+
+      const probe = document.createElement("i");
+      probe.style.display = "none";
+      document.body.appendChild(probe);
+      const col = (v) => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+      const std = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.05 });
+      const tr = (c, o) => new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, roughness: 0.6 });
+      const M = {
+        sl: std(0x5d7083), slL: std(0xd6dee5), tok: std(0x1d262f), par: std(0x5c8ab0), tb: std(0x9fb0bf), bad: std(0xd8402c), sage: std(0x4c7c5c),
+        y: new THREE.MeshStandardMaterial({ color: 0xffd84a, emissive: 0xffc21a, emissiveIntensity: 0.42, roughness: 0.4 }),
+        ghost: tr(0x9fb0bf, 0.3), redT: tr(0xd8402c, 0.28), yT: tr(0xffd84a, 0.24), sageT: tr(0x4c7c5c, 0.24),
+      };
+      const P = {};
+      const labels = [];
+      const FIGS = [];
+      function applyPal() {
+        const bg = new THREE.Color(col("--pn"));
+        P.d = bg.r + bg.g + bg.b < 1.5;
+        P.sl = new THREE.Color(P.d ? 0x7c8e9e : 0x5d7083);
+        P.slL = new THREE.Color(P.d ? 0x353b42 : 0xd8d2c6);
+        M.sl.color.copy(P.sl);
+        M.slL.color.copy(P.slL);
+        M.tok.color.set(P.d ? 0x2c343d : 0x232629);
+        M.tb.color.set(P.d ? 0x2a2f35 : 0xb5afa2);
+        M.ghost.color.set(P.d ? 0x6b7b8a : 0xa9a295);
+        M.sage.color.set(P.d ? 0x6fa682 : 0x457355);
+        FIGS.forEach((f) => {
+          f.S.background = bg;
+          f.S.fog.color.copy(bg);
+          f.hemi.intensity = P.d ? 0.64 : 0.88;
+          f.hemi.groundColor.set(P.d ? 0x1a1e24 : 0xc4bdb0);
+          f.floor.material.opacity = P.d ? 0.42 : 0.13;
+        });
+        labels.forEach((l) => l.draw());
+      }
+
+      const g0 = document.createElement("canvas").getContext("2d");
+      const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+      function tex(w, h, draw) {
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        const g = c.getContext("2d"), t = new THREE.CanvasTexture(c);
+        t.anisotropy = 4;
+        const o = { t, draw: () => { g.clearRect(0, 0, w, h); draw(g, w, h); t.needsUpdate = true; } };
+        labels.push(o); o.draw(); return o;
+      }
+      function pill(text, kind, wide, size = 1) {
+        let cur = text; const fs = 54, pad = 30; g0.font = `700 ${fs}px ${FONT}`;
+        const w = Math.ceil(Math.max(g0.measureText(wide || text).width, g0.measureText(text).width)) + pad * 2, h = Math.round(fs * 1.62);
+        const o = tex(w, h, (g, W, H) => {
+          const bg = kind === "key" ? "#ffd84a" : kind === "bad" ? "#d8402c" : kind === "sage" ? "#457355" : col("--card");
+          const fg = kind === "key" ? "#1e1d1a" : kind === "bad" || kind === "sage" ? "#ffffff" : col("--ink");
+          g.fillStyle = bg; rr(g, 3, 3, W - 6, H - 6, (H - 6) / 2); g.fill();
+          if (!kind) { g.lineWidth = 4; g.strokeStyle = col("--ln"); g.stroke(); }
+          g.fillStyle = fg; g.font = `700 ${fs}px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(cur, W / 2, H / 2 + 2);
+        });
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: o.t, depthTest: false, transparent: true }));
+        sp.renderOrder = 20;
+        const k = 0.0036 * size; sp.scale.set(w * k, h * k, 1);
+        sp.userData.base = sp.scale.clone();
+        sp.userData.set = (v) => { if (v !== cur) { cur = v; o.draw(); } };
+        sp.visible = false; return sp;
+      }
+      const KC = {
+        tok: ["#1e2328", "#ffffff"],
+        y: ["#ffd84a", "#1e1d1a"],
+        bad: ["#d8402c", "#ffffff"],
+        f: ["#d6d0c4", "#545047"],
+        sage: ["#457355", "#ffffff"],
+      };
+      function card(text, kind, w = 0.85, h = 0.58, sub) {
+        const [BG, FG] = KC[kind];
+        const o = tex(384, Math.round(384 * h / w), (g, W, H) => {
+          g.fillStyle = BG; g.fillRect(0, 0, W, H); g.fillStyle = FG; g.textAlign = "center"; g.textBaseline = "middle";
+          let fs = Math.round(H * (sub ? 0.34 : 0.42)); g.font = `800 ${fs}px ${FONT}`;
+          while (g.measureText(text).width > W * 0.88 && fs > 12) { fs -= 2; g.font = `800 ${fs}px ${FONT}`; }
+          if (sub) {
+            let sfs = Math.round(H * 0.2); g.font = `700 ${sfs}px ${FONT}`;
+            while (g.measureText(sub).width > W * 0.88 && sfs > 10) { sfs -= 2; g.font = `700 ${sfs}px ${FONT}`; }
+            g.globalAlpha = 0.78; g.fillText(sub, W / 2, H * 0.26);
+            g.globalAlpha = 1; g.font = `800 ${fs}px ${FONT}`; g.fillText(text, W / 2, H * 0.65);
+          } else g.fillText(text, W / 2, H / 2 + fs * 0.04);
+        });
+        const face = new THREE.MeshBasicMaterial({ map: o.t }), side = new THREE.MeshStandardMaterial({ color: BG, roughness: 0.5 });
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), [side, side, side, side, face, side]); m.castShadow = true; m.visible = false; return m;
+      }
+      let lsc = 1;
+      const pop = (o, s) => { s = cl(s); o.visible = s > 0.002; if (!o.visible) return; const f = s < 1 ? s * (1 + 0.28 * Math.sin(Math.PI * s)) : 1; if (o.userData.base) o.scale.copy(o.userData.base).multiplyScalar(f * lsc); else o.scale.setScalar(f); };
+      const box = (w, h, d, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.castShadow = true; o.receiveShadow = true; return o; };
+      const ball = (r, m) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), m); o.castShadow = true; return o; };
+      const gtex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, "rgba(255,216,74,.88)"); r.addColorStop(0.35, "rgba(255,200,40,.35)"); r.addColorStop(1, "rgba(255,216,74,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+      function pulse(r = 0.13) { const g = new THREE.Group(), s = ball(r, M.y); s.castShadow = false; const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: gtex, transparent: true, depthWrite: false })); h.scale.set(r * 8, r * 8, 1); g.add(s, h); g.visible = false; return g; }
+      const V = (x, y, z) => new THREE.Vector3(x, y, z);
+      const V3 = () => new THREE.Vector3();
+      const setP = (p, v, on = true) => { p.visible = !!v && on; if (v) p.position.copy(v); };
+
+      applyPal();
+
+      // ================================================================
+      // Figure 1 (#f-cd): Skill/Expert -> Raw Traces + Artifact -> Midtrain & Bare Rollouts -> Weights
+      // ================================================================
+      function sContextDistill() {
+        const g = new THREE.Group();
+        const LX = -4.25, CX = 0, RX = 4.25;
+        const yc = new THREE.Color(0xffd84a);
+
+        const p1 = box(3.25, 0.14, 3.1, M.tb); p1.position.set(LX, 0.07, 0.15); g.add(p1);
+        const p2Mat = new THREE.MeshStandardMaterial({ color: 0xb5afa2, emissive: 0xffc21a, emissiveIntensity: 0, roughness: 0.55 });
+        const p2 = box(2.95, 0.14, 3.1, p2Mat); p2.position.set(CX, 0.07, 0.15); g.add(p2);
+        const p3 = box(3.25, 0.14, 3.1, M.tb); p3.position.set(RX, 0.07, 0.15); g.add(p3);
+
+        const railL = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.04, 0.16), M.slL); railL.position.set(-2.08, 0.12, 0.55); g.add(railL);
+        const railR = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.04, 0.16), M.slL); railR.position.set(2.08, 0.12, 0.55); g.add(railR);
+
+        const skillCards = [
+          card("SKILL.md", "sage", 1.12, 0.52, "Checklist"),
+          card("Expert Vibe", "sage", 1.12, 0.52, "Multi-Turn"),
+        ];
+        skillCards[0].position.set(LX - 0.65, 0.72, -0.78);
+        skillCards[1].position.set(LX + 0.65, 0.72, -0.78);
+        skillCards.forEach((c) => g.add(c));
+
+        const rawItems = [
+          ["f", "Raw Trace", "w/ Skill"],
+          ["tok", "Debug Fix", "Full Loop"],
+          ["y", "Artifact", "Verifier"],
+        ];
+        const rawCards = rawItems.map((it, i) => {
+          const c = card(it[1], it[0], 0.96, 0.54, it[2]);
+          c.position.set(LX + (-1.0 + i * 1.0), 0.52, 0.92);
+          g.add(c);
+          return c;
+        });
+
+        const mtBadge = card("Midtrain", "sage", 1.24, 0.52, "Raw Traces");
+        mtBadge.position.set(CX, 1.48, -0.72);
+        g.add(mtBadge);
+
+        const rollSpecs = [
+          { x: CX - 0.9, z: 0.85, win: false, t: "Miss", s: "Drop" },
+          { x: CX,       z: 0.85, win: true,  t: "Bare Pass", s: "on-policy" },
+          { x: CX + 0.9, z: 0.85, win: true,  t: "Bare Pass", s: "on-policy" },
+        ];
+        const rollCards = rollSpecs.map((r) => {
+          const c = card(r.t, r.win ? "y" : "bad", 0.84, 0.52, r.s);
+          c.position.set(r.x, 0.58, r.z);
+          g.add(c);
+          return { c, ...r };
+        });
+
+        const NY = 0.46;
+        const pts = [], nodeMats = [], edges = [];
+        const xs = [-0.95, 0, 0.95], zs = [-0.65, 0.05, 0.75];
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            const pt = V(RX + xs[c], NY, zs[r]);
+            pts.push(pt);
+            const mat = new THREE.MeshStandardMaterial({ color: 0x5d7083, emissive: 0xffc21a, emissiveIntensity: 0, roughness: 0.48 });
+            const sp = ball(0.14, mat); sp.position.copy(pt); g.add(sp);
+            nodeMats.push(mat);
+          }
+        }
+        const cylGeo = new THREE.CylinderGeometry(0.028, 0.028, 1, 10);
+        const upV = V(0, 1, 0);
+        for (let c = 0; c < 2; c++) {
+          for (let r1 = 0; r1 < 3; r1++) {
+            for (let r2 = 0; r2 < 3; r2++) {
+              const a = pts[r1 * 3 + c], b = pts[r2 * 3 + c + 1];
+              const dir = b.clone().sub(a), len = dir.length();
+              const isMain = (r1 === 1 && r2 === 1) || (c === 0 && (r1 === 0 || r1 === 2) && r2 === 1) || (c === 1 && r1 === 1 && (r2 === 0 || r2 === 2));
+              const mat = new THREE.MeshStandardMaterial({ color: 0xd6dee5, emissive: 0xffc21a, emissiveIntensity: 0, roughness: 0.45 });
+              const m = new THREE.Mesh(cylGeo, mat);
+              m.position.copy(a).add(b).multiplyScalar(0.5);
+              m.scale.set(1, len, 1);
+              m.quaternion.setFromUnitVectors(upV, dir.normalize());
+              g.add(m);
+              edges.push({ m, mat, isMain, len });
+            }
+          }
+        }
+        const onePrompt = card("Prompt", "tok", 0.88, 0.54, "No Skill"); onePrompt.position.set(RX - 0.82, 1.72, 0.05); g.add(onePrompt);
+        const oneAns = card("One-Shot", "y", 0.96, 0.58, "Direct Pass"); oneAns.position.set(RX + 0.82, 1.72, 0.05); g.add(oneAns);
+
+        const pOrb1 = pulse(0.12), pOrb2 = pulse(0.13); g.add(pOrb1, pOrb2);
+
+        const banner = pill("Step 1: Skills / Experts produce strong artifacts & raw traces", null, "Step 3: Harvest skill-free traces or run Online RL → One-Shot", 0.8);
+        banner.position.set(0, 4.35, 0);
+        const h1 = pill("1. Skills / Experts", null, null, 0.76); h1.position.set(LX, 3.42, 0);
+        const h2 = pill("2. Midtrain + Bare Rollout", null, null, 0.76); h2.position.set(CX, 3.42, 0);
+        const h3 = pill("3. Online RL / Weights", null, null, 0.76); h3.position.set(RX, 3.42, 0);
+        const tagMid = pill("No rewrite needed to lift bare pass@N", "sage", null, 0.68); tagMid.position.set(CX, 2.55, 0.1);
+        const tagWin = pill("No Skill · One-Shot", "key", null, 0.76); tagWin.position.set(RX, 2.62, 0.1);
+        const b1 = pill("Raw traces + Verifier", null, null, 0.66); b1.position.set(LX, 0.18, 2.02);
+        const b2 = pill("Large-N bare sampling", null, null, 0.66); b2.position.set(CX, 0.18, 2.02);
+        const b3 = pill("Context → Weights", null, null, 0.66); b3.position.set(RX, 0.18, 2.02);
+        [banner, h1, h2, h3, tagMid, tagWin, b1, b2, b3].forEach((p) => g.add(p));
+
+        const MAIN_NODES = [0, 2, 3, 4, 5, 6, 8];
+        return {
+          g, dur: 14.4, cam: [0, 5.9, 15.2], tgt: [0, 1.38, 0.1],
+          up(t) {
+            if (t < 4.4) banner.userData.set("Step 1: Skills / Experts produce strong artifacts & raw traces");
+            else if (t < 9.0) banner.userData.set("Step 2: Raw traces into Midtrain → strip skills & roll out");
+            else banner.userData.set("Step 3: Harvest skill-free traces or run Online RL → One-Shot");
+
+            [banner, h1, h2, h3, b1, b2, b3].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+
+            skillCards.forEach((c, i) => pop(c, ss(0.4 + i * 0.35, 0.75 + i * 0.35, t)));
+            rawCards.forEach((c, i) => pop(c, ss(1.2 + i * 0.65, 1.6 + i * 0.65, t)));
+
+            let o1 = null;
+            if (t >= 3.7 && t < 4.9) {
+              const u = ease((t - 3.7) / 1.2);
+              o1 = V(lerp(LX + 1.15, CX, u), 0.72 + Math.sin(u * Math.PI) * 0.4, 0.35);
+            } else if (t >= 8.2 && t < 9.5) {
+              const u = ease((t - 8.2) / 1.3);
+              o1 = V(lerp(CX + 0.9, RX, u), 1.05 + Math.sin(u * Math.PI) * 0.45, 0.15);
+            }
+            setP(pOrb1, o1);
+
+            pop(mtBadge, ss(4.7, 5.15, t));
+            const midGlow = ss(4.9, 5.8, t) * (1 - ss(8.8, 9.6, t) * 0.6);
+            p2Mat.color.copy(P.d ? new THREE.Color(0x2a2f35) : new THREE.Color(0xb5afa2)).lerp(yc, midGlow * 0.2);
+            p2Mat.emissiveIntensity = midGlow * 0.22;
+
+            rollCards.forEach((r, i) => {
+              const ap = ss(5.6 + i * 0.45, 6.05 + i * 0.45, t);
+              const fadeBad = r.win ? 1 : 1 - 0.55 * ss(7.4, 8.2, t);
+              r.c.position.y = r.win ? lerp(0.58, 0.92, ss(7.4, 8.2, t)) : 0.48;
+              pop(r.c, ap * fadeBad);
+            });
+            pop(tagMid, ss(6.2, 6.6, t));
+
+            const absorb = ss(9.2, 10.9, t);
+            edges.forEach((e) => {
+              const k = e.isMain ? absorb : 0;
+              e.m.scale.set(1 + 2.0 * k, e.len, 1 + 2.0 * k);
+              e.mat.color.copy(P.slL).lerp(yc, k);
+              e.mat.emissiveIntensity = 0.48 * k;
+            });
+            nodeMats.forEach((m, idx) => {
+              const k = MAIN_NODES.includes(idx) ? absorb : 0;
+              m.color.copy(P.sl).lerp(yc, k * 0.85);
+              m.emissiveIntensity = 0.4 * k;
+            });
+
+            pop(onePrompt, ss(10.8, 11.2, t));
+            if (t >= 11.25 && t < 12.25) {
+              const u = ease((t - 11.25) / 1.0);
+              setP(pOrb2, V(lerp(RX - 0.65, RX + 0.65, u), 1.72 + Math.sin(u * Math.PI) * 0.36, 0.25));
+            } else pOrb2.visible = false;
+            pop(oneAns, ss(12.05, 12.45, t));
+            pop(tagWin, ss(12.2, 12.6, t));
+          },
+        };
+      }
+
+      // ================================================================
+      // Figure 2 (#f-passn): Raw Traces in Midtrain Lift Bare pass@N -> Online RL
+      // ================================================================
+      function sMidtrainPassN() {
+        const g = new THREE.Group();
+        const LX = -3.5, RX = 3.5;
+        const yc = new THREE.Color(0xffd84a);
+
+        const div = box(0.03, 0.02, 4.7, M.slL); div.position.set(0, 0.01, 0.25); div.castShadow = false; g.add(div);
+        const baseL = box(4.9, 0.14, 4.1, M.tb); baseL.position.set(LX, 0.07, 0.25); g.add(baseL);
+        const baseRMat = new THREE.MeshStandardMaterial({ color: 0xb5afa2, emissive: 0xffc21a, emissiveIntensity: 0, roughness: 0.55 });
+        const baseR = box(4.9, 0.14, 4.1, baseRMat); baseR.position.set(RX, 0.07, 0.25); g.add(baseR);
+
+        const ZLANES = [1.85, 1.32, 0.79, 0.26];
+        const mkLanes = (cx, winIdx) => {
+          const gate = box(0.08, 0.78, 2.05, M.yT);
+          gate.position.set(cx + 1.88, 0.53, 1.05);
+          gate.castShadow = false;
+          g.add(gate);
+          return ZLANES.map((z, li) => {
+            const isWin = winIdx.includes(li);
+            const steps = [];
+            for (let s = 0; s < 4; s++) {
+              const m = box(0.58, 0.24, 0.32, M.slL);
+              m.position.set(cx - 1.55 + s * 0.88, 0.26, z);
+              m.visible = false;
+              g.add(m);
+              steps.push(m);
+            }
+            return { z, li, isWin, steps };
+          });
+        };
+        const lanesL = mkLanes(LX, []);
+        const lanesR = mkLanes(RX, [1, 2]);
+
+        const mtTiles = [0, 1, 2].map((i) => {
+          const c = card(i === 0 ? "Raw Trace" : i === 1 ? "Vibe Fix" : "Workflow", "sage", 0.96, 0.44);
+          c.position.set(RX + (-1.15 + i * 1.15), 2.1, 1.05);
+          g.add(c);
+          return c;
+        });
+
+        const BG = new THREE.BoxGeometry(0.74, 1, 0.74); BG.translate(0, 0.5, 0);
+        const pNL = new THREE.Mesh(BG, M.bad); pNL.castShadow = pNL.receiveShadow = true; pNL.position.set(LX - 0.95, 0.14, -1.05); g.add(pNL);
+        const p1L = new THREE.Mesh(BG, M.bad); p1L.castShadow = p1L.receiveShadow = true; p1L.position.set(LX + 0.95, 0.14, -1.05); g.add(p1L);
+        const pNR = new THREE.Mesh(BG, M.par); pNR.castShadow = pNR.receiveShadow = true; pNR.position.set(RX - 0.95, 0.14, -1.05); g.add(pNR);
+        const p1R = new THREE.Mesh(BG, M.y);   p1R.castShadow = p1R.receiveShadow = true; p1R.position.set(RX + 0.95, 0.14, -1.05); g.add(p1R);
+
+        const pOrb1 = pulse(0.11), pOrb2 = pulse(0.11); g.add(pOrb1, pOrb2);
+
+        const banner = pill("Step 1: Right blends raw Skill/Vibe traces into Midtrain", null, "Result: Bare pass@N lifts > 0, then Online RL sharpens pass@1", 0.8);
+        banner.position.set(0, 4.55, 0);
+        const hL = pill("Direct Bare RL (No Midtrain)", null, null, 0.78); hL.position.set(LX, 3.82, 0);
+        const hR = pill("Raw Midtrain → Skill-Free RL", null, null, 0.78); hR.position.set(RX, 3.82, 0);
+        const resL = pill("All fail: zero RL reward signal", "bad", null, 0.74); resL.position.set(LX, 3.08, 0.12);
+        const resR = pill("Bare wins → pass@1 jumps", "key", null, 0.74); resR.position.set(RX, 3.08, 0.12);
+
+        const lbPNL = pill("pass@N ≈ 0", "bad", null, 0.66);
+        const lbP1L = pill("pass@1 ≈ 0", "bad", null, 0.66);
+        const lbPNR = pill("Bare pass@N", null, null, 0.66);
+        const lbP1R = pill("pass@1", "key", null, 0.68);
+        [banner, hL, hR, resL, resR, lbPNL, lbP1L, lbPNR, lbP1R].forEach((p) => g.add(p));
+
+        return {
+          g, dur: 14.4, cam: [0, 6.7, 14.9], tgt: [0, 1.4, 0.18],
+          up(t) {
+            if (t < 3.6) banner.userData.set("Step 1: Right blends raw Skill/Vibe traces into Midtrain");
+            else if (t < 8.4) banner.userData.set("Step 2: Drop skills & roll out — Right hits bare wins");
+            else banner.userData.set("Result: Bare pass@N lifts > 0, then Online RL sharpens pass@1");
+
+            [banner, hL, hR, lbPNL, lbP1L, lbPNR, lbP1R].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+
+            const mtIn = ss(0.6, 1.2, t);
+            const mtDrop = ss(1.5, 3.1, t);
+            mtTiles.forEach((c) => {
+              c.position.y = lerp(2.05, 0.28, ease(mtDrop));
+              pop(c, mtIn * (1 - ss(2.8, 3.3, t)));
+            });
+            const baseGlow = ss(2.1, 3.1, t) * (1 - ss(3.5, 4.6, t) * 0.65);
+            baseRMat.color.copy(P.d ? new THREE.Color(0x2a2f35) : new THREE.Color(0xb5afa2)).lerp(yc, baseGlow * 0.25);
+            baseRMat.emissiveIntensity = baseGlow * 0.28;
+
+            const rlAmp = ss(8.5, 11.4, t);
+            const upLanes = (lanes, isRight) => {
+              lanes.forEach(({ li, isWin, steps }) => {
+                const t0 = 3.8 + li * 0.35;
+                steps.forEach((m, si) => {
+                  const ap = ss(t0 + si * 0.36, t0 + si * 0.36 + 0.25, t);
+                  const stopped = !isWin && si === 3;
+                  m.visible = ap > 0.02 && !stopped;
+                  const lift = isWin ? 0.18 * rlAmp : 0;
+                  m.position.y = 0.26 + lift;
+                  m.scale.setScalar(Math.max(0.001, ap * (isWin ? 1 + 0.08 * rlAmp : 1)));
+                  const failHit = ss(t0 + 1.15, t0 + 1.4, t);
+                  if (!isWin && failHit > 0.25) m.material = M.bad;
+                  else if (isWin && ss(t0 + 1.3, t0 + 1.55, t) > 0.2) m.material = M.y;
+                  else m.material = isRight ? M.par : M.slL;
+                });
+              });
+            };
+            upLanes(lanesL, false);
+            upLanes(lanesR, true);
+
+            if (t >= 8.2 && t < 10.6) {
+              const u = ease((t - 8.2) / 2.4);
+              setP(pOrb1, V(lerp(RX + 1.5, RX + 0.95, u), 0.75 + Math.sin(u * Math.PI) * 0.75, lerp(ZLANES[1], -1.05, u)));
+              setP(pOrb2, V(lerp(RX + 1.5, RX + 0.95, u), 0.75 + Math.sin(u * Math.PI) * 0.75, lerp(ZLANES[2], -1.05, u)));
+            } else { pOrb1.visible = false; pOrb2.visible = false; }
+
+            const hPNL = 0.14;
+            const hP1L = 0.12;
+            const hPNR = Math.max(0.14, 0.14 + 1.72 * ss(4.9, 7.6, t));
+            const hP1R = Math.max(0.14, 0.14 + 0.32 * ss(5.6, 7.6, t) + 1.32 * rlAmp);
+            pNL.scale.y = hPNL;
+            p1L.scale.y = hP1L;
+            pNR.scale.y = hPNR;
+            p1R.scale.y = hP1R;
+
+            lbPNL.position.set(LX - 0.95, 0.48 + hPNL, -1.05);
+            lbP1L.position.set(LX + 0.95, 0.48 + hP1L, -1.05);
+            lbPNR.position.set(RX - 0.95, 0.48 + hPNR, -1.05);
+            lbP1R.position.set(RX + 0.95, 0.48 + hP1R, -1.05);
+
+            pop(resL, ss(6.8, 7.2, t));
+            pop(resR, ss(9.2, 9.6, t));
+          },
+        };
+      }
+
+      // ================================================================
+      // Figure 3 (#f-flywheel): The Skill Distillation Flywheel
+      // ================================================================
+      function sSkillFlywheel() {
+        const g = new THREE.Group();
+        const yc = new THREE.Color(0xffd84a);
+
+        const coreBase = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.32, 0.22, 24), M.tb);
+        coreBase.position.set(0, 0.11, 0); coreBase.receiveShadow = coreBase.castShadow = true; g.add(coreBase);
+        const rings = [];
+        for (let i = 0; i < 5; i++) {
+          const mat = new THREE.MeshStandardMaterial({ color: 0x5d7083, emissive: 0xffc21a, emissiveIntensity: 0, roughness: 0.42 });
+          const r = new THREE.Mesh(new THREE.CylinderGeometry(0.84 - i * 0.04, 0.88 - i * 0.04, 0.24, 24), mat);
+          r.position.set(0, 0.36 + i * 0.3, 0);
+          r.castShadow = r.receiveShadow = true;
+          g.add(r);
+          rings.push({ mesh: r, mat });
+        }
+
+        const ST = [
+          { x: -4.2, z: 1.75,  k: "sage", t: "Experts",  s: "Tacit Know-How", lb: "1. Write Skills / Vibe",    ly: 0.2,  lz: 2.82 },
+          { x: 4.2,  z: 1.75,  k: "tok",  t: "SKILL.md", s: "Artifact+Trace", lb: "2. Artifacts & Raw Traces", ly: 0.2,  lz: 2.82 },
+          { x: 4.2,  z: -1.75, k: "tok",  t: "Midtrain", s: "Bare Rollout+RL", lb: "3. Midtrain → Bare RL",   ly: 2.05, lz: -1.75 },
+          { x: -4.2, z: -1.75, k: "y",    t: "One-Shot", s: "Skill Retires",  lb: "4. Absorbed → Harder Work", ly: 2.05, lz: -1.75 },
+        ];
+        const stCards = [];
+        const stPills = [];
+        ST.forEach((st) => {
+          const pad = box(1.9, 0.14, 1.25, M.tb); pad.position.set(st.x, 0.07, st.z); g.add(pad);
+          const c = card(st.t, st.k, 1.32, 0.72, st.s);
+          c.position.set(st.x, 0.62, st.z);
+          g.add(c);
+          stCards.push(c);
+          const p = pill(st.lb, st.k === "y" ? "key" : null, null, 0.74);
+          p.position.set(st.x, st.ly, st.lz);
+          g.add(p);
+          stPills.push(p);
+        });
+
+        const loopPts = [
+          V(-4.2, 0.32, 1.75),
+          V(0, 0.32, 2.35),
+          V(4.2, 0.32, 1.75),
+          V(4.95, 0.32, 0),
+          V(4.2, 0.32, -1.75),
+          V(0, 0.32, -2.35),
+          V(-4.2, 0.32, -1.75),
+          V(-4.95, 0.32, 0),
+        ];
+        const loopCurve = new THREE.CatmullRomCurve3(loopPts, true);
+        const loopTube = new THREE.Mesh(new THREE.TubeGeometry(loopCurve, 96, 0.048, 8, true), M.slL);
+        loopTube.castShadow = true;
+        g.add(loopTube);
+
+        const feedCurve = new THREE.QuadraticBezierCurve3(V(4.2, 0.45, -1.75), V(2.1, 1.65, -0.95), V(0, 1.45, 0));
+        const feedTube = new THREE.Mesh(new THREE.TubeGeometry(feedCurve, 36, 0.04, 8, false), M.yT);
+        g.add(feedTube);
+
+        const pA = pulse(0.14), pB = pulse(0.12), pFeed = pulse(0.13);
+        g.add(pA, pB, pFeed);
+
+        const banner = pill("Skill Flywheel: Packaging human know-how into distillation fuel", null, "Each cycle: old skills sink into weights, raising the frontier floor", 0.82);
+        banner.position.set(0, 4.35, 0);
+        const coreLb = pill("Model Weights", "key", null, 0.8); coreLb.position.set(0, 2.52, 0);
+        g.add(banner, coreLb);
+
+        return {
+          g, dur: 13.6, cam: [0, 6.9, 14.8], tgt: [0, 1.28, 0.1],
+          up(t) {
+            if (t < 6.4) banner.userData.set("Skill Flywheel: Packaging human know-how into distillation fuel");
+            else banner.userData.set("Each cycle: old skills sink into weights, raising the frontier floor");
+
+            pop(banner, ss(0.15, 0.45, t));
+            pop(coreLb, ss(0.3, 0.65, t));
+            stCards.forEach((c, i) => pop(c, ss(0.4 + i * 0.45, 0.8 + i * 0.45, t)));
+            stPills.forEach((p, i) => pop(p, ss(0.6 + i * 0.45, 1.0 + i * 0.45, t)));
+
+            const u1 = ((t - 0.8) / 6.2) % 1;
+            const u2 = ((t + 2.3) / 6.2) % 1;
+            if (t >= 0.8) {
+              setP(pA, loopCurve.getPoint((u1 + 1) % 1));
+              setP(pB, loopCurve.getPoint((u2 + 1) % 1));
+            } else { pA.visible = false; pB.visible = false; }
+
+            const feedPhase = ((t - 2.6) % 2.2) / 2.2;
+            if (t >= 2.6 && feedPhase < 0.72) {
+              setP(pFeed, feedCurve.getPoint(ease(feedPhase / 0.72)));
+            } else pFeed.visible = false;
+
+            rings.forEach((rg, i) => {
+              const k = ss(2.8 + i * 1.65, 3.6 + i * 1.65, t);
+              rg.mat.color.copy(P.sl).lerp(yc, k * 0.9);
+              rg.mat.emissiveIntensity = 0.46 * k;
+              rg.mesh.scale.set(1 + 0.08 * k, 1, 1 + 0.08 * k);
+            });
+          },
+        };
+      }
+
+      function makeFig(el, sc) {
+        const cv = el.querySelector("canvas"), S = new THREE.Scene(); S.fog = new THREE.Fog(0xf2ece0, 40, 90);
+        const hemi = new THREE.HemisphereLight(0xffffff, 0xc4bdb0, 0.88); S.add(hemi);
+        const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(6, 14, 9); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+        Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 45 }); sun.shadow.bias = -0.0004; S.add(sun);
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShadowMaterial({ opacity: 0.13 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; S.add(floor);
+        sc.g.visible = true; S.add(sc.g);
+        const f = { el, cv, S, sc, hemi, floor, cam: new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 200), R: null, t: reduce ? sc.dur : 0, play: !reduce, vis: false, yaw: 0, pitch: 0, w: 0, h: 0, fit: 1, lsc: 1, bp: V3(), bt: V3(), tv: V3(), sph: new THREE.Spherical() };
+        const o = new IntersectionObserver((es) => { for (const e of es) f.vis = e.isIntersecting; }, { rootMargin: "200px 0px" });
+        o.observe(el); f.io = o;
+        el.querySelector(".rp").onclick = () => { f.t = 0; f.play = true; };
+        let drag = null;
+        cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, yaw: f.yaw, pitch: f.pitch }; cv.style.cursor = "grabbing"; });
+        cv.addEventListener("pointermove", (e) => { if (!drag) return; f.yaw = cl(drag.yaw - (e.clientX - drag.x) * 0.006, -1.15, 1.15); if (e.pointerType === "mouse") f.pitch = cl(drag.pitch + (e.clientY - drag.y) * 0.004, -0.45, 0.55); });
+        const up = () => { drag = null; cv.style.cursor = "grab"; };
+        cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); cv.addEventListener("pointerleave", up);
+        FIGS.push(f); return f;
+      }
+
+      const SCN = { "f-cd": sContextDistill, "f-passn": sMidtrainPassN, "f-flywheel": sSkillFlywheel };
+      const VIEW = { "f-cd": [0.80, 0.02], "f-passn": [0.80, 0.02], "f-flywheel": [0.80, 0.02] };
+      Object.keys(SCN).forEach((id) => { const el = document.getElementById(id); if (!el) return; const sc = SCN[id](); sc.zoom = VIEW[id][0]; sc.oy = VIEW[id][1]; makeFig(el, sc); });
+      applyPal();
+
+      const mo = new MutationObserver(applyPal);
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
+
+      let last = performance.now(), clock = 0;
+      function frame(now) {
+        requestAnimationFrame(frame);
+        if (document.hidden) { last = now; return; }
+        const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
+        for (const f of FIGS) {
+          if (!f.vis) continue;
+          if (!f.R) {
+            f.R = new THREE.WebGLRenderer({ canvas: f.cv, antialias: true });
+            f.R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+            f.R.shadowMap.enabled = true; f.R.shadowMap.type = THREE.PCFSoftShadowMap;
+          }
+          const w = f.cv.clientWidth, h = f.cv.clientHeight; if (!w || !h) continue;
+          if (w !== f.w || h !== f.h) { f.w = w; f.h = h; f.R.setSize(w, h, false); f.cam.setViewOffset(w, h, 0, h * f.sc.oy, w, h); f.cam.updateProjectionMatrix(); f.fit = Math.max(1, Math.pow(1.78 / (w / h), 1.15)); f.lsc = Math.max(1, Math.pow(470 / h, 0.8)); }
+          if (f.play) { f.t += dt; if (f.t > f.sc.dur + 2.5) { if (reduce) { f.play = false; f.t = f.sc.dur; } else f.t = 0; } }
+          lsc = f.lsc; f.sc.up(Math.min(f.t, f.sc.dur));
+          f.bp.set(...f.sc.cam); f.bt.set(...f.sc.tgt);
+          f.sph.setFromVector3(f.tv.copy(f.bp).sub(f.bt));
+          f.sph.theta += f.yaw + (reduce ? 0 : Math.sin(clock * 0.22 + f.sc.dur) * 0.1);
+          f.sph.phi = cl(f.sph.phi - f.pitch, 0.2, 1.45);
+          f.sph.radius *= f.fit * f.sc.zoom;
+          f.cam.position.copy(f.bt).add(f.tv.setFromSpherical(f.sph)); f.cam.lookAt(f.bt);
+          f.R.render(f.S, f.cam);
+        }
+      }
+      requestAnimationFrame(frame);
+    });
+  </script>
+</body>
+</html>

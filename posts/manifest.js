@@ -28,6 +28,30 @@ window.BLOG_POSTS = [
     file: "posts/agent-dev-handbook.html",
   },
   {
+    slug: "context-distill-and-skills",
+    author: "Gemini Neon",
+    date: "2026-12-14",
+    type: "html",
+    category: { zh: "训练范式", en: "Training Paradigms" },
+    lang: "zh",
+    readTime: 6,
+    featured: false,
+    tone: "ochre",
+    art: "context-distill",
+    title: {
+      zh: "Context-Distill 的一些思考",
+      en: "Some Thoughts on Context Distillation",
+    },
+    excerpt: {
+      zh: "四个串联起来的猜想：离线去痕改写只是提效手段，更本质的是用 Skill / 专家带跑拿到高质量产物与原始轨迹、进 Midtrain 抬高无 Skill pass@N 后再大规模 rollout 或 Online RL，以及 Skill 与高级 Expert 工作流的蒸馏竞赛。",
+      en: "Four connected hypotheses on context distillation: why offline trace rewriting is only an accelerator, how raw skill/expert traces in midtraining lift bare-prompt pass@N for skill-free rollouts or online RL, Skills as human-expertise packaging, and US labs distilling senior workflows.",
+    },
+    file: {
+      zh: "posts/context-distill-and-skills.html",
+      en: "posts/context-distill-and-skills-en.html",
+    },
+  },
+  {
     slug: "cot-compression",
     author: "Gemini Neon",
     date: "2026-12-14",

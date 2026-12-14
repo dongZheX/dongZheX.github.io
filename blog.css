@@ -346,10 +346,11 @@
   display: flex;
   align-items: stretch;
   justify-content: center;
-  padding: 14px 16px;
+  padding: 0;
+  background: var(--reader-bg);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 200ms var(--reader-ease-out);
+  transition: opacity 200ms var(--reader-ease-out), background-color 300ms ease;
 }
 
 .blog-overlay[hidden] {
@@ -362,29 +363,25 @@
 }
 
 .blog-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(16, 15, 13, 0.56);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  display: none;
 }
 
 .blog-sheet {
   position: relative;
   z-index: 2;
   width: 100%;
-  max-width: 1160px;
+  max-width: none;
   height: 100%;
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--reader-bg);
   color: var(--ink);
-  border: 1px solid var(--blog-line);
-  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.38);
+  border: none;
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transform: translateY(14px) scale(0.975);
-  transition: transform 240ms var(--reader-ease-out), max-width 220ms var(--reader-ease-out), background-color 300ms ease, color 250ms ease;
+  transform: translateY(8px);
+  transition: transform 220ms var(--reader-ease-out), background-color 300ms ease, color 250ms ease;
 }
 
 .blog-overlay.open .blog-sheet {
@@ -392,7 +389,7 @@
 }
 
 .blog-sheet.is-interactive {
-  max-width: 1380px;
+  max-width: none;
 }
 
 .blog-progress {

@@ -481,6 +481,48 @@
           <path d="M 450 266 L 450 274 L 442 274"/>
         </g>
       `;
+    } else if (art === "context-distill") {
+      // Anthropic-style modernist editorial illustration for Context Distillation & Skills:
+      // Stacked modular skill cards on left funneling through a stripping gate into a concentrated weight core
+      artwork = `
+        <!-- Left stacked modular Skill cards (cream, ink, accent) -->
+        <g transform="translate(82, 86)">
+          <rect x="0" y="0" width="76" height="32" rx="6" fill="${cream}" stroke="${ink}" stroke-width="2.5"/>
+          <line x1="12" y1="16" x2="52" y2="16" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="62" cy="16" r="3.5" fill="${bg}"/>
+
+          <rect x="10" y="48" width="76" height="32" rx="6" fill="${ink}"/>
+          <line x1="22" y1="64" x2="62" y2="64" stroke="${cream}" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="72" cy="64" r="3.5" fill="${accent}"/>
+
+          <rect x="0" y="96" width="76" height="32" rx="6" fill="${accent}" stroke="${ink}" stroke-width="2.5"/>
+          <line x1="12" y1="112" x2="54" y2="112" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>
+        </g>
+
+        <!-- Converging trajectory streamlines passing through the trace-stripping gate -->
+        <path d="M 162 102 C 208 102, 224 134, 294 146" fill="none" stroke="${ink}" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M 172 150 L 294 150" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M 162 198 C 208 198, 224 166, 294 154" fill="none" stroke="${ink}" stroke-width="2.5" stroke-linecap="round"/>
+
+        <!-- Center vertical stripping gate + shed trace ticks falling below -->
+        <line x1="236" y1="66" x2="236" y2="232" stroke="${cream}" stroke-width="2.4" stroke-dasharray="6 5"/>
+        <rect x="224" y="206" width="24" height="10" rx="3" fill="${cream}" fill-opacity="0.72" stroke="${ink}" stroke-width="1.8"/>
+        <rect x="218" y="222" width="18" height="8" rx="3" fill="${accent}" stroke="${ink}" stroke-width="1.6"/>
+
+        <!-- Right concentrated internalized weight core (outer pass@N halo + crisp pass@1 spark) -->
+        <g transform="translate(344, 150)">
+          <circle cx="0" cy="0" r="56" fill="none" stroke="${cream}" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="4 5"/>
+          <circle cx="0" cy="0" r="38" fill="${cream}" stroke="${ink}" stroke-width="2.8"/>
+          <path d="M 0 -22 L 4.5 -4.5 L 22 0 L 4.5 4.5 L 0 22 L -4.5 4.5 L -22 0 L -4.5 -4.5 Z" fill="${ink}"/>
+          <circle cx="0" cy="0" r="4.5" fill="${bg}"/>
+        </g>
+
+        <!-- Registration corner marks -->
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
     } else if (art === "blocks") {
       // Stacked modernist editorial blocks / architecture
       artwork = `
