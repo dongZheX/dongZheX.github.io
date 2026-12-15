@@ -304,6 +304,7 @@
       .article-content .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; vertical-align: middle; }
     }
 </style>
+  <link rel="stylesheet" href="assets/dz-3d.css?v=2" />
 </head>
 <body>
   <div class="read-progress" id="read-progress" aria-hidden="true"></div>
@@ -322,7 +323,10 @@
         <h1>DeepEyes-v2 - Thinking with Images</h1>
         <p class="lede">从 OpenAI o3 / o4-mini 的 Thinking with Images 出发，完整串联 DeepEyes (v1)、MMSearch-R1 与 DeepEyesV2（Code-Execution + Web/Image Search 冷启动与 DAPO 强化学习）。</p>
         <div class="date-ledger"><span>原稿初成：2025-11-14</span><span>·</span><span>发布日期：2025-11-18</span><span>·</span><span>完整保留原文笔记</span></div>
-        
+        <div class="paper-note-banner">
+          <div class="pnb-head"><span class="pnb-badge">论文系列精读</span><span class="pnb-disclaimer">本文为多模态视觉推理系列论文的精读笔记，非本站作者论文</span></div>
+          <div class="pnb-meta">涉及原工作：OpenAI <em>Thinking with Images</em> (2025)、<a href="https://arxiv.org/abs/2505.14362" target="_blank" rel="noopener noreferrer">DeepEyes</a>（Zheng et al., 2025）、<a href="https://arxiv.org/abs/2506.20670" target="_blank" rel="noopener noreferrer">MMSearch-R1</a>（2025）与 <a href="https://arxiv.org/abs/2511.05271" target="_blank" rel="noopener noreferrer">DeepEyesV2</a>（Hong et al., 2025）。</div>
+        </div>
       </header>
 
       <div class="article-content">
@@ -339,22 +343,20 @@
 </div>
 <h2 id="h-2">一、DeepEyes (v1)</h2>
 <h4 id="h-3">Title: DeepEyes: Incentivizing “Thinking with Images” via Reinforcement Learning</h4>
-<figure><img src="assets/deepeyes-v2/fig05.webp" alt="图 05" loading="lazy" decoding="async" /><figcaption><span>图 05</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<blockquote><p><strong>原论文作者：</strong>Ziwei Zheng<sup>1,2*</sup>, Michael Yang<sup>1*</sup>, Jack Hong<sup>1*</sup>, Chenxiao Zhao<sup>1*†</sup>, Guohai Xu<sup>1‡</sup>, Le Yang<sup>2‡</sup>, Chao Shen<sup>2</sup>, Xing Yu<sup>1</sup>（<sup>1</sup>Xiaohongshu Inc., <sup>2</sup>Xi'an Jiaotong University · <code>arXiv:2505.14362</code>）。</p></blockquote>
 <h5 id="h-4">【<strong>Motivation</strong>】</h5>
 <p>尝试<strong>使用端到端强化学习方法，无需冷启动的监督微调(SFT)</strong>获得具有&quot;用图像思考&quot;能力的模型</p>
 <h5 id="h-5">【<strong>方案</strong>】</h5>
 <ul><li><strong>iMCoT(Interleaved Multi-modal Chain-of-Thought (iMCoT):</strong> 基于工具调用（Image-zoom-in-tool）来完成图片思考。</li></ul>
-<div class="fig-grid-2">
-<figure><img src="assets/deepeyes-v2/fig06.webp" alt="视觉思考，Interleaved Multi-modal Chain-of-Thought (iMCoT)" loading="lazy" decoding="async" /><figcaption><span>视觉思考，Interleaved Multi-modal Chain-of-Thought (iMCoT)</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/deepeyes-v2/fig07.webp" alt="Overview of DeepEyes" loading="lazy" decoding="async" /><figcaption><span>Overview of DeepEyes</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-</div>
+<figure class="fig-blend"><img src="assets/deepeyes-v2/fig06.webp" alt="视觉思考，Interleaved Multi-modal Chain-of-Thought (iMCoT)" loading="lazy" decoding="async" /><figcaption><span>视觉思考，Interleaved Multi-modal Chain-of-Thought (iMCoT)</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="dz3d-fig" id="f-de-imcot"><div class="cvw"><canvas aria-label="DeepEyes 交错多模态思维链 iMCoT 3D 架构动画：原图输入、文本思考与局部放大裁剪交替进入 LLM 并由联合奖励优化"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>Overview of DeepEyes（交错多模态思维链 iMCoT，3D 交互）</b>　模型收到原图 $I_0$ 后自主决定是否输出坐标裁剪放大区域 $I_{t1}, I_{t2}$，将新视觉 token 与文本思考交错拼回上下文，最终输出答案并由 $R_{\text{acc}} + R_{\text{format}} + \mathbb{I}_{R_{\text{acc}}>0}\cdot R_{\text{tool}}$ 联合强化优化。（可拖动旋转）</figcaption></figure>
 <ul><li><strong>格式控制</strong>：</li></ul>
-<figure><img src="assets/deepeyes-v2/fig08.webp" alt="Hermes Tools Call" loading="lazy" decoding="async" /><figcaption><span>Hermes Tools Call</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/deepeyes-v2/fig09.webp" alt="System Prompt  + User Prompt" loading="lazy" decoding="async" /><figcaption><span>System Prompt  + User Prompt</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<div class="algo-card"><div class="algo-hd"><span>System Prompt · Hermes 风格视觉缩放工具声明（DeepEyes Appendix A.1）</span><span class="algo-tag">image_zoom_in_tool</span></div><div class="algo-body"><div class="algo-line"><span class="algo-ln">1</span><span class="algo-code"><span class="algo-kw">Role:</span> You are a helpful assistant. You may call tools provided inside &lt;tools&gt;...&lt;/tools&gt;.</span></div><div class="algo-line"><span class="algo-ln">2</span><span class="algo-code"><span class="algo-fn">function:</span> "image_zoom_in_tool" — Zoom in on a region by cropping based on bbox_2d &amp; optional label</span></div><div class="algo-line"><span class="algo-ln">3</span><span class="algo-code"><span class="algo-kw">params:</span> { "bbox_2d": [x1, y1, x2, y2] (required, 4 numbers), "label": string (optional) }</span></div><div class="algo-line"><span class="algo-ln">4</span><span class="algo-code"><span class="algo-kw">Call format:</span> &lt;tool_call&gt;{"name": "image_zoom_in_tool", "arguments": {"bbox_2d": [10,20,100,200], "label": "the apple"}}&lt;/tool_call&gt;</span></div></div></div>
+<div class="algo-card"><div class="algo-hd"><span>User Prompt 模板（DeepEyes Appendix A.2）</span><span class="algo-tag">思考 → 调工具 → 作答</span></div><div class="algo-body"><div class="algo-line"><span class="algo-ln">1</span><span class="algo-code">Question: {}</span></div><div class="algo-line"><span class="algo-ln">2</span><span class="algo-code">Think first, call <span class="algo-fn">image_zoom_in_tool</span> if needed, then answer.</span></div><div class="algo-line"><span class="algo-ln">3</span><span class="algo-code">Format strictly as: <span class="algo-kw">&lt;think&gt;...&lt;/think&gt;  &lt;tool_call&gt;...&lt;/tool_call&gt;</span> (if needed)  <span class="algo-kw">&lt;answer&gt;...&lt;/answer&gt;</span></span></div></div></div>
 <ul><li><strong>RL训练：</strong></li><li><strong>多轮Rollout: 依赖System Prompt指令Follow能力</strong></li></ul>
-<figure><img src="assets/deepeyes-v2/fig10.webp" alt="图 10" loading="lazy" decoding="async" /><figcaption><span>图 10</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<blockquote><p><strong>iMCoT 的 MDP 状态定义（DeepEyes Eq. 1）：</strong>第 $t$ 步状态由交替累积的文本 token 与视觉裁剪观测 token 组成，动作 $a_t \sim \pi_\theta(a\mid s_t)$ 由策略采样；所有环境返回的观测 token（含裁剪图像 token）整体<strong>不计入 loss</strong>：</p><div class="math-block">$$s_t = \left\{(X_0, I_0), (X_1, I_1), \dots, (X_t, I_t)\right\} = \{\mathbf{X}_{\le t};\, \mathbf{I}_{\le t}\}$$</div></blockquote>
 <ul><li><strong>Reward</strong><ul><li><strong>Format-Reward + Acc-Reward + 至少调用一次工具 &amp;&amp; 最终输出正确 （a conditional Tool Reward bonus）</strong></li></ul></li></ul>
-<figure><img src="assets/deepeyes-v2/fig11.webp" alt="图 11" loading="lazy" decoding="async" /><figcaption><span>图 11</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<div class="math-block">$$R(\tau) = R_{\mathrm{acc}}(\tau) + R_{\mathrm{format}}(\tau) + \mathbb{I}_{R_{\mathrm{acc}}(\tau) &gt; 0}\cdot R_{\mathrm{tool}}(\tau)$$</div><p><em>（条件工具奖励：仅当最终答案正确且轨迹中至少调用过一次外部感知工具时才发放 $R_{\mathrm{tool}}$，防止模型无脑刷工具调用。）</em></p>
 <ul><li><strong>算法：</strong>GRPO，token-wise mask来忽略掉observation tokens（Tool Output）</li><li><strong>数据选择</strong><ul><li><strong>筛选步骤</strong></li></ul></li></ul>
 <div class="table-wrap"><table><thead><tr><th><strong>步骤</strong></th><th><strong>操作</strong></th><th><strong>目的/标准</strong></th></tr></thead><tbody><tr><td><strong>1. 难度管理</strong></td><td>使用Qwen2.5-VL-7B为每个问题生成8个响应,基于准确率估计难度</td><td>排除准确率为0或1的样本(过难或过简单)</td></tr><tr><td><strong>2. 问题格式化</strong></td><td>将原始问题重新表述为开放式格式</td><td>排除无法可靠转换的问题</td></tr><tr><td><strong>3. 可验证性保证</strong></td><td>消除无法正确验证的数据</td><td>排除答案错误或不可读的问题</td></tr><tr><td><strong>4. 工具集成优化</strong></td><td>优先选择通过工具调用获得更高信息增益的样本</td><td>选择单轮交互错误但使用真实裁剪区域后正确的实例</td></tr></tbody></table></div>
 <ul><li><strong>Collection:</strong></li></ul>
@@ -364,33 +366,79 @@
 <div class="table-wrap"><table><thead><tr><th><strong>Parameter</strong></th><th><strong>Value</strong></th></tr></thead><tbody><tr><td><strong>Model</strong></td><td>Qwen2.5-VL-7B</td></tr><tr><td><strong>Training Method</strong></td><td>GRPO (Group Relative Policy Optimization)</td></tr><tr><td><strong>Hardware</strong></td><td>H100 GPUs</td></tr><tr><td><strong>Training Iterations</strong></td><td>80</td></tr><tr><td><strong>Batch Size</strong></td><td>256 prompts</td></tr><tr><td><strong>Rollouts per Prompt</strong></td><td>16</td></tr><tr><td><strong>Max Tool Calling</strong></td><td>6 times</td></tr><tr><td><strong>KL Coefficient</strong></td><td>0.0</td></tr><tr><td><strong>Max Response Length</strong></td><td>20,480 tokens</td></tr></tbody></table></div>
 <ul><li><strong>Key Finding</strong><ul><li>三阶段变化</li></ul></li></ul>
 <div class="table-wrap"><table><thead><tr><th><strong>阶段</strong></th><th><strong>训练步数</strong></th><th><strong>主要特征</strong></th><th><strong>工具使用行为</strong></th><th><strong>Grounding IoU</strong></th><th><strong>响应长度</strong></th><th><strong>策略描述</strong></th></tr></thead><tbody><tr><td><strong>阶段1:初步探索</strong></td><td>0-20</td><td>试错学习</td><td>缺乏有效策略,调用次数↑</td><td>低</td><td>先增后降</td><td>探索性行为,工具调用与视觉上下文关联差</td></tr><tr><td><strong>阶段2:高频使用</strong></td><td>20-45</td><td>激进调用</td><td>频繁调用,最大化奖励</td><td>快速提升</td><td>高</td><td>&quot;广泛搜索&quot;策略,过度依赖外部工具</td></tr><tr><td><strong>阶段3:高效利用</strong></td><td>45-80</td><td>精准选择</td><td>选择性调用,频率↓</td><td>高且稳定</td><td>降低</td><td>工具作为补充资源,仅必要时调用</td></tr></tbody></table></div>
-<figure><img src="assets/deepeyes-v2/fig12.webp" alt="图 12" loading="lazy" decoding="async" /><figcaption><span>图 12</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/deepeyes-v2/fig12.webp" alt="图 12" loading="lazy" decoding="async" /><figcaption><span>图 12</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <ul><li><strong>思考模式变化：</strong></li></ul>
 <div class="table-wrap"><table><thead><tr><th>思维模式</th><th>使用场景</th><th>工具策略</th><th>类比人类行为</th></tr></thead><tbody><tr><td><strong>视觉搜索</strong></td><td>复杂问题,单次观察无法解决</td><td>使用zoom-in扫描不同区域,收集线索</td><td>扫视搜索目标</td></tr><tr><td><strong>视觉比较</strong></td><td>多图像/物体细粒度理解</td><td>迭代放大每个对象,逐一检查对比</td><td>仔细比对细节差异</td></tr><tr><td><strong>视觉确认</strong></td><td>初始不确定的情况</td><td>放大图像细节收集证据,消除疑虑</td><td>凑近看清楚</td></tr><tr><td><strong>幻觉缓解</strong></td><td>模型可能产生幻觉时</td><td>调用工具聚焦视觉细节</td><td>基于事实验证</td></tr></tbody></table></div>
 <ul><li><strong>Reward Ablation</strong></li></ul>
-<figure><img src="assets/deepeyes-v2/fig13.webp" alt="图 13" loading="lazy" decoding="async" /><figcaption><span>图 13</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<div class="dz-table-card">
+  <div class="dt-hd">DeepEyes v1 · Figure 5：工具奖励设计消融（Evaluations w.r.t. tool reward）</div>
+  <div class="dt-scroll">
+    <table>
+      <thead>
+        <tr><th>Method</th><th>$V^*$</th><th>HR-4k</th><th>HR-8k</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>w/o Tool Reward</td><td>87.4</td><td>53.4</td><td>55.4</td></tr>
+        <tr><td>Unconditional Reward</td><td>87.4</td><td>72.1</td><td>71.8</td></tr>
+        <tr><td><strong>Conditional Reward</strong></td><td class="dt-best">90.1</td><td class="dt-best">75.1</td><td class="dt-best">72.6</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="dt-note">数据源自 DeepEyes v1 原文：仅在答对前提下发放工具奖励（Conditional Reward），既避免了不调工具，也避免了无意义乱调工具，在三项高分辨率基准上全面领先。</div>
+</div>
 <ul><li><strong>Data Ablation</strong><ul><li>Reasoning数据对于Math相关提升明显。</li><li>Fine和Chart数据提升高分辨率Benchmark和基础视觉Benchmark</li></ul></li></ul>
-<figure><img src="assets/deepeyes-v2/fig14.webp" alt="图 14" loading="lazy" decoding="async" /><figcaption><span>图 14</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<div class="dz-table-card">
+  <div class="dt-hd">DeepEyes v1 · Table 5：训练数据配比消融（Row #0 为 Qwen2.5-VL 7B 基线）</div>
+  <div class="dt-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th rowspan="2">#</th>
+          <th rowspan="2">Fine</th>
+          <th rowspan="2">Reason</th>
+          <th rowspan="2">Chart</th>
+          <th colspan="3">High-Resolution</th>
+          <th colspan="2">Basic VL Capability</th>
+          <th colspan="2">Reasoning</th>
+        </tr>
+        <tr>
+          <th>$V^*$ Bench</th><th>HR-4K</th><th>HR-8K</th>
+          <th>ReasonSeg</th><th>POPE</th>
+          <th>MathVista</th><th>MathVerse</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>0</td><td></td><td></td><td></td><td>71.2</td><td>68.8</td><td>65.3</td><td>68.3</td><td>85.9</td><td>68.2</td><td>45.6</td></tr>
+        <tr style="opacity:0.65;"><td>1</td><td>✓</td><td></td><td></td><td>86.9</td><td>68.9</td><td>67.3</td><td>69.0</td><td>86.6</td><td>67.0</td><td>42.9</td></tr>
+        <tr><td>2</td><td>✓</td><td></td><td></td><td class="dt-best">91.6</td><td>74.1</td><td>71.0</td><td class="dt-best">69.1</td><td>88.1</td><td>64.7</td><td>41.3</td></tr>
+        <tr><td>3</td><td>✓</td><td>✓</td><td></td><td class="dt-best">91.6</td><td>73.8</td><td>70.5</td><td>68.6</td><td class="dt-best">88.8</td><td>67.7</td><td>43.8</td></tr>
+        <tr><td>4</td><td>✓</td><td></td><td>✓</td><td>90.1</td><td>74.6</td><td class="dt-best">74.6</td><td>68.5</td><td>87.9</td><td>64.6</td><td>38.1</td></tr>
+        <tr><td><strong>5</strong></td><td>✓</td><td>✓</td><td>✓</td><td>90.1</td><td class="dt-best">75.1</td><td>72.6</td><td>68.6</td><td>87.7</td><td class="dt-best">70.1</td><td class="dt-best">47.3</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="dt-note">数据源自 DeepEyes v1 原文 Table 5：三类数据混合（Row #5）在保持高分辨率感知与基础视觉能力的同时，把 MathVista 推升至 70.1、MathVerse 推升至 47.3。</div>
+</div>
 <h2 id="h-7">二、MMSearch</h2>
 <ul><li><strong>Image Search + Text Search</strong></li></ul>
-<figure><img src="assets/deepeyes-v2/fig15.webp" alt="图 15" loading="lazy" decoding="async" /><figcaption><span>图 15</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/deepeyes-v2/fig15.webp" alt="图 15" loading="lazy" decoding="async" /><figcaption><span>图 15</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <ul><li><strong>GRPO + MultiTurn Rollout</strong></li></ul>
-<figure><img src="assets/deepeyes-v2/fig16.webp" alt="图 16" loading="lazy" decoding="async" /><figcaption><span>图 16</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="dz3d-fig" id="f-de-grpo"><div class="cvw"><canvas aria-label="MMSearch-R1 多轮多模态搜索 GRPO 强化学习 3D 架构：策略模型交互调用以图搜图与文本搜索生成组采样并计算组内相对优势"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>图 16（MMSearch-R1：多轮多模态搜索 GRPO 框架，3D 交互）</b>　给定输入问题 $q$，策略模型在多轮交互中自主决定直接作答、调用以图搜图或文本搜索，采样出一组 $G$ 条轨迹 $\{o_1,\dots,o_G\}$；经参考模型 KL 约束与奖励打分计算组内相对优势 $\{A_1,\dots,A_G\}$ 并回传更新策略。</figcaption></figure>
 <ul><li><strong>数据合成： MetaCLIP (from wiki和</strong>WordNet<strong>)</strong></li></ul>
-<figure><img src="assets/deepeyes-v2/fig17.webp" alt="图 17" loading="lazy" decoding="async" /><figcaption><span>图 17</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/deepeyes-v2/fig17.webp" alt="图 17" loading="lazy" decoding="async" /><figcaption><span>图 17</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <div class="table-wrap"><table><thead><tr><th>项目</th><th>具体内容</th></tr></thead><tbody><tr><td>阶段目标</td><td>区分收集数据中的“需搜索问题”与“无需搜索问题”</td></tr><tr><td>核心模型</td><td>Qwen2.5-VL-Instruct-7B</td></tr><tr><td>分类流程</td><td>1. 对每个原始问题生成8次推理结果（rollouts）；<br/>2. 8次推理(with tool)均失败则因训练信号不足丢弃该问题；<br/>3. 仅当执行对应搜索行为时模型才给出正确答案，标注为对应类型需搜索问题；<br/>4. 任何一次推理未调用搜索即给出正确答案，标注为无需搜索问题</td></tr><tr><td>问题标签类型</td><td>1. 图像需搜索（仅需图像搜索）；2. 文本需搜索（仅需文本搜索）；3. 混合需搜索（需图像+文本搜索）；4. 无需搜索（无搜索即可正确回答）</td></tr><tr><td>最终数据集</td><td>FVQA-train（共5000个样本，搜索类型分布均衡）</td></tr><tr><td>数据集构成</td><td>需搜索问题约3400个，无需搜索问题约1600个</td></tr><tr><td>关键原则</td><td>维持搜索类型的均衡分布，对训练中模型搜索行为的塑造至关重要</td></tr></tbody></table></div>
 <h2 id="h-8">三、DeepEyes (v2)</h2>
 <h4 id="h-9">Title: DeepEyesV2: Toward <strong>Agentic Multimodal Model</strong></h4>
 <h5 id="h-10">【<strong>Motivation</strong>】</h5>
 <p>让模型掌握更多的工具调用，例如WebSearch, ImageSearch, Code-execution等。</p>
-<figure><img src="assets/deepeyes-v2/fig18.webp" alt="整体工具调用流程" loading="lazy" decoding="async" /><figcaption><span>整体工具调用流程</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/deepeyes-v2/fig18.webp" alt="整体工具调用流程" loading="lazy" decoding="async" /><figcaption><span>整体工具调用流程</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <h5 id="h-11">【方案】</h5>
 <ul><li><strong>工具调用调整：</strong><ul><li>操作类工具：使用Code-execute替代image-zoom-in-tool，更加灵活，可以用于裁剪，旋转，方法，计算等等。</li><li>检索类工具：并且加入web-search和image-search(基于SerpAPI)，<strong>Max-Search-Results = 5</strong></li></ul></li></ul>
-<figure><img src="assets/deepeyes-v2/fig19.webp" alt="Pipline" loading="lazy" decoding="async" /><figcaption><span>Pipline</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="dz3d-fig" id="f-de-v2pipe"><div class="cvw"><canvas aria-label="DeepEyes-v2 多工具自适应交错推理流水线 3D 动画：Python 图像裁剪、以图搜图与文本检索交替反馈回思维链"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>Pipeline of DeepEyes-v2（多工具自适应交错推理，3D 交互）</b>　相比 V1 仅支持单点放大，DeepEyes-v2 在同一思维链中自适应编排 <code>Python Code</code>（裁剪/标注/数值计算）、<code>Image Search</code> 与 <code>Text Search</code>，将环境反馈交替写回后续 CoT 直至给出精确答案。</figcaption></figure>
 <hr />
 <ul><li><strong>冷启动：</strong><ul><li><strong>Motivation:</strong><ul><li><strong>发现</strong>：Qwen2.5-VL的工具调用能力太差，在RL早期，难激发模型复杂工具调用能力且代码执行成功率低，需要进行冷启动训练。</li></ul></li></ul></li></ul>
 <div class="table-wrap"><table><thead><tr><th><strong>实验阶段</strong></th><th><strong>训练方法</strong></th><th><strong>模型行为</strong></th><th><strong>核心问题</strong></th><th><strong>问题类型</strong></th></tr></thead><tbody><tr><td><strong>阶段1：早期训练</strong></td><td>基础RL训练（无额外奖励）</td><td>偶尔尝试生成Python代码</td><td>• 代码经常有bug<br/>• 代码无法执行<br/>• 生成的代码不稳定、不可靠</td><td><strong>代码质量问题</strong></td></tr><tr><td><strong>阶段2：训练后期</strong></td><td>基础RL训练（无额外奖励）</td><td>放弃代码生成，转而生成短推理链+直接答案</td><td>• 完全绕过工具使用<br/>• 模型收敛到不使用工具的策略</td><td><strong>工具使用退化</strong></td></tr><tr><td><strong>阶段3：早期训练</strong></td><td>添加工具使用奖励机制（DeepEyes）</td><td>能够生成正确且可运行的代码</td><td>暂无明显问题，机制有效</td><td><strong>短期有效</strong></td></tr><tr><td><strong>阶段4：持续训练</strong></td><td>添加工具使用奖励机制（DeepEyes）</td><td>每个查询恰好生成一个代码块，但代码块通常是不可执行的占位符注释</td><td>• 奖励黑客（Reward Hacking）<br/>• 模型&quot;作弊&quot;式地满足形式要求<br/>• 生成无意义的代码占位符</td><td><strong>奖励机制被利用</strong></td></tr></tbody></table></div>
-<figure><img src="assets/deepeyes-v2/fig20.webp" alt="图 20" loading="lazy" decoding="async" /><figcaption><span>图 20</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/deepeyes-v2/fig20.webp" alt="图 20" loading="lazy" decoding="async" /><figcaption><span>图 20</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <ul><li><strong>冷启动数据Query：</strong><ul><li><strong>step0-确保多样性</strong>：确保多样性数据</li><li><strong>step1-难度筛选</strong>：筛选出pass@k = 0的数据</li><li><strong>step2-工具调用增益数据</strong>：进一步保留通过工具调用可以解决的数据。</li><li><strong>step3</strong>: 分成两部分分别用于SFT和RL.</li></ul></li><li><strong>使用的数据集SFT</strong>：</li></ul>
 <div class="table-wrap"><table><thead><tr><th><strong>任务类型</strong></th><th><strong>数据集</strong></th><th><strong>覆盖场景/用途</strong></th></tr></thead><tbody><tr><td><strong>Perception（感知）</strong></td><td>• V*， ArxivQA ，Pixmo Counting，TallyQA，SeekWorld</td><td>物体识别，视觉计数，图表解读</td></tr><tr><td><strong>Reasoning（推理）</strong></td><td>• ReVisual，MathCoder，Retool</td><td>复杂推理问题；基于可执行代码的问题求解示例</td></tr><tr><td><strong>Search（搜索）</strong></td><td>MMSearch-R1</td><td>•基于图像的检索问题；基于文本的检索问题</td></tr><tr><td><strong>Long CoT</strong></td><td>Long Chain-of-Thought数据</td><td>长推理链数据</td></tr></tbody></table></div>
 <ul><li><strong>使用的数据集RL</strong>：</li></ul>
@@ -414,22 +462,20 @@ Additionally, you can combine python tool with search to assist in answering que
 
 For all the provided images, in order, the i-th image has already been read into the global variable &quot;image_i&quot; using the &quot;PIL.Image.open()&quot; function. When writing Python code, you can directly use these variables without needing to read them again.</code></pre></div>
 <ul><li><strong>RL: 整体与DeepEyes相似，区别是去掉了Tool-Use bonus.</strong></li></ul>
-<figure class="fig-natural"><img src="assets/deepeyes-v2/fig21.webp" alt="图 21" loading="lazy" decoding="async" /><figcaption><span>图 21</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<div class="math-block">$$R = R_{\mathrm{acc}} + R_{\mathrm{format}}$$</div>
 <ul><li><strong>RealX-Bench:</strong><ul><li><strong>原则：</strong>Challenging(无法用DIrect-Answer解决), RealWorld(真实世界难度), Objectivity(容易验证)</li><li><strong>维度</strong>：perception, search, and reasoning</li><li><strong>Benchmark合成：</strong><ul><li>收集互联网上的公开图片和QA。</li><li>人工改写，使得问题足够困难。</li><li>问题难度打标和分类。</li></ul></li></ul></li></ul>
 <h5 id="h-12">【实验与Benchmark结果】</h5>
 <ul><li>实验设置：</li></ul>
 <div class="table-wrap"><table><thead><tr><th></th><th><strong>设置</strong></th></tr></thead><tbody><tr><td><strong>SFT</strong></td><td>Qwen2.5-VL-7B [4]. For SFT, we train with <strong>a batch size of 128 and a learning rate of 1×10−5.</strong>Model is optimized for <strong>3 epochs</strong> using AdamW [34] optimizer with cosine learning rate decay.</td></tr><tr><td><strong>RL</strong></td><td><strong>DAPO</strong> is the optimization algorithm, with <strong>a batch size of 256 and 16 rollouts per prompt</strong>. The KL coefficient is set to 0.0, and the maximum response length is capped at <strong>16, 384 tokens</strong>. The learning rate is <strong>1 × 10−6</strong>, and the upper and lower clip ratios are<strong>0.30 and 0.20</strong>, respectively.</td></tr></tbody></table></div>
 <ul><li><strong>benchmark结果：(分数都很低)</strong><ul><li><strong>perception</strong>:  V*, HRBench, MME-Realworld, Treebench, OCRBench, SeedBench2Plus, ChartXiv, ChartQA</li><li><strong>reasoning</strong>: Mathvista, MathVerse, Wemath, DynaMath, LogicVista</li><li><strong>search:</strong> FVQA, MMSearch, InfoSeek, SimplevQA</li></ul></li></ul>
-<div class="fig-grid-2">
-<figure><img src="assets/deepeyes-v2/fig22.webp" alt="RealX-Bench" loading="lazy" decoding="async" /><figcaption><span>RealX-Bench</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/deepeyes-v2/fig23.webp" alt="Benchmark" loading="lazy" decoding="async" /><figcaption><span>Benchmark</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-</div>
+<div class="dz-table-card"><div class="dt-hd">Table 1 · RealX-Bench 评测结果对比（DeepEyesV2 论文表 1 原数整理）</div><div class="dt-scroll"><table><thead><tr><th>模型</th><th>Text Search</th><th>Image Search</th><th>Average</th><th>Perception</th><th>Reasoning</th><th>Search</th><th>Integration</th></tr></thead><tbody><tr><td>GPT-4o</td><td>✓</td><td>✓</td><td>38.7</td><td>30.5</td><td>27.5</td><td>36.5</td><td>15.3</td></tr><tr><td>Gemini 2.5 Pro</td><td>✓</td><td>✓</td><td class="dt-best">46.0</td><td class="dt-best">41.5</td><td class="dt-best">33.7</td><td class="dt-best">43.6</td><td class="dt-best">27.8</td></tr><tr><td>o3（单 Image Search 最优）</td><td>—</td><td>✓</td><td>41.3</td><td>37.8</td><td>28.1</td><td>40.3</td><td>22.2</td></tr><tr><td>Qwen2.5-VL-7B（无工具 → 双搜索）</td><td>✓</td><td>✓</td><td>17.0 → 22.3</td><td>15.9 → 17.1</td><td>13.5 → 16.3</td><td>12.3 → 19.9</td><td>6.9 → 9.7</td></tr><tr><td>Qwen2.5-VL-72B（双搜索）</td><td>✓</td><td>✓</td><td>31.0</td><td>35.4</td><td>25.8</td><td>25.6</td><td>23.6</td></tr><tr><td>DeepEyes (v1)</td><td>—</td><td>—</td><td>19.0</td><td>19.5</td><td>14.6</td><td>12.8</td><td>9.7</td></tr><tr><td><strong>DeepEyesV2 (7B)</strong></td><td>✓</td><td>✓</td><td class="dt-best">28.3 (+6.0)</td><td>19.5 (+2.4)</td><td>22.5 (+6.2)</td><td class="dt-best">28.9 (+10.0)</td><td>18.1 (+8.4)</td></tr><tr><td><em>Human（参考上限）</em></td><td>✓</td><td>✓</td><td><em>70.0</em></td><td><em>69.5</em></td><td><em>63.5</em></td><td><em>62.1</em></td><td><em>51.4</em></td></tr></tbody></table></div><div class="dt-note">Δ 相对同底座双搜索基线 Qwen2.5-VL-7B；7B 级 DeepEyesV2 全面超越仅支持裁剪的 DeepEyes (v1) 并在 Search 维逼近 72B 基线。</div></div>
+<figure class="fig-blend"><img src="assets/deepeyes-v2/fig23.webp" alt="Benchmark" loading="lazy" decoding="async" /><figcaption><span>Benchmark</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <ul><li><strong>数据Ablation</strong>:<ul><li><strong>SFT阶段：感知类数据很关键，能够提升推理和感知类任务；LongCoT数据对于推理提升比较明显，仅Reason数据效果较差。</strong></li><li><strong>RL阶段</strong>：感知数据和推理数据与相关Benchmark互相促进关系，Search数据较为独立，仅与Search任务相关</li></ul></li></ul>
-<figure><img src="assets/deepeyes-v2/fig24.webp" alt="图 24" loading="lazy" decoding="async" /><figcaption><span>图 24</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/deepeyes-v2/fig24.webp" alt="图 24" loading="lazy" decoding="async" /><figcaption><span>图 24</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <ul><li><strong>其他分析:</strong><ul><li><strong>Tool Distribution： 呈现任务相关性：</strong><ul><li>V*类：图片裁剪相关</li><li>Seedbench-v2-Plus和OCRBench：计算和Mark（圈出图片中感兴趣区域）</li><li>Chart相关： Crop + 数值计算</li><li>Reason: 数值计算</li></ul></li><li><strong>工具调用在大部分Benchmark收益明显</strong></li></ul></li></ul>
-<figure><img src="assets/deepeyes-v2/fig25.webp" alt="图 25" loading="lazy" decoding="async" /><figcaption><span>图 25</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/deepeyes-v2/fig25.webp" alt="图 25" loading="lazy" decoding="async" /><figcaption><span>图 25</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <ul><li>Training Dynamic:<ul><li>表现为长度减小，Reward上升且工具调用次数下降（但高于1，大部分都小于2）。</li></ul></li></ul>
-<figure><img src="assets/deepeyes-v2/fig26.webp" alt="图 26" loading="lazy" decoding="async" /><figcaption><span>图 26</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/deepeyes-v2/fig26.webp" alt="图 26" loading="lazy" decoding="async" /><figcaption><span>图 26</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
       </div>
 
     </article>
@@ -582,5 +628,180 @@ For all the provided images, in order, the i-th image has already been read into
     })();
   </script>
 
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" defer></script>
+  <script src="assets/dz-3d.js" defer></script>
+  <script>
+    window.addEventListener("load", function () {
+      if (!window.DZ3D) return;
+      window.DZ3D.mount({
+        "f-de-imcot": ({ THREE, M, pill, card, pop, box, pulse, edge, V, ss, ease }) => {
+          const g = new THREE.Group();
+          const plinth = box(11.4, 0.14, 4.1, M.tb); plinth.position.set(0, 0.07, 0.18); g.add(plinth);
+
+          // Bottom layer: Vision Encoder + LLM shared backbone
+          const enc = box(7.8, 0.34, 1.35, M.par); enc.position.set(-0.7, 0.32, 0.88); g.add(enc);
+          const llm = box(7.8, 0.42, 1.35, M.tok); llm.position.set(-0.7, 0.88, 0.88); g.add(llm);
+
+          // Top interleaved sequence (Text-CoT <-> Visual Zoom Crop)
+          const seq = [
+            { x: -4.25, t: "原图 I₀",    s: "初始视觉",   k: "par",  w: 1.18 },
+            { x: -2.80, t: "Text-CoT 1", s: "定位目标",   k: "tok",  w: 1.38 },
+            { x: -1.35, t: "Crop I₁",    s: "Zoom-in 1", k: "bad",  w: 1.18 },
+            { x:  0.10, t: "Text-CoT 2", s: "二次核验",   k: "tok",  w: 1.38 },
+            { x:  1.55, t: "Crop I₂",    s: "Zoom-in 2", k: "sage", w: 1.18 },
+            { x:  3.00, t: "Text-CoT 3", s: "输出答案",   k: "y",    w: 1.38 },
+          ];
+          const cards = seq.map((q) => {
+            const c = card(q.t, q.k, q.w, 0.56, q.s);
+            c.position.set(q.x, 1.98, -0.58);
+            g.add(c); return c;
+          });
+          const eChain = [];
+          for (let i = 0; i < seq.length - 1; i++) {
+            const e = edge(V(seq[i].x + 0.62, 1.98, -0.58), V(seq[i + 1].x - 0.62, 1.98, -0.58), 0.036, i % 2 === 1 ? M.bad : M.y, 0.14);
+            g.add(e.mesh); eChain.push(e);
+          }
+
+          // Right: Reward Manager
+          const rew = card("Reward", "purp", 1.56, 0.68, "R_acc + R_tool");
+          rew.position.set(4.65, 1.05, 0.55); g.add(rew);
+          g.add(edge(V(3.68, 1.98, -0.58), V(4.65, 1.42, 0.55), 0.042, M.purp, 0.25).mesh);
+
+          const orb = pulse(0.13, "y"); g.add(orb);
+
+          const banner = pill("DeepEyes iMCoT：文本推理与视觉放大裁剪交替喂回上下文", null, null, 0.80);
+          banner.position.set(0, 4.45, 0);
+          const tagLLM = pill("Vision Encoder → MLLM 主干", "par", null, 0.66); tagLLM.position.set(-0.7, 0.18, 2.28);
+          const tagRew = pill("仅答对时给工具奖", "purp", null, 0.64); tagRew.position.set(4.55, 0.18, 2.28);
+          [banner, tagLLM, tagRew].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 10.6, cam: [0, 6.4, 15.2], tgt: [0.1, 1.42, 0.15],
+            up(t) {
+              [banner, tagLLM, tagRew].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              cards.forEach((c, i) => pop(c, ss(0.5 + i * 0.55, 0.9 + i * 0.55, t)));
+              pop(rew, ss(3.8, 4.2, t));
+              if (t >= 1.2) {
+                const seg = Math.floor(((t - 1.2) * 0.75) % eChain.length);
+                const u = (((t - 1.2) * 0.75) % 1);
+                orb.visible = true;
+                orb.position.copy(eChain[seg].cv.getPoint(ease(u)));
+              } else orb.visible = false;
+            },
+          };
+        },
+
+        "f-de-v2pipe": ({ THREE, M, pill, card, pop, box, pulse, edge, V, ss, ease }) => {
+          const g = new THREE.Group();
+          const plinth = box(11.4, 0.14, 4.2, M.tb); plinth.position.set(0, 0.07, 0.18); g.add(plinth);
+
+          // Top row: 4 CoT steps
+          const cots = [
+            { x: -4.2, t: "Text-CoT 1", s: "写代码裁剪", k: "tok" },
+            { x: -1.4, t: "Text-CoT 2", s: "以图搜人",   k: "tok" },
+            { x:  1.4, t: "Text-CoT 3", s: "检索年表",   k: "tok" },
+            { x:  4.2, t: "Final Ans",  s: "1918 年",    k: "y"   },
+          ].map((q) => {
+            const c = card(q.t, q.k, 1.75, 0.56, q.s);
+            c.position.set(q.x, 1.98, -0.82); g.add(c); return c;
+          });
+
+          // Bottom row: 3 heterogeneous tools returning environment feedback
+          const tools = [
+            { x: -2.8, t: "Python 执行",  s: "Crop / 标注", k: "par"  },
+            { x:  0.0, t: "Image Search", s: "以图搜图",    k: "sage" },
+            { x:  2.8, t: "Text Search",  s: "网页核验",    k: "purp" },
+          ].map((q) => {
+            const c = card(q.t, q.k, 1.85, 0.56, q.s);
+            c.position.set(q.x, 0.58, 1.05); g.add(c); return c;
+          });
+
+          // Alternating zigzag call & feedback arcs: CoT1 -> Python -> CoT2 -> ImgSearch -> CoT3 -> TextSearch -> Final
+          const arcs = [];
+          const mats = [M.par, M.sage, M.purp];
+          for (let i = 0; i < 3; i++) {
+            const eCall = edge(V(cots[i].position.x + 0.4, 1.72, -0.65), V(tools[i].position.x - 0.3, 0.85, 0.95), 0.036, mats[i], 0.25);
+            const eBack = edge(V(tools[i].position.x + 0.3, 0.85, 0.95), V(cots[i + 1].position.x - 0.4, 1.72, -0.65), 0.042, M.y, 0.28);
+            g.add(eCall.mesh, eBack.mesh);
+            arcs.push(eCall, eBack);
+          }
+
+          const orb = pulse(0.13, "y"); g.add(orb);
+
+          const banner = pill("DeepEyes-v2：在思维链中自适应串接代码执行、以图搜图与网页检索", null, null, 0.78);
+          banner.position.set(0, 4.48, 0);
+          const foot = pill("环境反馈（裁剪图 / 搜索结果）逐轮写回 CoT，突破单点放大上限", null, null, 0.70);
+          foot.position.set(0, 0.18, 2.42);
+          [banner, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 10.8, cam: [0, 6.5, 15.2], tgt: [0, 1.38, 0.15],
+            up(t) {
+              [banner, foot].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              cots.forEach((c, i) => pop(c, ss(0.4 + i * 0.9, 0.8 + i * 0.9, t)));
+              tools.forEach((c, i) => pop(c, ss(0.85 + i * 0.9, 1.25 + i * 0.9, t)));
+              if (t >= 1.2) {
+                const seg = Math.floor(((t - 1.2) * 0.85) % arcs.length);
+                const u = (((t - 1.2) * 0.85) % 1);
+                orb.visible = true;
+                orb.position.copy(arcs[seg].cv.getPoint(ease(u)));
+              } else orb.visible = false;
+            },
+          };
+        },
+
+        "f-de-grpo": ({ THREE, M, pill, card, pop, box, pulse, edge, tube, V, ss, ease }) => {
+          const g = new THREE.Group();
+          const plinth = box(11.4, 0.14, 4.1, M.tb); plinth.position.set(0, 0.07, 0.18); g.add(plinth);
+
+          const cQ = card("问题 q", "tok", 1.15, 0.56, "图文输入"); cQ.position.set(-4.65, 0.65, 0.15); g.add(cQ);
+          const cPol = card("Policy + Search", "y", 2.05, 0.64, "多轮以图/文本搜"); cPol.position.set(-2.55, 0.72, 0.15); g.add(cPol);
+
+          // Group rollouts o1, o2, oG
+          const oz = [-1.05, 0.15, 1.35];
+          const outs = [
+            card("轨迹 o₁", "sage", 1.25, 0.44, "r₁ = 1.0"),
+            card("轨迹 o₂", "par",  1.25, 0.44, "r₂ = 0.5"),
+            card("轨迹 o_G","bad",  1.25, 0.44, "r_G = 0.0"),
+          ];
+          outs.forEach((c, i) => { c.position.set(0.25, 0.58, oz[i]); g.add(c); });
+
+          const cRef = card("冻结 Ref KL", "par", 1.55, 0.52, "防策略漂移"); cRef.position.set(2.55, 1.65, -0.85); g.add(cRef);
+          const cGrp = card("组内相对优势", "purp", 1.75, 0.62, "A₁…A_G 归一化"); cGrp.position.set(3.45, 0.68, 0.35); g.add(cGrp);
+
+          g.add(edge(V(-4.05, 0.65, 0.15), V(-3.58, 0.72, 0.15), 0.044, M.tok, 0).mesh);
+          oz.forEach((z, i) => {
+            g.add(edge(V(-1.50, 0.72, 0.15), V(-0.38, 0.58, z), 0.032, [M.sage, M.par, M.bad][i], 0.12).mesh);
+            g.add(edge(V(0.88, 0.58, z), V(2.55, 0.68, 0.35), 0.032, [M.sage, M.par, M.bad][i], 0.10).mesh);
+          });
+          g.add(edge(V(0.88, 0.58, -1.05), V(1.75, 1.65, -0.85), 0.03, M.par, 0.12).mesh);
+
+          // High feedback loop updating Policy
+          const loopArc = tube([V(3.45, 1.05, 0.35), V(2.2, 2.75, 0.15), V(-1.2, 2.75, 0.15), V(-2.55, 1.08, 0.15)], 0.045, M.purp, 44);
+          g.add(loopArc.mesh);
+          const orb = pulse(0.13, "y"); g.add(orb);
+
+          const banner = pill("MMSearch-R1：多轮搜索轨迹经组内相对优势（GRPO）闭环更新策略", null, null, 0.78);
+          banner.position.set(0, 4.48, 0);
+          const tLoop = pill("策略梯度 + KL 约束回传更新 Policy", "purp", null, 0.68); tLoop.position.set(0.5, 3.18, 0.15);
+          const foot = pill("无需单独 Value Critic 网络，组内 G 条多轮搜索轨迹直接互相对比算优势", null, null, 0.68); foot.position.set(0, 0.18, 2.38);
+          [banner, tLoop, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 9.8, cam: [0, 6.5, 15.2], tgt: [-0.2, 1.42, 0.15],
+            up(t) {
+              [banner, tLoop, foot].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              [cQ, cPol, ...outs, cRef, cGrp].forEach((c, i) => pop(c, ss(0.3 + i * 0.22, 0.7 + i * 0.22, t)));
+              if (t >= 1.6) {
+                const u = ((t - 1.6) % 3.2) / 3.2;
+                orb.visible = true;
+                orb.position.copy(loopArc.cv.getPoint(ease(u)));
+              } else orb.visible = false;
+            },
+          };
+        },
+      });
+    });
+  </script>
 </body>
 </html>

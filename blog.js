@@ -523,6 +523,38 @@
           <path d="M 450 266 L 450 274 L 442 274"/>
         </g>
       `;
+    } else if (art === "dna-fingerprint") {
+      // Modernist editorial illustration for LLM-DNA Behavioral Fingerprinting:
+      // Double-helix behavioral strands + biometric attractor barcode bars
+      artwork = `
+        <!-- Concentric fingerprint arcs on left -->
+        <g fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round">
+          <path d="M 96 196 A 56 56 0 1 1 208 196"/>
+          <path d="M 110 196 A 42 42 0 1 1 194 196" stroke="${cream}"/>
+          <path d="M 124 196 A 28 28 0 1 1 180 196"/>
+          <path d="M 138 196 A 14 14 0 1 1 166 196" stroke="${cream}"/>
+        </g>
+        <circle cx="152" cy="196" r="5" fill="${ink}"/>
+
+        <!-- Cross-vendor bridge wave to right barcode -->
+        <path d="M 208 150 C 254 96, 276 204, 322 150" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>
+        <path d="M 208 150 C 254 204, 276 96, 322 150" fill="none" stroke="${cream}" stroke-width="2.4" stroke-linecap="round"/>
+        <line x1="234" y1="130" x2="234" y2="170" stroke="${ink}" stroke-width="2"/>
+        <line x1="265" y1="126" x2="265" y2="174" stroke="${ink}" stroke-width="2"/>
+        <line x1="296" y1="130" x2="296" y2="170" stroke="${ink}" stroke-width="2"/>
+
+        <!-- Biometric attractor barcode on right -->
+        <rect x="336" y="88" width="12" height="124" rx="4" fill="${cream}" stroke="${ink}" stroke-width="2.2"/>
+        <rect x="358" y="128" width="12" height="84" rx="4" fill="${ink}"/>
+        <rect x="380" y="72" width="14" height="140" rx="4" fill="${accent}" stroke="${ink}" stroke-width="2.2"/>
+        <rect x="404" y="148" width="12" height="64" rx="4" fill="${cream}" stroke="${ink}" stroke-width="2.2"/>
+
+        <!-- Registration corner marks -->
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
     } else if (art === "bpb-scale") {
       // Anthropic-style modernist editorial illustration for Bits-Per-Byte & Tokenizer Granularity:
       // Uniform byte tape at bottom, fine vs coarse token slices above, and a U-shaped BPB curve over a flat entropy floor
@@ -958,13 +990,29 @@
       if (!blogState.openMode) {
         overlay.hidden = true;
         $("#blog-sheet")?.classList.remove("is-interactive");
-        const frame = $("#blog-iframe");
-        if (frame && frame.src !== "about:blank") frame.src = "about:blank";
+        clearBlogIframe();
       }
     }, 200);
 
     try { blogState.lastFocus?.focus({ preventScroll: true }); } catch {}
     bridge().playPaperRustle();
+  }
+
+  function clearBlogIframe() {
+    const wrap = $("#blog-iframe-view");
+    if (wrap) wrap.replaceChildren();
+  }
+
+  function mountBlogIframe(url, titleText) {
+    const wrap = $("#blog-iframe-view");
+    if (!wrap) return;
+    // Create a fresh <iframe> and set src BEFORE DOM insertion so its initial
+    // navigation never pushes an extra about:blank/iframe entry into browser history.
+    const frame = document.createElement("iframe");
+    frame.id = "blog-iframe";
+    frame.title = titleText || "Interactive Article";
+    frame.src = url;
+    wrap.replaceChildren(frame);
   }
 
   async function openPost(slug, opts = {}) {
@@ -1007,13 +1055,17 @@
       $("#blog-progress").style.width = "0%";
       $("#blog-chrome-crumb").textContent = titleText;
       $("#blog-chrome-crumb").classList.add("visible");
-      $("#blog-iframe").src = `${htmlFilePath}?theme=${bridge().getLight() === "night" ? "dark" : "light"}`;
+      mountBlogIframe(
+        `${htmlFilePath}?theme=${bridge().getLight() === "night" ? "dark" : "light"}`,
+        titleText
+      );
       return;
     }
 
     // Markdown essay
     $("#blog-sheet").classList.remove("is-interactive");
     $("#blog-iframe-view").hidden = true;
+    clearBlogIframe();
     $("#blog-body-scroll").hidden = false;
     $("#blog-reader-view").hidden = false;
     $("#blog-body-scroll").scrollTop = 0;

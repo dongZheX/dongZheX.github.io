@@ -371,10 +371,8 @@
         </div>
       </div>
 
-      <!-- View 3: Seamless Interactive HTML Exhibit (for rich interactive essays & handbooks) -->
-      <div class="blog-iframe-wrap" id="blog-iframe-view" hidden>
-        <iframe id="blog-iframe" title="Interactive Article"></iframe>
-      </div>
+      <!-- View 3: Seamless Interactive HTML Exhibit (iframe mounted dynamically to keep browser Back history clean) -->
+      <div class="blog-iframe-wrap" id="blog-iframe-view" hidden></div>
     </div>
   </div>
 
@@ -388,9 +386,9 @@
   <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
 
   <script src="data.js?v=35" defer></script>
-  <script src="posts/manifest.js?v=11" defer></script>
+  <script src="posts/manifest.js?v=13" defer></script>
   <script src="app.js?v=35" defer></script>
-  <script src="blog.js?v=13" defer></script>
+  <script src="blog.js?v=15" defer></script>
   <script>
     window.addEventListener("DOMContentLoaded", function () {
       requestAnimationFrame(function () {

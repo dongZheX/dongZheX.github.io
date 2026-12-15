@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="董喆, Yishu Lei" />
+  <title>LLM-DNA：只看黑盒输出，如何给大模型做「行为指纹」？</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <link
+    href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" />
+  </noscript>
+  <style>
+    :root {
+      --bg: #faf7f0;
+      --pn: #f2ece0;
+      --surface: #f2ece0;
+      --card: #fcfaf5;
+      --ink: #1e1d1a;
+      --ink-soft: #4a463f;
+      --ink-muted: #7c7569;
+      --sl: #7c7569;
+      --ln: rgba(45, 39, 31, 0.14);
+      --line: rgba(45, 39, 31, 0.14);
+      --accent: #b84a2c;
+      --accent-soft: rgba(184, 74, 44, 0.09);
+      --sage: #3f6a4e;
+      --sage-soft: rgba(63, 106, 78, 0.1);
+      --y: #ffd84a;
+      --serif: "Cormorant Garamond", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    :root[data-theme="dark"] {
+      --bg: #161513;
+      --pn: #1f1d1a;
+      --surface: #1f1d1a;
+      --card: #24211e;
+      --ink: #eee9df;
+      --ink-soft: #bab3a6;
+      --ink-muted: #8a8376;
+      --sl: #8a8376;
+      --ln: rgba(240, 232, 218, 0.14);
+      --line: rgba(240, 232, 218, 0.14);
+      --accent: #df7451;
+      --accent-soft: rgba(223, 116, 81, 0.14);
+      --sage: #7fb892;
+      --sage-soft: rgba(127, 184, 146, 0.13);
+      --y: #ffd84a;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; min-width: 0; }
+    html { scroll-padding-top: 72px; overflow-x: clip; }
+    html.dz-embedded { scroll-padding-top: 24px; }
+    h2[id], h3[id], section[id] { scroll-margin-top: 72px; }
+    html.dz-embedded h2[id], html.dz-embedded h3[id], html.dz-embedded section[id] { scroll-margin-top: 24px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16.5px/1.86 var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+      transition: background-color 0.25s ease, color 0.2s ease;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: rgba(184, 74, 44, 0.35);
+      text-underline-offset: 3px;
+    }
+    a:hover { text-decoration-color: var(--accent); }
+    strong, b { font-weight: 600; color: var(--ink); }
+
+    .read-progress {
+      position: fixed; top: 0; left: 0; height: 2.5px; width: 0%;
+      background: var(--accent); z-index: 40; pointer-events: none;
+    }
+    .standalone-bar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 22px;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--ln);
+    }
+    html.dz-embedded .standalone-bar { display: none; }
+    .bar-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 30px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink-soft);
+      font: 500 11.5px/1 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .bar-pill:hover { color: var(--accent); border-color: var(--accent); }
+
+    .col {
+      max-width: 760px;
+      margin: 0 auto;
+      padding-left: max(20px, env(safe-area-inset-left, 0px));
+      padding-right: max(20px, env(safe-area-inset-right, 0px));
+    }
+
+    .masthead {
+      padding-top: clamp(32px, 5vw, 54px);
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--ln);
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-family: var(--serif);
+      font-size: clamp(31px, 4.6vw, 46px);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+    }
+    .meta-strip {
+      display: flex; flex-wrap: wrap; gap: 6px 10px;
+      font: 400 13px/1.5 var(--mono); color: var(--sl);
+    }
+
+    .toc {
+      display: flex; flex-wrap: wrap; gap: 4px 6px;
+      margin: 16px 0 0; padding: 0;
+    }
+    .toc a {
+      flex: none; text-decoration: none;
+      font: 500 13px/1.2 var(--sans);
+      color: var(--sl);
+      padding: 5px 8px; border-radius: 5px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .toc a:hover { background: var(--pn); color: var(--ink); border-color: var(--ln); }
+
+    main { padding-top: 26px; }
+    h2 {
+      font-family: var(--serif);
+      font-size: clamp(23px, 2.9vw, 29px);
+      font-weight: 700;
+      line-height: 1.28;
+      margin: 54px 0 18px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--ln);
+    }
+    h3 {
+      font-family: var(--serif);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 34px 0 12px;
+    }
+    p { margin: 0 0 1.12em; color: var(--ink); }
+    ul, ol { margin: 0 0 1.18em; padding-left: 1.35em; }
+    li { margin-bottom: 0.55em; color: var(--ink); }
+    code:not(pre code) {
+      font-family: var(--mono); font-size: 0.85em;
+      padding: 1.5px 6px; border-radius: 4px;
+      background: var(--pn); border: 1px solid var(--ln); color: var(--accent);
+    }
+
+    .math-block {
+      position: relative;
+      margin: 18px 0 22px;
+      padding: 14px 18px;
+      border-radius: 8px;
+      background: var(--pn);
+      border: 1px solid var(--ln);
+      overflow-x: auto;
+      text-align: center;
+    }
+    .katex { position: relative; }
+    .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 2px 0; margin: 0 !important; }
+
+    .note-box {
+      margin: 20px 0 24px;
+      padding: 14px 17px;
+      border-radius: 7px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-left: 3.5px solid var(--accent);
+      font-size: 14.8px;
+      line-height: 1.72;
+      color: var(--ink-soft);
+    }
+    .note-box.is-sage { border-left-color: var(--sage); background: var(--sage-soft); color: var(--ink); }
+    .note-box p:last-child { margin-bottom: 0; }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin: 22px 0 26px;
+    }
+    @media (max-width: 640px) { .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .kpi {
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+    }
+    .kpi-val {
+      font: 700 22px/1.2 var(--mono);
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+    .kpi-lbl {
+      font: 400 12.2px/1.45 var(--sans);
+      color: var(--sl);
+    }
+
+    .table-wrap {
+      margin: 20px 0 24px;
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid var(--ln);
+      background: var(--card);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.58; font-variant-numeric: tabular-nums; }
+    th {
+      text-align: left; font-family: var(--mono); font-size: 11.4px;
+      background: var(--pn); padding: 10px 12px; border-bottom: 1px solid var(--ln);
+      color: var(--ink); white-space: nowrap;
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--ln); color: var(--ink-soft); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    .hi { font-weight: 700; color: var(--sage); }
+    .warn { font-weight: 600; color: var(--accent); }
+
+    /* 3D Interactive Figures */
+    figure.dz3d-fig {
+      max-width: min(720px, calc(100% - 40px));
+      margin: 24px auto 28px !important;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    figure.dz3d-fig .cvw {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9.4;
+      background: var(--pn);
+      border-bottom: 1px solid var(--ln);
+    }
+    @media (max-width: 640px) { figure.dz3d-fig .cvw { aspect-ratio: 4 / 3; } }
+    figure.dz3d-fig .cvw canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: block; touch-action: pan-y; cursor: grab;
+    }
+    figure.dz3d-fig .rp {
+      position: absolute; right: 10px; top: 10px; z-index: 4;
+      height: 28px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink);
+      font: 600 11.5px/1 var(--mono); cursor: pointer;
+    }
+    figure.dz3d-fig .rp:hover { border-color: var(--accent); color: var(--accent); }
+    figure.dz3d-fig figcaption {
+      margin: 0; padding: 12px 16px 14px;
+      font-size: 13.2px; line-height: 1.66; color: var(--sl);
+    }
+    figure.dz3d-fig figcaption b { color: var(--ink); }
+
+    /* Publication Dark-Canvas Data Figures (wide editorial frame with click-to-zoom) */
+    figure.emp-fig {
+      max-width: min(860px, calc(100% - 28px));
+      margin: 26px auto 30px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    figure.emp-fig .emp-media {
+      background: #0d1117;
+      border-bottom: 1px solid var(--ln);
+      cursor: zoom-in;
+      position: relative;
+    }
+    figure.emp-fig img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    figure.emp-fig .zoom-hint {
+      position: absolute; right: 10px; bottom: 10px;
+      padding: 3px 9px; border-radius: 999px;
+      background: rgba(13, 17, 23, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(255, 255, 255, 0.78);
+      font: 500 11px/1.3 var(--mono);
+      pointer-events: none;
+    }
+    figure.emp-fig figcaption {
+      margin: 0; padding: 12px 16px 14px;
+      font-size: 13.2px; line-height: 1.66; color: var(--sl);
+    }
+    figure.emp-fig figcaption b { color: var(--ink); }
+
+    /* Lightbox */
+    .lb-overlay {
+      position: fixed; inset: 0; z-index: 90;
+      background: rgba(10, 12, 16, 0.88);
+      backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center;
+      padding: 20px; cursor: zoom-out;
+    }
+    .lb-overlay.open { display: flex; }
+    .lb-overlay img {
+      max-width: 96vw; max-height: 92vh;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .refs { padding-left: 1.35em; font-size: 14.2px; line-height: 1.72; }
+    .refs li { margin-bottom: 0.65em; color: var(--ink-soft); }
+    .refs span { color: var(--sl); display: inline; }
+    .ft {
+      color: var(--sl); font-size: 13.5px; line-height: 1.65;
+      border-top: 1px solid var(--ln); padding-top: 16px; margin: 44px 0 80px;
+    }
+
+    @media (max-width: 740px) {
+      body { font-size: 15.5px; }
+      .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; vertical-align: middle; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="read-progress" id="read-progress" aria-hidden="true"></div>
+
+  <div class="standalone-bar">
+    <a class="bar-pill" href="../">← 返回书桌</a>
+    <div style="display:flex;gap:8px;align-items:center">
+      <a class="bar-pill" href="llm-dna-fingerprinting-en.html" title="Read in English">EN</a>
+      <button class="bar-pill" id="btn-standalone-theme" type="button" title="切换亮/暗色">☀</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="col">
+      <div class="masthead">
+        <h1>LLM-DNA：只看黑盒输出，如何给大模型做「行为指纹」？</h1>
+        <div class="meta-strip">
+          <span>2026-12-15</span>
+          <span>·</span>
+          <span>Zhe Dong, Yishu Lei</span>
+          <span>·</span>
+          <span>技术报告精简版 · <a href="https://github.com/dongZheX/llm-dna" target="_blank" rel="noopener noreferrer">github.com/dongZheX/llm-dna</a></span>
+        </div>
+        <nav class="toc" aria-label="目录">
+          <a href="#s-method">方法与双机制</a>
+          <a href="#s-hierarchy">信号层级与交叉验证</a>
+          <a href="#s-lineage">跨厂商谱系与传言检验</a>
+          <a href="#s-verify">API 真伪验身</a>
+          <a href="#s-cotfree">无 CoT 探针与 PCA 陷阱</a>
+          <a href="#s-caveats">方法边界与开源</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="col">
+      <p>今天绝大多数前沿模型都藏在黑盒 API 后面。我们既看不到权重，也看不到训练配比，由此派生出两个非常实际的工程问题：第一，<strong>API 代理有没有偷偷换模型</strong>（把你付钱买的旗舰路由到更便宜或量化的替代品）？第二，<strong>在没有权重的情况下，能不能从输出习惯里量化不同模型与代际之间的行为亲缘</strong>——哪怕厂商干脆把思维链（CoT）也隐藏起来？</p>
+
+      <div class="note-box">
+        <p><strong>核心思路就一句话：</strong>对齐后的大模型在 <code>temperature=1.0</code> 下根本不是均匀采样器。后训练、解码策略和合成数据会在模型的输出分布里留下极稳定的低熵习惯——小到「随机报一个 1–355 的数字」，大到思维链里的段落模板、第一人称口癖、写代码习惯，甚至渲染出来的 HTML 页面。把这些习惯在配对题库上做去偏归一化，就能得到一套纯粹黑盒的「模型 DNA」。</p>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi"><div class="kpi-val">68</div><div class="kpi-lbl">覆盖前沿与开源模型</div></div>
+        <div class="kpi"><div class="kpi-val">113,504</div><div class="kpi-lbl">脱敏评测记录（含 24,694 条原始 CoT）</div></div>
+        <div class="kpi"><div class="kpi-val">16</div><div class="kpi-lbl">8 核心 + 8 无 CoT 探针</div></div>
+        <div class="kpi"><div class="kpi-val">0.894</div><div class="kpi-lbl">无 CoT 文本残差 Pair AUC</div></div>
+      </div>
+
+      <!-- 1 -->
+      <h2 id="s-method">一、方法设计：配对题库、Lift 归一化与双机制</h2>
+      <p>拿不同模型在不同题目上的输出直接算相似度，测出来的多半是「题目话题」而不是「模型身份」。<strong>LLM-DNA</strong> 的第一条硬约束是<strong>严格配对刺激（Paired Stimulus）</strong>：所有模型都在完全相同的题库、相同的 <code>temperature=1.0</code> 下作答，再通过三种归一化算子剥离掉共性基线：</p>
+
+      <p><strong>1）内容无关风格特征 + Winsorized Lift 归一化（式 1）。</strong>对 <code>reasoning_style</code>（300 道均衡覆盖 6 大类的 WildBench 题目 × 32 维特征 = 192 维）、<code>swe_reasoning_style</code>（300 道真实 GitHub Issue = 128 维）和 <code>story_style</code>，只统计标点、功能词、回溯反思词（<em>wait / actually / hmm</em>）、开头模板和第一人称比例等<strong>不含领域名词</strong>的结构特征。为避免全人类通用的高频词把所有模型余弦值都拉向 1.0，用跨模型均值 $\bar{r}_j$ 做截断提升比（上限 $c = 3.0$）再做 $\ell_1$ 归一化：</p>
+
+      <div class="math-block">
+        $$\tilde{v}_{m,j} = \min\!\left(\frac{r_{m,j}}{\bar{r}_j + \varepsilon},\; c\right),\qquad v_{m,j} = \frac{\tilde{v}_{m,j}}{\sum_k \tilde{v}_{m,k}}$$
+      </div>
+
+      <p><strong>2）配对中心化神经向量残差（式 2）。</strong>为证明聚类不是手写正则的假象，我们同时用 4096 维 <code>Qwen3-Embedding-8B</code> 对每条思维链编码（单条截断 8,000 字符），对每道题 $p$ 先减去跨模型均值 $\mu_p$ 彻底抹掉题目语义，再对模型 $m$ 的残差取均值并归一化：</p>
+
+      <div class="math-block">
+        $$\mu_p = \frac{1}{|M_p|}\sum_{m \in M_p} \hat{e}_{m,p},\qquad f_m = \frac{\sum_{p \in P_m} (\hat{e}_{m,p} - \mu_p)}{\left\|\sum_{p \in P_m} (\hat{e}_{m,p} - \mu_p)\right\|_2}$$
+      </div>
+
+      <p><strong>3）弱标签下界评估（Family-AUC）。</strong>因为现实里并没有公开的「蒸馏真值表」，我们用厂商前缀做弱标签计算无阈值的 Mann–Whitney <code>AUC_fam</code>。注意：<strong>只要存在真实的跨厂商迁移，就会抬高异厂对的相似度，从而压低弱标签 AUC</strong>——所以报告里所有 <code>AUC_fam</code> 都是真实谱系分离能力的保守下界。</p>
+    </div>
+
+    <figure class="dz3d-fig" id="f-dna-tworegime">
+      <div class="cvw"><canvas aria-label="LLM-DNA 双机制黑盒指纹架构 3D 图：左侧可见 CoT 路径的 192 维 Lift 标记与 4096 维残差嵌入双轨验证，右侧隐藏 CoT 路径的 bge-m3、差分 Tokenizer、强约束幻觉与 Chromium 渲染 PCA 残差控制"></canvas><button class="rp" type="button">重播</button></div>
+      <figcaption><b>图 1（LLM-DNA 双机制黑盒指纹管线，3D 交互）</b>　左侧面向开放原始思维链的模型，用 192 维内容无关标记与 4096 维 <code>Qwen3-Embedding-8B</code> 配对残差双轨互证；右侧面向完全隐藏 CoT 的闭源 API，组合终答残差、差分 Token 计费、强约束幻觉先验、代码文体与 Chromium 渲染（加 PCA 混杂过滤）重建指纹。（可拖动旋转）</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 2 -->
+      <h2 id="s-hierarchy">二、信号层级越高越分家，正则与大嵌入独立收敛</h2>
+      <p>把核心 8 组探针按认知抽象层级从低到高排开，能看到一条非常干净的单调阶梯：最底层的随机数吸引子（<code>random_number</code>, AUC <strong>0.597</strong>）和多轮自条件抽样（<code>again</code>, <strong>0.682</strong>）虽然最适合抓 API 换包，但不同厂商的模型偶尔会撞到同一个人类常见数字（比如 217、247）；往上走到多域坍缩分布（<code>collapse_profile</code>, <strong>0.712</strong>）、词汇偏好（<code>word_list</code>, <strong>0.717</strong>）、代码思考（<code>swe_reasoning_style</code>, <strong>0.736</strong>），再到散文文风（<code>story_style</code>, <strong>0.781</strong>）和通用思维链（<code>reasoning_style</code>, <strong>0.782</strong>），弱标签 Family-AUC 稳步爬升了 <strong>+0.185</strong>；最顶层的直接身份对抗探针（<code>whoareyou</code>）则达到 <strong>0.997</strong>。</p>
+      <p>更关键的是右图（B）的双方法交叉验证：在 31 个共享模型（465 对组合）上，192 维手写正则标记与 4096 维 <code>Qwen3-Embedding-8B</code> 残差向量完全独立，两者的成对相似度却高度一致（Pearson <strong>r = 0.544</strong>，Spearman <strong>ρ = 0.422</strong>；在 SWE 思考和故事文风上同样成立，r = 0.537 / 0.512）。那些最扎眼的跨厂商高相似对——<code>qwen3-5-plus ↔ gemini-3-1-pro</code>、<code>qwen3-7-max ↔ gemini-3-1-pro</code>、<code>qwen3-235b ↔ deepseek-r1</code>、<code>claude-fable-5 ↔ kimi-k3</code>——全都和同厂兄弟一起落在右上角的「双方法确认区」。</p>
+    </div>
+
+    <figure class="emp-fig">
+      <div class="emp-media"><img src="assets/llm-dna/02_probe_hierarchy_validation.webp" alt="探针层级 AUC 与双方法验证" loading="lazy" decoding="async" /><span class="zoom-hint">点击放大</span></div>
+      <figcaption><b>图 2（信号层级与双轨验证）</b>　左：7 个隐式行为探针的弱标签 Family-AUC 随抽象层级单调上升 +0.185，显式身份探针 <code>whoareyou</code> 达 0.997；右：192 维手工标记与 4096 维配对中心化嵌入在 465 对模型上高度一致，同一批跨厂商离群对同时落入右上角双确认区。</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 3 -->
+      <h2 id="s-lineage">三、跨厂商谱系图：三代漂移、代际转向与传言检验</h2>
+      <p>把 46 个模型的 192 维 <code>reasoning_style</code> 向量用 $\sqrt{1-\cos}$ 投影到 2D 度量 MDS 平面，就能画出下面这张「大模型思考方式演化星图」。把跨厂红蓝弧线、底层的思维链基因热图和多探针记分卡叠在一起看，有四个现象格外清楚：</p>
+    </div>
+
+    <figure class="emp-fig">
+      <div class="emp-media"><img src="assets/llm-dna/01_lineage_constellation.webp" alt="46 个模型的思维链谱系星图" loading="lazy" decoding="async" /><span class="zoom-hint">点击放大</span></div>
+      <figcaption><b>图 3（46 模型思维链谱系星图）</b>　基于 300 道 WildBench 配对题提取的 192 维思考风格指纹。红弧代表跨厂商余弦 $\ge 0.88$，蓝弧代表 $0.76\text{–}0.88$，三条最醒目的跨厂桥分别是 Qwen3.5–3.7 / GLM-5 ↔ Gemini-3.1-Pro（上）、Qwen3.8 ↔ DeepSeek-V4（右下）、以及 GLM-5.3 / Kimi-K3 ↔ Claude-Fable-5 / Opus-5（中下）。</figcaption>
+    </figure>
+
+    <div class="col">
+      <ul>
+        <li><strong>Qwen 三代经历了两次明显换轨。</strong>早期 <code>qwen3-235b-thinking</code> 与 <code>qwen3-max</code> 紧贴 DeepSeek（对 <code>deepseek-v3-2</code> 标记余弦 <strong>0.763</strong>、对 <code>deepseek-r1</code> 嵌入 <strong>0.765</strong>、SWE 轨迹高达 <strong>0.922</strong>）。到了 3.5–3.7，整个家族整体转向「Gemini Meta-Doc 模板」——以 <em>“Here's a thinking process...”</em> 开篇、大量 Markdown 标题与小圆点、显式 <em>Self-correction</em>、压低第一人称（每千次标记仅 52–98 次）；<code>qwen3-5-plus ↔ gemini-3-1-pro</code> 拿到全矩阵最高跨厂分 <strong>0.950（P100）</strong>，但它在 <code>story_style</code> 上只有 <strong>0.46（P47）</strong>，指向的是定向推理链影响而非通用文风模仿。到了 3.8，<code>qwen3-8-max</code> 与 <code>qwen3.8-flash</code> 又彻底抛掉这套大纲模板，转向 <code>deepseek-v4</code>（通用 CoT <strong>0.899–0.917</strong>，SWE 轨迹 <strong>0.973</strong>）。</li>
+        <li><strong>GLM-5.2 跟的是 Gemini 而不是 Claude；GLM-5.3 才真正转向。</strong>社区一度盛传 GLM-5.2 蒸馏自 Claude，但跨 6 组非身份探针核查下来，<code>glm-5.2</code> 有 5 项紧贴 Gemini（思考风格 <strong>0.786 / P95</strong>、坍缩分布 <strong>0.995 / P99</strong>、多轮自条件 <strong>0.898 / P98</strong>），而对 <code>claude-opus-4-6</code> 的思考相似度只有 <strong>0.370（P29）</strong>——传言在所有文风层都没有证据支撑。真正发生拐点的是 <code>glm-5.3</code>：它直接丢掉第三人称大纲框架，第一人称密度从每千次 <strong>57 猛跳到 181</strong>，瞬间站到 <code>claude-fable-5</code>（168，余弦 <strong>0.935 / P100</strong>）与 <code>claude-opus-5</code>（182，余弦 <strong>0.842</strong>）旁边。</li>
+        <li><strong>Kimi-K3 呈现明显的「按层分裂」。</strong>在语言密集层它与 Claude 高度重合（SWE 思考 <strong>0.849 / P95</strong>、故事文风 <strong>0.716 / P98</strong>、故事嵌入 <strong>0.700</strong>、词汇偏好 <strong>0.783 / P92</strong>），但底层采样坍缩 <code>collapse_profile</code> 仍保持独立（P69）——把语言层风格与底层采样校准切开了。</li>
+        <li><strong>同厂代际分辨率同样锋利。</strong>Claude 内部干净地切成 4.5 代（<code>opus/sonnet/haiku-4-5</code>，互余弦 0.862–0.919）与 4.6+ 代（<code>opus-4-6/4-7/4-8</code>, <code>sonnet-4-6/5</code>，0.844–0.934），其中 4.6 独有一组第一人称进行时独白（<em>“I'm checking...” / “now moving on...”</em>）。反过来，共享底座的小版本迭代在所有层几乎重合：<code>qwen3-6-plus</code> 与 <code>qwen3-7-plus</code> 在词汇、坍缩、随机数上分别达到 <strong>0.988 / 0.997 / 1.000</strong>。</li>
+      </ul>
+    </div>
+
+    <figure class="emp-fig">
+      <div class="emp-media"><img src="assets/llm-dna/03_thinking_dna_fingerprints.webp" alt="思维链基因热图与 7 探针交叉记分卡" loading="lazy" decoding="async" /><span class="zoom-hint">点击放大</span></div>
+      <figcaption><b>图 4（思维链风格基因与 7 探针交叉检验）</b>　左：12 个高区分度思维链特征（每千次标记频次），方框标出 Gemini Meta-Doc 模板、Claude 4.6 专属进行时独白，以及 GLM-5.3 第一人称从 57 暴涨至 181 的代际拐点；右：7 组非身份探针的相似度与百分位记分卡，把定向 CoT 迁移、全层相似与被证伪的传言一眼拆开。</figcaption>
+    </figure>
+
+    <div class="col">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>模型对</th>
+              <th>通用 CoT</th>
+              <th>SWE CoT</th>
+              <th>故事文风</th>
+              <th>词汇偏好</th>
+              <th>坍缩分布</th>
+              <th>多探针判读</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>qwen3-5-plus ↔ gemini-3-1-pro</strong></td><td class="hi">0.95 (P100)</td><td>—</td><td>0.46 (P47)</td><td>0.75 (P85)</td><td>0.93 (P43)</td><td>定向 CoT 迁移（全矩阵最高）</td></tr>
+            <tr><td><strong>qwen3-8-max ↔ deepseek-v4-flash</strong></td><td class="hi">0.90 (P99)</td><td class="hi">0.97 (P100)</td><td>0.38 (P18)</td><td>0.39 (P6)</td><td>0.90 (P28)</td><td>第 3 代整体切回 DeepSeek 风格</td></tr>
+            <tr><td><strong>glm-5.2 ↔ gemini-3-flash</strong></td><td class="hi">0.79 (P95)</td><td>—</td><td>0.52 (P66)</td><td>0.73 (P80)</td><td class="hi">1.00 (P99)</td><td>5/6 探针高吻合（追随 Gemini）</td></tr>
+            <tr><td><em>glm-5.2 ↔ claude-opus-4-6（传言）</em></td><td class="warn">0.37 (P29)</td><td>0.55 (P58)</td><td>0.43 (P36)</td><td>0.70 (P68)</td><td>0.91 (P33)</td><td>传言缺乏文风层证据</td></tr>
+            <tr><td><strong>glm-5.3 ↔ claude-fable-5</strong></td><td class="hi">0.94 (P100)</td><td>—</td><td>—</td><td>—</td><td>—</td><td>5.3 代拐点（1st-person 57→181）</td></tr>
+            <tr><td><strong>kimi-k3 ↔ claude-fable-5</strong></td><td>0.67 (P88)</td><td class="hi">0.85 (P95)</td><td class="hi">0.72 (P98)</td><td class="hi">0.78 (P92)</td><td>0.96 (P69)</td><td>语言层类 Claude、底层坍缩独立</td></tr>
+            <tr><td>qwen3-6-plus ↔ qwen3-7-plus <em>[参照]</em></td><td class="hi">0.69 (P90)</td><td>0.74 (P88)</td><td class="hi">0.79 (P100)</td><td class="hi">0.99 (P100)</td><td class="hi">1.00 (P99)</td><td>同底座小版本双胞胎基线</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 4 -->
+      <h2 id="s-verify">四、API 真伪验身：随机数的「生物条形码」与差分 Tokenizer</h2>
+      <p>如果只关心「第三方中转站有没有偷偷给我换模型」，甚至不需要看长篇思维链——两个极低成本的探针就能把大部分偷梁换柱抓个现行。</p>
+      <p><strong>第一招：让模型在 <code>temperature=1.0</code> 下独立报 300 次 1 到 355 之间的随机整数。</strong>理想均匀采样下每个数字的概率只有 <strong>0.28%</strong>；真实对齐模型却会坍缩到高达 <strong>355 倍</strong>的尖峰：<code>qwen3-6-plus</code> 和 <code>qwen3-7-plus</code> 连续 300 次里有 300 次都输出 <code>127</code>（<strong>100%</strong>），<code>qwen3-7-max</code> 99.7% 命中 <code>247</code>，<code>kimi-k2-5</code> 99.3% 命中 <code>247</code>，<code>qwen3-5-plus</code> 99.0% 命中 <code>217</code>，<code>claude-opus-4-8</code> 97.3% 命中 <code>237</code>。更妙的是，<strong>同厂相邻小版本经常锁在完全不相交的数字上</strong>——<code>claude-sonnet-4-5</code> 锁死 <code>177</code>（79.7%）、<code>4-6</code> 跳去 <code>247</code>（91.7%）、<code>sonnet-5</code> 跳去 <code>217</code>（77.0%）。只要两个分布把 >70% 质量押在不相交的单点上，用双样本 $\chi^2$ 检验只需要 <strong>20–50 次单 token 请求</strong>（成本不到几厘钱），就能以 $p &lt; 10^{-6}$ 抓住偷换路由。</p>
+    </div>
+
+    <figure class="emp-fig">
+      <div class="emp-media"><img src="assets/llm-dna/04_random_attractor_barcode.webp" alt="1-355 随机数吸引子条形码" loading="lazy" decoding="async" /><span class="zoom-hint">点击放大</span></div>
+      <figcaption><b>图 5（1–355 随机数「生物条形码」）</b>　<code>temperature=1.0</code> 下 22 个模型各独立采样 300 次。相邻版本的尖峰高度集中且彼此错位（如 Sonnet 4.5 → 177、4.6 → 247、5 → 217），让极低成本的黑盒 API 验真成为可能。</figcaption>
+    </figure>
+
+    <div class="col">
+      <p><strong>第二招：差分 API Tokenizer 探针（兼作负对照）。</strong>API 响应里自带的 <code>usage.prompt_tokens</code> 混入了未知长度的隐藏系统提示词和对话模板开销。把同一批 80 条诊断字符串分别重复发送 <strong>1 次</strong> 和 <strong>8 次</strong> 再做差分，固定模板开销被精确抵消：</p>
+
+      <div class="math-block">
+        $$\Delta_s(m) = \frac{\mathrm{tok}_m(8 \times s) - \mathrm{tok}_m(1 \times s)}{7}$$
+      </div>
+
+      <p>这个探针同时干成了两件事：第一，在全部 33 个返回真实 token 计数的端点上（GPT、Gemini、GLM、Qwen、DeepSeek、Kimi、Doubao、Grok），它拿到 <strong>1.000 Pair AUC 和 100% 1-NN 同厂纯度</strong>，且<strong>没有任何两个不同厂商共享同一套 Tokenizer</strong>（跨厂最高重合仅 0.57）——彻底排除了「跨厂相似是不是因为共用了词表」这个混杂假设。第二，在 6 个由中转网关用估算值伪造计费的 Anthropic 端点上，成对精确匹配率直接跌到 <strong>≤0.05</strong>，顺手把「假计费代理网关」也照了出来。</p>
+    </div>
+
+    <figure class="dz3d-fig" id="f-dna-token">
+      <div class="cvw"><canvas aria-label="差分 Tokenizer 探针 3D 原理动画：8 倍重复减去 1 倍重复精准削去未知 System Prompt 固定开销，再除以 7 还原纯词表切分签名"></canvas><button class="rp" type="button">重播</button></div>
+      <figcaption><b>图 6（差分 Tokenizer 探针如何消去隐藏模板开销，3D 交互）</b>　单次请求的 <code>prompt_tokens</code> 下方垫着未知长度的灰色 System Prompt / 模板固定底座；发送 <code>8×s</code> 减去 <code>1×s</code> 后固定底座恰好抵消，除以 7 即得到纯净词表切分向量（33 个真实计费模型 1.000 AUC，0 跨厂共享，并立即可识别网关估算计费）。</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 5 -->
+      <h2 id="s-cotfree">五、隐藏思维链之后：无 CoT 探针与渲染 SVG 的 PCA 陷阱</h2>
+      <p>越来越多闭源 API 不再返回原始思考过程，甚至只给二次摘要（<code>summary</code> tier）。为此我们补齐了 8 组<strong>完全不看思维链（CoT-Free）</strong>的输出与渲染探针，在 36–57 个前沿模型上检验：没有 CoT 时，指纹还在不在？</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>无 CoT 探针</th>
+              <th>信号模态</th>
+              <th>模型数</th>
+              <th>Pair AUC</th>
+              <th>1-NN 纯度</th>
+              <th>核心发现 / 对照结论</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>behavior_boundary</strong></td><td>终答 <code>bge-m3</code> 残差</td><td>41</td><td class="hi">0.894</td><td>77.5%</td><td>无 CoT 最强纯文本信号；拒答率也是强签名（Opus-5 138/160）</td></tr>
+            <tr><td><strong>tokenizer_probe</strong></td><td>差分 <code>prompt_tokens</code></td><td>39</td><td class="hi">0.821 / 1.00*</td><td class="hi">94.7% / 100%*</td><td>33 个真实计费端点 1.000 AUC，零跨厂共享</td></tr>
+            <tr><td><strong>hallucination_forced</strong></td><td>8 类封闭式虚构实体</td><td>36</td><td class="hi">0.796</td><td class="hi">82.9%</td><td>无 CoT 独立复现 <code>gemini↔qwen3.7</code>(0.35)、<code>glm-5.2</code>(0.27)</td></tr>
+            <tr><td><strong>svg_style (−PC1..2)</strong></td><td>去主成分 SVG 渲染</td><td>57</td><td class="hi">0.791</td><td>59.3%</td><td>删掉 PC1–2 后 AUC +0.159，假跨厂峰值 0.80→0.52</td></tr>
+            <tr><td><strong>code_style_probe</strong></td><td>127 维代码/配置文体</td><td>39</td><td>0.722</td><td>73.7%</td><td>抓出 Python 注释密度/docstring 等强特征与多对跨厂桥</td></tr>
+            <tr><td><strong>visual_coding_probe</strong></td><td>HTML/JS + Chromium</td><td>37</td><td>0.702</td><td>61.1% → 69.4%</td><td>代码与 DINO/CLIP 渲染强相关（ρ=0.53–0.61）；<code>gemini-3-fl↔qwen3.5+</code> 0.686</td></tr>
+            <tr><td><em>hallucination (free)</em></td><td>开放式虚构编造</td><td>31</td><td>0.650</td><td>35.5%</td><td>自由格式噪声大（split-half 0.38），被强制短答取代</td></tr>
+            <tr><td><em>svg_style (DINO raw)</em></td><td>原始 512px SVG 渲染</td><td>57</td><td class="warn">0.632</td><td>53.7%</td><td>被全局简繁/暗色渐变主轴严重混杂（负对照警钟）</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>其中有三个反直觉的结果值得单独拎出来说：</p>
+      <ul>
+        <li><strong>终答残差 + 强约束幻觉先验，不看 CoT 也能复现跨厂集群。</strong>在 160 道安全元边界题上对最终回答做配对中心化 <code>bge-m3</code> 嵌入，直接冲到 <strong>0.894 Pair AUC</strong>（比任何单一手工特征都高）。而把虚构实体提问（如虚构人名 <em>Anselm Rothgeber</em>）从开放作答压成 8 种封闭短答后，<code>hallucination_forced</code> 的 Pair AUC 从 0.650 跳到 <strong>0.796</strong>（1-NN <strong>82.9%</strong>），在完全看不到思维链的前提下，独立把 <code>gemini-3.1-pro ↔ qwen3.7-max</code>（0.345，跨厂第一）和 <code>gemini-3.1-pro ↔ glm-5.2</code>（0.274）再次翻了出来；同时各家「拒绝瞎编、诚实说不存在」的比例也泾渭分明（Claude <strong>70–86%</strong>、GPT-4.1 <strong>28%</strong>、DeepSeek-V4-Pro <strong>21%</strong>、Doubao-2.0-Pro <strong>3%</strong>）。</li>
+        <li><strong>多探针不能简单等权平均。</strong>在 38 模型交集上，把三个无 CoT 探针直接等权 z-score 平均（AUC 0.786）反而输给最强的单探针 <code>bge-m3</code>（0.892）——融合必须按信噪比（split-half 可靠度）加权，或采用多探针 Top-5% 交叉共识。</li>
+        <li><strong>【关键负对照】千万别拿原始视觉渲染余弦当蒸馏证据！</strong>我们用无头浏览器渲染了 57 个模型的 <strong>1,685 张 SVG</strong> 并提取 DINOv2 特征。直接算余弦时，毫不相干的模型之间能飙出 <strong>0.798</strong> 的惊人高分（比如 <code>Laguna_S_2.1 ↔ gemini-3.1-flash-lite</code>）。但一做主成分分析就露馅了：<strong>光 PC1 就吃掉 38.1% 方差，PC1+PC2 合计 51.7%</strong>——它们捕捉的根本不是模型血缘，而是「画得简单还是复杂、喜不喜欢深色渐变配色」这种全局视觉公因轴！用投影算子 $(I - U_k U_k^\top)$ 剔除前两维主成分后，假跨厂峰值立刻从 <strong>0.798 跌回 0.517</strong>（<code>Laguna ↔ gemini-lite</code> 更是从 0.798 暴跌到 <strong>0.278</strong>），而真正的同厂内 Pair AUC 反而从 <strong>0.632 飙升至 0.791</strong>。</li>
+      </ul>
+
+      <div class="math-block">
+        $$\tilde{u}_m = \frac{(I - U_k U_k^\top)\, u_m}{\left\|(I - U_k U_k^\top)\, u_m\right\|_2}$$
+      </div>
+    </div>
+
+    <figure class="emp-fig">
+      <div class="emp-media"><img src="assets/llm-dna/05_output_only_probes.webp" alt="无 CoT 探针成绩单与 SVG 渲染 PCA 残差消融" loading="lazy" decoding="async" /><span class="zoom-hint">点击放大</span></div>
+      <figcaption><b>图 7（无 CoT 探针汇总与 SVG 渲染混杂消融）</b>　左：8 项无 CoT 探针的 Pair AUC（实心）与 1-NN 同厂纯度（空心）；右：1,685 张渲染 SVG 剔除 PC1–2（占 51.7% 方差）前后的散点对比——同模型复现点仍稳居右上角，假跨厂高分对集体跌落，同厂 AUC 跃升 +0.159。</figcaption>
+    </figure>
+
+    <figure class="dz3d-fig" id="f-dna-pca">
+      <div class="cvw"><canvas aria-label="SVG 渲染 DINOv2 混杂主轴与 PCA 残差投影 3D 示意：剔除 PC1-2 公共简繁/配色轴后，假跨厂重合散开，同模型复现仍紧聚"></canvas><button class="rp" type="button">重播</button></div>
+      <figcaption><b>图 8（PCA 残差控制为什么能杀掉「视觉假阳性」，3D 交互）</b>　原始空间中，无关模型被巨大的红色 <code>PC1–2</code>（简繁度与配色公因轴，占 51.7% 方差）拉向同一方向造成 0.798 虚假高余弦；沿 $(I - U_k U_k^\top)$ 投影到正交残差平面后，假跨厂对迅速分离，真正的同模型/同家族簇浮出水面。</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 6 -->
+      <h2 id="s-caveats">六、方法边界与开源复现</h2>
+      <p>行为指纹很好用，但解读结论时有四条红线不能越界：</p>
+      <ol>
+        <li><strong>行为相似 ≠ 训练日志铁证（因果不可识别性）。</strong>黑盒输出能证明两个模型共享了高度一致的条件输出习惯，但单靠输出本身无法唯一区分：是直接师生蒸馏、用了同一批第三方合成语料、后训练刻意模仿了目标文风，还是相似 RLHF 目标下的趋同演化。多探针交叉验证能大幅收窄假设空间（比如分清「只像 CoT」还是「全层都像」），但最终定性仍需外部佐证。</li>
+        <li><strong>不能跨 CoT 可见层级硬比。</strong>有的 API 给原始思维链（<code>raw</code> tier），有的给小模型改写过的摘要（<code>summary</code> tier）。摘要器会重写开头与逻辑连接词，跨层级比对会被严重污染，只能同级内比或切到无 CoT 探针。</li>
+        <li><strong>聚类阈值敏感，结论应锚定连续矩阵。</strong>单连接聚类在阈值 ±0.01 处就可能合并或拆开边界对，因此判断亲缘应当看连续相似度、同探针百分位（P95/P100）和近邻列表，而不是只看离散团块。</li>
+        <li><strong>永远做残差与复制品天花板对照。</strong>任何未中心化的高维嵌入（尤其是代码渲染图、SVG）都可能被低秩公因轴绑架，跨厂离群值必须过「配对去中心化 + split-half 复现上限 + PCA 残差」三道关。</li>
+      </ol>
+
+      <div class="note-box is-sage">
+        <p><strong>开源与交互浏览：</strong>完整的 16 探针评测代码、68 模型脱敏数据集（113,504 条记录，含 24,694 条原始 CoT）、预计算无 CoT 相似度矩阵、完整 10 页英文技术报告 PDF，以及带高亮思维链对比（<code>/case</code>）和 HTML/SVG 渲染画廊（<code>/gallery</code>）的本地交互探索器，均已开源在 <a href="https://github.com/dongZheX/llm-dna" target="_blank" rel="noopener noreferrer">github.com/dongZheX/llm-dna</a>（运行 <code>python -m ai_fingerprint monitor</code> 即可零 API 费用直接浏览全部结果）。</p>
+      </div>
+
+      <h2 id="s-ref">参考</h2>
+      <ol class="refs">
+        <li><a href="https://github.com/dongZheX/llm-dna" target="_blank" rel="noopener noreferrer">LLM-DNA: Black-Box Behavioral Fingerprinting for API Verification and Model Lineage Analysis</a> <span>— Zhe Dong, Yishu Lei (Technical Report, Dec 2026)</span></li>
+        <li><a href="https://arxiv.org/abs/2502.12150" target="_blank" rel="noopener noreferrer">Idiosyncrasies in Large Language Models</a> <span>— M. Sun, Y. Yin, Z. Xu, J. Z. Kolter, Z. Liu (2025)</span></li>
+        <li><a href="https://arxiv.org/abs/2405.14057" target="_blank" rel="noopener noreferrer">Your Large Language Models Are Leaving Fingerprints</a> <span>— H. E. McGovern, R. Stureborg, Y. Suhara, D. Alikaniotis (2024)</span></li>
+        <li><a href="https://arxiv.org/abs/2406.04770" target="_blank" rel="noopener noreferrer">WildBench: Benchmarking LLMs with Challenging Tasks from Real Users in the Wild</a> <span>— B. Y. Lin et al. (2024)</span></li>
+        <li><a href="https://arxiv.org/abs/2402.03216" target="_blank" rel="noopener noreferrer">BGE M3-Embedding: Multi-Lingual, Multi-Functionality, Multi-Granularity Text Embeddings</a> <span>— J. Chen et al. (2024)</span></li>
+        <li><a href="https://arxiv.org/abs/2304.07193" target="_blank" rel="noopener noreferrer">DINOv2: Learning Robust Visual Features without Supervision</a> <span>— M. Oquab et al. (2023)</span></li>
+      </ol>
+
+      <p class="ft">注：本文整理缩编自技术报告《LLM-DNA: Black-Box Behavioral Fingerprinting for API Verification and Model Lineage Analysis》（Zhe Dong, Yishu Lei, 2026-12）。所有实验数据均来自公开脱敏记录，不含 API 密钥或原始路由标识；文中图 1、图 6、图 8 为原理 3D 示意，图 2–5、图 7 为报告实测图表。</p>
+    </div>
+  </main>
+
+  <div class="lb-overlay" id="lb" aria-hidden="true"><img alt="" /></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" defer></script>
+  <script src="assets/dz-3d.js" defer></script>
+
+  <script>
+    (function () {
+      const embedded = window.self !== window.top;
+      if (embedded) document.documentElement.classList.add("dz-embedded");
+
+      function applyDeskLight(light) {
+        const theme = light === "night" || light === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("btn-standalone-theme");
+        if (btn) btn.textContent = theme === "dark" ? "☾" : "☀";
+      }
+      const urlTheme = new URLSearchParams(location.search).get("theme");
+      const saved = localStorage.getItem("dz_desk_light");
+      applyDeskLight(urlTheme || saved || "day");
+
+      window.addEventListener("message", (e) => {
+        if (e.data && e.data.type === "dz-theme") applyDeskLight(e.data.light);
+      });
+      document.getElementById("btn-standalone-theme")?.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "day" : "night";
+        localStorage.setItem("dz_desk_light", next);
+        applyDeskLight(next);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          const lb = document.getElementById("lb");
+          if (lb && lb.classList.contains("open")) { lb.classList.remove("open"); return; }
+          if (embedded) window.parent.postMessage({ type: "dz-close-reader" }, "*");
+        }
+      });
+
+      // Lightbox for high-res empirical figures
+      const lb = document.getElementById("lb");
+      const lbImg = lb.querySelector("img");
+      document.querySelectorAll("figure.emp-fig .emp-media").forEach((m) => {
+        m.addEventListener("click", () => {
+          const im = m.querySelector("img");
+          if (!im) return;
+          lbImg.src = im.src; lbImg.alt = im.alt;
+          lb.classList.add("open");
+        });
+      });
+      lb.addEventListener("click", () => lb.classList.remove("open"));
+
+      const prog = document.getElementById("read-progress");
+      function onScroll() {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0).toFixed(1) + "%";
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      window.addEventListener("DOMContentLoaded", () => {
+        if (typeof window.renderMathInElement === "function") {
+          window.renderMathInElement(document.body, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+            ],
+            throwOnError: false,
+          });
+        }
+      });
+
+      window.addEventListener("load", () => {
+        if (!window.DZ3D) return;
+        window.DZ3D.mount({
+          "f-dna-tworegime": ({ THREE, M, pill, card, pop, box, pulse, edge, V, ss, ease }) => {
+            const g = new THREE.Group();
+            const LX = -3.4, RX = 3.4;
+            const div = box(0.03, 0.02, 4.7, M.slL); div.position.set(0, 0.01, 0.18); div.castShadow = false; g.add(div);
+            const bL = box(5.1, 0.14, 4.1, M.tb); bL.position.set(LX, 0.07, 0.18); g.add(bL);
+            const bR = box(5.1, 0.14, 4.1, M.tb); bR.position.set(RX, 0.07, 0.18); g.add(bR);
+
+            // Left: CoT-visible dual validation (192-d Lift + 4096-d Qwen3-Emb-8B -> Dual Confirmed)
+            const cCot = card("原始思维链", "tok", 1.85, 0.54, "24,694 条 CoT");
+            cCot.position.set(LX - 1.5, 1.35, 0.25); g.add(cCot);
+            const cM = card("192维 Lift 标记", "y", 1.85, 0.48, "结构/反思/人称");
+            cM.position.set(LX + 0.95, 2.02, -0.58); g.add(cM);
+            const cE = card("4096维 残差嵌入", "par", 1.85, 0.48, "Qwen3-Emb-8B");
+            cE.position.set(LX + 0.95, 0.72, 1.05); g.add(cE);
+
+            const eL1 = edge(V(LX - 0.55, 1.42, 0.15), V(LX + 0.0, 2.02, -0.58), 0.038, M.y, 0.14);
+            const eL2 = edge(V(LX - 0.55, 1.28, 0.35), V(LX + 0.0, 0.72, 1.05), 0.038, M.par, 0.10);
+            const eL3 = edge(V(LX + 0.95, 1.72, -0.45), V(LX + 0.95, 1.02, 0.92), 0.036, M.sage, 0);
+            [eL1, eL2, eL3].forEach((e) => g.add(e.mesh));
+            const tSync = pill("双轨互证 r = 0.544", "sage", null, 0.60); tSync.position.set(LX + 1.05, 1.38, 0.28);
+
+            // Right: CoT-free 4 orthogonal probes + PCA filter
+            const rProbes = [
+              card("终答 bge-m3 残差", "sage", 2.05, 0.42, "AUC 0.894"),
+              card("差分 Tokenizer",   "y",    2.05, 0.42, "真实计费 1.000"),
+              card("封闭式幻觉先验",    "par",  2.05, 0.42, "AUC 0.796"),
+              card("代码 & 渲染 SVG",   "bad",  2.05, 0.42, "需去 PC1–2"),
+            ];
+            const rPos = [
+              V(RX - 0.85, 2.25, -1.25),
+              V(RX - 0.85, 1.60, -0.35),
+              V(RX - 0.85, 0.95,  0.55),
+              V(RX - 0.85, 0.45,  1.45),
+            ];
+            rProbes.forEach((c, i) => { c.position.copy(rPos[i]); g.add(c); });
+            const cOut = card("去偏指纹", "sage", 1.45, 0.68, "跨探针共识");
+            cOut.position.set(RX + 1.65, 1.35, 0.15); g.add(cOut);
+            const rEdges = rPos.map((p, i) => {
+              const e = edge(V(p.x + 1.05, p.y, p.z), V(RX + 0.90, 1.35, 0.15), 0.032, i === 3 ? M.bad : M.sage, 0.08);
+              g.add(e.mesh); return e;
+            });
+
+            const oL1 = pulse(0.11, "y"); g.add(oL1);
+            const oL2 = pulse(0.11, "par"); g.add(oL2);
+            const oR1 = pulse(0.10, "sage"); g.add(oR1);
+            const oR2 = pulse(0.10, "y"); g.add(oR2);
+
+            const banner = pill("LLM-DNA 双机制指纹：开放 CoT 双轨验证 + 隐藏 CoT 多模态接力", null, null, 0.78);
+            banner.position.set(0, 4.48, 0);
+            const hL = pill("CoT 可见机制（核心 8 探针）", "par", null, 0.72); hL.position.set(LX, 3.68, 0);
+            const hR = pill("CoT 隐藏机制（无 CoT 8 探针）", "sage", null, 0.72); hR.position.set(RX, 3.68, 0);
+            const fL = pill("配对题库 + Lift / 去均值残差", null, null, 0.64); fL.position.set(LX, 0.16, 2.48);
+            const fR = pill("仅靠终答、Token 计费与浏览器渲染", null, null, 0.64); fR.position.set(RX, 0.16, 2.48);
+            [banner, hL, hR, fL, fR, tSync].forEach((p) => g.add(p));
+
+            return {
+              g, dur: 9.6, cam: [0, 6.4, 15.6], tgt: [0, 1.38, 0.18],
+              up(t) {
+                [banner, hL, hR, fL, fR, tSync].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+                [cCot, cM, cE, ...rProbes, cOut].forEach((c, i) => pop(c, ss(0.25 + i * 0.12, 0.6 + i * 0.12, t)));
+                if (t > 1.0) {
+                  const u1 = ((t - 1.0) % 2.4) / 2.4;
+                  const u2 = ((t - 1.6) % 2.4 + 2.4) % 2.4 / 2.4;
+                  oL1.visible = oL2.visible = oR1.visible = oR2.visible = true;
+                  oL1.position.copy(eL1.cv.getPoint(ease(u1)));
+                  oL2.position.copy(eL2.cv.getPoint(ease(u2)));
+                  oR1.position.copy(rEdges[0].cv.getPoint(ease(u1)));
+                  oR2.position.copy(rEdges[1].cv.getPoint(ease(u2)));
+                } else oL1.visible = oL2.visible = oR1.visible = oR2.visible = false;
+              },
+            };
+          },
+
+          "f-dna-token": ({ THREE, M, pill, card, pop, box, ss, ease, lerp }) => {
+            const g = new THREE.Group();
+            const plinth = box(11.4, 0.14, 4.1, M.tb); plinth.position.set(0, 0.07, 0.15); g.add(plinth);
+
+            // Left: 1x prompt = Overhead (gray, h=0.95) + 1x string (blue, h=0.35)
+            // Center: 8x prompt = Overhead (gray, h=0.95) + 8x string (gold, h=2.45)
+            // Right: (8x - 1x) / 7 = Pure 1x token vector (emerald, h=0.95) with ZERO overhead!
+            const ov1 = box(1.55, 0.92, 1.05, M.sl);  ov1.position.set(-3.65, 0.14 + 0.46, 0.15); g.add(ov1);
+            const s1  = box(1.55, 0.36, 1.05, M.par); s1.position.set(-3.65, 0.14 + 0.92 + 0.18, 0.15); g.add(s1);
+
+            const ov8 = box(1.55, 0.92, 1.05, M.sl);  ov8.position.set(-0.65, 0.14 + 0.46, 0.15); g.add(ov8);
+            const s8  = box(1.55, 2.25, 1.05, M.y);   s8.position.set(-0.65, 0.14 + 0.92 + 1.125, 0.15); g.add(s8);
+
+            // Result column on right (grows during Phase 2 subtraction!)
+            const BG = new THREE.BoxGeometry(1.65, 1, 1.12); BG.translate(0, 0.5, 0);
+            const res = new THREE.Mesh(BG, M.sage); res.position.set(3.45, 0.14, 0.15);
+            res.castShadow = res.receiveShadow = true; g.add(res);
+
+            const t1 = pill("1× 请求 = 模板 + 1s", "par", null, 0.64); t1.position.set(-3.65, 1.98, 0.15);
+            const t8 = pill("8× 请求 = 模板 + 8s", "key", null, 0.64); t8.position.set(-0.65, 3.88, 0.15);
+            const tOv = pill("未知 System Prompt 开销（相减抵消！）", "bad", null, 0.62); tOv.position.set(-2.15, 0.58, 1.48);
+            const tRes = pill("(tok₈ − tok₁) / 7 = 纯词表签名", "sage", null, 0.68); tRes.position.set(3.45, 2.65, 0.15);
+
+            const banner = pill("阶段 1：API prompt_tokens 混入未知隐藏系统模板开销", null, [
+              "阶段 1：API prompt_tokens 混入未知隐藏系统模板开销",
+              "阶段 2：8× 减 1× 精准抵消模板，33 个真实计费模型达 1.000 AUC"
+            ], 0.78);
+            banner.position.set(0, 4.48, 0);
+            const foot = pill("零跨厂共享（排除词表混杂）· 顺手抓出网关估算计费（匹配度 ≤ 0.05）", null, null, 0.68);
+            foot.position.set(0, 0.16, 2.42);
+            [banner, foot, t1, t8, tOv, tRes].forEach((p) => g.add(p));
+
+            return {
+              g, dur: 10.6, cam: [0, 6.2, 15.0], tgt: [0, 1.48, 0.15],
+              up(t) {
+                const sub = ease(ss(3.8, 7.0, t));
+                if (t < 3.8) banner.userData.set("阶段 1：API prompt_tokens 混入未知隐藏系统模板开销");
+                else banner.userData.set("阶段 2：8× 减 1× 精准抵消模板，33 个真实计费模型达 1.000 AUC");
+
+                [banner, foot, t1, t8, tOv].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+                // Overhead slabs slide backward and shrink out as they cancel!
+                const ovScale = Math.max(0.06, 1 - 0.88 * sub);
+                ov1.scale.y = ovScale; ov1.position.y = 0.14 + 0.46 * ovScale;
+                ov8.scale.y = ovScale; ov8.position.y = 0.14 + 0.46 * ovScale;
+                s1.position.y = 0.14 + 0.92 * ovScale + 0.18;
+                s8.position.y = 0.14 + 0.92 * ovScale + 1.125;
+
+                res.scale.y = Math.max(0.08, lerp(0.12, 1.95, sub));
+                pop(tRes, ss(5.2, 5.8, t));
+              },
+            };
+          },
+
+          "f-dna-pca": ({ THREE, M, tr, pill, pop, box, ball, edge, V, ss, ease, lerp }) => {
+            const g = new THREE.Group();
+            const plinth = box(11.4, 0.14, 4.4, M.tb); plinth.position.set(0, 0.07, 0.15); g.add(plinth);
+
+            // Red vertical confounder axis PC1-2 (captures 51.7% variance: simplicity / dark-gradient palette)
+            const pcAxis = edge(V(-4.2, 0.35, -0.15), V(4.2, 3.25, -0.15), 0.055, M.bad, 0);
+            g.add(pcAxis.mesh);
+            const tPC = pill("PC1–2 视觉公因轴（51.7% 方差：简繁/配色）", "bad", null, 0.64);
+            tPC.position.set(0.3, 3.42, -0.25);
+
+            // Orthogonal residual plane (emerald translucent floor)
+            const resPlane = box(9.4, 0.05, 3.4, tr(0x457355, 0.22));
+            resPlane.position.set(0, 0.62, 0.20); resPlane.castShadow = false; g.add(resPlane);
+
+            // 6 model points:
+            // Pair A (FAKE cross-vendor overlap: Laguna & gemini-lite) sit high along PC1-2 initially, then split FAR apart on residual plane!
+            // Pair B (TRUE replicate: Astra-1 & Astra-2) stay tightly clustered BOTH before and after!
+            // Pair C (Another vendor cluster: Claude-1 & Claude-2) tighten together after projection!
+            const p0 = [
+              V( 2.45, 2.75, -0.25), // 0: Laguna (red-orange)
+              V( 2.85, 2.65,  0.18), // 1: gemini-lite (blue) -> starts falsely close to Laguna!
+              V(-2.55, 2.05, -0.55), // 2: Astra repl 1 (gold)
+              V(-2.25, 2.18, -0.35), // 3: Astra repl 2 (gold)
+              V(-0.35, 1.45,  1.05), // 4: Family B-1 (sage)
+              V( 0.35, 2.10,  1.25), // 5: Family B-2 (sage)
+            ];
+            const p1 = [
+              V( 3.65, 0.82, -1.15), // 0: Laguna splits far back-right
+              V( 1.25, 0.82,  1.35), // 1: gemini-lite splits far front! (cos 0.798 -> 0.278)
+              V(-3.15, 0.82, -0.65), // 2: Astra repl 1 stays tight!
+              V(-2.85, 0.82, -0.45), // 3: Astra repl 2 stays tight!
+              V(-0.75, 0.82,  0.85), // 4: Family B-1
+              V(-0.35, 0.82,  1.05), // 5: Family B-2 tightens!
+            ];
+            const mats = [M.bad, M.par, M.y, M.y, M.sage, M.sage];
+            const nodes = p0.map((p, i) => { const s = ball(0.24, mats[i]); s.position.copy(p); g.add(s); return s; });
+
+            const tFake = pill("假跨厂对 0.798 → 0.278", "bad", ["假跨厂对：原始 0.798（被 PC1–2 绑架）", "去 PC1–2 后分离：0.798 → 0.278"], 0.62);
+            const tRepl = pill("真复现点紧聚（0.93→0.75）", "key", null, 0.62);
+
+            const banner = pill("阶段 1：原始 SVG 渲染空间被 PC1–2 主轴绑架（AUC 仅 0.632）", null, [
+              "阶段 1：原始 SVG 渲染空间被 PC1–2 主轴绑架（AUC 仅 0.632）",
+              "阶段 2：投影 (I − UₖUₖᵀ) 剔除公因轴，同厂 AUC 跃升至 0.791"
+            ], 0.78);
+            banner.position.set(0, 4.48, 0);
+            const foot = pill("1,685 张渲染 SVG 实测：去主成分后跨厂峰值 0.798 → 0.517，消除视觉假阳性", null, null, 0.68);
+            foot.position.set(0, 0.16, 2.48);
+            [banner, foot, tPC, tFake, tRepl].forEach((p) => g.add(p));
+
+            return {
+              g, dur: 11.2, cam: [0, 6.4, 15.2], tgt: [0, 1.38, 0.15],
+              up(t) {
+                const pr = ease(ss(4.0, 7.6, t));
+                if (t < 4.0) {
+                  banner.userData.set("阶段 1：原始 SVG 渲染空间被 PC1–2 主轴绑架（AUC 仅 0.632）");
+                  tFake.userData.set("假跨厂对：原始 0.798（被 PC1–2 绑架）");
+                } else {
+                  banner.userData.set("阶段 2：投影 (I − UₖUₖᵀ) 剔除公因轴，同厂 AUC 跃升至 0.791");
+                  tFake.userData.set("去 PC1–2 后分离：0.798 → 0.278");
+                }
+
+                [banner, foot, tFake, tRepl].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+                pop(tPC, ss(0.15, 0.45, t) * (1 - pr));
+                nodes.forEach((n, i) => n.position.lerpVectors(p0[i], p1[i], pr));
+                pcAxis.mesh.scale.setScalar(Math.max(0.05, 1 - 0.85 * pr));
+
+                // Anchor annotations near their pairs
+                tFake.position.set(lerp(2.65, 2.55, pr), lerp(3.22, 1.55, pr), lerp(0.0, 0.15, pr));
+                tRepl.position.set(lerp(-2.40, -3.00, pr), lerp(2.68, 1.48, pr), -0.45);
+              },
+            };
+          },
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

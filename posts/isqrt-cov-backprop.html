@@ -305,6 +305,7 @@
       .article-content .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; vertical-align: middle; }
     }
 </style>
+  <link rel="stylesheet" href="assets/dz-3d.css?v=2" />
 </head>
 <body>
   <div class="read-progress" id="read-progress" aria-hidden="true"></div>
@@ -323,10 +324,14 @@
         <h1>iSQRT-COV中的矩阵反向传播</h1>
         <p class="lede">系统总结矩阵反向传播方法，并完整推导协方差池化经典工作 iSQRT-COV（Newton-Schulz 迭代平方根）中每一步的反向传播梯度。</p>
         <div class="date-ledger"><span>首发日期：2020-03-25</span><span>·</span><span>更新日期：2020-05-15</span><span>·</span><span>原文：<a href="https://zhuanlan.zhihu.com/p/116448149" target="_blank" rel="noopener noreferrer">知乎专栏 ↗</a></span></div>
+        <div class="paper-note-banner">
+          <div class="pnb-head"><span class="pnb-badge">论文推导笔记</span><span class="pnb-disclaimer">本文为公开论文的矩阵反向传播学习推导笔记，非本站作者论文</span></div>
+          <div class="pnb-meta">原论文：<a href="https://arxiv.org/abs/1712.01034" target="_blank" rel="noopener noreferrer">Towards Faster Training of Global Covariance Pooling Networks by Iterative Matrix Square Root Normalization (iSQRT-COV)</a>（Peihua Li, Jiangtao Xie, Qilong Wang, Zilin Gao · CVPR 2018），矩阵反传框架源自 Catalin Ionescu 等（ICCV 2015）。</div>
+        </div>
       </header>
 
       <div class="article-content">
-<p>最近在做协方差池化的相关工作，其中在协方差中会用到SVD、EIG等，需要用到矩阵的反向传播算法，传统的链式法则会在这里失效，论文[1]中提出了适用于矩阵的反向传播算法，并应用于SVD和EIG中，给出了详细的推导。</p><p>这篇文章将对该方法进行简单地总结，并使用其推导论文[2]中的iSQRT-COV的法向传播。</p><p>其中有一些细节，比如矩阵对矩阵需要用到别的运算（Kronecker product and vec）,但是这里假设为标量与矩阵的运算。</p><h2 id="h-1">一.基本定义</h2><p>定义模型中一系列映射如下：</p><div class="math-block">$$f=f=f^{(K)}\circ f^{(K-1)}\circ \ldots \circ f^{(1)}$$</div><p>加入损失函数，并定义：</p><div class="math-block">$$L^{(l)}=L\circ f^{(K)}\circ \ldots \circ f^{(l)},\text{令}L=L^{l+1},X=x_{l-1}, Y=x_l$$</div><h2 id="h-2">二.矩阵反向传播</h2><p>矩阵链式法则基于以下：</p><div class="math-block">$$dL=L(Y+dY)-L(Y)=\frac{\partial L}{\partial Y}:dY+O(||dY||^2)$$</div><div class="math-block">$$dL=L\circ f(X+dX)-L\circ f(X)=\frac{\partial L \circ f}{\partial X}:dX+O(||dX||^2)$$</div><p>其中：</p><div class="math-block">$$A:B=tr(A^TB)=vec(A)^Tvec(B)$$</div><p>两个dL是相等的，所以我们得到新的链式法则：</p><div class="math-block">$$\frac{\partial L}{\partial Y}:dY =\frac{\partial L \circ f}{\partial X}:dX$$</div><p>即： $tr((\frac{\partial L}{\partial Y})^TdY)=tr((\frac{\partial L \circ f}{\partial X})^TdX)$ </p><p>如果Y是=ABC这种形式，则用加法串联一下。</p><p>SVD、EIG的反向传播论文[1]里推到非常详细，如果有问题可以私信交流。下面着重写一下iSQRT-COV的反向传播。其关键就是一种对应的思想。</p><h2 id="h-3">三、iSQRT-COV结构</h2><p>iSQRT-COV是用迭代来求解矩阵的幂，从而省去诸多无所在GPU上高效运行的运算。其用了Newton-Pade迭代，然后对参数进行了相关设置，也就是Newton-Schulz迭代。其结构如下：</p><p>$\Sigma$  是前面求出的协方差矩阵。</p><p>先对$\Sigma$进行预处理，以保证迭代能够首先：</p><div class="math-block">$$A=\frac{1}{tr(\Sigma)}\Sigma$$</div><p>然后进行迭代：</p><div class="math-block">$$\begin{aligned} Y_0=A,P_0=I \\ Y_k=\frac{1}{2}Y_{k-1}(3I-P_{k-1}Y_{k-1}) \\ P_k=\frac{1}{2}(3I-P_{k-1}Y_{k-1})P_{k-1} \\ Y_N\rightarrow A^{\frac{1}{2}},P_N\rightarrow A^{-1/2} \end{aligned}$$</div><p>由于批标准化导致数据量级发生了变化，会造成训练收敛困难，所以进行类似BN的操作：</p><div class="math-block">$$Z=\sqrt{tr(\Sigma)}Y_N$$</div><h2 id="h-4">四.反向传播推导</h2><p>整个模型的计算图如下：</p><figure class="fig-natural"><img alt="图 01" decoding="async" loading="lazy" src="assets/isqrt-cov-backprop/fig01.webp"/><figcaption><span>图 01</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>以上可以帮助我们推导。</p><p>链式法则：</p><div class="math-block">$$tr((\frac{\partial L}{\partial Z})^TdZ)=tr((\frac{\partial L}{\partial Y_N})^TdY_N+(\frac{\partial L}{\partial \Sigma})|_{post}^Td\Sigma)$$</div><p>可以注意到 $Y_N$ 也是 $\Sigma$ 的函数，所以这其实是两路.</p><p>推导中，用到了很多迹的性质，大家可以自行去matrixbook的第一章查看。</p><p><b>①（）求</b> $\frac{\partial L}{\partial Y_N}$ :</p><div class="math-block">$$tr((\frac{\partial L}{\partial Z})^TdZ)=tr((\frac{\partial L}{\partial Z})^T\sqrt{tr(\Sigma)}dY)\Rightarrow\frac{\partial L}{\partial Y_N}=\sqrt{tr(\Sigma)}\frac{\partial L}{\partial Z}$$</div><p><b>②求</b> $\frac{\partial L}{\partial \Sigma}|post$ </p><p>已知性质： $tr(A)=tr(trA),\alpha tr(A)=tr(\alpha A),\alpha\text{是常数}$ </p><p>得到：</p><div class="math-block">$$\begin{aligned} tr((\frac{\partial L}{\partial Z})^TdZ)=tr((\frac{\partial L}{\partial Z})^T\frac{1}{2\sqrt{tr(\Sigma)}}Y_Ntr(d\Sigma))=tr(Atr(\Sigma)) \\ \quad =tr(A)tr(\Sigma) \\ \quad \;\;=tr(tr(A)d\Sigma) \end{aligned}$$</div><div class="math-block">$$where\;\; A = (\frac{\partial L}{\partial Z})^T\frac{1}{2\sqrt{tr(\Sigma)}}Y_N,and\;\; \frac{\partial L}{\partial \Sigma}\text{是对称矩阵}$$</div><div class="math-block">$$\therefore \frac{\partial L}{\partial \Sigma}|_{post}=tr(A)=\frac{1}{2\sqrt{tr(\Sigma)}}tr((\frac{\partial L}{\partial Z})^TY_N)I$$</div><p><b>③求</b> $\frac{\partial L}{\partial A}$ :</p><p>$\quad tr((\frac{\partial L}{\partial Y_{k}})^TdY_k+(\frac{\partial L}{\partial P_k})^TdP_k)$$=tr(\frac{1}{2}((\frac{\partial L}{\partial Y_{k}})^T[(3I-Y_{k-1}P_{k-1})-P_{k-1}Y_{k-1}]dY_{k-1}+(\frac{\partial L}{\partial P_k})^T{P_{k-1}Y_{k-1}}dY_{k-1}))$ </p><div class="math-block">$$\Rightarrow \frac{\partial L}{\partial Y_{k-1}}=\frac{1}{2}(\frac{\partial L}{\partial Y_k}(3I-Y_{k-1}P_{k-1})-P_{k-1}\frac{\partial L}{\partial P_k}P_{k-1}-P_{k-1}Y_{k-1}\frac{\partial L}{\partial Y_k})$$</div><p>同理：</p><div class="math-block">$$\frac{\partial L}{\partial P_{k-1}}=\frac{1}{2}((3I-Y_{k-1}P_{k-1})\frac{\partial L}{\partial Y_k}-Y_{k-1}\frac{\partial L}{\partial Y_k}Y_{k-1}-\frac{\partial L}{\partial P_k}P_{k-1}Y_{k-1})$$</div><p>经过迭代可得到：</p><div class="math-block">$$\frac{\partial L}{\partial A}=\frac{1}{2}(\frac{\partial l}{\partial Y_1}(3I-A)-\frac{\partial L}{\partial P_1}-A\frac{\partial L}{\partial Y_1})$$</div><p><b>④求 </b>$\frac{\partial L}{\partial \Sigma}$</p><p>这里计算是与前面相似地，要注意的是这里对西格玛的倒数是由两路过来的，其中一路前面我们已经求过，只需相加，我们得到：</p><div class="math-block">$$\frac{\partial L}{\partial \Sigma}=-\frac{1}{2}{(tr(\Sigma))^2}tr((\frac{\partial L}{\partial A})^T\Sigma)I+\frac{1}{tr(\Sigma)}\frac{\partial L}{\partial A}+\frac{\partial L}{\partial \Sigma}|_{post}$$</div><p><b>⑤求</b> $\frac{\partial L}{\partial X}$ </p><div class="math-block">$$\Sigma=XJX^T,J=\frac{1}{M}(I-\frac{1}{M}11^T)$$</div><p>M是一个常数，这里的1只是是一个M维向量，与前面的一样。</p><div class="math-block">$$\begin{aligned} tr((\frac{\partial L}{\partial \Sigma})^Td\Sigma)=tr((\frac{\partial L}{\partial \Sigma})^T(dXJX^T+XJdX^T))=tr((\frac{\partial L}{\partial \Sigma})^T(dXJX^T+X^TJ^TdX))=tr(((\frac{\partial L}{\partial \Sigma})^TJX^T+\frac{\partial L}{\partial \Sigma}X^TJ^T)dX) \\ \Rightarrow \frac{\partial L}{\partial X}=\frac{\partial L}{\partial \Sigma}XJ+\frac{\partial L}{\partial \Sigma}^TXJ=\frac{\partial L}{\partial X}=(\frac{\partial L}{\partial \Sigma}+(\frac{\partial L}{\partial \Sigma})^T)XJ \end{aligned}$$</div><p>至此iSQRT-COV的反向传播推导完毕。感谢 <a href="https://www.zhihu.com/people/c3a299df201778c740876ec446302524" rel="noopener noreferrer" target="_blank">@VisDrone</a> 老师指点。</p><p>如果有什么错误，欢迎私信或评论区指出，新手入门，大佬勿喷。</p><p>也欢迎评论区私信讨论相关。</p><p><b>参考文献：</b></p><p>[1]    Ionescu C, Vantzos O, Sminchisescu C. Training deep networks with structured                 layers by matrix backpropagation[J]. arXiv preprint arXiv:1509.07838, 2015.</p><p>[2]	Wang Q, Xie J, Zuo W, et al. Deep cnns meet global covariance pooling: Better representation and generalization[J]. arXiv preprint arXiv:1904.06836, 2019.</p><p>[3]《The Matrix Cookbook》</p><p>[4]《Old and New Matrix Algebra Useful for Statistics》</p>
+<p>最近在做协方差池化的相关工作，其中在协方差中会用到SVD、EIG等，需要用到矩阵的反向传播算法，传统的链式法则会在这里失效，论文[1]中提出了适用于矩阵的反向传播算法，并应用于SVD和EIG中，给出了详细的推导。</p><p>这篇文章将对该方法进行简单地总结，并使用其推导论文[2]中的iSQRT-COV的法向传播。</p><p>其中有一些细节，比如矩阵对矩阵需要用到别的运算（Kronecker product and vec）,但是这里假设为标量与矩阵的运算。</p><h2 id="h-1">一.基本定义</h2><p>定义模型中一系列映射如下：</p><div class="math-block">$$f=f=f^{(K)}\circ f^{(K-1)}\circ \ldots \circ f^{(1)}$$</div><p>加入损失函数，并定义：</p><div class="math-block">$$L^{(l)}=L\circ f^{(K)}\circ \ldots \circ f^{(l)},\text{令}L=L^{l+1},X=x_{l-1}, Y=x_l$$</div><h2 id="h-2">二.矩阵反向传播</h2><p>矩阵链式法则基于以下：</p><div class="math-block">$$dL=L(Y+dY)-L(Y)=\frac{\partial L}{\partial Y}:dY+O(||dY||^2)$$</div><div class="math-block">$$dL=L\circ f(X+dX)-L\circ f(X)=\frac{\partial L \circ f}{\partial X}:dX+O(||dX||^2)$$</div><p>其中：</p><div class="math-block">$$A:B=tr(A^TB)=vec(A)^Tvec(B)$$</div><p>两个dL是相等的，所以我们得到新的链式法则：</p><div class="math-block">$$\frac{\partial L}{\partial Y}:dY =\frac{\partial L \circ f}{\partial X}:dX$$</div><p>即： $tr((\frac{\partial L}{\partial Y})^TdY)=tr((\frac{\partial L \circ f}{\partial X})^TdX)$ </p><p>如果Y是=ABC这种形式，则用加法串联一下。</p><p>SVD、EIG的反向传播论文[1]里推到非常详细，如果有问题可以私信交流。下面着重写一下iSQRT-COV的反向传播。其关键就是一种对应的思想。</p><h2 id="h-3">三、iSQRT-COV结构</h2><p>iSQRT-COV是用迭代来求解矩阵的幂，从而省去诸多无所在GPU上高效运行的运算。其用了Newton-Pade迭代，然后对参数进行了相关设置，也就是Newton-Schulz迭代。其结构如下：</p><p>$\Sigma$  是前面求出的协方差矩阵。</p><p>先对$\Sigma$进行预处理，以保证迭代能够首先：</p><div class="math-block">$$A=\frac{1}{tr(\Sigma)}\Sigma$$</div><p>然后进行迭代：</p><div class="math-block">$$\begin{aligned} Y_0=A,P_0=I \\ Y_k=\frac{1}{2}Y_{k-1}(3I-P_{k-1}Y_{k-1}) \\ P_k=\frac{1}{2}(3I-P_{k-1}Y_{k-1})P_{k-1} \\ Y_N\rightarrow A^{\frac{1}{2}},P_N\rightarrow A^{-1/2} \end{aligned}$$</div><p>由于批标准化导致数据量级发生了变化，会造成训练收敛困难，所以进行类似BN的操作：</p><div class="math-block">$$Z=\sqrt{tr(\Sigma)}Y_N$$</div><h2 id="h-4">四.反向传播推导</h2><p>整个模型的计算图如下：</p><figure class="dz3d-fig" id="f-isqrt-ns"><div class="cvw"><canvas aria-label="iSQRT-COV Newton-Schulz 耦合前向与反向矩阵传播 3D 计算图"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>图 01（iSQRT-COV Newton-Schulz 耦合计算图，3D 交互）</b>　金色脉冲表示前向迭代 $\Sigma \to A \to (Y_k, P_k) \to Z$ 及上方 $\sqrt{\mathrm{tr}(\Sigma)}$ 缩放旁路；红色脉冲表示反向梯度从 $\partial L / \partial Z$ 沿耦合交叉边回传至 $\partial L / \partial \Sigma$。（可拖动旋转视角）</figcaption></figure><p>以上可以帮助我们推导。</p><p>链式法则：</p><div class="math-block">$$tr((\frac{\partial L}{\partial Z})^TdZ)=tr((\frac{\partial L}{\partial Y_N})^TdY_N+(\frac{\partial L}{\partial \Sigma})|_{post}^Td\Sigma)$$</div><p>可以注意到 $Y_N$ 也是 $\Sigma$ 的函数，所以这其实是两路.</p><p>推导中，用到了很多迹的性质，大家可以自行去matrixbook的第一章查看。</p><p><b>①（）求</b> $\frac{\partial L}{\partial Y_N}$ :</p><div class="math-block">$$tr((\frac{\partial L}{\partial Z})^TdZ)=tr((\frac{\partial L}{\partial Z})^T\sqrt{tr(\Sigma)}dY)\Rightarrow\frac{\partial L}{\partial Y_N}=\sqrt{tr(\Sigma)}\frac{\partial L}{\partial Z}$$</div><p><b>②求</b> $\frac{\partial L}{\partial \Sigma}|post$ </p><p>已知性质： $tr(A)=tr(trA),\alpha tr(A)=tr(\alpha A),\alpha\text{是常数}$ </p><p>得到：</p><div class="math-block">$$\begin{aligned} tr((\frac{\partial L}{\partial Z})^TdZ)=tr((\frac{\partial L}{\partial Z})^T\frac{1}{2\sqrt{tr(\Sigma)}}Y_Ntr(d\Sigma))=tr(Atr(\Sigma)) \\ \quad =tr(A)tr(\Sigma) \\ \quad \;\;=tr(tr(A)d\Sigma) \end{aligned}$$</div><div class="math-block">$$where\;\; A = (\frac{\partial L}{\partial Z})^T\frac{1}{2\sqrt{tr(\Sigma)}}Y_N,and\;\; \frac{\partial L}{\partial \Sigma}\text{是对称矩阵}$$</div><div class="math-block">$$\therefore \frac{\partial L}{\partial \Sigma}|_{post}=tr(A)=\frac{1}{2\sqrt{tr(\Sigma)}}tr((\frac{\partial L}{\partial Z})^TY_N)I$$</div><p><b>③求</b> $\frac{\partial L}{\partial A}$ :</p><p>$\quad tr((\frac{\partial L}{\partial Y_{k}})^TdY_k+(\frac{\partial L}{\partial P_k})^TdP_k)$$=tr(\frac{1}{2}((\frac{\partial L}{\partial Y_{k}})^T[(3I-Y_{k-1}P_{k-1})-P_{k-1}Y_{k-1}]dY_{k-1}+(\frac{\partial L}{\partial P_k})^T{P_{k-1}Y_{k-1}}dY_{k-1}))$ </p><div class="math-block">$$\Rightarrow \frac{\partial L}{\partial Y_{k-1}}=\frac{1}{2}(\frac{\partial L}{\partial Y_k}(3I-Y_{k-1}P_{k-1})-P_{k-1}\frac{\partial L}{\partial P_k}P_{k-1}-P_{k-1}Y_{k-1}\frac{\partial L}{\partial Y_k})$$</div><p>同理：</p><div class="math-block">$$\frac{\partial L}{\partial P_{k-1}}=\frac{1}{2}((3I-Y_{k-1}P_{k-1})\frac{\partial L}{\partial Y_k}-Y_{k-1}\frac{\partial L}{\partial Y_k}Y_{k-1}-\frac{\partial L}{\partial P_k}P_{k-1}Y_{k-1})$$</div><p>经过迭代可得到：</p><div class="math-block">$$\frac{\partial L}{\partial A}=\frac{1}{2}(\frac{\partial l}{\partial Y_1}(3I-A)-\frac{\partial L}{\partial P_1}-A\frac{\partial L}{\partial Y_1})$$</div><p><b>④求 </b>$\frac{\partial L}{\partial \Sigma}$</p><p>这里计算是与前面相似地，要注意的是这里对西格玛的倒数是由两路过来的，其中一路前面我们已经求过，只需相加，我们得到：</p><div class="math-block">$$\frac{\partial L}{\partial \Sigma}=-\frac{1}{2}{(tr(\Sigma))^2}tr((\frac{\partial L}{\partial A})^T\Sigma)I+\frac{1}{tr(\Sigma)}\frac{\partial L}{\partial A}+\frac{\partial L}{\partial \Sigma}|_{post}$$</div><p><b>⑤求</b> $\frac{\partial L}{\partial X}$ </p><div class="math-block">$$\Sigma=XJX^T,J=\frac{1}{M}(I-\frac{1}{M}11^T)$$</div><p>M是一个常数，这里的1只是是一个M维向量，与前面的一样。</p><div class="math-block">$$\begin{aligned} tr((\frac{\partial L}{\partial \Sigma})^Td\Sigma)=tr((\frac{\partial L}{\partial \Sigma})^T(dXJX^T+XJdX^T))=tr((\frac{\partial L}{\partial \Sigma})^T(dXJX^T+X^TJ^TdX))=tr(((\frac{\partial L}{\partial \Sigma})^TJX^T+\frac{\partial L}{\partial \Sigma}X^TJ^T)dX) \\ \Rightarrow \frac{\partial L}{\partial X}=\frac{\partial L}{\partial \Sigma}XJ+\frac{\partial L}{\partial \Sigma}^TXJ=\frac{\partial L}{\partial X}=(\frac{\partial L}{\partial \Sigma}+(\frac{\partial L}{\partial \Sigma})^T)XJ \end{aligned}$$</div><p>至此iSQRT-COV的反向传播推导完毕。感谢 <a href="https://www.zhihu.com/people/c3a299df201778c740876ec446302524" rel="noopener noreferrer" target="_blank">@VisDrone</a> 老师指点。</p><p>如果有什么错误，欢迎私信或评论区指出，新手入门，大佬勿喷。</p><p>也欢迎评论区私信讨论相关。</p><p><b>参考文献：</b></p><p>[1]    Ionescu C, Vantzos O, Sminchisescu C. Training deep networks with structured                 layers by matrix backpropagation[J]. arXiv preprint arXiv:1509.07838, 2015.</p><p>[2]	Wang Q, Xie J, Zuo W, et al. Deep cnns meet global covariance pooling: Better representation and generalization[J]. arXiv preprint arXiv:1904.06836, 2019.</p><p>[3]《The Matrix Cookbook》</p><p>[4]《Old and New Matrix Algebra Useful for Statistics》</p>
       </div>
     </article>
 
@@ -479,5 +484,120 @@
     })();
   </script>
 
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" defer></script>
+  <script src="assets/dz-3d.js" defer></script>
+  <script>
+    window.addEventListener("load", function () {
+      if (!window.DZ3D) return;
+      window.DZ3D.mount({
+        "f-isqrt-ns": ({ THREE, M, pill, card, pop, box, pulse, edge, tube, V, ss, ease, cl }) => {
+          const g = new THREE.Group();
+          const plinth = box(11.4, 0.14, 4.1, M.tb); plinth.position.set(0, 0.07, 0.18); g.add(plinth);
+
+          const pSig = V(-4.75, 0.65, 0.15);
+          const pA   = V(-3.15, 0.65, 0.15);
+          const pY1  = V(-1.45, 0.65, -0.78);
+          const pY2  = V( 0.45, 0.65, -0.78);
+          const pYN  = V( 2.45, 0.65, -0.78);
+          const pP1  = V(-1.45, 0.65,  1.08);
+          const pP2  = V( 0.45, 0.65,  1.08);
+          const pPN  = V( 2.45, 0.65,  1.08);
+          const pZ   = V( 4.55, 0.65,  0.15);
+
+          const nodes = [
+            card("Σ",   "tok",  0.88, 0.56, "协方差"),
+            card("A",   "par",  0.88, 0.56, "Σ/tr(Σ)"),
+            card("Y₁",  "sage", 0.88, 0.54, "迭代步 1"),
+            card("Y₂",  "sage", 0.88, 0.54, "迭代步 2"),
+            card("Y_N", "sage", 0.94, 0.54, "第 N 步"),
+            card("P₁",  "f",    0.88, 0.54, "耦合矩阵"),
+            card("P₂",  "f",    0.88, 0.54, "耦合矩阵"),
+            card("P_N", "f",    0.94, 0.54, "第 N 步"),
+            card("Z",   "y",    0.92, 0.56, "√tr(Σ)·Y_N"),
+          ];
+          [pSig, pA, pY1, pY2, pYN, pP1, pP2, pPN, pZ].forEach((pos, i) => {
+            nodes[i].position.copy(pos);
+            g.add(nodes[i]);
+          });
+
+          // Coupled forward edges
+          const eDefs = [
+            [pSig, pA, 0.04, M.tok, 0],
+            [pA, pY1, 0.038, M.sage, 0.05],
+            [pA, pP1, 0.032, M.sl, 0.05],
+            [pY1, pY2, 0.038, M.sage, 0],
+            [pP1, pP2, 0.032, M.sl, 0],
+            [pY1, pP2, 0.032, M.par, 0.22],
+            [pP1, pY2, 0.032, M.par, 0.22],
+            [pY2, pYN, 0.034, M.ghost, 0],
+            [pP2, pPN, 0.030, M.ghost, 0],
+            [pY2, pPN, 0.028, M.par, 0.20],
+            [pP2, pYN, 0.028, M.par, 0.20],
+            [pYN, pZ,  0.042, M.y, 0.05],
+          ];
+          const edges = eDefs.map(([a, b, r, mat, lf]) => {
+            const e = edge(a, b, r, mat, lf);
+            g.add(e.mesh);
+            return e;
+          });
+          // High skip connection Sigma -> Z (trace scaling branch)
+          const skipT = tube([pSig, V(-2.2, 2.48, -0.35), V(2.1, 2.48, -0.35), pZ], 0.042, M.par, 44);
+          g.add(skipT.mesh);
+
+          // Animated forward gold & backward crimson gradient pulses
+          const fwdMain = tube([pSig, pA, pY1, pY2, pYN, pZ], 0.01, M.yT, 48).cv;
+          const fwdCross = tube([pA, pP1, pY2, pPN, pYN, pZ], 0.01, M.yT, 48).cv;
+          const orbF1 = pulse(0.13, "y"), orbF2 = pulse(0.11, "y"), orbFS = pulse(0.11, "y");
+          const orbB1 = pulse(0.14, "bad"), orbB2 = pulse(0.12, "bad"), orbBS = pulse(0.12, "bad");
+          [orbF1, orbF2, orbFS, orbB1, orbB2, orbBS].forEach((o) => g.add(o));
+
+          const banner = pill("阶段 1：Newton-Schulz 前向耦合迭代 (Y_k, P_k) → 协方差开方 Z", null, [
+            "阶段 1：Newton-Schulz 前向耦合迭代 (Y_k, P_k) → 协方差开方 Z",
+            "阶段 2：反向梯度沿耦合交叉边与 tr(Σ) 旁路回传 ∂L/∂Z → ∂L/∂Σ"
+          ], 0.80);
+          banner.position.set(0, 4.48, 0);
+          const tagSkip = pill("旁路：√tr(Σ) 缩放（反向需合并两路梯度）", "par", null, 0.70);
+          tagSkip.position.set(0, 2.95, -0.35);
+          const tagFwd = pill("前向：Y_{k}, P_{k} 交叉迭代", "key", null, 0.70);
+          tagFwd.position.set(-2.4, 0.18, 2.38);
+          const tagBwd = pill("反向：∂L/∂Y_k, ∂L/∂P_k 链式回传", "bad", null, 0.70);
+          tagBwd.position.set(2.4, 0.18, 2.38);
+          [banner, tagSkip, tagFwd, tagBwd].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 12.6, cam: [0, 6.4, 15.0], tgt: [0, 1.38, 0.15],
+            up(t) {
+              if (t < 6.0) banner.userData.set("阶段 1：Newton-Schulz 前向耦合迭代 (Y_k, P_k) → 协方差开方 Z");
+              else banner.userData.set("阶段 2：反向梯度沿耦合交叉边与 tr(Σ) 旁路回传 ∂L/∂Z → ∂L/∂Σ");
+
+              [banner, tagSkip, tagFwd].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              pop(tagBwd, ss(5.8, 6.2, t));
+              nodes.forEach((n, i) => pop(n, ss(0.3 + i * 0.16, 0.65 + i * 0.16, t)));
+
+              if (t >= 1.6 && t < 6.2) {
+                const u = ease(cl((t - 1.6) / 4.2));
+                orbF1.visible = orbF2.visible = orbFS.visible = true;
+                orbF1.position.copy(fwdMain.getPoint(u));
+                orbF2.position.copy(fwdCross.getPoint(u));
+                orbFS.position.copy(skipT.cv.getPoint(u));
+              } else {
+                orbF1.visible = orbF2.visible = orbFS.visible = false;
+              }
+
+              if (t >= 6.2) {
+                const u = 1 - ease(cl((t - 6.2) / 5.2));
+                orbB1.visible = orbB2.visible = orbBS.visible = true;
+                orbB1.position.copy(fwdMain.getPoint(u));
+                orbB2.position.copy(fwdCross.getPoint(u));
+                orbBS.position.copy(skipT.cv.getPoint(u));
+              } else {
+                orbB1.visible = orbB2.visible = orbBS.visible = false;
+              }
+            },
+          };
+        },
+      });
+    });
+  </script>
 </body>
 </html>

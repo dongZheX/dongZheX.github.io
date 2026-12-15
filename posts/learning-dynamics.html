@@ -304,6 +304,7 @@
       .article-content .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; vertical-align: middle; }
     }
 </style>
+  <link rel="stylesheet" href="assets/dz-3d.css?v=2" />
 </head>
 <body>
   <div class="read-progress" id="read-progress" aria-hidden="true"></div>
@@ -322,28 +323,31 @@
         <h1>Learning Dynamics of LLM Finetuning</h1>
         <p class="lede">精读 ICLR 2025 Outstanding Paper《Learning Dynamics of LLM Finetuning》（Ren Yi, UBC）：基于单步影响分解（A · K · G）剖析 SFT 上拉幻觉与 DPO 负梯度挤压效应（Squeezing Effect）的数学根源。</p>
         <div class="date-ledger"><span>原稿初成：2025-04-24</span><span>·</span><span>发布日期：2025-05-13</span><span>·</span><span>完整保留原文笔记与公式推导</span></div>
-        
+        <div class="paper-note-banner">
+          <div class="pnb-head"><span class="pnb-badge">论文解读</span><span class="pnb-disclaimer">本文为 ICLR 2025 Outstanding Paper 精读笔记，非本站作者论文</span></div>
+          <div class="pnb-meta">原论文：<a href="https://arxiv.org/abs/2407.10490" target="_blank" rel="noopener noreferrer">Learning Dynamics of LLM Finetuning</a>（Yi Ren, Danica J. Sutherland · University of British Columbia &amp; Amii, ICLR 2025 Oral / Outstanding Paper）。</div>
+        </div>
       </header>
 
       <div class="article-content">
 <p><strong>【ICLR-2025 Outstanding Paper】</strong></p>
 <ul><li>作者：Ren Yi （英属哥伦比亚大学，博士）</li></ul>
 <div class="fig-grid-2">
-<figure><img src="assets/learning-dynamics/fig01.webp" alt="图 01" loading="lazy" decoding="async" /><figcaption><span>图 01</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/learning-dynamics/fig02.webp" alt="图 02" loading="lazy" decoding="async" /><figcaption><span>图 02</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/learning-dynamics/fig01.webp" alt="图 01" loading="lazy" decoding="async" /><figcaption><span>图 01</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/learning-dynamics/fig02.webp" alt="图 02" loading="lazy" decoding="async" /><figcaption><span>图 02</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 </div>
 <h2 id="h-1">一、背景</h2>
 <p>LLM的微调阶段（SFT/DPO/PPO）等能够让引导模型按照人类的喜好完成任务，但是在微调过程中存在一些不符合预期的行为，例如</p>
 <p><strong>SFT-阶段：</strong></p>
 <ul><li>在训练过程中，会使得有一些『less preferred』回复概率变得更高。(并不是只有SFT数据的logits变高) <a href="https://arxiv.org/pdf/2402.05119" target="_blank" rel="noopener noreferrer">https://arxiv.org/pdf/2402.05119</a></li><li>SFT训练可能会产生更多的幻觉。<a href="https://arxiv.org/abs/2309.01219" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2309.01219</a></li></ul>
-<figure><img src="assets/learning-dynamics/fig03.webp" alt="图 03" loading="lazy" decoding="async" /><figcaption><span>图 03</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/learning-dynamics/fig03.webp" alt="图 03" loading="lazy" decoding="async" /><figcaption><span>图 03</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <p><strong>DPO-阶段：</strong></p>
 <ul><li>$\pi(y^+)$和$\pi(y^-)$的概率在训练过程中都会下降。</li><li>DPO训练steps数过多，容易产生重复。</li></ul>
-<figure><img src="assets/learning-dynamics/fig04.webp" alt="图 04" loading="lazy" decoding="async" /><figcaption><span>图 04</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/learning-dynamics/fig04.webp" alt="图 04" loading="lazy" decoding="async" /><figcaption><span>图 04</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <h2 id="h-2">二、Learning Dynamic</h2>
 <p>【什么是Learning Dynamic (学习动力学):】</p>
 <p>简而言之：训练一个样本(x, y_u)后，（x, y_o)的预测概率是如何变化的。</p>
-<figure class="fig-natural"><img src="assets/learning-dynamics/fig05.webp" alt="图 05" loading="lazy" decoding="async" /><figcaption><span>图 05</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="dz3d-fig" id="f-ld-akg"><div class="cvw"><canvas aria-label="神经网络受力分析与单步学习动力学 3D 示意：更新样本 (x_u, y_u) 经 NTK 核 K 与 Softmax 雅可比 A 传导至观测样本 (x_o, y_o)"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>图 05（神经网络的受力分析 $\Delta \log \pi^t = -\eta\,\mathcal{A}^t \mathcal{K}^t \mathcal{G}^t$，3D 交互）</b>　在训练样本 $(x_u, y_u)$ 上施加一次梯度力 $\mathcal{G}^t$，经由神经网络经验 NTK 核 $\mathcal{K}^t(x_o, x_u)$ 的表征耦合以及输出层 Softmax 雅可比 $\mathcal{A}^t(x_o)$ 的重新分配，共同决定观测样本 $(x_o, y_o)$ 的概率变化。（可拖动旋转）</figcaption></figure>
 <p><strong>【定义】：</strong>模型参数为$\theta$, $\Delta\theta$表示step一次后参数的更新变化量，f表示LLM，$\Delta f_\theta$表示模型输出的变化。</p>
 <div class="math-block">$$\Delta \theta \triangleq \theta^{t+1} - \theta^t = -\eta \cdot \nabla \mathcal{L}(f_\theta(\mathbf{x}_u), \mathbf{y}_u) \quad ; \quad \Delta f(\mathbf{x}_o) \triangleq f\theta^{t+1}(\mathbf{x}_o) - f\theta^t(\mathbf{x}_o)$$</div>
 <hr />
@@ -357,17 +361,24 @@
 <p>带回公式2：</p>
 <div class="math-block">$$\tag{2.2}\Delta \log \pi^{t}(\mathbf{y} \mid \mathbf{x}_o) = \log \pi^{t+1}(\mathbf{y} \mid \mathbf{x}_o) - \log \pi^{t}(\mathbf{y} \mid \mathbf{x}_o) = \nabla_{\theta} \log \pi^{t}(\mathbf{y} \mid \mathbf{x}_o) (\theta^{t+1} - \theta^{t}) + O(\| \theta^{t+1} - \theta^{t} \|^2).$$</div>
 <p>使用链式法则进一步整理：</p>
-<figure><img src="assets/learning-dynamics/fig06.webp" alt="图 06" loading="lazy" decoding="async" /><figcaption><span>图 06</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<div class="math-block">$$\begin{aligned}
+\underbrace{\left.\nabla_\theta \log \pi^t(\mathbf{y}\mid \mathbf{x}_o)\right|_{\theta^t}}_{V\times d} \underbrace{(\theta^{t+1} - \theta^t)}_{d\times 1}
+&= -\eta\,\underbrace{\left.\nabla_{\mathbf{z}} \log \pi^t(\mathbf{x}_o)\right|_{\mathbf{z}^t}}_{V\times V}
+\left[\underbrace{\left.\nabla_\theta \mathbf{z}^t(\mathbf{x}_o)\right|_{\theta^t}}_{V\times d}
+\underbrace{\left(\left.\nabla_\theta \mathbf{z}^t(\mathbf{x}_u)\right|_{\theta^t}\right)^\top}_{d\times V}\right]
+\underbrace{\left(\left.\nabla_{\mathbf{z}} \mathcal{L}(\mathbf{x}_u)\right|_{\mathbf{z}^t}\right)^\top}_{V\times 1} \\
+&= -\eta\,\mathcal{A}^t(\mathbf{x}_o)\,\mathcal{K}^t(\mathbf{x}_o, \mathbf{x}_u)\,\mathcal{G}^t(\mathbf{x}_u, \mathbf{y}_u)
+\end{aligned}$$</div>
 <p>由于$\theta^{t+1} - \theta^t = -\eta \nabla_\theta \mathbf{z}^t(\mathbf{x}_u) \big|_{\theta_t}^\top \mathcal{G}^t(\mathbf{x}_u, \hat{\mathbf{y}})$，且后者的值被clip，所以：</p>
 <div class="math-block">$$O(\|\theta^{t+1} - \theta^t\|^2) = O\left(\eta^2 \left\|(\nabla_\theta \mathbf{z}^t(\mathbf{x}_u) \big|_{\theta_t})^\top\right\|_{\mathrm{op}}^2 \|\mathcal{G}^t(\mathbf{x}_u, \hat{\mathbf{y}})\|_{\mathrm{op}}^2\right) = O(\eta^2 \|\nabla_\theta \mathbf{z}(\mathbf{x}_u)\|_{\mathrm{op}}^2).$$</div>
 <p>并且$\mathcal{A}$可被进一步化简（logsoftmax的导数）：</p>
 <div class="math-block">$$\mathcal{A}^t(\mathbf{x}_o) = I - \mathbf{1} (\pi^t)^\top$$</div>
 <p>【<strong>每一项的含义</strong>】</p>
-<figure><img src="assets/learning-dynamics/fig07.webp" alt="图 07" loading="lazy" decoding="async" /><figcaption><span>图 07</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<blockquote><p><strong>Proposition 1（单步学习动力学分解，Ren &amp; Sutherland, ICLR 2025 Eq. 3）：</strong>设 $\pi = \mathrm{Softmax}(\mathbf{z})$ 且 $\mathbf{z} = h_\theta(\mathbf{x})$，则单步梯度更新对观测样本 $\mathbf{x}_o$ 的对数概率变化满足：</p><div class="math-block">$$\underbrace{\Delta \log \pi^t(\mathbf{y}\mid \mathbf{x}_o)}_{V\times 1} = -\eta\,\underbrace{\mathcal{A}^t(\mathbf{x}_o)}_{V\times V}\,\underbrace{\mathcal{K}^t(\mathbf{x}_o, \mathbf{x}_u)}_{V\times V}\,\underbrace{\mathcal{G}^t(\mathbf{x}_u, \mathbf{y}_u)}_{V\times 1} + \mathcal{O}\!\left(\eta^2 \|\nabla_\theta \mathbf{z}(\mathbf{x}_u)\|_{\mathrm{op}}^2\right)$$</div><p>其中 $\mathcal{A}^t(\mathbf{x}_o) = \nabla_{\mathbf{z}} \log \pi_{\theta^t}(\mathbf{x}_o) = I - \mathbf{1}(\pi^t)^\top$，$\mathcal{K}^t(\mathbf{x}_o, \mathbf{x}_u) = \left(\nabla_\theta \mathbf{z}(\mathbf{x}_o)\right)\left(\nabla_\theta \mathbf{z}(\mathbf{x}_u)\right)^\top$ 为 logit 网络的经验神经正切核（eNTK），$\mathcal{G}^t(\mathbf{x}_u, \mathbf{y}_u) = \nabla_{\mathbf{z}} \mathcal{L}(\mathbf{x}_u, \mathbf{y}_u)|_{\mathbf{z}^t}$。</p></blockquote>
 <ul><li>$\mathcal{A}(x_o)$只跟当前模型在$x_o$上的预测结果有关，在本文中应该作用不大。</li><li>$\mathcal{K}^t(x_o, x_u)$在机器学习上叫做神经正切核(<em>NTK</em>,Neural TangentKernel)，他是在$x_u和x_o$上梯度的内积，当$x_u和x_o$相似时，$\mathcal{K}$的值会变得很大。需要注意的是，在传统机器学习中，$\mathcal{K}$在训练过程中会不停变化然后趋于稳定，但是LLM中$\mathcal{K}$一直保持稳定（eNKT, lazy NKT）.</li><li>$\mathcal{G}^t(\mathbf{x}_u, \hat{\mathbf{y}})$代表了梯度迭代的方向和能力（direction and energy），例如对CE-Loss，$\mathcal{L}_{\mathrm{CE}} \triangleq -\mathbf{y}_u^\top \log \pi(\mathbf{y} \mid \mathbf{x}_u),  \quad \mathcal{G}_{\mathrm{CE}}^t = \pi_{\theta_t}(\mathbf{y} \mid \mathbf{x}_u) - \mathbf{y}_u$(CE-Loss的导数，正负和大小代表了模型梯度更新的量和方向)</li></ul>
 <p>【<strong>在Mnist上的示例</strong>】</p>
 <ul><li>训练label=4的样本，观察对label=9样本的影响.<ul><li><strong>图2：</strong>当$x_o=4$时，y=4的概率被提升。（符合预期）；当$x_o=9$时，y=4的概率也被提升（从公式看，$\mathcal{K}$值较大，导致跟随$\mathcal{G}$将4的概率拉大）</li><li><strong>图3：</strong>在经过若干epoch的全量数据训练后，在预测number 4时，number=9的概率高于其他数字。</li><li><strong>图4：obeserve-class vs update-class</strong></li></ul></li></ul>
-<figure><img src="assets/learning-dynamics/fig08.webp" alt="图 08" loading="lazy" decoding="async" /><figcaption><span>图 08</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/learning-dynamics/fig08.webp" alt="图 08" loading="lazy" decoding="async" /><figcaption><span>图 08</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <h2 id="h-3">三、Learning Dynamic on LLM finetuning</h2>
 <p>【<strong>SFT</strong>】</p>
 <ul><li>SFT的Loss:</li></ul>
@@ -375,19 +386,19 @@
 <ul><li>由于AR,$\pi(\mathbf{y} \mid \mathbf{x}) = \prod_l \pi(y_l \mid \mathbf{x}, \mathbf{y}_{&lt;l})$，为了不这么复杂，将AR近似为一个多标签分类任务（区别是每个标签需要依赖前面标签的预测结果）。L = len-of-y;  假设$x + y = \mathcal{X}$, 对y中所有token的预测可以简单表示为：</li></ul>
 <div class="math-block">$$\mathbf{z} = h_\theta(\mathbf{\mathcal{X}}); \quad \pi(\mathbf{y} \mid \mathbf{\mathcal{X}}) = \mathrm{Softmax\_column}(\mathbf{z}).$$</div>
 <ul><li>然后将该公式正例成公式3的模样（证明略）：</li></ul>
-<figure><img src="assets/learning-dynamics/fig09.webp" alt="图 09" loading="lazy" decoding="async" /><figcaption><span>图 09</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<div class="math-block">$$\left[\underbrace{\Delta \log \pi^t(\mathbf{y}\mid \boldsymbol{\chi}_o)}_{V\times M}\right]_m = -\sum_{l=1}^{L} \eta\,\left[\underbrace{\mathcal{A}^t(\boldsymbol{\chi}_o)}_{V\times V\times M}\right]_m \left[\underbrace{\mathcal{K}^t(\boldsymbol{\chi}_o, \boldsymbol{\chi}_u)}_{V\times V\times L}\right]_l \left[\underbrace{\mathcal{G}^t(\boldsymbol{\chi}_u)}_{V\times L}\right]_l + \mathcal{O}(\eta^2)$$</div>
 <p>该公式可以理解为对$\mathcal{X}_o$中第m个token的影响，是$\mathcal{X}_u$中所有token更新对$\mathcal{X}_o$的第m个token影响的叠加。该公式可以用来研究：</p>
-<figure class="fig-natural"><img src="assets/learning-dynamics/fig10.webp" alt="图 10" loading="lazy" decoding="async" /><figcaption><span>图 10</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<blockquote><p><em>“For a prompt $\mathbf{x}_u$, how does learning the response $\mathbf{y}_u^+$ influence the model's belief about a response $\mathbf{y}_u'$?”</em></p></blockquote>
 <p><strong>关键：</strong>如何定义$y_u^+$和$y_u'$的相关性。</p>
 <p>【<strong>SFT-相关验证实验</strong>】</p>
 <ul><li>在Qwen1.5-0.5B/1.8B和pythia-410M/1B/1.4B/2.8B上实验，训练集是ultrafeedback和Antropic-HH（偏好数据集）</li><li>对于prompt $\mathbf{x}$定义一些符号：<ul><li>$\mathbf{y}^+$:  chosen样本</li><li>$\mathbf{y}^-$:  rejected样本</li><li>$\mathbf{y}^{gptf+}, \mathbf{y}^{gpts+}$:  通过chatgpt改写的两种类型的chosen样本</li><li>$\mathbf{y}^{gptf-}, \mathbf{y}^{gpts-}$:  通过chatgpt改写的两种类型的rejected样本</li><li>$\mathbf{y}^+_{test}$:  随机选择的另外一个chosen样本（不对应x）</li><li>$\mathbf{y}_{hum}$:  随机生成的一段语言片段。</li><li>$\mathbf{y}_{j!=u}^{+}$: 另外一个问题的chosen。</li></ul></li><li><strong>发现1：在训练正样本时，除</strong>$\mathbf{y}^+$<strong>外，其他类型的y的logits也在增加（增加后下降）。</strong><ul><li><strong>解释：从都是自然语言角度上来看，另外所有图中列出的y都与y+相似 （对logits表现为pull-up）。在训练后期G逐渐变小，pull-down逐渐占据主导。</strong></li></ul></li></ul>
-<figure class="fig-natural"><img src="assets/learning-dynamics/fig11.webp" alt="图 11" loading="lazy" decoding="async" /><figcaption><span>图 11</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class=\"fig-natural fig-blend\"><img src="assets/learning-dynamics/fig11.webp" alt="图 11" loading="lazy" decoding="async" /><figcaption><span>图 11</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <ul><li><strong>发现2：SFT中是否存在pull-down。</strong><ul><li>解释$\mathbf{y}_{rnd}$是随机生成的无语义片段，$\mathbf{y}_{urnd}^+$是原正样本打乱顺序。</li></ul></li></ul>
-<figure class="fig-natural"><img src="assets/learning-dynamics/fig12.webp" alt="图 12" loading="lazy" decoding="async" /><figcaption><span>图 12</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class=\"fig-natural fig-blend\"><img src="assets/learning-dynamics/fig12.webp" alt="图 12" loading="lazy" decoding="async" /><figcaption><span>图 12</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <ul><li><strong>发现3：模型在</strong>$\pi_\theta^t(\mathbf{y}_{j \neq u}^+ | \mathbf{x}_u)$<strong>上的预测将受到两种“上拉”压力的共同影响：一种来自学习</strong>$[\mathbf{x}_u; \mathbf{y}_u^+]$<strong>，另一种来自学习</strong>$[\mathbf{x}_{j \neq u}; \mathbf{y}_{j \neq u}^+]$<strong>，其中后一种压力甚至可能更强。</strong><ul><li>这一定程度上解释了幻觉的来源，SFT的训练过程会上拉幻觉输出的logits.</li></ul></li></ul>
-<figure class="fig-natural"><img src="assets/learning-dynamics/fig13.webp" alt="图 13" loading="lazy" decoding="async" /><figcaption><span>图 13</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class=\"fig-natural fig-blend\"><img src="assets/learning-dynamics/fig13.webp" alt="图 13" loading="lazy" decoding="async" /><figcaption><span>图 13</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <ul><li><strong>发现4：什么样的y是相似的。</strong><ul><li>对角线部分的颜色最深，chatgpt生成的内容不管语义是否相似，其相似程度都很强。</li><li>DPO的情境下，所有种类的reponse的logits都是下降态（对角线处于维持不变。）</li></ul></li></ul>
-<figure class="fig-natural"><img src="assets/learning-dynamics/fig14.webp" alt="图 14" loading="lazy" decoding="async" /><figcaption><span>图 14</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class=\"fig-natural fig-blend\"><img src="assets/learning-dynamics/fig14.webp" alt="图 14" loading="lazy" decoding="async" /><figcaption><span>图 14</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <p>【<strong>DPO</strong>】</p>
 <ul><li><strong>DPO的原公式：</strong></li></ul>
 <div class="math-block">$$\mathcal{L}_{\text{DPO}}(\theta) = -\mathbb{E}_{(x_u, y_u^+, y_u^-) \sim \mathcal{D}} \left[ \log \sigma\left( \beta \log \frac{\pi_{\theta_t}(y_u^+ \mid x_u^+)}{\pi_{\text{ref}}(y_u^+ \mid x_u^+)} - \beta \log \frac{\pi_{\theta_t}(y_u^- \mid x_u^-)}{\pi_{\text{ref}}(y_u^- \mid x_u^-)} \right) \right]$$</div>
@@ -399,36 +410,57 @@
 <ul><li><strong>从动力学角度看DPO：</strong><ul><li><strong>Margin:</strong>当margin较大时，由于sigmoid是一个单调递增的函数，G的值会变得很小，模型的更新能量较低（即当前模型已经可以区分y+, y-）.</li><li><strong>Beta:</strong><ul><li>当margin为负时，$\mathcal{L}_{\text{DPO}}(\theta) = -\mathbb{E}_{(x_u, y_u^+, y_u^-) \sim \mathcal{D}} \left[ \log \sigma\left( \beta\left( \log \pi_{\theta_t}(y_u^+ \mid x_u^+) - \log \pi_{\theta_t}(y_u^- \mid x_u^-) \right) - \beta\left( \log \pi_{\text{ref}}(y_u^+ \mid x_u^+) - \log \pi_{\text{ref}}(y_u^- \mid x_u^-) \right) \right) \right] $代表ref-model对正例和负例的区分能力更好，加大beta，可以加快policy模型向reference模型靠近。</li><li>当margin为正时，当较大的Beta，会让1-a变得很小，导致模型更新较小。</li><li>整体上看，Beta使得模型不会离reference-modal太远 （『draw $\pi_\theta$ back towards $\pi_{\mathrm{ref}}$』）</li></ul></li></ul></li></ul>
 <p>【<strong>DPO-挤压效应（SQUEEZING EFFECT）</strong>】</p>
 <ul><li>如果DPO前进行了很长时间的SFT，在off-DPO阶段的正负例样本logits都会处于下降状态。 如果logits都处于下降状态，那么消失的logits都去哪了</li></ul>
-<figure class="fig-natural"><img src="assets/learning-dynamics/fig15.webp" alt="图 15" loading="lazy" decoding="async" /><figcaption><span>图 15</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure class="fig-natural"><img src="assets/learning-dynamics/fig16.webp" alt="图 16" loading="lazy" decoding="async" /><figcaption><span>图 16</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure class="fig-natural"><img src="assets/learning-dynamics/fig17.webp" alt="图 17" loading="lazy" decoding="async" /><figcaption><span>图 17</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class=\"fig-natural fig-blend\"><img src="assets/learning-dynamics/fig15.webp" alt="图 15" loading="lazy" decoding="async" /><figcaption><span>图 15</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class=\"fig-natural fig-blend\"><img src="assets/learning-dynamics/fig16.webp" alt="图 16" loading="lazy" decoding="async" /><figcaption><span>图 16</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class=\"fig-natural fig-blend\"><img src="assets/learning-dynamics/fig17.webp" alt="图 17" loading="lazy" decoding="async" /><figcaption><span>图 17</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <ul><li><strong>负梯度惹的祸</strong>，当打压负例样本时，会发生以下事情。<ul><li>非常离谱的负例会对DPO训练造成损害</li><li>如果正例不是当前的most-confident，正例的logits会难以上升或者下降。</li></ul></li><li><strong>证明了：</strong><ul><li>负例的logits一定下降。</li><li>负例损失的logits，大部分会被挤压到y*</li><li>the richer get richer and the poorer get poorer</li><li>logits尖峰越尖，挤压越严重。</li><li>y-越低，挤压越严重。</li></ul></li></ul>
-<figure><img src="assets/learning-dynamics/fig18.webp" alt="图 18" loading="lazy" decoding="async" /><figcaption><span>图 18</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="dz3d-fig" id="f-ld-squeeze"><div class="cvw"><canvas aria-label="DPO 负梯度挤压效应 3D 动画：强行压低低概率负样本 y^- 时，概率质量主要被挤向原最高峰 y* 反而拉低正样本 y+"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>图 18（Squeezing Effect 挤压效应：富者愈富，3D 交互）</b>　当负样本 $y_u^-$ 本身处于低谷却被继续施加负梯度下压时（红色柱），Softmax 归一化的“挤压效应”会把释放的概率质量主要挤向原本最高峰 $y^*$（金色柱暴涨），而真正期望提升的 $y_u^+$ 与其他次优项反被一并压低，这正是 off-policy DPO 出现 likelihood displacement 与重复塌缩的根因。</figcaption></figure>
 <ul><li>**可视化：在off-policy的场景下，负例很可能出在低谷位置，进而导致出y^<em>外的所有y都出现logits下降。</em>*</li></ul>
 <div class="fig-grid-2">
 <figure><img src="assets/learning-dynamics/fig19.webp" alt="Interesting" loading="lazy" decoding="async" /><figcaption><span>Interesting</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/learning-dynamics/fig20.webp" alt="图 20" loading="lazy" decoding="async" /><figcaption><span>图 20</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/learning-dynamics/fig20.webp" alt="图 20" loading="lazy" decoding="async" /><figcaption><span>图 20</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 </div>
 <p>【<strong>DPO-实验</strong>】</p>
 <ul><li><strong>Panel1:</strong>DPO训练过程中正例$\mathbf{y}^+$和正例的改写$\mathbf{y}^+_{gpts}, \mathbf{y}^+_{gptf}$的logits一直在下降。</li><li><strong>Panel2:</strong>DPO训练过程中负例和负例的改写的logits一直在下降。</li><li><strong>Panel3:</strong>在改写case上，正例的下降速度慢于负例。</li><li><strong>Panel4</strong>：正例的logits和负例的logits一直下降，但是前者下降越慢。</li><li><strong>Panel5</strong>: 下降的logits全部被挤压到argmax上（当前confidence最高的token上），<strong>随着训练步数的增加，模型可能会出现重复模式。</strong></li></ul>
-<figure><img src="assets/learning-dynamics/fig21.webp" alt="图 21" loading="lazy" decoding="async" /><figcaption><span>图 21</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/learning-dynamics/fig21.webp" alt="图 21" loading="lazy" decoding="async" /><figcaption><span>图 21</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <p>【<strong>一种可能的拯救DPO的方式</strong>】</p>
 <ul><li><strong>做法 (extend)</strong>：在SFT阶段对DPO训练的正例和负例样本都进行微调，提升负例样本的概率，防止其logits处于谷底。</li><li><strong>结果：</strong>挤压效应减小，但未完全消失；在下游结果上，extend的胜率 高于baseline.</li></ul>
-<figure><img src="assets/learning-dynamics/fig22.webp" alt="图 22" loading="lazy" decoding="async" /><figcaption><span>图 22</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/learning-dynamics/fig23.webp" alt="图 23" loading="lazy" decoding="async" /><figcaption><span>图 23</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="dz3d-fig" id="f-ld-dpo"><div class="cvw"><canvas aria-label="Off-Policy DPO 低谷强压剧烈挤压 vs SFT-Extend 抬高负样本基线缓解挤压的 3D 对比"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>图 22（如何缓解 DPO 挤压效应：SFT-Extend 对比，3D 交互）</b>　左侧标准 off-policy DPO 中负样本 $y_u^-$ 概率极低，强行下压会触发剧烈的“富者愈富”挤压，把 $y_u^+$ 一同压垮；右侧先对负样本做少量 SFT 预热（Extend），把 $y_u^-$ 抬离谷底再做 DPO，挤压幅度明显收窄、下游胜率回升。</figcaption></figure>
+<div class="dz-table-card">
+  <div class="dt-hd">Table 1 · SFT-Extend 相对标准 Baseline 的胜率（Win-rate against baseline）</div>
+  <div class="dt-scroll">
+    <table>
+      <thead>
+        <tr><th>DPO Ep.</th><th>ChatGPT 评测胜率</th><th>Claude 评测胜率</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>0</td><td>0.4729</td><td>0.4679</td></tr>
+        <tr><td>2</td><td>0.6518</td><td>0.5151</td></tr>
+        <tr><td><strong>4</strong></td><td class="dt-best">0.6928</td><td class="dt-best">0.6045</td></tr>
+        <tr><td>6</td><td>0.6667</td><td>0.5432</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="dt-note">数据源自 Yi Ren &amp; Danica J. Sutherland（ICLR 2025）原文 Table 1：在 SFT 阶段同步对负例微调抬高基线后，DPO 在 2–6 个 epoch 上对基准模型的胜率稳定超过 50%，并在 Epoch 4 达到峰值（0.6928 / 0.6045）。</div>
+</div>
 <ul><li>其他的方式online-DPO, SFT-Loss。</li></ul>
-<h2 id="h-4">Appendix：</h2>
-<ul><li>LLM动力学推导</li></ul>
-<div class="fig-grid-2">
-<figure><img src="assets/learning-dynamics/fig24.webp" alt="图 24" loading="lazy" decoding="async" /><figcaption><span>图 24</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/learning-dynamics/fig25.webp" alt="链式法则" loading="lazy" decoding="async" /><figcaption><span>链式法则</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-</div>
-<div class="fig-grid-2">
-<figure><img src="assets/learning-dynamics/fig26.webp" alt="一阶泰勒展开" loading="lazy" decoding="async" /><figcaption><span>一阶泰勒展开</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/learning-dynamics/fig27.webp" alt="logsoftmax的梯度" loading="lazy" decoding="async" /><figcaption><span>logsoftmax的梯度</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-</div>
-<ul><li><strong>CE-Loss求导</strong></li></ul>
-<figure class="fig-natural"><img src="assets/learning-dynamics/fig28.webp" alt="图 28" loading="lazy" decoding="async" /><figcaption><span>图 28</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<h2 id="h-4">Appendix：LLM 动力学推导</h2>
+
+<h3>Proposition 1 证明与 $\mathcal{A}^t$ 矩阵展开（论文 Eq. 8–9）</h3>
+<p>对观测样本 $\mathbf{x}_o$ 处的对数概率做一阶泰勒展开：</p>
+<div class="math-block">$$\Delta \log \pi^t(\mathbf{y}\mid \mathbf{x}_o) = \nabla_\theta \log \pi^t(\mathbf{y}\mid \mathbf{x}_o)\Big|_{\theta^t}(\theta^{t+1}-\theta^t) + \mathcal{O}\!\left(\|\theta^{t+1}-\theta^t\|^2\right)$$</div>
+<p>代入单步 SGD 更新 $\theta^{t+1}-\theta^t = -\eta\,\nabla_\theta \mathcal{L}(\mathbf{x}_u)|_{\theta^t}^\top = -\eta\,\nabla_\theta \mathbf{z}^t(\mathbf{x}_u)^\top \mathcal{G}^t(\mathbf{x}_u, \mathbf{y}_u)$，合并即得三因子分解：</p>
+<div class="math-block">$$\Delta \log \pi^t(\mathbf{y}\mid \mathbf{x}_o) = -\eta\,\mathcal{A}^t(\mathbf{x}_o)\,\mathcal{K}^t(\mathbf{x}_o, \mathbf{x}_u)\,\mathcal{G}^t(\mathbf{x}_u, \mathbf{y}_u) + \mathcal{O}\!\left(\eta^2\|\nabla_\theta \mathbf{z}(\mathbf{x}_u)\|_{\mathrm{op}}^2\right)$$</div>
+
+<h3>预备微积分：链式法则、泰勒展开与 Log-Softmax 雅可比</h3>
+<p>推导中用到的链式法则与一阶泰勒近似：</p>
+<div class="math-block">$$\text{若 } y = f(u),\; u = g(x),\quad \text{则 } \frac{\mathrm{d}y}{\mathrm{d}x} = \frac{\mathrm{d}y}{\mathrm{d}u}\cdot\frac{\mathrm{d}u}{\mathrm{d}x} \qquad\Big|\qquad f(x) \approx f(x_0) + f'(x_0)(x - x_0)$$</div>
+<p>对 Log-Softmax $y_i = z_i - \log \sum_j e^{z_j}$ 求雅可比矩阵（即 $\mathcal{A}^t(\mathbf{x}_o) \in \mathbb{R}^{V \times V}$，对角线为 $1-\pi_i$，其余第 $k$ 列为 $-\pi_k$）：</p>
+<div class="math-block">$$\frac{\partial y_i}{\partial z_k} = \delta_{ik} - \pi_k \;\Longrightarrow\; \frac{\partial \mathbf{y}}{\partial \mathbf{z}} = I - \mathbf{1}\pi^\top$$</div>
+<div class="dz-note-box"><p><strong>勘误注：</strong>早年随手截的 ChatGPT 笔记图里把矩阵形式误写成了转置 $I - \pi\mathbf{1}^\top$，此处已按元素公式 $\delta_{ik} - \pi_k$ 与论文 Eq. 9 修正为 $I - \mathbf{1}\pi^\top$（即每行减去同一个行向量 $\pi^\top$）。</p></div>
+
+<h3>交叉熵损失（CE-Loss）求导</h3>
+<div class="math-block">$$\mathcal{L} = -\sum_j y_j \log \pi_j = -\sum_j y_j\!\left(z_j - \log\sum_k e^{z_k}\right) \;\Longrightarrow\; \frac{\partial \mathcal{L}}{\partial z_i} = \pi_i - y_i$$</div>
       </div>
 
     </article>
@@ -581,5 +613,166 @@
     })();
   </script>
 
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" defer></script>
+  <script src="assets/dz-3d.js" defer></script>
+  <script>
+    window.addEventListener("load", function () {
+      if (!window.DZ3D) return;
+      window.DZ3D.mount({
+        "f-ld-akg": ({ THREE, M, pill, card, pop, box, ball, pulse, edge, V, ss, ease }) => {
+          const g = new THREE.Group();
+          const plinth = box(11.4, 0.14, 4.1, M.tb); plinth.position.set(0, 0.07, 0.18); g.add(plinth);
+
+          const cG = card("G^t (x_u, y_u)", "bad", 2.05, 0.62, "训练梯度力 ∇_z L");
+          cG.position.set(-4.05, 0.72, 0.15); g.add(cG);
+
+          // Center: 3D Neural Network lattice representing Empirical NTK K^t(x_o, x_u)
+          const l1 = [V(-1.15, 0.55, -0.75), V(-1.15, 1.35, 0.15), V(-1.15, 0.55, 0.95)];
+          const l2 = [V( 0.0,  0.48, -0.95), V( 0.0,  1.42, -0.35), V( 0.0,  1.42, 0.65), V( 0.0,  0.48, 1.05)];
+          const l3 = [V( 1.15, 0.55, -0.75), V( 1.15, 1.35, 0.15), V( 1.15, 0.55, 0.95)];
+          [...l1, ...l2, ...l3].forEach((p) => { const s = ball(0.16, M.par); s.position.copy(p); g.add(s); });
+          l1.forEach((a) => l2.forEach((b) => g.add(edge(a, b, 0.018, M.slL, 0).mesh)));
+          l2.forEach((a) => l3.forEach((b) => g.add(edge(a, b, 0.018, M.slL, 0).mesh)));
+          const tagK = pill("经验 NTK 核 K^t(x_o, x_u)", "par", null, 0.70);
+          tagK.position.set(0, 2.38, 0.15);
+
+          const cA = card("A^t (x_o)", "y", 1.68, 0.62, "I − 1·πᵀ 耦合");
+          cA.position.set(2.85, 0.72, 0.15); g.add(cA);
+          const cOut = card("Δ log π(y|x_o)", "sage", 1.85, 0.62, "观测分布变化");
+          cOut.position.set(4.85, 0.72, 0.15); g.add(cOut);
+
+          const e1 = edge(V(-3.0, 0.72, 0.15), V(-1.25, 1.05, 0.15), 0.048, M.bad, 0.12);
+          const e2 = edge(V( 1.25, 1.05, 0.15), V( 2.0,  0.72, 0.15), 0.048, M.y, 0.12);
+          const e3 = edge(V( 3.7,  0.72, 0.15), V( 3.92, 0.72, 0.15), 0.048, M.sage, 0);
+          g.add(e1.mesh, e2.mesh, e3.mesh);
+
+          const orb1 = pulse(0.13, "bad"), orb2 = pulse(0.13, "y");
+          g.add(orb1, orb2);
+
+          const banner = pill("单步学习动力学：训练样本的梯度如何通过网络传导到观测样本", null, null, 0.80);
+          banner.position.set(0, 4.45, 0);
+          const foot = pill("Δ log π^t(y | x_o) ≈ −η · A^t(x_o) · K^t(x_o, x_u) · G^t(x_u, y_u)", null, null, 0.72);
+          foot.position.set(0, 0.18, 2.38);
+          [banner, tagK, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 9.6, cam: [0, 6.4, 15.2], tgt: [0.35, 1.32, 0.15],
+            up(t) {
+              [banner, tagK, foot].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              pop(cG, ss(0.4, 0.8, t));
+              pop(cA, ss(1.2, 1.6, t));
+              pop(cOut, ss(1.8, 2.2, t));
+              if (t >= 1.2) {
+                const u = ((t - 1.2) % 3.2) / 3.2;
+                orb1.visible = u < 0.5;
+                if (orb1.visible) orb1.position.copy(e1.cv.getPoint(ease(u * 2)));
+                orb2.visible = u >= 0.45;
+                if (orb2.visible) orb2.position.copy(e2.cv.getPoint(ease((u - 0.45) / 0.55)));
+              }
+            },
+          };
+        },
+
+        "f-ld-squeeze": ({ THREE, M, pill, pop, box, ss, ease, lerp }) => {
+          const g = new THREE.Group();
+          const plinth = box(10.8, 0.14, 4.1, M.tb); plinth.position.set(0, 0.07, 0.18); g.add(plinth);
+
+          // 7 candidate token probability bars across vocabulary
+          // idx 1 = y* (argmax peak), idx 3 = y_u^- (pushed down!), idx 5 = y_u^+ (desired positive)
+          const initH  = [0.42, 1.48, 0.55, 0.62, 0.45, 0.92, 0.36];
+          const finalH = [0.22, 2.52, 0.28, 0.10, 0.24, 0.60, 0.18];
+          const xs = [-3.9, -2.6, -1.3, 0.0, 1.3, 2.6, 3.9];
+          const BG = new THREE.BoxGeometry(0.84, 1, 0.82); BG.translate(0, 0.5, 0);
+
+          const bars = xs.map((x, i) => {
+            const mat = i === 1 ? M.y : (i === 3 ? M.bad : (i === 5 ? M.sage : M.par));
+            const m = new THREE.Mesh(BG, mat);
+            m.castShadow = m.receiveShadow = true;
+            m.position.set(x, 0.14, 0.15);
+            m.scale.y = initH[i];
+            g.add(m);
+            // Ghost wireframe reference of initial distribution pi_0 behind
+            const ref = new THREE.Mesh(BG, M.ghost);
+            ref.position.set(x, 0.14, -0.88);
+            ref.scale.y = initH[i];
+            g.add(ref);
+            return m;
+          });
+
+          const banner = pill("阶段 1：初始分布 π₀（灰色后排为基准，y* 为当前最高峰）", null, [
+            "阶段 1：初始分布 π₀（灰色后排为基准，y* 为当前最高峰）",
+            "阶段 2：负梯度下压低谷 y⁻ → 概率被挤向最高峰 y*，y⁺ 反而被压低！"
+          ], 0.78);
+          banner.position.set(0, 4.48, 0);
+          const tagPeak = pill("y* (argmax) 暴涨 ↑", "key", null, 0.72);
+          const tagNeg  = pill("y⁻ 施加负梯度 ↓", "bad", null, 0.72);
+          const tagPos  = pill("y⁺ 反而被挤低 ↓", "sage", null, 0.70);
+          const foot = pill("越尖锐的分布 + 越低谷的 y⁻ → 挤压效应越剧烈（DPO 掉点与重复根因）", null, null, 0.70);
+          foot.position.set(0, 0.18, 2.38);
+          [banner, tagPeak, tagNeg, tagPos, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 11.4, cam: [0, 6.4, 15.0], tgt: [0, 1.45, 0.15],
+            up(t) {
+              const p = ease(ss(3.4, 7.8, t));
+              if (t < 3.4) banner.userData.set("阶段 1：初始分布 π₀（灰色后排为基准，y* 为当前最高峰）");
+              else banner.userData.set("阶段 2：负梯度下压低谷 y⁻ → 概率被挤向最高峰 y*，y⁺ 反而被压低！");
+
+              [banner, foot].forEach((q) => pop(q, ss(0.15, 0.45, t)));
+              bars.forEach((m, i) => {
+                m.scale.y = lerp(initH[i], finalH[i], p);
+              });
+              tagPeak.position.set(xs[1], 0.54 + bars[1].scale.y, 0.15);
+              tagNeg.position.set(xs[3], 0.54 + Math.max(0.55, bars[3].scale.y), 0.15);
+              tagPos.position.set(xs[5], 0.54 + bars[5].scale.y, 0.15);
+              pop(tagPeak, ss(3.8, 4.2, t));
+              pop(tagNeg,  ss(3.0, 3.4, t));
+              pop(tagPos,  ss(5.4, 5.8, t));
+            },
+          };
+        },
+
+        "f-ld-dpo": ({ THREE, M, pill, pop, box, ss, ease, lerp }) => {
+          const g = new THREE.Group();
+          const LX = -3.45, RX = 3.45;
+          const div = box(0.03, 0.02, 4.7, M.slL); div.position.set(0, 0.01, 0.2); div.castShadow = false; g.add(div);
+          const baseL = box(4.9, 0.14, 3.9, M.tb); baseL.position.set(LX, 0.07, 0.2); g.add(baseL);
+          const baseR = box(4.9, 0.14, 3.9, M.tb); baseR.position.set(RX, 0.07, 0.2); g.add(baseR);
+
+          const BG = new THREE.BoxGeometry(0.76, 1, 0.72); BG.translate(0, 0.5, 0);
+          const dx = [-1.35, 0, 1.35]; // [y*, y^-, y^+]
+          const mats = [M.y, M.bad, M.sage];
+          // Left (standard off-policy DPO): y^- starts tiny (0.28) -> huge squeeze into y* (2.38), y^+ drops (0.95 -> 0.55)
+          const l0 = [1.42, 0.28, 0.95], l1 = [2.38, 0.08, 0.55];
+          // Right (SFT-Extend DPO): y^- lifted first (0.85) -> mild squeeze, y^+ rises cleanly (0.95 -> 1.48)!
+          const r0 = [1.22, 0.85, 0.95], r1 = [1.32, 0.42, 1.52];
+          const lBars = dx.map((x, i) => { const m = new THREE.Mesh(BG, mats[i]); m.castShadow = m.receiveShadow = true; m.position.set(LX + x, 0.14, 0.2); g.add(m); return m; });
+          const rBars = dx.map((x, i) => { const m = new THREE.Mesh(BG, mats[i]); m.castShadow = m.receiveShadow = true; m.position.set(RX + x, 0.14, 0.2); g.add(m); return m; });
+
+          const banner = pill("缓解挤压效应：把负样本 y⁻ 抬离低谷后再做 DPO，正样本 y⁺ 才能真正上升", null, null, 0.76);
+          banner.position.set(0, 4.48, 0);
+          const hL = pill("标准 Off-Policy DPO（挤压严重）", "bad", null, 0.72); hL.position.set(LX, 3.72, 0);
+          const hR = pill("SFT-Extend 后做 DPO（挤压缓解）", "sage", null, 0.72); hR.position.set(RX, 3.72, 0);
+          const tL = pill("y* 暴涨 · y⁺ 掉点 ↓", "bad", null, 0.66); tL.position.set(LX, 2.92, 0.2);
+          const tR = pill("y⁺ 顺利抬升 ↑", "sage", null, 0.68); tR.position.set(RX + 0.8, 2.25, 0.2);
+          const bL = pill("y⁻ 初始概率过低 → 释放压力全冲向 y*", null, null, 0.62); bL.position.set(LX, 0.18, 2.38);
+          const bR = pill("预热抬高 y⁻ → 抑制 likelihood displacement", null, null, 0.62); bR.position.set(RX, 0.18, 2.38);
+          [banner, hL, hR, tL, tR, bL, bR].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 10.2, cam: [0, 6.4, 14.8], tgt: [0, 1.38, 0.18],
+            up(t) {
+              [banner, hL, hR, bL, bR].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              const p = ease(ss(1.6, 6.0, t));
+              lBars.forEach((m, i) => { m.scale.y = lerp(l0[i], l1[i], p); });
+              rBars.forEach((m, i) => { m.scale.y = lerp(r0[i], r1[i], p); });
+              pop(tL, ss(5.2, 5.6, t));
+              pop(tR, ss(5.2, 5.6, t));
+            },
+          };
+        },
+      });
+    });
+  </script>
 </body>
 </html>

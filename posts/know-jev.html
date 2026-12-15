@@ -571,6 +571,7 @@
       body { font-size: 15.5px; }
     }
   </style>
+  <link rel="stylesheet" href="assets/dz-3d.css?v=2" />
 </head>
 <body>
   <div class="read-progress" id="read-progress" aria-hidden="true"></div>
@@ -593,6 +594,10 @@
         </div>
         <h1>Know Jev: A System One Model</h1>
         <p class="lede">拆解 TypeSafe AI 发布的 System One 模型 Jev：起源与团队、NanoJev / Laya / Qwen-RLCD 开源结构剖析、Browser-Use 超快动作决策、RLCD 校准强化学习原理，以及社区的正反争议。</p>
+        <div class="paper-note-banner">
+          <div class="pnb-head"><span class="pnb-badge">技术解读 · 外部项目拆解</span><span class="pnb-disclaimer">本文为外部闭源模型与社区开源项目的独立调研笔记，非本站作者工作</span></div>
+          <div class="pnb-meta">涉及原工作：TypeSafe AI（Jev / System One API）以及开源社区独立复现项目 NanoJev、Laya、Qwen-RLCD、<code>browser-use/jev-ultrafast</code> 等。</div>
+        </div>
       </header>
 
       <!-- 一、起源 -->
@@ -741,17 +746,17 @@
         <p>此外，<strong>Jev 目前不支持原生的多模态输入</strong>，需要事先将视觉或多模态信息转化为文本状态。</p>
 
         <h3>三种社区开源实现架构拆解</h3>
-        <figure>
-          <img src="assets/know-jev/fig06.webp" alt="NanoJev DecisionModel 架构与延迟成本对比" loading="lazy" decoding="async" />
-          <figcaption><span>图 A · NanoJev：Qwen3-0.6B 主干 + 末 token 池化 + 置换等变 Set Attention + 共享标量头（≈3.1K 可训练头参数）</span><span class="fig-zoom-hint">点击放大</span></figcaption>
+        <figure class="dz3d-fig" id="f-jev-nano">
+          <div class="cvw"><canvas aria-label="NanoJev 3D 架构动画：K 条候选路径经 Qwen3-0.6B 末 token 池化、Set Attention 与 3.1K 共享标量头直出结构化决策"></canvas><button class="rp" type="button">重播</button></div>
+          <figcaption><b>图 A · NanoJev（3D 交互）</b>　将 K 条候选路径批量送入 Qwen3-0.6B 主干（移除 LM Head），取末 token 池化后经置换等变 Set Attention 与共享标量头（≈3.1K 可训练参数），单次前向直出 Choice / Boolean / Score 校准概率（对比自回归 LLM 实测 74.9× 更快、171× 更省）。</figcaption>
         </figure>
-        <figure>
-          <img src="assets/know-jev/fig07.webp" alt="Laya DecisionModel 双向编码器架构与严格适当评分规则" loading="lazy" decoding="async" />
-          <figcaption><span>图 B · Laya：单序列打包 + ModernBERT / mmBERT 双向编码器 + [MASK] 槽位打分 + 严格适当评分规则奖励</span><span class="fig-zoom-hint">点击放大</span></figcaption>
+        <figure class="dz3d-fig" id="f-jev-laya">
+          <div class="cvw"><canvas aria-label="Laya 双向编码器 3D 架构动画：单序列打包多个 [MASK] 候选槽位并双向交互输出决策分布与 Act Head"></canvas><button class="rp" type="button">重播</button></div>
+          <figcaption><b>图 B · Laya（3D 交互）</b>　将问题、所有候选选项前的 <code>[MASK]</code> 槽位与状态打包进同一条序列，经 ModernBERT / mmBERT 双向自注意力充分交互后，分别从 <code>[MASK]</code> 位做候选打分、从 <code>[CLS]</code> 位预测执行置信度（Act Head），训练使用严格适当评分规则奖励。</figcaption>
         </figure>
-        <figure>
-          <img src="assets/know-jev/fig08.webp" alt="Qwen-RLCD 并行受限解码与共享前缀 KV 缓存机制分析" loading="lazy" decoding="async" />
-          <figcaption><span>图 C · Qwen-RLCD：单次 Prefill 共享 KV Cache + M 字段并行后缀 + 子词表切片（以及仓库宣称与实际代码的对照）</span><span class="fig-zoom-hint">点击放大</span></figcaption>
+        <figure class="dz3d-fig" id="f-jev-rlcd">
+          <div class="cvw"><canvas aria-label="Qwen-RLCD 3D 架构动画：单次 Prefill 共享 KV Cache 并行广播到 M 个字段后缀并做子词表切片"></canvas><button class="rp" type="button">重播</button></div>
+          <figcaption><b>图 C · Qwen-RLCD（3D 交互）</b>　对文档与 Schema 做单次 Prefill 生成共享 KV Cache，将其广播给 M 个字段后缀并行前向，在输出层仅切片保留候选首 token 的 logits 做受限 Softmax，用代码组装保证 100% 合法 JSON。</figcaption>
         </figure>
       </section>
 
@@ -762,9 +767,9 @@
           <strong>核心能力边界：</strong>Jev 无法直接解决动作空间不确定的开放式任务；它擅长在宿主代码预先构造好有限候选集合后，以极低延迟输出校准后的决策。
         </div>
 
-        <figure>
-          <img src="assets/know-jev/fig09.webp" alt="Jev 三类典型应用架构与 Google Flights 实测轨迹" loading="lazy" decoding="async" />
-          <figcaption><span>三类典型应用层循环（Web 浏览 / 期货回测 / 运维告警分流）、接口契约，以及 Google Flights 17 次请求共 7.073s 的实测轨迹</span><span class="fig-zoom-hint">点击放大</span></figcaption>
+        <figure class="dz3d-fig" id="f-jev-loop">
+          <div class="cvw"><canvas aria-label="Jev 三类应用层循环与统一 /v1/systemone 契约及 Google Flights 7.073s 实测轨迹 3D 示意"></canvas><button class="rp" type="button">重播</button></div>
+          <figcaption><b>应用层架构与 Google Flights 7.073s 实测轨迹（3D 交互）</b>　上方三类宿主应用（Web 浏览 / 期货回测 / 运维告警）各自掌握 <code>observe → encode → gate → act</code> 循环，通过统一的无状态接口 <code>POST /v1/systemone {state, questions}</code> 调用 Jev；底部 12 步金色时间轴还原了 Google Flights 实测（17 次请求、中位耗时 178ms、总计 7.073s，仅在输入文本字段时兜底调用轻量文本 LLM）。</figcaption>
         </figure>
 
         <h3>案例剖析：以 Browser-use / jev-ultrafast 为例</h3>
@@ -895,9 +900,9 @@
       <!-- 四、RLCD -->
       <section id="sec-rlcd">
         <h2>四、RLCD（Reinforcement Learning for Calibrated Decisions）</h2>
-        <figure>
-          <img src="assets/know-jev/fig10.webp" alt="Paired proper-reward policy gradient 与 Qwen3-0.6B 校准实验结果" loading="lazy" decoding="async" />
-          <figcaption><span>NanoJev 对 RLCD 思路的独立复现：成对严格适当评分规则策略梯度（Paired Proper-Reward PG）与实验对比</span><span class="fig-zoom-hint">点击放大</span></figcaption>
+        <figure class="dz3d-fig" id="f-jev-pg">
+          <div class="cvw"><canvas aria-label="Paired Proper-Reward Policy Gradient 3D 示意：成对 Brier 奖励与基线防止过度自信，校准输出概率逼近真实分布 q"></canvas><button class="rp" type="button">重播</button></div>
+          <figcaption><b>Paired Proper-Reward PG 校准原理（3D 交互）</b>　左侧展示从策略 $p$ 采样 $M=32$ 次预测并与观测结果 $Y \sim q$ 计算成对局部 Brier 奖励（命中奖励减去同行拥挤惩罚）；右侧对比显示纯 0/1 命中奖励把概率挤向过度自信尖峰，而严格适当评分规则最小化 $\|p-q\|^2$ 让概率自然校准。</figcaption>
         </figure>
 
         <h3>1. 采样</h3>
@@ -1085,6 +1090,323 @@ local_reward = (2 / M) * hit - 2 / (M * (M - 1)) * (counts[actions] - 1)</code><
         }
       });
     })();
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" defer></script>
+  <script src="assets/dz-3d.js" defer></script>
+  <script>
+    window.addEventListener("load", function () {
+      if (!window.DZ3D) return;
+      window.DZ3D.mount({
+        "f-jev-nano": ({ THREE, M, pill, card, pop, box, pulse, edge, V, ss, ease, cl }) => {
+          const g = new THREE.Group();
+          const plinth = box(11.4, 0.14, 4.1, M.tb); plinth.position.set(0, 0.07, 0.18); g.add(plinth);
+
+          // Left: K=3 parallel candidate paths
+          const cands = [
+            card("Cand 1: cool", "tok", 1.55, 0.44, "State + Q"),
+            card("Cand 2: light", "tok", 1.55, 0.44, "State + Q"),
+            card("Cand 3: wait", "tok", 1.55, 0.44, "State + Q"),
+          ];
+          const cz = [-1.1, 0.15, 1.4];
+          cands.forEach((c, i) => { c.position.set(-4.35, 0.56, cz[i]); g.add(c); });
+
+          // Center-left: Qwen3-0.6B stacked backbone (no LM head)
+          const layers = [0, 1, 2].map((i) => {
+            const b = box(1.65, 0.34, 2.75, M.par);
+            b.position.set(-1.75, 0.36 + i * 0.44, 0.15);
+            g.add(b);
+            return b;
+          });
+          const tagBack = pill("Qwen3-0.6B ×28 (无 LM Head)", "par", null, 0.68);
+          tagBack.position.set(-1.75, 2.28, 0.15);
+
+          // Center-right: Set Attention + Shared Scalar Head (3.1K params)
+          const setCard = card("Set Attention", "y", 1.68, 0.56, "置换等变 · 3.1K");
+          setCard.position.set(1.25, 0.85, 0.15); g.add(setCard);
+
+          // Right: 3 typed output heads
+          const outs = [
+            card("Choice", "sage", 1.38, 0.46, "softmax(z)"),
+            card("Boolean", "sage", 1.38, 0.46, "σ(z)"),
+            card("Score", "sage", 1.38, 0.46, "Σ vᵢ·pᵢ"),
+          ];
+          outs.forEach((c, i) => { c.position.set(4.15, 0.56, cz[i]); g.add(c); });
+
+          const eIn = cz.map((z) => { const e = edge(V(-3.55, 0.56, z), V(-2.58, 0.80, z * 0.65), 0.035, M.par, 0.08); g.add(e.mesh); return e; });
+          const eMid = edge(V(-0.90, 0.85, 0.15), V(0.38, 0.85, 0.15), 0.055, M.y, 0.12); g.add(eMid.mesh);
+          const eOut = cz.map((z) => { const e = edge(V(2.12, 0.85, 0.15), V(3.45, 0.56, z), 0.036, M.sage, 0.10); g.add(e.mesh); return e; });
+
+          const orb1 = pulse(0.11, "par"), orb2 = pulse(0.13, "y"), orb3 = pulse(0.11, "y");
+          [orb1, orb2, orb3].forEach((o) => g.add(o));
+
+          const banner = pill("NanoJev：单次批量前向 + 3.1K 标量头直出结构化概率（无自回归解码）", null, null, 0.78);
+          banner.position.set(0, 4.45, 0);
+          const foot = pill("末 token 池化 h_k → 74.9× 更快 (0.114s) · 171× 更便宜", "key", null, 0.72);
+          foot.position.set(0, 0.18, 2.38);
+          [banner, tagBack, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 10.4, cam: [0, 6.4, 15.0], tgt: [0, 1.35, 0.15],
+            up(t) {
+              [banner, tagBack, foot].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              cands.forEach((c, i) => pop(c, ss(0.4 + i * 0.2, 0.8 + i * 0.2, t)));
+              pop(setCard, ss(1.4, 1.8, t));
+              outs.forEach((c, i) => pop(c, ss(2.2 + i * 0.25, 2.6 + i * 0.25, t)));
+
+              if (t >= 1.2) {
+                const u = ((t - 1.2) % 3.6) / 3.6;
+                orb1.visible = u < 0.35;
+                if (orb1.visible) orb1.position.copy(eIn[1].cv.getPoint(ease(u / 0.35)));
+                orb2.visible = u >= 0.32 && u < 0.68;
+                if (orb2.visible) orb2.position.copy(eMid.cv.getPoint(ease((u - 0.32) / 0.36)));
+                orb3.visible = u >= 0.65;
+                if (orb3.visible) orb3.position.copy(eOut[0].cv.getPoint(ease((u - 0.65) / 0.35)));
+              }
+            },
+          };
+        },
+
+        "f-jev-laya": ({ THREE, M, pill, card, pop, box, edge, V, ss }) => {
+          const g = new THREE.Group();
+          const plinth = box(11.4, 0.14, 4.2, M.tb); plinth.position.set(0, 0.07, 0.18); g.add(plinth);
+
+          // Front row: single packed sequence [CLS] Q [MASK] Opt1 [MASK] Opt2 [MASK] Opt3 State
+          const seq = [
+            { t: "[CLS]",  k: "purp", w: 0.92 },
+            { t: "问题 Q",  k: "tok",  w: 1.22 },
+            { t: "[MASK]", k: "y",    w: 0.98 },
+            { t: "选项 1",  k: "f",    w: 1.04 },
+            { t: "[MASK]", k: "y",    w: 0.98 },
+            { t: "选项 2",  k: "f",    w: 1.04 },
+            { t: "[MASK]", k: "y",    w: 0.98 },
+            { t: "状态 S",  k: "sage", w: 1.22 },
+          ];
+          let xCur = -4.65;
+          const seqCards = seq.map((s) => {
+            const c = card(s.t, s.k, s.w, 0.48);
+            const cx = xCur + s.w / 2;
+            c.position.set(cx, 0.46, 1.32);
+            xCur += s.w + 0.14;
+            g.add(c);
+            return { c, x: cx, k: s.k };
+          });
+
+          // Middle: Bidirectional ModernBERT / mmBERT encoder block
+          const enc = box(9.4, 0.56, 1.12, M.par); enc.position.set(0, 0.92, -0.15); g.add(enc);
+          const tagEnc = pill("ModernBERT / mmBERT 双向编码器（问题 · 候选 · 状态全双向互见）", "par", null, 0.70);
+          tagEnc.position.set(0, 1.62, -0.15);
+
+          // Back: two parallel output heads
+          const actHead = card("Act Head", "purp", 1.85, 0.56, "[CLS] → 执行置信度");
+          actHead.position.set(-3.15, 2.35, -1.25); g.add(actHead);
+          const scoreHead = card("Scorer MLP", "y", 2.35, 0.56, "[MASK] 槽位 → softmax(z/T)");
+          scoreHead.position.set(1.85, 2.35, -1.25); g.add(scoreHead);
+
+          // Beams from [CLS] -> Act Head, and [MASK]s -> Scorer MLP
+          g.add(edge(V(seqCards[0].x, 0.72, 1.15), V(-3.15, 2.05, -1.25), 0.04, M.purp, 0.45).mesh);
+          [2, 4, 6].forEach((idx) => {
+            g.add(edge(V(seqCards[idx].x, 0.72, 1.15), V(1.85, 2.05, -1.25), 0.038, M.y, 0.45).mesh);
+          });
+
+          const banner = pill("Laya：单序列打包全部候选 + 双向编码器 + [MASK] 槽位并行打分", null, null, 0.78);
+          banner.position.set(0, 4.45, 0);
+          const foot = pill("奖励 = log score + spherical score − RPS（严格适当评分规则）", null, null, 0.70);
+          foot.position.set(0, 0.18, 2.42);
+          [banner, tagEnc, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 9.2, cam: [0, 6.6, 15.2], tgt: [0, 1.45, 0.15],
+            up(t) {
+              [banner, tagEnc, foot].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              seqCards.forEach((s, i) => pop(s.c, ss(0.4 + i * 0.14, 0.75 + i * 0.14, t)));
+              pop(actHead, ss(2.2, 2.6, t));
+              pop(scoreHead, ss(2.6, 3.0, t));
+            },
+          };
+        },
+
+        "f-jev-rlcd": ({ THREE, M, pill, card, pop, box, pulse, edge, V, ss, ease }) => {
+          const g = new THREE.Group();
+          const plinth = box(11.4, 0.14, 4.1, M.tb); plinth.position.set(0, 0.07, 0.18); g.add(plinth);
+
+          const pDoc = card("文档 + Schema", "tok", 1.75, 0.56, "单次 Prefill");
+          pDoc.position.set(-4.35, 0.65, 0.15); g.add(pDoc);
+          const kv = card("共享 KV Cache", "par", 1.75, 0.68, "广播给 M 个字段");
+          kv.position.set(-1.85, 0.72, 0.15); g.add(kv);
+
+          const fz = [-1.12, 0.15, 1.42];
+          const fields = [
+            card("\"priority\":", "f", 1.62, 0.44, "后缀 1"),
+            card("\"escalate\":", "f", 1.62, 0.44, "后缀 2"),
+            card("\"dept\":",     "f", 1.62, 0.44, "后缀 3"),
+          ];
+          fields.forEach((c, i) => { c.position.set(0.95, 0.56, fz[i]); g.add(c); });
+
+          const sliceC = card("子词表切片", "y", 1.62, 0.66, "仅保留候选首 token");
+          sliceC.position.set(3.25, 0.72, 0.15); g.add(sliceC);
+          const jsonC = card("合法 JSON", "sage", 1.32, 0.56, "代码组装");
+          jsonC.position.set(5.05, 0.65, 0.15); g.add(jsonC);
+
+          g.add(edge(V(-3.45, 0.65, 0.15), V(-2.72, 0.72, 0.15), 0.048, M.par, 0).mesh);
+          const bEdges = fz.map((z) => {
+            const e1 = edge(V(-0.95, 0.72, 0.15), V(0.12, 0.56, z), 0.036, M.par, 0.15);
+            const e2 = edge(V(1.78, 0.56, z), V(2.42, 0.72, 0.15), 0.036, M.y, 0.15);
+            g.add(e1.mesh, e2.mesh);
+            return [e1, e2];
+          });
+          g.add(edge(V(4.08, 0.72, 0.15), V(4.38, 0.65, 0.15), 0.048, M.sage, 0).mesh);
+
+          const orbs = fz.map(() => { const o = pulse(0.10, "y"); g.add(o); return o; });
+
+          const banner = pill("Qwen-RLCD：单次 Prefill 共享 KV + M 字段并行前向 + 受限子词表", null, null, 0.78);
+          banner.position.set(0, 4.45, 0);
+          const foot = pill("避免逐字符自回归生成 JSON 骨架，单步读出所有字段候选分布", null, null, 0.70);
+          foot.position.set(0, 0.18, 2.38);
+          [banner, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 9.8, cam: [0, 6.4, 15.2], tgt: [0.2, 1.32, 0.15],
+            up(t) {
+              [banner, foot].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              pop(pDoc, ss(0.3, 0.7, t));
+              pop(kv, ss(0.8, 1.2, t));
+              fields.forEach((c, i) => pop(c, ss(1.4 + i * 0.25, 1.8 + i * 0.25, t)));
+              pop(sliceC, ss(2.4, 2.8, t));
+              pop(jsonC, ss(3.0, 3.4, t));
+
+              if (t >= 1.6) {
+                const u = ((t - 1.6) % 3.0) / 3.0;
+                orbs.forEach((o, i) => {
+                  o.visible = true;
+                  if (u < 0.5) o.position.copy(bEdges[i][0].cv.getPoint(ease(u * 2)));
+                  else o.position.copy(bEdges[i][1].cv.getPoint(ease((u - 0.5) * 2)));
+                });
+              }
+            },
+          };
+        },
+
+        "f-jev-pg": ({ THREE, M, pill, pop, box, ss, ease, lerp }) => {
+          const g = new THREE.Group();
+          const LX = -3.45, RX = 3.45;
+          const div = box(0.03, 0.02, 4.7, M.slL); div.position.set(0, 0.01, 0.2); div.castShadow = false; g.add(div);
+          const baseL = box(4.9, 0.14, 3.9, M.tb); baseL.position.set(LX, 0.07, 0.2); g.add(baseL);
+          const baseR = box(4.9, 0.14, 3.9, M.tb); baseR.position.set(RX, 0.07, 0.2); g.add(baseR);
+
+          const BG = new THREE.BoxGeometry(0.68, 1, 0.68); BG.translate(0, 0.5, 0);
+          // True distribution q = [0.65, 0.25, 0.10] (translucent target bars)
+          const qVals = [1.55, 0.72, 0.34];
+          const xs = [-1.25, 0, 1.25];
+          const lBars = [], rBars = [];
+          xs.forEach((dx, i) => {
+            // Left: standard 0/1 reward collapses onto argmax (overconfident [0.98, 0.01, 0.01])
+            const mL = new THREE.Mesh(BG, i === 0 ? M.bad : M.slL);
+            mL.castShadow = mL.receiveShadow = true;
+            mL.position.set(LX + dx, 0.14, 0.15);
+            g.add(mL); lBars.push(mL);
+
+            // Right: Paired Brier reward aligns p cleanly to true q [0.65, 0.25, 0.10]
+            const mR = new THREE.Mesh(BG, M.sage);
+            mR.castShadow = mR.receiveShadow = true;
+            mR.position.set(RX + dx, 0.14, 0.15);
+            g.add(mR); rBars.push(mR);
+
+            // Translucent gold target q marker behind right bars
+            const qm = new THREE.Mesh(BG, M.yT);
+            qm.position.set(RX + dx, 0.14, -0.78);
+            qm.scale.y = qVals[i];
+            g.add(qm);
+          });
+
+          const banner = pill("为什么严格适当评分规则（Brier）能校准概率，而普通 0/1 奖励不能", null, null, 0.78);
+          banner.position.set(0, 4.48, 0);
+          const hL = pill("0/1 命中奖励：过度自信塌缩", "bad", null, 0.74); hL.position.set(LX, 3.72, 0);
+          const hR = pill("成对 Brier 奖励：逼近真实 q", "sage", null, 0.74); hR.position.set(RX, 3.72, 0);
+          const tL = pill("p → [0.98, 0.01, 0.01]", "bad", null, 0.68); tL.position.set(LX, 2.75, 0.15);
+          const tR = pill("min ||p − q||² → 精准校准", "key", null, 0.68); tR.position.set(RX, 2.35, 0.15);
+          const bL = pill("线性奖励推动全部概率涌向众数", null, null, 0.64); bL.position.set(LX, 0.18, 2.38);
+          const bR = pill("命中奖 − 同行拥挤惩罚 = 期望 Brier", null, null, 0.64); bR.position.set(RX, 0.18, 2.38);
+          [banner, hL, hR, tL, tR, bL, bR].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 9.8, cam: [0, 6.4, 14.8], tgt: [0, 1.38, 0.18],
+            up(t) {
+              [banner, hL, hR, bL, bR].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              const p = ease(ss(1.2, 5.4, t));
+              const init = [0.85, 0.85, 0.85];
+              const over = [2.25, 0.12, 0.10];
+              lBars.forEach((m, i) => { m.scale.y = lerp(init[i], over[i], p); });
+              rBars.forEach((m, i) => { m.scale.y = lerp(init[i], qVals[i], p); });
+              pop(tL, ss(5.0, 5.4, t));
+              pop(tR, ss(5.0, 5.4, t));
+            },
+          };
+        },
+
+        "f-jev-loop": ({ THREE, M, pill, card, pop, box, pulse, edge, V, ss, ease }) => {
+          const g = new THREE.Group();
+          const plinth = box(11.4, 0.14, 4.3, M.tb); plinth.position.set(0, 0.07, 0.18); g.add(plinth);
+
+          // Top back row: 3 host application loops
+          const apps = [
+            card("Web 浏览 Agent", "par",  2.55, 0.56, "DOM 快照 → click/type"),
+            card("NQ 期货回测",    "sage", 2.55, 0.56, "L10 盘口 → BUY/SELL/HOLD"),
+            card("运维日志分流",   "purp", 2.55, 0.56, "Loki 流 → suppress/page"),
+          ];
+          const ax = [-3.65, 0.0, 3.65];
+          apps.forEach((c, i) => { c.position.set(ax[i], 2.25, -1.15); g.add(c); });
+
+          // Center unified stateless interface contract
+          const api = card("POST /v1/systemone", "tok", 3.65, 0.60, "{state, questions} → typed probs");
+          api.position.set(0, 1.15, 0.10); g.add(api);
+
+          const eApps = ax.map((x, i) => {
+            const e = edge(V(x, 1.95, -1.05), V(x * 0.25, 1.45, 0.05), 0.036, [M.par, M.sage, M.purp][i], 0.16);
+            g.add(e.mesh); return e;
+          });
+
+          // Front row: 12-tick Google Flights real wall-clock timeline (0s -> 7.073s)
+          const rail = box(9.4, 0.08, 0.14, M.sl); rail.position.set(0, 0.34, 1.38); g.add(rail);
+          const tickKind = ["sage","sage","y","sage","y","sage","sage","sage","sage","sage","f","tok"];
+          const tickMats = { sage: M.sage, y: M.y, f: M.slL, tok: M.tok };
+          const BG = new THREE.BoxGeometry(0.24, 1, 0.24); BG.translate(0, 0.5, 0);
+          const ticks = tickKind.map((k, i) => {
+            const m = new THREE.Mesh(BG, tickMats[k]);
+            m.castShadow = true;
+            m.position.set(-4.35 + i * 0.79, 0.38, 1.38);
+            m.scale.y = 0.04;
+            g.add(m); return m;
+          });
+
+          const orb = pulse(0.12, "y"); g.add(orb);
+
+          const banner = pill("宿主代码掌控循环，Jev 只做无状态结构化快决策（178ms 中位延迟）", null, null, 0.78);
+          banner.position.set(0, 4.48, 0);
+          const foot = pill("Google Flights 实测：7.073s · 17 次请求（绿=CLICK · 金=TYPE_TEXT 调小 LLM）", "key", null, 0.68);
+          foot.position.set(0, 0.18, 2.48);
+          [banner, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 10.6, cam: [0, 6.5, 15.2], tgt: [0, 1.45, 0.18],
+            up(t) {
+              [banner, foot].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              apps.forEach((c, i) => pop(c, ss(0.4 + i * 0.25, 0.8 + i * 0.25, t)));
+              pop(api, ss(1.2, 1.6, t));
+              ticks.forEach((m, i) => {
+                const s = ease(ss(1.8 + i * 0.28, 2.2 + i * 0.28, t));
+                m.scale.y = Math.max(0.05, (tickKind[i] === "y" ? 0.78 : 0.46) * s);
+              });
+              if (t >= 1.6) {
+                const idx = Math.floor(((t - 1.6) * 0.8) % 3);
+                const u = ((t - 1.6) * 0.8) % 1;
+                orb.visible = true;
+                orb.position.copy(eApps[idx].cv.getPoint(ease(u)));
+              } else orb.visible = false;
+            },
+          };
+        },
+      });
+    });
   </script>
 </body>
 </html>

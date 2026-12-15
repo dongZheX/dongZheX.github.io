@@ -305,6 +305,7 @@
       .article-content .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; vertical-align: middle; }
     }
 </style>
+  <link rel="stylesheet" href="assets/dz-3d.css?v=2" />
 </head>
 <body>
   <div class="read-progress" id="read-progress" aria-hidden="true"></div>
@@ -323,10 +324,14 @@
         <h1>Convolutional Networks on Graphs for Learning Molecular Fingerprints</h1>
         <p class="lede">精读图卷积分子指纹经典论文：从传统哈希分子指纹（ECFP）出发，拆解可微 Neural Fingerprint 算法原理与实验分析。</p>
         <div class="date-ledger"><span>首发日期：2021-11-25</span><span>·</span><span>原文：<a href="https://zhuanlan.zhihu.com/p/437822768" target="_blank" rel="noopener noreferrer">知乎专栏 ↗</a></span></div>
+        <div class="paper-note-banner">
+          <div class="pnb-head"><span class="pnb-badge">论文解读</span><span class="pnb-disclaimer">本文为经典论文精读笔记，非本站作者论文</span></div>
+          <div class="pnb-meta">原论文：<a href="https://arxiv.org/abs/1509.09292" target="_blank" rel="noopener noreferrer">Convolutional Networks on Graphs for Learning Molecular Fingerprints</a>（David Duvenaud, Dougal Maclaurin, Jorge Aguilera-Iparraguirre, Rafael Gómez-Bombarelli, Timothy Hirzel, Alán Aspuru-Guzik, Ryan P. Adams · NeurIPS 2015）。</div>
+        </div>
       </header>
 
       <div class="article-content">
-<h2 id="h-1">1.传统指纹算法</h2><p>在比较两个化合物之间的相似性时遇到的最重要问题之一是任务的复杂性，为了使分子的比较在计算上更容易，需要一定程度的简化或抽象。分子指纹就是一种分子的抽象表征，它将分子转化（编码）为一系列比特串（即比特向量，bit vector, 见Figure 1.），然后可以很容易地在分子之间进行比较。典型的流程是将提取分子的结构特征、然后哈希(Hashing)生成比特向量。（From ）<a href="http://blog.molcalx.com.cn/2019/01/29/fingerprint.html#:~:text=分子指纹就是一种分子的抽象表征，它将分子转化（编码）为一系列比特串（即比特向量，bit vector, 见Figure 1.），然后可以很容易地在分子之间进行比较。 典型的流程是将提取分子的结构特征、然后哈希 (Hashing)生成比特向量。 Figure,1. 比特向量 比较分子是很难的，比较比特串却很容易，分子之间的比较必须以可量化的方式进行。 分子指纹上的每个比特位对应于一种分子片段（Figure 2），假设相似的分子之间必然有许多公共的片段，那么具有相似指纹的分子具有很大的概率在2D结构上也是相似的。 Figure 2. 比特向量上的每个位置对应一个分子片段或特征" rel="noopener noreferrer" target="_blank">分子指纹及其在虚拟筛选中的应用 - 墨灵格的博客</a></p><figure><img alt="图 01" decoding="async" loading="lazy" src="assets/neural-fingerprints/fig01.webp"/><figcaption><span>图 01</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>目前比较常用的指纹算法是Extended-connectivity Circular Fingerprints: ECFP，也就是扩展圆形指纹算法。</p><p>该算法会给定一个半径R，我们将在r=1...R的范围内，以化合物中每个原子为圆心搜索(要通过边连接)子结构：</p><figure class="fig-natural"><img alt="图 02" decoding="async" loading="lazy" src="assets/neural-fingerprints/fig02.webp"/><figcaption><span>图 02</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>如上图，半径=1是，子结构为中心节点跟其邻居节点；半径=2，子结构为中心节点与其2-hop内的节点。我们想要做的是将所有搜索到的子结构映射到唯一(hash不碰撞)分子指纹中。如何做呢，我们可以直接看算法示意：</p><figure class="fig-natural"><img alt="图 03" decoding="async" loading="lazy" src="assets/neural-fingerprints/fig03.webp"/><figcaption><span>图 03</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>①算法首先给定输入分子，半径和指纹长度，然后初始化全0指纹。</p><p>②根据原子的性质及其周围边的性质为原子生成一个特征表示。</p><p>③遍历半径L=1...R，在每个半径下在对所有原子进行遍历。以原子a为例，我们获取其1-hop内的所有原子，然后将其拼接为v，使用一个hash函数对v进行编码得到r<i>a（注意这里a原子的特征得到了更新</i>）。r_a接着对S取模得到一个小于S的数i，将指纹向量的第i个值赋值为1。</p><p>结束遍历后得到最后的二值的向量f作为最后的指纹向量。</p><p>其中我们要注意几点：</p><p>①ra在遍历中的得到更新，如果理解消息传递机制的同学，可以知道这样可以只通过找一阶邻居就可以达到所有更高范围内子结构的目的。比如a节点在L=1时，获得了邻居节点rb,rc的信息；在L=2时，a又获得了rb,rc，但此时的rb,rc已经汇聚了它的一阶邻居信息，换言之a节点得到了b和c的邻居节点的信息，即a的二阶邻居。</p><p>②S很长，hash函数碰撞几率也很小，所以子结构在指纹串中几乎是唯一对应的。</p><figure><img alt="From https://blog.csdn.net/dreadlesss/article/details/105590719" decoding="async" loading="lazy" src="assets/neural-fingerprints/fig04.webp"/><figcaption><span>From https://blog.csdn.net/dreadlesss/article/details/105590719</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>如果还是不能理解，可以看一下上面这张图，可以非常直观的看到指纹算法的流程。</p><h2 id="h-2">2.Neural Fingerprint</h2><p>传统的分子指纹有什么问题呢？</p><p>①因为指纹要编码所有的子结，所以分子指纹的长度通常是很长的，在《Deep learning as an opportunity in virtual screening》中使用的指纹长度S=43000。</p><p>②解释性比较差，我们得到分子指纹后可以将其运用于性质预测中，我们可能发现该性质跟分子指纹中的某个未知相关性极大，但是该位置代表了一种子结构，我们无法从该子结构中找到共性，这是我们所不希望的。</p><p>除此之外，我们可以看到圆形分子指纹的算法过程其实是跟图神经网络中的消息传递机制很像的。所以我们想要使用图神经网络来模拟圆形分子指纹算法，并改进以上两个问题。</p><p><b>首先Hashing</b>：哈希函数用来聚合每个节点和它邻居子结构的信息。这保证了该碎片中的任何改动，无论他有多小，都会导致指纹中另一个不同位置被激活。本文将hash操作用一个单层的神经网络替换，并加一个平滑函数。这样可以达到”当分子结构有轻微改变时指纹向量不会有变化“的效果。</p><p><b>Indexing: </b>该操作在传统算法中用于将所有节点特征映射成一个指纹向量。这种pooling-like的操作可以将任意大小的图映射成一个固定大小的向量。对于小分子和指纹长度很大的情况下，分子指纹通常非常稀疏。本文使用softmax来进行indexing操作，softmax会询问每个节点特征：“你属于分子指纹中的哪个位置呢？”。Softmax使得指纹不稀疏。</p><p>算法可以表示如下：</p><figure class="fig-natural"><img alt="图 05" decoding="async" loading="lazy" src="assets/neural-fingerprints/fig05.webp"/><figcaption><span>图 05</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>除了以上提到的两点，与传统指纹算法不同的还有在将所有节点特征进行聚合时，采用是求和而非concatenate，sun可以很好的保证顺序不变性。</p><p>还有一点要注意，算法中的参数是随机初始化的，并不进行学习。其中hidden_weight根据不同的半径，和所处理节点的度的不同，而有所不同。</p><h2 id="h-3">3.实验部分</h2><p>本文做了两个实验用来验证使用随机权重的Neural Fingerpinrt来求取分子指纹能够达到与传统指纹算法相当的效果，并在下游任务有更好的表现。</p><p>首先两个分子之间的距离用指纹来求取：</p><figure class="fig-natural"><img alt="图 06" decoding="async" loading="lazy" src="assets/neural-fingerprints/fig06.webp"/><figcaption><span>图 06</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure class="fig-natural"><img alt="图 07" decoding="async" loading="lazy" src="assets/neural-fingerprints/fig07.webp"/><figcaption><span>图 07</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>r=0.823，可以看到Neural Fingerprint求取的指纹向量能够像传统算法求得指纹那样很好的衡量分子之间的相似性。</p><p>使用Neural Fingerprint来做回归任务：</p><figure class="fig-natural"><img alt="图 08" decoding="async" loading="lazy" src="assets/neural-fingerprints/fig08.webp"/><figcaption><span>图 08</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>可以发现Neural FingerPrint的效果更好。</p><p><b>4. 可解释性</b></p><figure><img alt="图 09" decoding="async" loading="lazy" src="assets/neural-fingerprints/fig09.webp"/><figcaption><span>图 09</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>论文发现分子溶解度高与指纹的某个位置十分相关，该位置可以对应到相应分子中的几个子结构，这几个子结构有着共性，该共性从理论上来说确实与分子溶解度相关性较大。</p><p>反之，发现分子溶解度低指纹的某个位置十分相关，该位置可以对应到相应分子中的几个子结构，这几个子结构有着共性，该共性从理论上来说确实与anti-分子溶解度相关性较大。</p><p><b>5.另一个使用分子指纹的方法</b></p><figure><img alt="图 10" decoding="async" loading="lazy" src="assets/neural-fingerprints/fig10.webp"/><figcaption><span>图 10</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<h2 id="h-1">1.传统指纹算法</h2><p>在比较两个化合物之间的相似性时遇到的最重要问题之一是任务的复杂性，为了使分子的比较在计算上更容易，需要一定程度的简化或抽象。分子指纹就是一种分子的抽象表征，它将分子转化（编码）为一系列比特串（即比特向量，bit vector, 见Figure 1.），然后可以很容易地在分子之间进行比较。典型的流程是将提取分子的结构特征、然后哈希(Hashing)生成比特向量。（From ）<a href="http://blog.molcalx.com.cn/2019/01/29/fingerprint.html#:~:text=分子指纹就是一种分子的抽象表征，它将分子转化（编码）为一系列比特串（即比特向量，bit vector, 见Figure 1.），然后可以很容易地在分子之间进行比较。 典型的流程是将提取分子的结构特征、然后哈希 (Hashing)生成比特向量。 Figure,1. 比特向量 比较分子是很难的，比较比特串却很容易，分子之间的比较必须以可量化的方式进行。 分子指纹上的每个比特位对应于一种分子片段（Figure 2），假设相似的分子之间必然有许多公共的片段，那么具有相似指纹的分子具有很大的概率在2D结构上也是相似的。 Figure 2. 比特向量上的每个位置对应一个分子片段或特征" rel="noopener noreferrer" target="_blank">分子指纹及其在虚拟筛选中的应用 - 墨灵格的博客</a></p><figure class="dz3d-fig" id="f-nfp-mol"><div class="cvw"><canvas aria-label="3D 分子图编码为定长指纹向量的过程示意"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>图 01（分子图 → 定长指纹向量，3D 交互）</b>　左侧为三维吡啶衍生物分子图（不同原子与共价键），通过逐层邻域聚合映射为右侧定长指纹向量，使化合物相似性可以直接用向量距离衡量。（可拖动旋转）</figcaption></figure><p>目前比较常用的指纹算法是Extended-connectivity Circular Fingerprints: ECFP，也就是扩展圆形指纹算法。</p><p>该算法会给定一个半径R，我们将在r=1...R的范围内，以化合物中每个原子为圆心搜索(要通过边连接)子结构：</p><figure class="dz3d-fig" id="f-nfp-radius"><div class="cvw"><canvas aria-label="以原子为圆心的 r=1 与 r=2 环形邻域子结构搜索 3D 动画"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>图 02（环形邻域搜索：radius=1 与 radius=2，3D 交互）</b>　以目标原子（金色）为圆心沿化学键向外扩展，蓝色高亮 1-hop 邻域子结构，外圈红金色高亮 2-hop 邻域子结构，逐层汇总局部化学环境。</figcaption></figure><p>如上图，半径=1是，子结构为中心节点跟其邻居节点；半径=2，子结构为中心节点与其2-hop内的节点。我们想要做的是将所有搜索到的子结构映射到唯一(hash不碰撞)分子指纹中。如何做呢，我们可以直接看算法示意：</p><div class="algo-card"><div class="algo-hd"><span>Algorithm 1 · Circular Fingerprints (ECFP)</span><span class="algo-tag">传统硬哈希</span></div><div class="algo-body"><div class="algo-line"><span class="algo-ln">1</span><span class="algo-code"><span class="algo-kw">Input:</span> molecule, radius $R$, fingerprint length $S$</span></div><div class="algo-line"><span class="algo-ln">2</span><span class="algo-code"><span class="algo-kw">Initialize:</span> fingerprint vector $\mathbf{f} \leftarrow \mathbf{0}_S$</span></div><div class="algo-line"><span class="algo-ln">3</span><span class="algo-code"><span class="algo-kw">for</span> each atom $a$ in molecule: $\mathbf{r}_a \leftarrow g(a)$  <span class="algo-cm">// 查表初始化原子特征</span></span></div><div class="algo-line"><span class="algo-ln">4</span><span class="algo-code"><span class="algo-kw">for</span> $L = 1 \dots R$:</span></div><div class="algo-line"><span class="algo-ln">5</span><span class="algo-code">    <span class="algo-kw">for</span> each atom $a$ in molecule:</span></div><div class="algo-line"><span class="algo-ln">6</span><span class="algo-code">        $\mathbf{r}_1 \dots \mathbf{r}_N = \mathrm{neighbors}(a)$</span></div><div class="algo-line"><span class="algo-ln">7</span><span class="algo-code">        $\mathbf{v} \leftarrow [\mathbf{r}_a, \mathbf{r}_1, \dots, \mathbf{r}_N]$  <span class="algo-cm">// 拼接中心与邻居</span></span></div><div class="algo-line"><span class="algo-ln">8</span><span class="algo-code">        $\mathbf{r}_a \leftarrow \mathrm{hash}(\mathbf{v})$  <span class="algo-cm">// 离散不可微哈希</span></span></div><div class="algo-line"><span class="algo-ln">9</span><span class="algo-code">        $i \leftarrow \mathrm{mod}(\mathbf{r}_a, S)$;  $\mathbf{f}_i \leftarrow 1$  <span class="algo-cm">// 写入 0/1 位（可能碰撞）</span></span></div><div class="algo-line"><span class="algo-ln">10</span><span class="algo-code"><span class="algo-kw">Return:</span> binary vector $\mathbf{f}$</span></div></div></div><p>①算法首先给定输入分子，半径和指纹长度，然后初始化全0指纹。</p><p>②根据原子的性质及其周围边的性质为原子生成一个特征表示。</p><p>③遍历半径L=1...R，在每个半径下在对所有原子进行遍历。以原子a为例，我们获取其1-hop内的所有原子，然后将其拼接为v，使用一个hash函数对v进行编码得到r<i>a（注意这里a原子的特征得到了更新</i>）。r_a接着对S取模得到一个小于S的数i，将指纹向量的第i个值赋值为1。</p><p>结束遍历后得到最后的二值的向量f作为最后的指纹向量。</p><p>其中我们要注意几点：</p><p>①ra在遍历中的得到更新，如果理解消息传递机制的同学，可以知道这样可以只通过找一阶邻居就可以达到所有更高范围内子结构的目的。比如a节点在L=1时，获得了邻居节点rb,rc的信息；在L=2时，a又获得了rb,rc，但此时的rb,rc已经汇聚了它的一阶邻居信息，换言之a节点得到了b和c的邻居节点的信息，即a的二阶邻居。</p><p>②S很长，hash函数碰撞几率也很小，所以子结构在指纹串中几乎是唯一对应的。</p><figure class="dz3d-fig" id="f-nfp-hash"><div class="cvw"><canvas aria-label="ECFP 硬哈希碰撞 vs Neural Fingerprint 可微 Softmax 池化的 3D 对比"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>图 04（ECFP 硬哈希 vs Neural Fingerprint 可微 Softmax，3D 交互）</b>　左侧传统 ECFP 用离散哈希把子结构硬映射到 0/1 位，不可微且存在哈希碰撞；右侧 Neural Fingerprint 用可学习权重与 Softmax 把每个原子特征平滑累加到连续指纹向量，支持端到端反向传播。</figcaption></figure><p>如果还是不能理解，可以看一下上面这张图，可以非常直观的看到指纹算法的流程。</p><h2 id="h-2">2.Neural Fingerprint</h2><p>传统的分子指纹有什么问题呢？</p><p>①因为指纹要编码所有的子结，所以分子指纹的长度通常是很长的，在《Deep learning as an opportunity in virtual screening》中使用的指纹长度S=43000。</p><p>②解释性比较差，我们得到分子指纹后可以将其运用于性质预测中，我们可能发现该性质跟分子指纹中的某个未知相关性极大，但是该位置代表了一种子结构，我们无法从该子结构中找到共性，这是我们所不希望的。</p><p>除此之外，我们可以看到圆形分子指纹的算法过程其实是跟图神经网络中的消息传递机制很像的。所以我们想要使用图神经网络来模拟圆形分子指纹算法，并改进以上两个问题。</p><p><b>首先Hashing</b>：哈希函数用来聚合每个节点和它邻居子结构的信息。这保证了该碎片中的任何改动，无论他有多小，都会导致指纹中另一个不同位置被激活。本文将hash操作用一个单层的神经网络替换，并加一个平滑函数。这样可以达到”当分子结构有轻微改变时指纹向量不会有变化“的效果。</p><p><b>Indexing: </b>该操作在传统算法中用于将所有节点特征映射成一个指纹向量。这种pooling-like的操作可以将任意大小的图映射成一个固定大小的向量。对于小分子和指纹长度很大的情况下，分子指纹通常非常稀疏。本文使用softmax来进行indexing操作，softmax会询问每个节点特征：“你属于分子指纹中的哪个位置呢？”。Softmax使得指纹不稀疏。</p><p>算法可以表示如下：</p><div class="algo-card"><div class="algo-hd"><span>Algorithm 2 · Neural Graph Fingerprints</span><span class="algo-tag">可微端到端</span></div><div class="algo-body"><div class="algo-line"><span class="algo-ln">1</span><span class="algo-code"><span class="algo-kw">Input:</span> molecule, radius $R$, <span class="algo-fn">hidden weights $H_1^1 \dots H_R^5$, output weights $W_1 \dots W_R$</span></span></div><div class="algo-line"><span class="algo-ln">2</span><span class="algo-code"><span class="algo-kw">Initialize:</span> fingerprint vector $\mathbf{f} \leftarrow \mathbf{0}_S$</span></div><div class="algo-line"><span class="algo-ln">3</span><span class="algo-code"><span class="algo-kw">for</span> each atom $a$ in molecule: $\mathbf{r}_a \leftarrow g(a)$  <span class="algo-cm">// 初始化原子特征</span></span></div><div class="algo-line"><span class="algo-ln">4</span><span class="algo-code"><span class="algo-kw">for</span> $L = 1 \dots R$:</span></div><div class="algo-line"><span class="algo-ln">5</span><span class="algo-code">    <span class="algo-kw">for</span> each atom $a$ in molecule:</span></div><div class="algo-line"><span class="algo-ln">6</span><span class="algo-code">        $\mathbf{r}_1 \dots \mathbf{r}_N = \mathrm{neighbors}(a)$</span></div><div class="algo-line"><span class="algo-ln">7</span><span class="algo-code">        <span class="algo-fn">$\mathbf{v} \leftarrow \mathbf{r}_a + \sum_{i=1}^{N} \mathbf{r}_i$</span>  <span class="algo-cm">// 置换不变求和替代拼接</span></span></div><div class="algo-line"><span class="algo-ln">8</span><span class="algo-code">        <span class="algo-fn">$\mathbf{r}_a \leftarrow \sigma(\mathbf{v} H_L^N)$</span>  <span class="algo-cm">// 平滑非线性替代离散 hash</span></span></div><div class="algo-line"><span class="algo-ln">9</span><span class="algo-code">        <span class="algo-fn">$\mathbf{i} \leftarrow \mathrm{softmax}(\mathbf{r}_a W_L)$</span>  <span class="algo-cm">// 软索引替代 mod 取模</span></span></div><div class="algo-line"><span class="algo-ln">10</span><span class="algo-code">        <span class="algo-fn">$\mathbf{f} \leftarrow \mathbf{f} + \mathbf{i}$</span>  <span class="algo-cm">// 连续累加替代硬写 1</span></span></div><div class="algo-line"><span class="algo-ln">11</span><span class="algo-code"><span class="algo-kw">Return:</span> <span class="algo-fn">real-valued vector $\mathbf{f}$</span></span></div></div></div><p>除了以上提到的两点，与传统指纹算法不同的还有在将所有节点特征进行聚合时，采用是求和而非concatenate，sun可以很好的保证顺序不变性。</p><p>还有一点要注意，算法中的参数是随机初始化的，并不进行学习。其中hidden_weight根据不同的半径，和所处理节点的度的不同，而有所不同。</p><h2 id="h-3">3.实验部分</h2><p>本文做了两个实验用来验证使用随机权重的Neural Fingerpinrt来求取分子指纹能够达到与传统指纹算法相当的效果，并在下游任务有更好的表现。</p><p>首先两个分子之间的距离用指纹来求取：</p><div class="math-block">$$\mathrm{distance}(\mathbf{x}, \mathbf{y}) = 1 - \frac{\sum_i \min(x_i, y_i)}{\sum_i \max(x_i, y_i)}$$</div><figure class="fig-natural fig-blend"><img alt="Neural vs Circular 指纹距离相关性散点图 (r=0.823)" decoding="async" loading="lazy" src="assets/neural-fingerprints/fig07.webp"/><figcaption><span>图 07 · 原论文实测散点：未训练的随机权重 Neural Fingerprint 与传统 Circular 指纹的分子间距离相关系数达 $r = 0.823$（Duvenaud et al., 2015 Fig. 2）</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>r=0.823，可以看到Neural Fingerprint求取的指纹向量能够像传统算法求得指纹那样很好的衡量分子之间的相似性。</p><p>使用Neural Fingerprint来做回归任务：</p><figure class="dz2d-fig"><div class="dz2d-stage"><svg viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="不同指纹半径下溶解度回归 RMSE 对比曲线"><style>.ax{stroke:var(--line,rgba(45,39,31,.22));stroke-width:1.2}.gd{stroke:var(--line,rgba(45,39,31,.10));stroke-dasharray:4 4}.tx{fill:var(--ink-muted,#847e72);font:500 12px var(--mono,monospace)}.lb{fill:var(--ink,#1e1d1a);font:600 13px var(--sans,sans-serif)}</style><line class="gd" x1="82" y1="44" x2="636" y2="44"/><line class="gd" x1="82" y1="84" x2="636" y2="84"/><line class="gd" x1="82" y1="124" x2="636" y2="124"/><line class="gd" x1="82" y1="164" x2="636" y2="164"/><line class="gd" x1="82" y1="204" x2="636" y2="204"/><line class="gd" x1="82" y1="244" x2="636" y2="244"/><line class="ax" x1="82" y1="36" x2="82" y2="284"/><line class="ax" x1="82" y1="284" x2="640" y2="284"/><text class="tx" x="72" y="48" text-anchor="end">2.0</text><text class="tx" x="72" y="88" text-anchor="end">1.8</text><text class="tx" x="72" y="128" text-anchor="end">1.6</text><text class="tx" x="72" y="168" text-anchor="end">1.4</text><text class="tx" x="72" y="208" text-anchor="end">1.2</text><text class="tx" x="72" y="248" text-anchor="end">1.0</text><text class="tx" x="72" y="288" text-anchor="end">0.8</text><text class="tx" x="82" y="304" text-anchor="middle">0</text><text class="tx" x="174" y="304" text-anchor="middle">1</text><text class="tx" x="266" y="304" text-anchor="middle">2</text><text class="tx" x="358" y="304" text-anchor="middle">3</text><text class="tx" x="450" y="304" text-anchor="middle">4</text><text class="tx" x="542" y="304" text-anchor="middle">5</text><text class="tx" x="634" y="304" text-anchor="middle">6</text><text class="lb" x="358" y="328" text-anchor="middle">Fingerprint radius (R)</text><text class="lb" x="22" y="162" text-anchor="middle" transform="rotate(-90 22 162)">RMSE (log Mol/L · 越低越好)</text><polyline fill="none" stroke="#d8402c" stroke-width="2.6" points="82,70 174,174 266,168 358,160 450,158 542,154 634,150"/><polyline fill="none" stroke="#457355" stroke-width="2.6" stroke-dasharray="6 4" points="82,108 174,178 266,178 358,160 450,142 542,144 634,145"/><polyline fill="none" stroke="#4e7ea6" stroke-width="3.2" points="82,180 174,214 266,226 358,235 450,241 542,241 634,240"/><g fill="#d8402c"><circle cx="82" cy="70" r="4"/><circle cx="174" cy="174" r="4"/><circle cx="266" cy="168" r="4"/><circle cx="358" cy="160" r="4"/><circle cx="450" cy="158" r="4"/><circle cx="542" cy="154" r="4"/><circle cx="634" cy="150" r="4"/></g><g fill="#457355"><circle cx="82" cy="108" r="4"/><circle cx="174" cy="178" r="4"/><circle cx="266" cy="178" r="4"/><circle cx="358" cy="160" r="4"/><circle cx="450" cy="142" r="4"/><circle cx="542" cy="144" r="4"/><circle cx="634" cy="145" r="4"/></g><g fill="#4e7ea6"><circle cx="82" cy="180" r="4.5"/><circle cx="174" cy="214" r="4.5"/><circle cx="266" cy="226" r="4.5"/><circle cx="358" cy="235" r="4.5"/><circle cx="450" cy="241" r="4.5"/><circle cx="542" cy="241" r="4.5"/><circle cx="634" cy="240" r="4.5"/></g><rect x="330" y="34" width="296" height="74" rx="8" fill="var(--card,#fcfaf5)" stroke="var(--line,rgba(45,39,31,.15))"/><line x1="346" y1="52" x2="374" y2="52" stroke="#d8402c" stroke-width="2.6"/><text class="tx" x="382" y="56">Circular fingerprints (ECFP)</text><line x1="346" y1="72" x2="374" y2="72" stroke="#457355" stroke-width="2.6" stroke-dasharray="6 4"/><text class="tx" x="382" y="76">Random conv (large params)</text><line x1="346" y1="92" x2="374" y2="92" stroke="#4e7ea6" stroke-width="3.2"/><text class="tx" x="382" y="96">Random conv (small params · 更平滑)</text></svg></div><figcaption><b>图 08（不同指纹半径 R 下的溶解度预测 RMSE，依原论文 Fig. 3 重绘）</b>　传统 Circular 指纹在半径增大后因稀疏碰撞导致误差回升（约 1.35 → 1.47）；而小参数平滑神经卷积指纹随着半径扩大误差持续下降至 ≈1.01 log Mol/L。</figcaption></figure><p>可以发现Neural FingerPrint的效果更好。</p><p><b>4. 可解释性</b></p><figure class="fig-blend"><img alt="溶解度正相关亲水 R-OH 片段与负相关多环芳香片段可视化" decoding="async" loading="lazy" src="assets/neural-fingerprints/fig09.webp"/><figcaption><span>图 09 · 原论文可解释性案例（Duvenaud et al., 2015 Fig. 4）：上排最激活“高溶解度”特征的片段均含亲水 R-OH 基团，下排最激活“低溶解度”特征的片段均为非极性稠环结构</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>论文发现分子溶解度高与指纹的某个位置十分相关，该位置可以对应到相应分子中的几个子结构，这几个子结构有着共性，该共性从理论上来说确实与分子溶解度相关性较大。</p><p>反之，发现分子溶解度低指纹的某个位置十分相关，该位置可以对应到相应分子中的几个子结构，这几个子结构有着共性，该共性从理论上来说确实与anti-分子溶解度相关性较大。</p><p><b>5.另一个使用分子指纹的方法</b></p><figure class="dz3d-fig" id="f-nfp-2stage"><div class="cvw"><canvas aria-label="两阶段分子指纹蒸馏 3D 流水线：Stage 1 用 DeeperGCN 拟合 RDKit MACCS/ECFP 指纹，Stage 2 送入随机森林分类"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>图 10（两阶段指纹蒸馏与下游分类，3D 交互）</b>　Stage 1 用 RDKit 提取训练集 MACCS / ECFP 真值指纹，训练 DeeperGCN 最小化 $\frac{1}{2}\|\hat{\mathbf{f}} - \mathbf{f}_{\text{true}}\|^2$；Stage 2 用训好的 GNN 为测试分子生成预测指纹，再喂入随机森林分类器评估准确率。</figcaption></figure>
       </div>
     </article>
 
@@ -478,5 +483,301 @@
     })();
   </script>
 
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" defer></script>
+  <script src="assets/dz-3d.js" defer></script>
+  <script>
+    window.addEventListener("load", function () {
+      if (!window.DZ3D) return;
+
+      // Helper: build a 3D isopropyl-pyridine molecular graph
+      function buildMolecule(kit, ox, oy, oz, scale = 1) {
+        const { THREE, M, ball, edge, V } = kit;
+        const mg = new THREE.Group();
+        const rawPts = [
+          [-1.55, 0.30,  0.65], // 0: N (nitrogen)
+          [-0.55, 0.55,  1.25], // 1: C
+          [ 0.55, 0.45,  0.65], // 2: C (branch root)
+          [ 0.55, 0.25, -0.65], // 3: C
+          [-0.55, 0.15, -1.25], // 4: C
+          [-1.55, 0.18, -0.65], // 5: C
+          [ 1.75, 0.65,  0.95], // 6: CH
+          [ 2.60, 1.35,  0.25], // 7: CH3
+          [ 2.25, 0.20,  2.05], // 8: CH3
+        ];
+        const pts = rawPts.map(([x, y, z]) => V(ox + x * scale, oy + y * scale, oz + z * scale));
+        const bonds = [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[2,6],[6,7],[6,8]];
+        const atomMats = pts.map((_, i) => new THREE.MeshStandardMaterial({
+          color: i === 0 ? 0x4e7ea6 : 0x5d7083, roughness: 0.42, metalness: 0.1
+        }));
+        const atoms = pts.map((p, i) => {
+          const s = ball((i === 0 ? 0.26 : 0.22) * scale, atomMats[i]);
+          s.position.copy(p);
+          mg.add(s);
+          return s;
+        });
+        const bondMeshes = bonds.map(([a, b]) => {
+          const e = edge(pts[a], pts[b], 0.055 * scale, M.slL, 0);
+          mg.add(e.mesh);
+          return { a, b, mesh: e.mesh, cv: e.cv };
+        });
+        return { mg, pts, atoms, atomMats, bondMeshes };
+      }
+
+      window.DZ3D.mount({
+        "f-nfp-mol": (kit) => {
+          const { THREE, M, pill, pop, box, pulse, edge, V, ss, ease, cl } = kit;
+          const g = new THREE.Group();
+          const plinthL = box(5.4, 0.14, 3.8, M.tb); plinthL.position.set(-2.7, 0.07, 0.2); g.add(plinthL);
+          const plinthR = box(4.4, 0.14, 3.8, M.tb); plinthR.position.set(3.2, 0.07, 0.2); g.add(plinthR);
+
+          const mol = buildMolecule(kit, -2.95, 0.55, 0.0, 0.85);
+          g.add(mol.mg);
+
+          const bridge = edge(V(-0.35, 0.95, 0.2), V(1.25, 0.95, 0.2), 0.055, M.y, 0.35);
+          g.add(bridge.mesh);
+          const orb = pulse(0.14, "y"); g.add(orb);
+
+          // 8-slot fingerprint vector on right plinth
+          const bits = [0, 1, 0, 1, 1, 0, 1, 0];
+          const BG = new THREE.BoxGeometry(0.36, 1, 0.44); BG.translate(0, 0.5, 0);
+          const slotBars = bits.map((b, i) => {
+            const m = new THREE.Mesh(BG, b ? M.y : M.slL);
+            m.castShadow = m.receiveShadow = true;
+            m.position.set(1.55 + i * 0.46, 0.14, 0.2);
+            m.scale.y = 0.05;
+            g.add(m);
+            return m;
+          });
+
+          const banner = pill("分子指纹：将非欧分子图编码为可比较的定长向量", null, null, 0.82);
+          banner.position.set(0, 4.35, 0);
+          const hL = pill("3D 分子图 G = (V, E)", "par", null, 0.78); hL.position.set(-2.7, 3.55, 0);
+          const hR = pill("定长指纹向量 f ∈ ℝ^S", "key", null, 0.78); hR.position.set(3.2, 3.55, 0);
+          const bL = pill("原子特征 + 化学键拓扑", null, null, 0.68); bL.position.set(-2.7, 0.18, 2.32);
+          const bR = pill("向量距离 → 化合物相似性", null, null, 0.68); bR.position.set(3.2, 0.18, 2.32);
+          [banner, hL, hR, bL, bR].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 9.6, cam: [0, 6.2, 14.6], tgt: [0, 1.35, 0.15],
+            up(t) {
+              [banner, hL, hR, bL, bR].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              if (t >= 1.2) {
+                const u = ((t - 1.2) % 2.8) / 2.8;
+                orb.visible = true;
+                orb.position.copy(bridge.cv.getPoint(ease(u)));
+              } else orb.visible = false;
+
+              slotBars.forEach((m, i) => {
+                const s = ease(ss(1.8 + i * 0.25, 2.5 + i * 0.25, t));
+                m.scale.y = Math.max(0.08, (bits[i] ? 1.55 : 0.28) * s);
+              });
+            },
+          };
+        },
+
+        "f-nfp-radius": (kit) => {
+          const { THREE, M, tr, pill, pop, box, ss, ease, lerp } = kit;
+          const g = new THREE.Group();
+          const plinth = box(10.6, 0.14, 4.1, M.tb); plinth.position.set(0, 0.07, 0.18); g.add(plinth);
+
+          const mol = buildMolecule(kit, -0.45, 0.55, 0.0, 1.05);
+          g.add(mol.mg);
+
+          // Expanding translucent radius shells centered on atom 2 (branch root)
+          const center = mol.pts[2];
+          const ring1 = new THREE.Mesh(new THREE.SphereGeometry(1.48, 28, 18), tr(0x4e7ea6, 0.20));
+          ring1.position.copy(center); ring1.visible = false; g.add(ring1);
+          const ring2 = new THREE.Mesh(new THREE.SphereGeometry(2.65, 28, 18), tr(0xd8402c, 0.14));
+          ring2.position.copy(center); ring2.visible = false; g.add(ring2);
+
+          const cIdle = new THREE.Color(0x6d7f91);
+          const cRoot = new THREE.Color(0xffd84a);
+          const cHop1 = new THREE.Color(0x4e7ea6);
+          const cHop2 = new THREE.Color(0xd8402c);
+          const hopDist = [2, 1, 0, 1, 2, 3, 1, 2, 2]; // graph distance from atom 2
+
+          const banner = pill("r = 0：选定中心原子，初始化原子特征向量", null, [
+            "r = 0：选定中心原子，初始化原子特征向量",
+            "r = 1：沿化学键聚合 1-hop 邻域（蓝色子结构）",
+            "r = 2：继续向外扩展至 2-hop 邻域（红金色子结构）"
+          ], 0.80);
+          banner.position.set(0, 4.45, 0);
+          const tag0 = pill("中心原子 (r=0)", "key", null, 0.72); tag0.position.set(center.x, 2.35, center.z);
+          const tag1 = pill("1-hop 邻域 (r=1)", "par", null, 0.72); tag1.position.set(-3.3, 2.55, 0.6);
+          const tag2 = pill("2-hop 邻域 (r=2)", "bad", null, 0.72); tag2.position.set(3.4, 2.55, 0.6);
+          const foot = pill("每多一层半径 r → 聚合更大范围的局部化学官能团", null, null, 0.72); foot.position.set(0, 0.18, 2.36);
+          [banner, tag0, tag1, tag2, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 11.4, cam: [0, 6.2, 14.8], tgt: [0, 1.35, 0.15],
+            up(t) {
+              if (t < 3.2) banner.userData.set("r = 0：选定中心原子，初始化原子特征向量");
+              else if (t < 6.8) banner.userData.set("r = 1：沿化学键聚合 1-hop 邻域（蓝色子结构）");
+              else banner.userData.set("r = 2：继续向外扩展至 2-hop 邻域（红金色子结构）");
+
+              [banner, foot, tag0].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              pop(tag1, ss(3.2, 3.6, t));
+              pop(tag2, ss(6.8, 7.2, t));
+
+              const s1 = ease(ss(3.2, 4.4, t));
+              const s2 = ease(ss(6.8, 8.2, t));
+              ring1.visible = s1 > 0.02; ring1.scale.setScalar(Math.max(0.01, s1));
+              ring2.visible = s2 > 0.02; ring2.scale.setScalar(Math.max(0.01, s2));
+
+              mol.atomMats.forEach((mat, i) => {
+                const d = hopDist[i];
+                if (d === 0) mat.color.copy(cRoot);
+                else if (d === 1) mat.color.copy(cIdle).lerp(cHop1, s1);
+                else if (d === 2) mat.color.copy(cIdle).lerp(cHop2, s2);
+                else mat.color.copy(cIdle);
+              });
+            },
+          };
+        },
+
+        "f-nfp-hash": (kit) => {
+          const { THREE, M, pill, card, pop, box, edge, V, ss, ease } = kit;
+          const g = new THREE.Group();
+          const LX = -3.45, RX = 3.45;
+
+          const div = box(0.03, 0.02, 4.7, M.slL); div.position.set(0, 0.01, 0.2); div.castShadow = false; g.add(div);
+          const baseL = box(4.95, 0.14, 3.9, M.tb); baseL.position.set(LX, 0.07, 0.2); g.add(baseL);
+          const baseR = box(4.95, 0.14, 3.9, M.tb); baseR.position.set(RX, 0.07, 0.2); g.add(baseR);
+
+          // Left: 3 discrete substructures in FRONT hashing into 6 binary slots in BACK (zero occlusion!)
+          const lSub = [
+            card("子结构 A", "tok", 1.15, 0.44),
+            card("子结构 B", "tok", 1.15, 0.44),
+            card("子结构 C", "tok", 1.15, 0.44),
+          ];
+          lSub.forEach((c, i) => { c.position.set(LX + (-1 + i) * 1.48, 0.44, 1.32); g.add(c); });
+
+          const BG = new THREE.BoxGeometry(0.48, 1, 0.48); BG.translate(0, 0.5, 0);
+          const lSlotX = [0,1,2,3,4,5].map((i) => LX + (-2.5 + i) * 0.72);
+          const lBars = lSlotX.map((x, i) => {
+            const mat = i === 3 ? M.bad : (i === 1 ? M.par : M.slL);
+            const m = new THREE.Mesh(BG, mat);
+            m.castShadow = m.receiveShadow = true;
+            m.position.set(x, 0.14, -0.78);
+            m.scale.y = 0.08;
+            g.add(m);
+            return m;
+          });
+          // Hash mapping edges (A -> slot 1, B & C BOTH collide on slot 3!)
+          [
+            [V(LX - 1.48, 0.44, 1.05), V(lSlotX[1], 0.55, -0.78), M.par],
+            [V(LX,        0.44, 1.05), V(lSlotX[3], 0.55, -0.78), M.bad],
+            [V(LX + 1.48, 0.44, 1.05), V(lSlotX[3], 0.55, -0.78), M.bad],
+          ].forEach(([a, b, mat]) => g.add(edge(a, b, 0.032, mat, 0.28).mesh));
+
+          // Right: 3 atom hidden states in FRONT smoothly projected via Softmax into continuous bars in BACK
+          const rSub = [
+            card("特征 r_a", "sage", 1.15, 0.44),
+            card("特征 r_b", "sage", 1.15, 0.44),
+            card("特征 r_c", "sage", 1.15, 0.44),
+          ];
+          rSub.forEach((c, i) => { c.position.set(RX + (-1 + i) * 1.48, 0.44, 1.32); g.add(c); });
+
+          const rSlotX = [0,1,2,3,4,5].map((i) => RX + (-2.5 + i) * 0.72);
+          const rHeights = [0.62, 1.38, 0.95, 1.52, 0.78, 1.14];
+          const rBars = rSlotX.map((x) => {
+            const m = new THREE.Mesh(BG, M.y);
+            m.castShadow = m.receiveShadow = true;
+            m.position.set(x, 0.14, -0.78);
+            m.scale.y = 0.08;
+            g.add(m);
+            return m;
+          });
+          rSub.forEach((c, i) => {
+            [i * 2, i * 2 + 1].forEach((si) => {
+              g.add(edge(V(c.position.x, 0.44, 1.05), V(rSlotX[si], 0.55, -0.78), 0.028, M.sage, 0.24).mesh);
+            });
+          });
+
+          const banner = pill("核心改进：用可学习的 Softmax 索引替换不可微的硬 Hash", null, null, 0.80);
+          banner.position.set(0, 4.48, 0);
+          const hL = pill("ECFP：离散硬 Hash（不可微）", "bad", null, 0.76); hL.position.set(LX, 3.72, 0);
+          const hR = pill("Neural FP：Softmax 连续累加", "sage", null, 0.76); hR.position.set(RX, 3.72, 0);
+          const tagCol = pill("哈希碰撞！", "bad", null, 0.68); tagCol.position.set(lSlotX[3], 2.18, -0.78);
+          const tagSm = pill("可端到端反传梯度", "key", null, 0.68); tagSm.position.set(RX, 2.28, -0.78);
+          const bL = pill("固定稀疏 0/1 向量，无法按任务调整", null, null, 0.64); bL.position.set(LX, 0.18, 2.38);
+          const bR = pill("相似子结构自动激活相近维度", null, null, 0.64); bR.position.set(RX, 0.18, 2.38);
+          [banner, hL, hR, tagCol, tagSm, bL, bR].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 10.6, cam: [0, 6.4, 14.8], tgt: [0, 1.38, 0.18],
+            up(t) {
+              [banner, hL, hR, bL, bR].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              lSub.forEach((c, i) => pop(c, ss(0.5 + i * 0.25, 0.9 + i * 0.25, t)));
+              rSub.forEach((c, i) => pop(c, ss(1.8 + i * 0.25, 2.2 + i * 0.25, t)));
+
+              const sL = ease(ss(1.8, 3.6, t));
+              lBars.forEach((m, i) => {
+                const th = i === 3 ? 1.55 : (i === 1 ? 1.05 : 0.18);
+                m.scale.y = Math.max(0.08, th * sL);
+              });
+              const sR = ease(ss(3.2, 5.2, t));
+              rBars.forEach((m, i) => {
+                m.scale.y = Math.max(0.08, rHeights[i] * sR);
+              });
+              pop(tagCol, ss(3.4, 3.8, t));
+              pop(tagSm, ss(4.8, 5.2, t));
+            },
+          };
+        },
+
+        "f-nfp-2stage": (kit) => {
+          const { THREE, M, pill, card, pop, box, pulse, edge, V, ss, ease } = kit;
+          const g = new THREE.Group();
+          const LX = -2.85, RX = 3.15;
+          const baseL = box(5.6, 0.14, 3.8, M.tb); baseL.position.set(LX, 0.07, 0.2); g.add(baseL);
+          const baseR = box(4.8, 0.14, 3.8, M.tb); baseR.position.set(RX, 0.07, 0.2); g.add(baseR);
+
+          // Stage 1: RDKit Teacher (MACCS/ECFP) + DeeperGCN -> MSE Loss
+          const cRdkit = card("RDKit 指纹", "par", 1.75, 0.54, "MACCS / ECFP");
+          cRdkit.position.set(LX - 1.55, 1.48, -0.55); g.add(cRdkit);
+          const cGnn = card("DeeperGCN", "sage", 1.75, 0.54, "预测指纹 f̂");
+          cGnn.position.set(LX - 1.55, 0.56, 0.95); g.add(cGnn);
+          const cMse = card("MSE Loss", "bad", 1.55, 0.58, "½‖f̂ − f‖²");
+          cMse.position.set(LX + 1.45, 0.98, 0.18); g.add(cMse);
+
+          // Stage 2: Test Molecular FP -> Random Forest -> Accuracy
+          const cTest = card("测试集预测 f̂", "y", 1.72, 0.54, "冻结 GNN");
+          cTest.position.set(RX - 1.15, 0.72, 0.18); g.add(cTest);
+          const cRf = card("Random Forest", "tok", 1.82, 0.58, "下游分类准确率");
+          cRf.position.set(RX + 1.25, 0.72, 0.18); g.add(cRf);
+
+          const e1 = edge(V(LX - 0.65, 1.48, -0.55), V(LX + 0.65, 1.05, 0.12), 0.036, M.par, 0.14);
+          const e2 = edge(V(LX - 0.65, 0.56,  0.95), V(LX + 0.65, 0.92, 0.24), 0.036, M.sage, 0.14);
+          const eBridge = edge(V(LX + 2.25, 0.98, 0.18), V(RX - 2.02, 0.72, 0.18), 0.044, M.y, 0.35);
+          const e3 = edge(V(RX - 0.28, 0.72, 0.18), V(RX + 0.32, 0.72, 0.18), 0.044, M.sage, 0);
+          g.add(e1.mesh, e2.mesh, eBridge.mesh, e3.mesh);
+
+          const orb = pulse(0.13, "y"); g.add(orb);
+
+          const banner = pill("另一种用法：先用 GNN 回归传统指纹，再喂给下游树模型", null, null, 0.78);
+          banner.position.set(0, 4.45, 0);
+          const hL = pill("Stage 1 · 拟合 RDKit 指纹", "par", null, 0.72); hL.position.set(LX, 3.62, 0);
+          const hR = pill("Stage 2 · 随机森林分类", "sage", null, 0.72); hR.position.set(RX, 3.62, 0);
+          const foot = pill("把领域先验（ECFP/MACCS）蒸馏进 GNN 表示，再解耦下游分类器", null, null, 0.68);
+          foot.position.set(0, 0.18, 2.38);
+          [banner, hL, hR, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 9.6, cam: [0, 6.4, 15.0], tgt: [0.1, 1.32, 0.18],
+            up(t) {
+              [banner, hL, hR, foot].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              [cRdkit, cGnn, cMse, cTest, cRf].forEach((c, i) => pop(c, ss(0.4 + i * 0.35, 0.8 + i * 0.35, t)));
+              if (t >= 2.0) {
+                const u = ((t - 2.0) % 2.8) / 2.8;
+                orb.visible = true;
+                orb.position.copy(eBridge.cv.getPoint(ease(u)));
+              } else orb.visible = false;
+            },
+          };
+        },
+      });
+    });
+  </script>
 </body>
 </html>

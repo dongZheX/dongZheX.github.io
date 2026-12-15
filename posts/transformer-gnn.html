@@ -305,6 +305,7 @@
       .article-content .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; vertical-align: middle; }
     }
 </style>
+  <link rel="stylesheet" href="assets/dz-3d.css?v=2" />
 </head>
 <body>
   <div class="read-progress" id="read-progress" aria-hidden="true"></div>
@@ -323,10 +324,14 @@
         <h1>Transformer &amp; GNN</h1>
         <p class="lede">梳理 Transformer 与 GNN 的内在等价关系，涵盖 Transformer in Aggregator / Transformer GNN / Transformer in Pooling，以及 ViT 与 ViG 在视觉问题上的对照。</p>
         <div class="date-ledger"><span>首发日期：2022-07-08</span><span>·</span><span>原文：<a href="https://zhuanlan.zhihu.com/p/536433171" target="_blank" rel="noopener noreferrer">知乎专栏 ↗</a></span></div>
+        <div class="paper-note-banner">
+          <div class="pnb-head"><span class="pnb-badge">论文综述笔记</span><span class="pnb-disclaimer">本文为多篇公开论文的梳理与对照笔记，文中架构均归属原论文作者</span></div>
+          <div class="pnb-meta">涉及原论文：GAT（Veličković et al., ICLR 2018）、U2GNN（Nguyen et al.）、Graphormer（Ying et al., NeurIPS 2021）、GMT（Baek et al., ICLR 2021）、ViT（Dosovitskiy et al., ICLR 2021）、ViG（Han et al., NeurIPS 2022）。</div>
+        </div>
       </header>
 
       <div class="article-content">
-<p>最近看 Transformer 比较多，感觉 GNN 跟 Transformer 几乎是一个东西，所以分享一下。本文不太会介绍背景知识。如有不当，多多讨论。</p><p>懒得打公式，大家看 PPT 好了。</p><h2 id="h-1">1. 背景知识：简单介绍 Transformer 和 GNN 的模型结构，理清两者关系</h2><figure><img alt="图 01" decoding="async" loading="lazy" src="assets/transformer-gnn/fig01.webp"/><figcaption><span>图 01</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>首先，Transformer 和 GNN 都可以处理序列数据，而 GNN 还会拥有一个结构先验。</p><p>从 Transformer 来看，我们需要分别计算 Q(Query), K(Key), V, 然后使用 Q 和 K 来计算自注意力矩阵A，A矩阵代表了 token (节点或词)之间的相关性，使用计算 AV 来完成不同 token 之间的加权融合。</p><p>从 GNN 来看，使用消息传递机制来解释 GNN，每个中心节点与其邻居节点之间进行信息交互，邻居生成的消息通过边传给中心节点，然后进行 Aggregator 操作和 Update 操作。如果我们使用最简单的消息函数(I)和一层 Linear 作为 Updater，则 Y=AXW=AV。</p><p>从上面可以看到，其实 Transformer 和 GNN 的计算其实十分相似，主要区别在于A 的获取：Transformer 通过自注意力构建全连接图（A），而 GNN 则使用预先设定的 A。</p><p class="ztext-empty-paragraph"><br/></p><p>为了更好的理解这两者之间的关系，这里举一个更为贴切的例子, 也是大家很熟悉的GAT：</p><figure><img alt="图 02" decoding="async" loading="lazy" src="assets/transformer-gnn/fig02.webp"/><figcaption><span>图 02</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>GAT的改进在于聚合器的改进，在最简单的 GNN 中每个邻居节点以相同的权重聚合到中心节点，而 在 GAT 中则会为每个邻居计算一个归一化（邻域 内）的 权重。可以注意一下 a_ij 的计算，其跟 Transformer 中自注意力矩阵中的计算十分相似，区别仅仅在于 权重共享,权重计算方式和节点之间的连接关系。所以冥冥之中，感觉两者就是一个东西</p><p>假设图数据有邻接矩阵 A，我们使用Transformer来处理这个数据，在计算自注意力矩阵的过程中 Q 和 K 使用相同的权重，并使用拼接在聚合的方式计算权重，且将根据 A 对自注意力矩阵进行 mask（自注意力矩阵中在A 中为0的位置的置为0）。这时 Transformer 和 GAT 的计算完全一致（当然包括 MULTI-HEAD）。</p><p>讲到这里，我们其实可以断定 GNN和 Transformer 联系非常紧密。</p><p>接下来看一下两者在处理某个任务的时候的异同。</p><h2 id="h-2">二. Transformer in GNNs:</h2><p>本章分为三个部分：（1）Transformer in Aggregator， （2） Graph Transformer ,  (3) Transformer in Pooling.</p><h3 id="h-3">2.1  Transformer in Aggregator</h3><p>Transformer 可以看为一个全连接的 GNN, 在对序列处理的过程中，它更注重 Global Information。而 GNN 更加关注邻域内的信息，结构先验使得GNN 更加关注 Local Information。所以两者在图数据中的应用有一点点相悖，所以前期的工作，Transformer 并不会被应用于全图之上，而是被运用在聚合器中，增加表达能力。</p><p>举例 U2GNN:</p><figure><img alt="图 03" decoding="async" loading="lazy" src="assets/transformer-gnn/fig03.webp"/><figcaption><span>图 03</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 04" decoding="async" loading="lazy" src="assets/transformer-gnn/fig04.webp"/><figcaption><span>图 04</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>这篇论文其实无需多言，我这里简述一下其思想。</p><p>Step1: 首先对每个节点的邻居节点进行采样，采样得到的节点与中心节点组成一个多重集 M.</p><p>Step2: 对于一层 U2GNN，我们要对该多重集进行 T 次 Transformer 操作（包括自注意力模块和 FFN）。</p><p>Step3: T 次Transformer 操作之后，保留中心节点特征来更新当前的中心节点。</p><p>这是一篇非常典型的 Trans in Aggregator, 同类型的还有 GT 等等。</p><p>其实验结果：</p><figure><img alt="图 05" decoding="async" loading="lazy" src="assets/transformer-gnn/fig05.webp"/><figcaption><span>图 05</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>实验结果并没有高很多，插个跑题的点，但是在附录中其使用一个无监督 loss 来增强模型表达，性能爆表，终结这个领域（结果未验证。）</p><figure><img alt="图 06" decoding="async" loading="lazy" src="assets/transformer-gnn/fig06.webp"/><figcaption><span>图 06</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 07" decoding="async" loading="lazy" src="assets/transformer-gnn/fig07.webp"/><figcaption><span>图 07</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>这loss 中，e _v 代表节点 v 的网络输出，o_v 为一个初始化的向量代表我们想要的最终 v 的表示，然后采样一个集合 V'其中包含 v 和 若干 v'（v'是非 v 的节点），这个 loss 跟对比学习中 loss 很像，其目的是让 e_v 只跟o_v 相似，而跟其他节点的最终表示 o_v'不相似，可以看成一种防止过度平滑的操作。所以就这就一飞冲天了？</p><h3 id="h-4">2.2 Transformer GNN</h3><figure><img alt="图 08" decoding="async" loading="lazy" src="assets/transformer-gnn/fig08.webp"/><figcaption><span>图 08</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>这篇文章之前写过，这里贴几张 ppt。</p><figure><img alt="图 09" decoding="async" loading="lazy" src="assets/transformer-gnn/fig09.webp"/><figcaption><span>图 09</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 10" decoding="async" loading="lazy" src="assets/transformer-gnn/fig10.webp"/><figcaption><span>图 10</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 11" decoding="async" loading="lazy" src="assets/transformer-gnn/fig11.webp"/><figcaption><span>图 11</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 12" decoding="async" loading="lazy" src="assets/transformer-gnn/fig12.webp"/><figcaption><span>图 12</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 13" decoding="async" loading="lazy" src="assets/transformer-gnn/fig13.webp"/><figcaption><span>图 13</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>具体的内容大家可以看我之前的文章：<a href="https://zhuanlan.zhihu.com/p/437836852" rel="noopener noreferrer" target="_blank">Do Transformers Really Perform Bad for Graph Representation? - 知乎 (zhihu.com)</a></p><p>这里简单介绍其思想：</p><p>如果单纯使用 Transformer 来处理图数据，则节点之间的结构信息只取决于他们的语义相似度，而忽略了本身的结构先验。所以这里要将结构信息融入到自注意力矩阵 A 中：基于最短路径的空间建模和边建模，基于度的中心性建模。</p><h3 id="h-5">2.3 Transformer in Pooling</h3><p>这个最直接的方式就是直接在 GNN 后面加一个 Transformer，然后取 global token ，可以把这个操作看作一个 pooling 过程。更复杂的，这里简单介绍一下 GMT:</p><figure><img alt="图 14" decoding="async" loading="lazy" src="assets/transformer-gnn/fig14.webp"/><figcaption><span>图 14</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>首先这篇论文提出一种 Graph 上的 MULTI-Head Transformer(GMH):</p><figure class="fig-natural"><img alt="图 15" decoding="async" loading="lazy" src="assets/transformer-gnn/fig15.webp"/><figcaption><span>图 15</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>跟普通 MH 不同的是，将 K,V 两项分别进行一个 GNN 而不是Linear。</p><p>然后是基于 GMH的 GMPool 池化操作：</p><figure class="fig-natural"><img alt="图 16" decoding="async" loading="lazy" src="assets/transformer-gnn/fig16.webp"/><figcaption><span>图 16</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>重点看 S 矩阵，S 矩阵是一个随机初始化(初始所有行都相同)的可学习的参数矩阵， $S\in\mathbb{R}^{K\times D}$ 。K 是我们池化后的节点个数，这里的意思其实是初始化 k 个聚类中心，然后使用 GMPool 模块对原来 N 个节点进行聚类操作，得到 K 个簇，簇内进行一个加权聚合。</p><p>在这个操作中，我们并没有考虑到节点与节点之间的相关性（因为第一部Q=S, K=GNN(H,V)）,所以在进行一个普通的 Transformer 操作，其 Q,K,V 均为 H.</p><figure class="fig-natural"><img alt="图 17" decoding="async" loading="lazy" src="assets/transformer-gnn/fig17.webp"/><figcaption><span>图 17</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>这一步结束后，需要将节点数目K 降为1，所有进行一部 GMPool_1, 这一步其实非常的鸡肋。在作者代码中，计算 Transformer 后，要让自注意力矩阵的列和为1，当 K=1时，自注意力矩阵全为1，然后， GMPool_1就退化乘一个 sum。问过作者，作者有意为之，列和为1比行和为1效果好（是原来的节点分配到新簇中的各个节点，而不是新簇节点以一定比例占有所有其他节点，所以要列和为1，diffPool 也是这样做的）。</p><p>实验就不老生常谈了，总之就是效果好。列一下他这里做的一个可视化实验，Graph Reconstruction:</p><figure><img alt="图 18" decoding="async" loading="lazy" src="assets/transformer-gnn/fig18.webp"/><figcaption><span>图 18</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>首先作者使用 Encoder 对图数据进行编码，而后使用 GMT 进行池化。然后使用池化后的节点进行反向上采样(使用 GMT 中学习到的自注意力矩阵)，使得节点数目恢复成原来的数目，再进行 decode，loss 是 decode 后的 X 的表示和 X 原来表示的距离。这个实验主要在证明它的自注意力矩阵是否学习正确。</p><p>左边的是要讲图数据恢复成原来的形状，比如圆或者正方形（图节点特征代表坐标）。右侧是要正确还原处分子中每个原子的类型。</p><p class="ztext-empty-paragraph"><br/></p><h2 id="h-6">3. Transformer 和 GNN 共同解决视觉问题</h2><h3 id="h-7">3.1 ViT</h3><figure><img alt="图 19" decoding="async" loading="lazy" src="assets/transformer-gnn/fig19.webp"/><figcaption><span>图 19</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>这篇论文相信大家已经非常的熟悉，它将图片转换成 序列后使用 Transformer 进行处理。</p><figure><img alt="图 20" decoding="async" loading="lazy" src="assets/transformer-gnn/fig20.webp"/><figcaption><span>图 20</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>大概包括几个点: （1）使用 Patch Embedding 将图片转化为序列 （2）使用位置编码 （3）使用 [CLS] token 来获得全局表示 （4） Transformer Encoder</p><figure><img alt="图 21" decoding="async" loading="lazy" src="assets/transformer-gnn/fig21.webp"/><figcaption><span>图 21</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 22" decoding="async" loading="lazy" src="assets/transformer-gnn/fig22.webp"/><figcaption><span>图 22</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 23" decoding="async" loading="lazy" src="assets/transformer-gnn/fig23.webp"/><figcaption><span>图 23</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 24" decoding="async" loading="lazy" src="assets/transformer-gnn/fig24.webp"/><figcaption><span>图 24</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><h3 id="h-8">3.2 ViG</h3><figure><img alt="图 25" decoding="async" loading="lazy" src="assets/transformer-gnn/fig25.webp"/><figcaption><span>图 25</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 26" decoding="async" loading="lazy" src="assets/transformer-gnn/fig26.webp"/><figcaption><span>图 26</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 27" decoding="async" loading="lazy" src="assets/transformer-gnn/fig27.webp"/><figcaption><span>图 27</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 28" decoding="async" loading="lazy" src="assets/transformer-gnn/fig28.webp"/><figcaption><span>图 28</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 29" decoding="async" loading="lazy" src="assets/transformer-gnn/fig29.webp"/><figcaption><span>图 29</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>这里的多头使用了分组卷积，降低参数量，但是头数越多，效果越差。</p><figure><img alt="图 30" decoding="async" loading="lazy" src="assets/transformer-gnn/fig30.webp"/><figcaption><span>图 30</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure><img alt="图 31" decoding="async" loading="lazy" src="assets/transformer-gnn/fig31.webp"/><figcaption><span>图 31</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>ViT和 ViG 极为相似，区别在于，ViG 只聚合其前 K 个最节点的邻居，且是平均聚合。而 ViT 则是全连接图，按照自注意力矩阵的权重进行聚合。</p><figure><img alt="图 32" decoding="async" loading="lazy" src="assets/transformer-gnn/fig32.webp"/><figcaption><span>图 32</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>还没写完，后期补充。</p>
+<p>最近看 Transformer 比较多，感觉 GNN 跟 Transformer 几乎是一个东西，所以分享一下。本文不太会介绍背景知识。如有不当，多多讨论。</p><p>懒得打公式，大家看 PPT 好了。</p><h2 id="h-1">1. 背景知识：简单介绍 Transformer 和 GNN 的模型结构，理清两者关系</h2><figure class="dz3d-fig" id="f-tg-dense"><div class="cvw"><canvas aria-label="Transformer 全连接自注意力图与 GNN 稀疏邻接图消息传递的 3D 对比"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>图 01（Transformer 全连接图 vs GNN 稀疏图，3D 交互）</b>　左侧 Transformer 的 $A=\mathrm{softmax}(QK^\top/\sqrt{d})$ 在所有节点间构成动态全连接图；右侧 GNN (MPNN) 仅沿预定义的稀疏邻接矩阵 $A$ 局部传递消息。（可拖动旋转）</figcaption></figure><p>首先，Transformer 和 GNN 都可以处理序列数据，而 GNN 还会拥有一个结构先验。</p><p>从 Transformer 来看，我们需要分别计算 Q(Query), K(Key), V, 然后使用 Q 和 K 来计算自注意力矩阵A，A矩阵代表了 token (节点或词)之间的相关性，使用计算 AV 来完成不同 token 之间的加权融合。</p><p>从 GNN 来看，使用消息传递机制来解释 GNN，每个中心节点与其邻居节点之间进行信息交互，邻居生成的消息通过边传给中心节点，然后进行 Aggregator 操作和 Update 操作。如果我们使用最简单的消息函数(I)和一层 Linear 作为 Updater，则 Y=AXW=AV。</p><p>从上面可以看到，其实 Transformer 和 GNN 的计算其实十分相似，主要区别在于A 的获取：Transformer 通过自注意力构建全连接图（A），而 GNN 则使用预先设定的 A。</p><p class="ztext-empty-paragraph"><br/></p><p>为了更好的理解这两者之间的关系，这里举一个更为贴切的例子, 也是大家很熟悉的GAT：</p><figure class="dz3d-fig" id="f-tg-gat"><div class="cvw"><canvas aria-label="GAT 图注意力机制 3D 示意：仅在 1-hop 邻域边上计算动态注意力权重 alpha_ij"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>图 02（GAT：带图掩码的局部自注意力，3D 交互）</b>　GAT 正好架在 Transformer 与 GNN 之间：只在图结构的 1-hop 邻居边上计算动态注意力系数 $\alpha_{ij}$（边越粗亮表示权重越大），非邻居边（虚暗）被拓扑掩码屏蔽。</figcaption></figure><p>GAT的改进在于聚合器的改进，在最简单的 GNN 中每个邻居节点以相同的权重聚合到中心节点，而 在 GAT 中则会为每个邻居计算一个归一化（邻域 内）的 权重。可以注意一下 a_ij 的计算，其跟 Transformer 中自注意力矩阵中的计算十分相似，区别仅仅在于 权重共享,权重计算方式和节点之间的连接关系。所以冥冥之中，感觉两者就是一个东西</p><p>假设图数据有邻接矩阵 A，我们使用Transformer来处理这个数据，在计算自注意力矩阵的过程中 Q 和 K 使用相同的权重，并使用拼接在聚合的方式计算权重，且将根据 A 对自注意力矩阵进行 mask（自注意力矩阵中在A 中为0的位置的置为0）。这时 Transformer 和 GAT 的计算完全一致（当然包括 MULTI-HEAD）。</p><p>讲到这里，我们其实可以断定 GNN和 Transformer 联系非常紧密。</p><p>接下来看一下两者在处理某个任务的时候的异同。</p><h2 id="h-2">二. Transformer in GNNs:</h2><p>本章分为三个部分：（1）Transformer in Aggregator， （2） Graph Transformer ,  (3) Transformer in Pooling.</p><h3 id="h-3">2.1  Transformer in Aggregator</h3><p>Transformer 可以看为一个全连接的 GNN, 在对序列处理的过程中，它更注重 Global Information。而 GNN 更加关注邻域内的信息，结构先验使得GNN 更加关注 Local Information。所以两者在图数据中的应用有一点点相悖，所以前期的工作，Transformer 并不会被应用于全图之上，而是被运用在聚合器中，增加表达能力。</p><p>举例 U2GNN:</p><blockquote><p><strong>原论文：</strong><em>Universal Graph Transformer Self-Attention Networks</em>（Dai Quoc Nguyen, Tu Dinh Nguyen, Dinh Phung · Monash / VinAI）。早期工作认为全局 Graph Transformer 会抹掉图结构信息，因此只在局部聚合器内引入自注意力。</p></blockquote><figure class="fig-blend"><img alt="图 04" decoding="async" loading="lazy" src="assets/transformer-gnn/fig04.webp"/><figcaption><span>图 04</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>这篇论文其实无需多言，我这里简述一下其思想。</p><p>Step1: 首先对每个节点的邻居节点进行采样，采样得到的节点与中心节点组成一个多重集 M.</p><p>Step2: 对于一层 U2GNN，我们要对该多重集进行 T 次 Transformer 操作（包括自注意力模块和 FFN）。</p><p>Step3: T 次Transformer 操作之后，保留中心节点特征来更新当前的中心节点。</p><p>这是一篇非常典型的 Trans in Aggregator, 同类型的还有 GT 等等。</p><p>其实验结果：</p><figure class="fig-blend"><img alt="图 05" decoding="async" loading="lazy" src="assets/transformer-gnn/fig05.webp"/><figcaption><span>图 05</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>实验结果并没有高很多，插个跑题的点，但是在附录中其使用一个无监督 loss 来增强模型表达，性能爆表，终结这个领域（结果未验证。）</p><div class="math-block">$$\mathcal{L}_{\mathrm{U2GNN}}(\mathbf{v}) = -\log \frac{\exp(\mathbf{o}_{\mathbf{v}} \cdot \mathbf{e}_{\mathbf{v}})}{\sum_{\mathbf{v}' \in \mathcal{V}'} \exp(\mathbf{o}_{\mathbf{v}'} \cdot \mathbf{e}_{\mathbf{v}})}$$</div><figure class="fig-blend"><img alt="图 07" decoding="async" loading="lazy" src="assets/transformer-gnn/fig07.webp"/><figcaption><span>图 07</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>这loss 中，e _v 代表节点 v 的网络输出，o_v 为一个初始化的向量代表我们想要的最终 v 的表示，然后采样一个集合 V'其中包含 v 和 若干 v'（v'是非 v 的节点），这个 loss 跟对比学习中 loss 很像，其目的是让 e_v 只跟o_v 相似，而跟其他节点的最终表示 o_v'不相似，可以看成一种防止过度平滑的操作。所以就这就一飞冲天了？</p><h3 id="h-4">2.2 Transformer GNN</h3><blockquote><p><strong>原论文：</strong><a href="https://arxiv.org/abs/2106.05234" target="_blank" rel="noopener noreferrer"><em>Do Transformers Really Perform Bad for Graph Representation?</em>（Graphormer）</a>（Chengxuan Ying, Tianle Cai, Shengjie Luo, Shuxin Zheng, Guolin Ke, Di He, Yanming Shen, Tie-Yan Liu · NeurIPS 2021）。首次证明在全图直接用标准全局 Transformer，只要注入正确的三种结构编码，就能超越强 GNN 基线。</p></blockquote><p>这篇文章之前写过，这里贴几张 ppt。</p><figure class="dz3d-fig" id="f-tg-graphormer"><div class="cvw"><canvas aria-label="Graphormer 三种结构编码 3D 示意：节点度数中心性编码、最短路径空间编码 SPD 与最短路径边编码共同注入全局自注意力"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>图 09–12（Graphormer 三大结构编码，3D 交互）</b>　标准 Transformer 的 $A_{ij}=(h_i W_Q)(h_j W_K)^\top/\sqrt{d}$ 仅看语义相似而忽略图拓扑。Graphormer 通过三条通道注入结构：① <strong>Centrality Encoding</strong>（按节点入/出度缩放中心性，表现为 3D 节点大小）；② <strong>Spatial Encoding</strong>（节点间最短路径距离 SPD 偏置 $b_{\phi(v_i,v_j)}$）；③ <strong>Edge Encoding</strong>（沿最短路径边特征均值 $c_{ij}$）。</figcaption></figure><div class="dz-table-card"><div class="dt-hd">Graphormer 结构编码公式速查（Ying et al., NeurIPS 2021）</div><div class="dt-scroll"><table><thead><tr><th>编码通道</th><th>注入位置</th><th>数学定义</th></tr></thead><tbody><tr><td><strong>1. Centrality Encoding</strong></td><td>节点输入层</td><td>$h_i^{(0)} = x_i + z_{\deg^-(v_i)}^- + z_{\deg^+(v_i)}^+$（按入度/出度嵌入表征节点重要性）</td></tr><tr><td><strong>2. Spatial Encoding (SPD)</strong></td><td>Attention 偏置</td><td>$b_{\phi(v_i, v_j)}$：将任意两点间最短路径跳数 $\phi(v_i, v_j)$ 映射为可学习标量偏置</td></tr><tr><td><strong>3. Edge Encoding</strong></td><td>Attention 偏置</td><td>$c_{ij} = \frac{1}{N}\sum_{n=1}^{N} x_{e_n}(w_n^E)^\top$（沿最短路径 $\mathrm{SP}_{ij}=\{e_1,\dots,e_N\}$ 聚合边特征）</td></tr><tr><td><strong>完整注意力分数</strong></td><td>全局 Self-Attn</td><td>$A_{ij} = \dfrac{(h_i W_Q)(h_j W_K)^\top}{\sqrt{d}} + b_{\phi(v_i, v_j)} + c_{ij}$</td></tr></tbody></table></div></div><div class="dz-note-box"><p class="dnb-title">Graphormer · 节点中心性编码与虚拟全局节点（Special Node）</p><p>节点在图中的重要性很大程度上由中心性（度数）体现，Graphormer 直接将有向图的入度与出度映射为可学习嵌入并加到节点特征上（注：原 PPT 将出度误标为“入度”，此处已修正）：</p><div class="math-block">$$z^-_{\deg^-(v_i)} = \mathrm{Embedding}(\deg^-(v_i)),\qquad z^+_{\deg^+(v_i)} = \mathrm{Embedding}(\deg^+(v_i))$$</div><p><strong>Special Node：</strong>引入一个与全图所有节点相连的虚拟节点 $v_N$（类似 <code>[CLS]</code> token），最终作为全图表示；其到其他节点的连接无物理距离意义，在空间编码 $\phi(v_i, v_N), \phi(v_N, v_i)$ 中使用独立可学习参数。</p></div><p>具体的内容大家可以看我之前的文章：<a href="https://zhuanlan.zhihu.com/p/437836852" rel="noopener noreferrer" target="_blank">Do Transformers Really Perform Bad for Graph Representation? - 知乎 (zhihu.com)</a></p><p>这里简单介绍其思想：</p><p>如果单纯使用 Transformer 来处理图数据，则节点之间的结构信息只取决于他们的语义相似度，而忽略了本身的结构先验。所以这里要将结构信息融入到自注意力矩阵 A 中：基于最短路径的空间建模和边建模，基于度的中心性建模。</p><h3 id="h-5">2.3 Transformer in Pooling</h3><p>这个最直接的方式就是直接在 GNN 后面加一个 Transformer，然后取 global token ，可以把这个操作看作一个 pooling 过程。更复杂的，这里简单介绍一下 GMT:</p><figure class="dz3d-fig" id="f-tg-gmt"><div class="cvw"><canvas aria-label="Graph Multiset Transformer (GMT) 3D 池化架构：经 GNN 消息传递后用可学习 Seed Vectors S 压缩为多集合节点再经 SelfAtt 聚合成全图表示"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>图 14（Graph Multiset Transformer · GMT 架构，3D 交互）</b>　输入图先经数层消息传递，再由 <code>GMPool</code> 用可学习的 Seed Vectors $S$（用 GNN 生成 $K, V$）将全部节点压缩为少量簇代表，经 <code>SelfAtt</code> 建模簇间交互后，最终再池化为单一全图表示。</figcaption></figure><p>首先这篇论文提出一种 Graph 上的 MULTI-Head Transformer(GMH):</p><div class="math-block">$$\mathrm{GMH}(\mathbf{Q}, \mathbf{H}, \mathbf{A}) = [O_1, \dots, O_h]\,\mathbf{W}^O,\qquad O_i = \mathrm{Att}\!\left(\mathbf{Q}\mathbf{W}_i^Q,\; \mathrm{GNN}_i^K(\mathbf{H}, \mathbf{A}),\; \mathrm{GNN}_i^V(\mathbf{H}, \mathbf{A})\right)$$</div><p>跟普通 MH 不同的是，将 K,V 两项分别进行一个 GNN 而不是Linear。</p><p>然后是基于 GMH的 GMPool 池化操作：</p><div class="math-block">$$\mathrm{GMPool}_k(\mathbf{H}, \mathbf{A}) = \mathrm{LN}(\mathbf{Z} + \mathrm{rFF}(\mathbf{Z})),\qquad \mathbf{Z} = \mathrm{LN}\!\left(\mathbf{S} + \mathrm{GMH}(\mathbf{S}, \mathbf{H}, \mathbf{A})\right)$$</div><p>重点看 S 矩阵，S 矩阵是一个随机初始化(初始所有行都相同)的可学习的参数矩阵， $S\in\mathbb{R}^{K\times D}$ 。K 是我们池化后的节点个数，这里的意思其实是初始化 k 个聚类中心，然后使用 GMPool 模块对原来 N 个节点进行聚类操作，得到 K 个簇，簇内进行一个加权聚合。</p><p>在这个操作中，我们并没有考虑到节点与节点之间的相关性（因为第一部Q=S, K=GNN(H,V)）,所以在进行一个普通的 Transformer 操作，其 Q,K,V 均为 H.</p><div class="math-block">$$\mathrm{SelfAtt}(\mathbf{H}) = \mathrm{LN}(\mathbf{Z} + \mathrm{rFF}(\mathbf{Z})),\qquad \mathbf{Z} = \mathrm{LN}\!\left(\mathbf{H} + \mathrm{MH}(\mathbf{H}, \mathbf{H}, \mathbf{H})\right)$$</div><p>这一步结束后，需要将节点数目K 降为1，所有进行一部 GMPool_1, 这一步其实非常的鸡肋。在作者代码中，计算 Transformer 后，要让自注意力矩阵的列和为1，当 K=1时，自注意力矩阵全为1，然后， GMPool_1就退化乘一个 sum。问过作者，作者有意为之，列和为1比行和为1效果好（是原来的节点分配到新簇中的各个节点，而不是新簇节点以一定比例占有所有其他节点，所以要列和为1，diffPool 也是这样做的）。</p><p>实验就不老生常谈了，总之就是效果好。列一下他这里做的一个可视化实验，Graph Reconstruction:</p><figure class="fig-blend"><img alt="图 18" decoding="async" loading="lazy" src="assets/transformer-gnn/fig18.webp"/><figcaption><span>图 18</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>首先作者使用 Encoder 对图数据进行编码，而后使用 GMT 进行池化。然后使用池化后的节点进行反向上采样(使用 GMT 中学习到的自注意力矩阵)，使得节点数目恢复成原来的数目，再进行 decode，loss 是 decode 后的 X 的表示和 X 原来表示的距离。这个实验主要在证明它的自注意力矩阵是否学习正确。</p><p>左边的是要讲图数据恢复成原来的形状，比如圆或者正方形（图节点特征代表坐标）。右侧是要正确还原处分子中每个原子的类型。</p><p class="ztext-empty-paragraph"><br/></p><h2 id="h-6">3. Transformer 和 GNN 共同解决视觉问题</h2><h3 id="h-7">3.1 ViT</h3><blockquote><p><strong>原论文：</strong><a href="https://arxiv.org/abs/2010.11929" target="_blank" rel="noopener noreferrer"><em>An Image is Worth 16×16 Words: Transformers for Image Recognition at Scale</em>（ViT）</a>（Alexey Dosovitskiy et al. · Google Research Brain Team, ICLR 2021）。</p></blockquote><p>这篇论文相信大家已经非常的熟悉，它将图片转换成 序列后使用 Transformer 进行处理。</p><figure class="dz3d-fig" id="f-tg-vit"><div class="cvw"><canvas aria-label="Vision Transformer (ViT) 3D 架构动画：图像切分 Patch 展平线性投影并加上位置编码与 CLS token 送入多层 Transformer Encoder"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>图 20（Vision Transformer · ViT 流水线，3D 交互）</b>　将二维图像切分为固定大小 Patch，经线性投影 + 位置编码并在序列头部拼入可学习的 <code>[CLS]</code> token，送入 $L$ 层标准 Transformer Encoder，最后由 <code>[CLS]</code> 输出接 MLP Head 完成分类。</figcaption></figure><p>大概包括几个点: （1）使用 Patch Embedding 将图片转化为序列 （2）使用位置编码 （3）使用 [CLS] token 来获得全局表示 （4） Transformer Encoder</p><figure class="fig-blend"><img alt="图 21" decoding="async" loading="lazy" src="assets/transformer-gnn/fig21.webp"/><figcaption><span>图 21</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure class="fig-blend"><img alt="图 22" decoding="async" loading="lazy" src="assets/transformer-gnn/fig22.webp"/><figcaption><span>图 22</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure class="fig-blend"><img alt="图 23" decoding="async" loading="lazy" src="assets/transformer-gnn/fig23.webp"/><figcaption><span>图 23</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure class="fig-blend"><img alt="图 24" decoding="async" loading="lazy" src="assets/transformer-gnn/fig24.webp"/><figcaption><span>图 24</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><h3 id="h-8">3.2 ViG</h3><figure class="fig-blend"><img alt="图 25" decoding="async" loading="lazy" src="assets/transformer-gnn/fig25.webp"/><figcaption><span>图 25</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure class="fig-blend"><img alt="图 26" decoding="async" loading="lazy" src="assets/transformer-gnn/fig26.webp"/><figcaption><span>图 26</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><figure class="fig-blend"><img alt="图 27" decoding="async" loading="lazy" src="assets/transformer-gnn/fig27.webp"/><figcaption><span>图 27</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p><strong>图级消息传递（ViG / DeeperGCN）：</strong>为兼顾计算效率与特征多样性，ViG 选用 Max-Relative 聚合器与多头（Group 卷积）线性更新：</p><div class="math-block">$$\mathcal{G}' = \mathrm{Update}\!\left(\mathrm{Aggregate}(\mathcal{G}, W_{\mathrm{agg}}), W_{\mathrm{update}}\right),\qquad \mathbf{x}_i'' = \max\!\left(\{\mathbf{x}_i - \mathbf{x}_j \mid j \in \mathcal{N}(\mathbf{x}_i)\}\right)$$$$\mathbf{x}_i' = \mathbf{x}_i'' W_{\mathrm{update}} = \left[\mathrm{head}^1 W_{\mathrm{update}}^1,\; \mathrm{head}^2 W_{\mathrm{update}}^2,\; \dots,\; \mathrm{head}^h W_{\mathrm{update}}^h\right]$$</div><figure class="fig-blend"><img alt="图 29" decoding="async" loading="lazy" src="assets/transformer-gnn/fig29.webp"/><figcaption><span>图 29</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>这里的多头使用了分组卷积，降低参数量，但是头数越多，效果越差。</p><figure class="fig-blend"><img alt="图 30" decoding="async" loading="lazy" src="assets/transformer-gnn/fig30.webp"/><figcaption><span>图 30</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><div class="dz-table-card"><div class="dt-hd">ViG 位置编码与网络规格（$K \in [9,18]$，$N = 196$，Heads = 4）</div><div class="dt-scroll"><div style="padding:8px 16px 2px;">$$\mathbf{x}_i \leftarrow \mathbf{x}_i + \mathbf{e}_i,\qquad \mathbf{e}_i \in \mathbb{R}^D$$</div><table><thead><tr><th>Model</th><th>Depth</th><th>Dimension $D$</th><th>Params (M)</th><th>FLOPs (B)</th></tr></thead><tbody><tr><td><strong>ViG-Ti</strong></td><td>12</td><td>192</td><td>7.1</td><td>1.3</td></tr><tr><td><strong>ViG-S</strong></td><td>16</td><td>320</td><td>22.7</td><td>4.5</td></tr><tr><td><strong>ViG-B</strong></td><td>16</td><td>640</td><td>86.8</td><td>17.7</td></tr></tbody></table></div><div class="dt-note">数据源自 Vision GNN（NeurIPS 2022）原文表：三个规模均将 $224\times 224$ 图像切为 $N=196$ 个节点（$14\times 14$），逐层动态构造 $K$-NN 邻域（$K$ 从 9 线性递增至 18）。</div></div><p>ViT和 ViG 极为相似，区别在于，ViG 只聚合其前 K 个最节点的邻居，且是平均聚合。而 ViT 则是全连接图，按照自注意力矩阵的权重进行聚合。</p><figure class="dz3d-fig" id="f-tg-vitvig"><div class="cvw"><canvas aria-label="ViT 全连接图像块图与 ViG 前 K 近邻稀疏图的 3D 对比"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>图 32（ViT 全连接 Patch 图 vs ViG Top-K 稀疏图，3D 交互）</b>　同样把图像切分为 Patch 节点：左侧 ViT 在所有 Patch 间做全连接自注意力聚合；右侧 ViG 仅连接特征空间最相近的 Top-K 邻居节点进行图卷积更新。</figcaption></figure><p>还没写完，后期补充。</p>
       </div>
     </article>
 
@@ -483,5 +488,310 @@
     })();
   </script>
 
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" defer></script>
+  <script src="assets/dz-3d.js" defer></script>
+  <script>
+    window.addEventListener("load", function () {
+      if (!window.DZ3D) return;
+      window.DZ3D.mount({
+        "f-tg-dense": ({ THREE, M, pill, pop, box, ball, pulse, edge, V, ss, ease }) => {
+          const g = new THREE.Group();
+          const LX = -3.45, RX = 3.45;
+          const div = box(0.03, 0.02, 4.7, M.slL); div.position.set(0, 0.01, 0.2); div.castShadow = false; g.add(div);
+          const baseL = box(4.9, 0.14, 3.9, M.tb); baseL.position.set(LX, 0.07, 0.2); g.add(baseL);
+          const baseR = box(4.9, 0.14, 3.9, M.tb); baseR.position.set(RX, 0.07, 0.2); g.add(baseR);
+
+          // 6 nodes arranged in a 3D ring on both sides
+          const makeRing = (cx) => Array.from({ length: 6 }, (_, i) => {
+            const a = (i / 6) * Math.PI * 2 + 0.3;
+            return V(cx + Math.cos(a) * 1.48, 1.05 + (i % 2) * 0.45, 0.18 + Math.sin(a) * 1.15);
+          });
+          const pL = makeRing(LX), pR = makeRing(RX);
+
+          // Left: Transformer COMPLETE graph (all 15 pairs connected!)
+          const lEdges = [];
+          for (let i = 0; i < 6; i++) {
+            for (let j = i + 1; j < 6; j++) {
+              const strong = i === 0 || (i === 1 && j === 4);
+              const e = edge(pL[i], pL[j], strong ? 0.036 : 0.018, strong ? M.y : M.par, 0.18);
+              g.add(e.mesh); lEdges.push(e);
+            }
+          }
+          pL.forEach((p, i) => { const s = ball(i === 0 ? 0.27 : 0.21, i === 0 ? M.y : M.par); s.position.copy(p); g.add(s); });
+
+          // Right: GNN SPARSE adjacency graph (only 6 local edges)
+          const rPairs = [[0,1],[1,2],[2,3],[3,4],[4,5],[0,5]];
+          const rEdges = rPairs.map(([i, j]) => {
+            const strong = i === 0 || j === 0;
+            const e = edge(pR[i], pR[j], strong ? 0.044 : 0.026, strong ? M.sage : M.slL, 0.06);
+            g.add(e.mesh); return e;
+          });
+          pR.forEach((p, i) => { const s = ball(i === 0 ? 0.27 : 0.21, i === 0 ? M.y : M.sage); s.position.copy(p); g.add(s); });
+
+          const orbL1 = pulse(0.11, "y"), orbL2 = pulse(0.11, "y"), orbR1 = pulse(0.11, "par");
+          [orbL1, orbL2, orbR1].forEach((o) => g.add(o));
+
+          const banner = pill("本质对照：Transformer = 动态全连接图，GNN = 固定稀疏邻接图", null, null, 0.80);
+          banner.position.set(0, 4.48, 0);
+          const hL = pill("Transformer：全连接 Attention", "key", null, 0.76); hL.position.set(LX, 3.72, 0);
+          const hR = pill("GNN (MPNN)：稀疏邻接矩阵 A", "sage", null, 0.76); hR.position.set(RX, 3.72, 0);
+          const bL = pill("O(N²) 任意两点直连 · 权重由 QKᵀ 动态算出", null, null, 0.62); bL.position.set(LX, 0.18, 2.38);
+          const bR = pill("O(|E|) 仅沿图边聚合 · 保留强结构归纳偏置", null, null, 0.62); bR.position.set(RX, 0.18, 2.38);
+          [banner, hL, hR, bL, bR].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 9.6, cam: [0, 6.4, 14.8], tgt: [0, 1.38, 0.18],
+            up(t) {
+              [banner, hL, hR, bL, bR].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              const u = ((t * 0.45) % 1);
+              orbL1.visible = orbL2.visible = orbR1.visible = t > 0.6;
+              if (t > 0.6) {
+                orbL1.position.copy(lEdges[2].cv.getPoint(ease(u)));
+                orbL2.position.copy(lEdges[4].cv.getPoint(ease((u + 0.5) % 1)));
+                orbR1.position.copy(rEdges[0].cv.getPoint(ease(u)));
+              }
+            },
+          };
+        },
+
+        "f-tg-gat": ({ THREE, M, pill, pop, box, ball, pulse, edge, V, ss, ease }) => {
+          const g = new THREE.Group();
+          const plinth = box(10.6, 0.14, 4.1, M.tb); plinth.position.set(0, 0.07, 0.18); g.add(plinth);
+
+          const pC = V(0, 1.48, 0.15);
+          const nSpecs = [
+            { p: V(-2.45, 1.82, -0.55), w: 0.52, r: 0.075, mat: M.y,     lb: "α=0.52" },
+            { p: V( 2.35, 1.72, -0.45), w: 0.31, r: 0.052, mat: M.par,   lb: "α=0.31" },
+            { p: V(-1.65, 0.82,  1.25), w: 0.12, r: 0.032, mat: M.sage,  lb: "α=0.12" },
+            { p: V( 1.85, 0.86,  1.15), w: 0.05, r: 0.022, mat: M.sl,    lb: "α=0.05" },
+          ];
+          const nonNbr = [V(-4.15, 1.25, 0.65), V(4.15, 1.25, 0.65)];
+
+          const center = ball(0.34, M.bad); center.position.copy(pC); g.add(center);
+          const nbrEdges = nSpecs.map((n) => {
+            const s = ball(0.24, n.mat); s.position.copy(n.p); g.add(s);
+            const e = edge(n.p, pC, n.r, n.mat, 0.18); g.add(e.mesh);
+            const t = pill(n.lb, n.w > 0.4 ? "key" : null, null, 0.64);
+            const ty = n.p.z > 0.5 ? 0.62 : Math.max(n.p.y, pC.y) + 0.56;
+            const tx = n.p.z > 0.5 ? n.p.x * 1.02 : (n.p.x + pC.x) * 0.58;
+            t.position.set(tx, ty, n.p.z > 0.5 ? n.p.z + 0.48 : (n.p.z + pC.z) * 0.55);
+            g.add(t);
+            return { e, t };
+          });
+          nonNbr.forEach((p) => {
+            const s = ball(0.18, M.ghost); s.position.copy(p); g.add(s);
+            g.add(edge(p, pC, 0.014, M.ghost, 0.05).mesh);
+          });
+
+          const orbs = [pulse(0.13, "y"), pulse(0.10, "par")];
+          orbs.forEach((o) => g.add(o));
+
+          const banner = pill("GAT：把 Transformer 自注意力限制在图结构的 1-hop 邻域内", null, null, 0.80);
+          banner.position.set(0, 4.45, 0);
+          const tagC = pill("中心节点 hᵢ'", "bad", null, 0.72); tagC.position.set(0, 2.38, 0.15);
+          const tagMask = pill("非邻居：Masked (α=0)", null, null, 0.62); tagMask.position.set(-4.0, 2.05, 0.65);
+          const foot = pill("边粗细 = 注意力系数 αᵢⱼ（Softmax 归一化在 N(i) 内）", null, null, 0.70); foot.position.set(0, 0.18, 2.38);
+          [banner, tagC, tagMask, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 9.6, cam: [0, 6.2, 14.8], tgt: [0, 1.45, 0.15],
+            up(t) {
+              [banner, tagC, tagMask, foot].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              nbrEdges.forEach((item, i) => pop(item.t, ss(0.8 + i * 0.3, 1.2 + i * 0.3, t)));
+              const u = (t * 0.42) % 1;
+              orbs[0].visible = orbs[1].visible = t > 0.8;
+              if (t > 0.8) {
+                orbs[0].position.copy(nbrEdges[0].e.cv.getPoint(ease(u)));
+                orbs[1].position.copy(nbrEdges[1].e.cv.getPoint(ease((u + 0.35) % 1)));
+              }
+            },
+          };
+        },
+
+        "f-tg-vitvig": ({ THREE, M, pill, pop, box, edge, V, ss }) => {
+          const g = new THREE.Group();
+          const LX = -3.45, RX = 3.45;
+          const div = box(0.03, 0.02, 4.7, M.slL); div.position.set(0, 0.01, 0.2); div.castShadow = false; g.add(div);
+          const baseL = box(4.9, 0.14, 3.9, M.tb); baseL.position.set(LX, 0.07, 0.2); g.add(baseL);
+          const baseR = box(4.9, 0.14, 3.9, M.tb); baseR.position.set(RX, 0.07, 0.2); g.add(baseR);
+
+          // 3x3 floating image patches on both plinths
+          const makePatches = (cx) => {
+            const pts = [];
+            for (let r = 0; r < 3; r++) {
+              for (let c = 0; c < 3; c++) {
+                const p = V(cx + (c - 1) * 1.12, 0.58 + (r === 1 && c === 1 ? 0.38 : 0), 0.25 + (r - 1) * 0.96);
+                const mat = (r === 1 && c === 1) ? M.y : M.par;
+                const b = box(0.68, 0.24, 0.62, mat);
+                b.position.copy(p); g.add(b);
+                pts.push(p);
+              }
+            }
+            return pts;
+          };
+          const lPts = makePatches(LX), rPts = makePatches(RX);
+
+          // Left (ViT): center patch (idx 4) connects to ALL 8 other patches
+          lPts.forEach((p, i) => {
+            if (i === 4) return;
+            g.add(edge(lPts[4], p, 0.03, M.y, 0.52).mesh);
+          });
+          // Right (ViG): center patch (idx 4) connects ONLY to Top-K=3 semantic neighbors (idx 0, 5, 7)
+          [0, 5, 7].forEach((i) => g.add(edge(rPts[4], rPts[i], 0.045, M.sage, 0.52).mesh));
+          [1, 2, 3, 6, 8].forEach((i) => g.add(edge(rPts[4], rPts[i], 0.012, M.ghost, 0.22).mesh));
+
+          const banner = pill("视觉架构统一视角：ViT（全连接 Patch 图）vs ViG（Top-K 稀疏图）", null, null, 0.78);
+          banner.position.set(0, 4.48, 0);
+          const hL = pill("ViT：所有 Patch 全连接加权", "key", null, 0.76); hL.position.set(LX, 3.72, 0);
+          const hR = pill("ViG：只连 Top-K 近邻平均聚合", "sage", null, 0.76); hR.position.set(RX, 3.72, 0);
+          const bL = pill("全局注意力 · 任意远距 Patch 互通", null, null, 0.64); bL.position.set(LX, 0.18, 2.38);
+          const bR = pill("特征空间 KNN 建图 · 稀疏局部更新", null, null, 0.64); bR.position.set(RX, 0.18, 2.38);
+          [banner, hL, hR, bL, bR].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 8.4, cam: [0, 6.8, 14.8], tgt: [0, 1.35, 0.18],
+            up(t) { [banner, hL, hR, bL, bR].forEach((p) => pop(p, ss(0.15, 0.45, t))); },
+          };
+        },
+
+        "f-tg-graphormer": ({ THREE, M, pill, pop, box, ball, pulse, edge, V, ss, ease }) => {
+          const g = new THREE.Group();
+          const plinth = box(11.0, 0.14, 4.1, M.tb); plinth.position.set(0, 0.07, 0.18); g.add(plinth);
+
+          // 5 nodes with varying degrees -> radii reflect Centrality Encoding!
+          const pts = [
+            V(-3.4, 1.45, -0.45), // v1: deg 4 (BIG hub)
+            V(-1.2, 0.95,  1.15), // v2: deg 2
+            V( 0.4, 1.35, -0.85), // v3: deg 3
+            V( 2.2, 0.95,  0.95), // v4: deg 2
+            V( 3.8, 1.45, -0.35), // v5: deg 2 (target for shortest path from v1!)
+          ];
+          const rads = [0.42, 0.24, 0.32, 0.24, 0.26];
+          const mats = [M.sage, M.par, M.y, M.par, M.bad];
+          pts.forEach((p, i) => { const s = ball(rads[i], mats[i]); s.position.copy(p); g.add(s); });
+
+          // Graph edges; shortest path v1 -> v3 -> v5 highlighted in glowing gold/red!
+          const sp1 = edge(pts[0], pts[2], 0.058, M.y, 0.12);
+          const sp2 = edge(pts[2], pts[4], 0.058, M.y, 0.12);
+          g.add(sp1.mesh, sp2.mesh);
+          [[0,1],[1,2],[2,3],[3,4],[0,3]].forEach(([a,b]) => g.add(edge(pts[a], pts[b], 0.026, M.slL, 0).mesh));
+
+          // Direct Attention arc v1 <-> v5 carrying SPD + Edge bias
+          const attnArc = edge(pts[0], pts[4], 0.044, M.bad, 1.35);
+          g.add(attnArc.mesh);
+          const orb = pulse(0.13, "y"); g.add(orb);
+
+          const banner = pill("Graphormer：把中心性、最短路径距离与边特征直接注入全局 Attention", null, null, 0.78);
+          banner.position.set(0, 4.48, 0);
+          const tCent = pill("① Centrality (节点大小=度数)", "sage", null, 0.66); tCent.position.set(-3.4, 2.38, -0.45);
+          const tSpd  = pill("② Spatial SPD + ③ Edge Bias (b_φ + c_ij)", "bad", null, 0.68); tSpd.position.set(0.2, 3.15, -0.4);
+          const foot  = pill("A_ij = (h_i W_Q)(h_j W_K)ᵀ/√d + b_φ(v_i,v_j) + c_ij", null, null, 0.72); foot.position.set(0, 0.18, 2.38);
+          [banner, tCent, tSpd, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 9.6, cam: [0, 6.4, 15.0], tgt: [0.1, 1.42, 0.15],
+            up(t) {
+              [banner, tCent, tSpd, foot].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              const u = (t * 0.42) % 1;
+              orb.visible = t > 0.6;
+              if (t > 0.6) {
+                if (u < 0.5) orb.position.copy(sp1.cv.getPoint(ease(u * 2)));
+                else orb.position.copy(sp2.cv.getPoint(ease((u - 0.5) * 2)));
+              }
+            },
+          };
+        },
+
+        "f-tg-gmt": ({ THREE, M, pill, card, pop, box, ball, edge, V, ss }) => {
+          const g = new THREE.Group();
+          const plinth = box(11.4, 0.14, 4.1, M.tb); plinth.position.set(0, 0.07, 0.18); g.add(plinth);
+
+          // Stage 1: Input Graph (6 nodes on left)
+          const gPts = [V(-4.6, 0.65, -0.8), V(-3.7, 1.35, -0.2), V(-4.4, 0.65, 0.9), V(-3.3, 0.65, 0.8), V(-3.8, 0.55, -1.1), V(-3.1, 1.15, -0.5)];
+          gPts.forEach((p, i) => { const s = ball(0.20, i < 3 ? M.par : M.sage); s.position.copy(p); g.add(s); });
+          [[0,1],[1,2],[2,3],[3,5],[5,4],[4,0],[1,5]].forEach(([a,b]) => g.add(edge(gPts[a], gPts[b], 0.024, M.slL, 0).mesh));
+
+          // Stage 2: GMPool Seed Vectors S -> 3 compressed cluster nodes
+          const sPts = [V(-0.9, 1.65, -0.9), V(-0.9, 1.05, 0.15), V(-0.9, 0.55, 1.15)];
+          const sMats = [M.bad, M.sage, M.par];
+          sPts.forEach((p, i) => {
+            const s = ball(0.26, sMats[i]); s.position.copy(p); g.add(s);
+            g.add(edge(gPts[i * 2], p, 0.032, sMats[i], 0.18).mesh);
+          });
+
+          // Stage 3: SelfAtt block (all-to-all cluster interaction)
+          const selfC = card("SelfAtt", "tok", 1.55, 0.62, "簇间全局交互");
+          selfC.position.set(1.75, 1.05, 0.15); g.add(selfC);
+          sPts.forEach((p, i) => g.add(edge(p, V(0.95, 1.05, 0.15), 0.032, sMats[i], 0.12).mesh));
+
+          // Stage 4: Final GMPool_1 -> single Graph Representation
+          const outNode = ball(0.36, M.y); outNode.position.set(4.35, 1.05, 0.15); g.add(outNode);
+          g.add(edge(V(2.55, 1.05, 0.15), V(3.98, 1.05, 0.15), 0.052, M.y, 0.08).mesh);
+
+          const banner = pill("GMT：用 GNN-Attention 种子池化（GMPool）将图压成多集合再交互", null, null, 0.78);
+          banner.position.set(0, 4.45, 0);
+          const tS = pill("Seed Vectors S (GMPool_k)", "par", null, 0.66); tS.position.set(-0.9, 2.45, -0.4);
+          const tOut = pill("全图表示", "key", null, 0.68); tOut.position.set(4.35, 1.92, 0.15);
+          const foot = pill("K, V 由 GNN 计算保住图拓扑，SelfAtt 建模压缩后子结构间的高阶关系", null, null, 0.68); foot.position.set(0, 0.18, 2.38);
+          [banner, tS, tOut, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 8.6, cam: [0, 6.4, 15.2], tgt: [0.0, 1.32, 0.15],
+            up(t) { [banner, tS, tOut, foot].forEach((p) => pop(p, ss(0.15, 0.45, t))); pop(selfC, ss(0.8, 1.2, t)); },
+          };
+        },
+
+        "f-tg-vit": ({ THREE, M, pill, card, pop, box, edge, V, ss }) => {
+          const g = new THREE.Group();
+          const plinth = box(11.4, 0.14, 4.1, M.tb); plinth.position.set(0, 0.07, 0.18); g.add(plinth);
+
+          // Left: 2x2 image patches being flattened
+          for (let r = 0; r < 2; r++) {
+            for (let c = 0; c < 2; c++) {
+              const b = box(0.74, 0.24, 0.74, (r + c) % 2 === 0 ? M.par : M.sage);
+              b.position.set(-4.35 + c * 0.86, 0.42, -0.25 + r * 0.86);
+              g.add(b);
+            }
+          }
+          // Middle-left: [CLS] + Patch + Position Embedding sequence
+          const toks = [
+            card("[CLS]", "y",    0.76, 0.48),
+            card("P₁+E₁", "par",  0.76, 0.48),
+            card("P₂+E₂", "sage", 0.76, 0.48),
+            card("P₃+E₃", "par",  0.76, 0.48),
+          ];
+          toks.forEach((c, i) => { c.position.set(-2.25 + i * 0.86, 0.58, 0.2); g.add(c); });
+
+          // Center-right: Stacked Transformer Encoder
+          [0, 1, 2].forEach((i) => {
+            const b = box(2.05, 0.34, 1.85, M.tok);
+            b.position.set(2.35, 0.36 + i * 0.44, 0.2);
+            g.add(b);
+          });
+          const head = card("MLP Head", "sage", 1.48, 0.58, "Class 分类");
+          head.position.set(4.55, 1.35, 0.2); g.add(head);
+
+          g.add(edge(V(-3.1, 0.52, 0.2), V(-2.65, 0.58, 0.2), 0.04, M.par, 0.14).mesh);
+          g.add(edge(V(0.75, 0.58, 0.2), V(1.30, 0.92, 0.2), 0.04, M.y, 0.18).mesh);
+          g.add(edge(V(3.40, 1.25, 0.2), V(3.80, 1.35, 0.2), 0.046, M.sage, 0.12).mesh);
+
+          const banner = pill("ViT：图像切分 Patch + 位置编码 + [CLS] → 标准 Transformer Encoder", null, null, 0.78);
+          banner.position.set(0, 4.45, 0);
+          const tEnc = pill("Transformer Encoder ×L", "par", null, 0.68); tEnc.position.set(2.25, 2.28, 0.2);
+          const foot = pill("将二维图像直接视为全连接 Patch 节点序列，无需卷积归纳偏置", null, null, 0.70); foot.position.set(0, 0.18, 2.38);
+          [banner, tEnc, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 8.6, cam: [0, 6.4, 15.2], tgt: [0.15, 1.32, 0.18],
+            up(t) {
+              [banner, tEnc, foot].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              toks.forEach((c, i) => pop(c, ss(0.4 + i * 0.2, 0.8 + i * 0.2, t)));
+              pop(head, ss(1.6, 2.0, t));
+            },
+          };
+        },
+      });
+    });
+  </script>
 </body>
 </html>

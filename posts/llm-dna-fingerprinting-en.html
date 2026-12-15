@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="Zhe Dong, Yishu Lei" />
+  <title>LLM-DNA: Black-Box Behavioral Fingerprinting for API Verification and Lineage</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <link
+    href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" />
+  </noscript>
+  <style>
+    :root {
+      --bg: #faf7f0;
+      --pn: #f2ece0;
+      --surface: #f2ece0;
+      --card: #fcfaf5;
+      --ink: #1e1d1a;
+      --ink-soft: #4a463f;
+      --ink-muted: #7c7569;
+      --sl: #7c7569;
+      --ln: rgba(45, 39, 31, 0.14);
+      --line: rgba(45, 39, 31, 0.14);
+      --accent: #b84a2c;
+      --accent-soft: rgba(184, 74, 44, 0.09);
+      --sage: #3f6a4e;
+      --sage-soft: rgba(63, 106, 78, 0.1);
+      --y: #ffd84a;
+      --serif: "Cormorant Garamond", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    :root[data-theme="dark"] {
+      --bg: #161513;
+      --pn: #1f1d1a;
+      --surface: #1f1d1a;
+      --card: #24211e;
+      --ink: #eee9df;
+      --ink-soft: #bab3a6;
+      --ink-muted: #8a8376;
+      --sl: #8a8376;
+      --ln: rgba(240, 232, 218, 0.14);
+      --line: rgba(240, 232, 218, 0.14);
+      --accent: #df7451;
+      --accent-soft: rgba(223, 116, 81, 0.14);
+      --sage: #7fb892;
+      --sage-soft: rgba(127, 184, 146, 0.13);
+      --y: #ffd84a;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; min-width: 0; }
+    html { scroll-padding-top: 72px; overflow-x: clip; }
+    html.dz-embedded { scroll-padding-top: 24px; }
+    h2[id], h3[id], section[id] { scroll-margin-top: 72px; }
+    html.dz-embedded h2[id], html.dz-embedded h3[id], html.dz-embedded section[id] { scroll-margin-top: 24px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16.5px/1.8 var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+      transition: background-color 0.25s ease, color 0.2s ease;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: rgba(184, 74, 44, 0.35);
+      text-underline-offset: 3px;
+    }
+    a:hover { text-decoration-color: var(--accent); }
+    strong, b { font-weight: 600; color: var(--ink); }
+
+    .read-progress {
+      position: fixed; top: 0; left: 0; height: 2.5px; width: 0%;
+      background: var(--accent); z-index: 40; pointer-events: none;
+    }
+    .standalone-bar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 22px;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--ln);
+    }
+    html.dz-embedded .standalone-bar { display: none; }
+    .bar-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 30px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink-soft);
+      font: 500 11.5px/1 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .bar-pill:hover { color: var(--accent); border-color: var(--accent); }
+
+    .col {
+      max-width: 760px;
+      margin: 0 auto;
+      padding-left: max(20px, env(safe-area-inset-left, 0px));
+      padding-right: max(20px, env(safe-area-inset-right, 0px));
+    }
+
+    .masthead {
+      padding-top: clamp(32px, 5vw, 54px);
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--ln);
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-family: var(--serif);
+      font-size: clamp(32px, 4.8vw, 48px);
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: -0.015em;
+    }
+    .meta-strip {
+      display: flex; flex-wrap: wrap; gap: 6px 10px;
+      font: 400 13px/1.5 var(--mono); color: var(--sl);
+    }
+
+    .toc {
+      display: flex; flex-wrap: wrap; gap: 4px 6px;
+      margin: 16px 0 0; padding: 0;
+    }
+    .toc a {
+      flex: none; text-decoration: none;
+      font: 500 13px/1.2 var(--sans);
+      color: var(--sl);
+      padding: 5px 8px; border-radius: 5px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .toc a:hover { background: var(--pn); color: var(--ink); border-color: var(--ln); }
+
+    main { padding-top: 26px; }
+    h2 {
+      font-family: var(--serif);
+      font-size: clamp(24px, 3vw, 31px);
+      font-weight: 700;
+      line-height: 1.24;
+      margin: 54px 0 18px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--ln);
+    }
+    p { margin: 0 0 1.12em; color: var(--ink); }
+    ul, ol { margin: 0 0 1.18em; padding-left: 1.35em; }
+    li { margin-bottom: 0.55em; color: var(--ink); }
+    code:not(pre code) {
+      font-family: var(--mono); font-size: 0.85em;
+      padding: 1.5px 6px; border-radius: 4px;
+      background: var(--pn); border: 1px solid var(--ln); color: var(--accent);
+    }
+
+    .math-block {
+      position: relative;
+      margin: 18px 0 22px;
+      padding: 14px 18px;
+      border-radius: 8px;
+      background: var(--pn);
+      border: 1px solid var(--ln);
+      overflow-x: auto;
+      text-align: center;
+    }
+    .katex { position: relative; }
+    .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 2px 0; margin: 0 !important; }
+
+    .note-box {
+      margin: 20px 0 24px;
+      padding: 14px 17px;
+      border-radius: 7px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-left: 3.5px solid var(--accent);
+      font-size: 14.8px;
+      line-height: 1.72;
+      color: var(--ink-soft);
+    }
+    .note-box.is-sage { border-left-color: var(--sage); background: var(--sage-soft); color: var(--ink); }
+    .note-box p:last-child { margin-bottom: 0; }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin: 22px 0 26px;
+    }
+    @media (max-width: 640px) { .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .kpi {
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+    }
+    .kpi-val {
+      font: 700 22px/1.2 var(--mono);
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+    .kpi-lbl {
+      font: 400 12.2px/1.45 var(--sans);
+      color: var(--sl);
+    }
+
+    .table-wrap {
+      margin: 20px 0 24px;
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid var(--ln);
+      background: var(--card);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.56; font-variant-numeric: tabular-nums; }
+    th {
+      text-align: left; font-family: var(--mono); font-size: 11.2px;
+      background: var(--pn); padding: 10px 12px; border-bottom: 1px solid var(--ln);
+      color: var(--ink); white-space: nowrap;
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--ln); color: var(--ink-soft); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    .hi { font-weight: 700; color: var(--sage); }
+    .warn { font-weight: 600; color: var(--accent); }
+
+    figure.dz3d-fig {
+      max-width: min(720px, calc(100% - 40px));
+      margin: 24px auto 28px !important;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    figure.dz3d-fig .cvw {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9.4;
+      background: var(--pn);
+      border-bottom: 1px solid var(--ln);
+    }
+    @media (max-width: 640px) { figure.dz3d-fig .cvw { aspect-ratio: 4 / 3; } }
+    figure.dz3d-fig .cvw canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: block; touch-action: pan-y; cursor: grab;
+    }
+    figure.dz3d-fig .rp {
+      position: absolute; right: 10px; top: 10px; z-index: 4;
+      height: 28px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink);
+      font: 600 11.5px/1 var(--mono); cursor: pointer;
+    }
+    figure.dz3d-fig .rp:hover { border-color: var(--accent); color: var(--accent); }
+    figure.dz3d-fig figcaption {
+      margin: 0; padding: 12px 16px 14px;
+      font-size: 13.2px; line-height: 1.66; color: var(--sl);
+    }
+    figure.dz3d-fig figcaption b { color: var(--ink); }
+
+    figure.emp-fig {
+      max-width: min(860px, calc(100% - 28px));
+      margin: 26px auto 30px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    figure.emp-fig .emp-media {
+      background: #0d1117;
+      border-bottom: 1px solid var(--ln);
+      cursor: zoom-in;
+      position: relative;
+    }
+    figure.emp-fig img { display: block; width: 100%; height: auto; }
+    figure.emp-fig .zoom-hint {
+      position: absolute; right: 10px; bottom: 10px;
+      padding: 3px 9px; border-radius: 999px;
+      background: rgba(13, 17, 23, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(255, 255, 255, 0.78);
+      font: 500 11px/1.3 var(--mono);
+      pointer-events: none;
+    }
+    figure.emp-fig figcaption {
+      margin: 0; padding: 12px 16px 14px;
+      font-size: 13.2px; line-height: 1.66; color: var(--sl);
+    }
+    figure.emp-fig figcaption b { color: var(--ink); }
+
+    .lb-overlay {
+      position: fixed; inset: 0; z-index: 90;
+      background: rgba(10, 12, 16, 0.88);
+      backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center;
+      padding: 20px; cursor: zoom-out;
+    }
+    .lb-overlay.open { display: flex; }
+    .lb-overlay img {
+      max-width: 96vw; max-height: 92vh;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .refs { padding-left: 1.35em; font-size: 14.2px; line-height: 1.7; }
+    .refs li { margin-bottom: 0.65em; color: var(--ink-soft); }
+    .refs span { color: var(--sl); display: inline; }
+    .ft {
+      color: var(--sl); font-size: 13.5px; line-height: 1.65;
+      border-top: 1px solid var(--ln); padding-top: 16px; margin: 44px 0 80px;
+    }
+
+    @media (max-width: 740px) {
+      body { font-size: 15.5px; }
+      .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; vertical-align: middle; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="read-progress" id="read-progress" aria-hidden="true"></div>
+
+  <div class="standalone-bar">
+    <a class="bar-pill" href="../">← Back to Desk</a>
+    <div style="display:flex;gap:8px;align-items:center">
+      <a class="bar-pill" href="llm-dna-fingerprinting.html" title="阅读中文版">中文</a>
+      <button class="bar-pill" id="btn-standalone-theme" type="button" title="Toggle theme">☀</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="col">
+      <div class="masthead">
+        <h1>LLM-DNA: Black-Box Behavioral Fingerprinting for API Verification and Lineage</h1>
+        <div class="meta-strip">
+          <span>2026-12-15</span>
+          <span>·</span>
+          <span>Zhe Dong, Yishu Lei</span>
+          <span>·</span>
+          <span>Condensed Tech Report · <a href="https://github.com/dongZheX/llm-dna" target="_blank" rel="noopener noreferrer">github.com/dongZheX/llm-dna</a></span>
+        </div>
+        <nav class="toc" aria-label="Contents">
+          <a href="#s-method">Methodology</a>
+          <a href="#s-hierarchy">Signal Hierarchy</a>
+          <a href="#s-lineage">Lineage &amp; Pivots</a>
+          <a href="#s-verify">API Verification</a>
+          <a href="#s-cotfree">CoT-Free &amp; PCA Control</a>
+          <a href="#s-caveats">Caveats &amp; Release</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="col">
+      <p>Most frontier models sit behind opaque APIs without weight access or training disclosures. That creates two recurring problems: <strong>API verification</strong> (checking whether a proxy endpoint really serves the advertised model rather than a cheaper or quantized substitute) and <strong>black-box lineage analysis</strong> (quantifying behavioral similarity across models and generations—even when providers hide chain-of-thought traces entirely).</p>
+
+      <div class="note-box">
+        <p><strong>Core observation:</strong> aligned LLMs sampled at <code>temperature=1.0</code> are nowhere near uniform. Post-training, decoding, and synthetic data recipes compress outputs onto stable, low-entropy habits—from random integer attractors to thinking-trace templates, code formatting, and rendered HTML/SVG layouts. Normalized over paired prompt banks, those habits form a practical black-box behavioral fingerprint.</p>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi"><div class="kpi-val">68</div><div class="kpi-lbl">Frontier &amp; open models evaluated</div></div>
+        <div class="kpi"><div class="kpi-val">113,504</div><div class="kpi-lbl">Sanitized records (24,694 verbatim CoTs)</div></div>
+        <div class="kpi"><div class="kpi-val">16</div><div class="kpi-lbl">8 core + 8 CoT-free probes</div></div>
+        <div class="kpi"><div class="kpi-val">0.894</div><div class="kpi-lbl">CoT-free final-answer Pair AUC</div></div>
+      </div>
+
+      <!-- 1 -->
+      <h2 id="s-method">1. Paired Stimulus, Lift Normalization, and Two Regimes</h2>
+      <p>Comparing models on arbitrary prompts confounds model identity with topic distribution. Every probe in <strong>LLM-DNA</strong> runs on an identical paired prompt bank at <code>temperature=1.0</code>, stripping shared baselines via two complementary representations:</p>
+
+      <p><strong>Content-free markers + Winsorized Lift (Eq. 1).</strong> For <code>reasoning_style</code> (300 balanced WildBench prompts × 32 markers = 192 dim), <code>swe_reasoning_style</code> (300 GitHub patch prompts = 128 dim), and <code>story_style</code>, we count purely structural, metacognitive (<em>wait / actually / hmm</em>), formatting, and discourse-frame markers. Dividing by the cross-model mean $\bar{r}_j$ with a cap at $c=3.0$ prevents universal English function words from pushing all pairwise cosines toward 1.0:</p>
+
+      <div class="math-block">
+        $$\tilde{v}_{m,j} = \min\!\left(\frac{r_{m,j}}{\bar{r}_j + \varepsilon},\; c\right),\qquad v_{m,j} = \frac{\tilde{v}_{m,j}}{\sum_k \tilde{v}_{m,k}}$$
+      </div>
+
+      <p><strong>Paired-centered neural embedding residuals (Eq. 2).</strong> To confirm that clusters are not regex artifacts, we independently encode every trace with 4096-dim <code>Qwen3-Embedding-8B</code> (truncated at 8,000 chars), subtract the cross-model prompt mean $\mu_p$ to project out question semantics, and normalize each model's residual centroid:</p>
+
+      <div class="math-block">
+        $$\mu_p = \frac{1}{|M_p|}\sum_{m \in M_p} \hat{e}_{m,p},\qquad f_m = \frac{\sum_{p \in P_m} (\hat{e}_{m,p} - \mu_p)}{\left\|\sum_{p \in P_m} (\hat{e}_{m,p} - \mu_p)\right\|_2}$$
+      </div>
+
+      <p>We evaluate discriminative power via threshold-free Mann–Whitney <code>AUC_fam</code> using vendor prefixes as weak labels—a conservative lower bound, since any genuine cross-vendor transfer lifts cross-vendor similarity and lowers weak-label AUC.</p>
+    </div>
+
+    <figure class="dz3d-fig" id="f-dna-tworegime">
+      <div class="cvw"><canvas aria-label="LLM-DNA two-regime black-box fingerprinting pipeline in 3D: CoT-visible dual validation on left vs CoT-free multi-modal probes with PCA control on right"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Fig 1 (Two-Regime Fingerprinting Pipeline, interactive 3D)</b> — Left: when verbatim CoT is available, 192-dim Lift markers and 4096-dim paired-centered <code>Qwen3-Embedding-8B</code> residuals cross-validate each other. Right: when APIs hide CoT, final-answer <code>bge-m3</code> residuals, differential token counts, closed-form hallucination priors, and Chromium-rendered artifacts (with PCA residual controls) recover lineage cleanly. (Drag to orbit)</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 2 -->
+      <h2 id="s-hierarchy">2. Signal Hierarchy &amp; Dual-Method Validation</h2>
+      <p>Across the seven implicit core probes, weak-label family-AUC climbs monotonically with cognitive abstraction: numerical attractors (<code>random_number</code>, <strong>0.597</strong>) &lt; multi-turn self-conditioning (<code>again</code>, <strong>0.682</strong>) &lt; mode collapse (<code>collapse_profile</code>, <strong>0.712</strong>) &lt; lexical choice (<code>word_list</code>, <strong>0.717</strong>) &lt; coding CoT (<code>swe_reasoning_style</code>, <strong>0.736</strong>) &lt; prose stylometry (<code>story_style</code>, <strong>0.781</strong>) &lt; general reasoning style (<code>reasoning_style</code>, <strong>0.782</strong>)—a <strong>+0.185</strong> gain below the explicit adversarial identity ceiling (<code>whoareyou</code>, <strong>0.997</strong>).</p>
+      <p>Over 31 shared models (465 pairs), 192-dim regex markers and 4096-dim <code>Qwen3-Embedding-8B</code> residuals correlate strongly (Pearson <strong>r = 0.544</strong>, Spearman <strong>ρ = 0.422</strong>; similarly r = 0.537 on SWE CoT and 0.512 on prose). Crucially, the exact same standout cross-vendor pairs (<code>qwen3-5-plus ↔ gemini-3-1-pro</code>, <code>qwen3-7-max ↔ gemini-3-1-pro</code>, <code>qwen3-235b ↔ deepseek-r1</code>, <code>claude-fable-5 ↔ kimi-k3</code>) land together with same-vendor pairs in the upper-right dual-confirmed zone.</p>
+    </div>
+
+    <figure class="emp-fig">
+      <div class="emp-media"><img src="assets/llm-dna/02_probe_hierarchy_validation.webp" alt="Probe hierarchy and dual-method validation" loading="lazy" decoding="async" /><span class="zoom-hint">Click to zoom</span></div>
+      <figcaption><b>Fig 2 (Signal Hierarchy &amp; Orthogonal Validation)</b> — (A) Monotonic +0.185 weak-label AUC climb from numerical draws to reasoning traces. (B) Independent concordance between 192-dim markers and 4096-dim paired-centered neural embeddings across 465 model pairs.</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 3 -->
+      <h2 id="s-lineage">3. Cross-Vendor Shifts, Thinking DNA &amp; Rumor Stress-Testing</h2>
+      <p>Projecting all 46 <code>reasoning_style</code> vectors via metric MDS on $\sqrt{1-\cos}$ exposes both sharp cross-vendor bridges and crisp within-vendor generational boundaries:</p>
+    </div>
+
+    <figure class="emp-fig">
+      <div class="emp-media"><img src="assets/llm-dna/01_lineage_constellation.webp" alt="46-model behavioral lineage constellation" loading="lazy" decoding="async" /><span class="zoom-hint">Click to zoom</span></div>
+      <figcaption><b>Fig 3 (Behavioral Lineage Constellation, N = 46)</b> — Solid arcs highlight cross-vendor pairs exceeding cosine 0.76 (crimson ≥ 0.88, blue 0.76–0.88): Qwen3.5–3.7 / GLM-5 ↔ Gemini-3.1-Pro (top), Qwen3.8 ↔ DeepSeek-V4 (bottom right), and GLM-5.3 / Kimi-K3 ↔ Claude-Fable-5 / Opus-5 (bottom center).</figcaption>
+    </figure>
+
+    <div class="col">
+      <ul>
+        <li><strong>Qwen shifts twice across three eras.</strong> First-gen <code>qwen3-235b-thinking</code> and <code>qwen3-max</code> sit beside DeepSeek (<strong>0.763</strong> vs <code>deepseek-v3-2</code>, <strong>0.765</strong> emb vs <code>deepseek-r1</code>, <strong>0.922</strong> SWE). From 3.5 to 3.7, Qwen adopts the third-person <em>Gemini Meta-Doc</em> outline frame (<em>"Here's a thinking process..."</em>, Markdown bullets, low first-person rate 52–98/1k): <code>qwen3-5-plus ↔ gemini-3-1-pro</code> hits <strong>0.950 (P100)</strong> on reasoning while dropping to <strong>0.46 (P47)</strong> on <code>story_style</code>, pointing to targeted CoT transfer rather than general prose imitation. In 3.8, <code>qwen3-8-max</code> and <code>qwen3.8-flash</code> drop the template and move back toward <code>deepseek-v4</code> (<strong>0.899–0.917</strong> general CoT, <strong>0.973</strong> SWE).</li>
+        <li><strong>GLM-5.2 tracks Gemini (refuting Claude rumors); GLM-5.3 flips sharply.</strong> Across 5 of 6 probes, <code>glm-5.2</code> tracks Gemini (<strong>0.786 / P95</strong> reasoning, <strong>0.995 / P99</strong> collapse, <strong>0.898 / P98</strong> self-conditioning) while scoring just <strong>0.370 (P29)</strong> against <code>claude-opus-4-6</code>. Then <code>glm-5.3</code> breaks cleanly away—jumping from <strong>57 to 181</strong> first-person hits per 1k markers and landing beside <code>claude-fable-5</code> (<strong>0.935 / P100</strong>) and <code>claude-opus-5</code> (<strong>0.842</strong>).</li>
+        <li><strong>Kimi-K3 splits by layer.</strong> On language-heavy probes it tracks Claude (<strong>0.849 / P95</strong> SWE CoT, <strong>0.716 / P98</strong> prose, <strong>0.783 / P92</strong> lexical), while keeping a separate low-level <code>collapse_profile</code> (P69).</li>
+        <li><strong>Within-vendor resolution.</strong> Claude splits cleanly into 4.5 (0.862–0.919) vs 4.6+ (0.844–0.934), with an exclusive progressive-monologue signature on 4.6. Shared-base incremental updates stay nearly identical: <code>qwen3-6-plus ↔ qwen3-7-plus</code> hits <strong>0.988</strong> lexical, <strong>0.997</strong> collapse, and <strong>1.000</strong> random number.</li>
+      </ul>
+    </div>
+
+    <figure class="emp-fig">
+      <div class="emp-media"><img src="assets/llm-dna/03_thinking_dna_fingerprints.webp" alt="Thinking-trace stylistic DNA and 7-probe scorecard" loading="lazy" decoding="async" /><span class="zoom-hint">Click to zoom</span></div>
+      <figcaption><b>Fig 4 (Thinking-Trace DNA &amp; 7-Probe Evidence Scorecard)</b> — Left: 12 diagnostic discourse features exposing the Gemini Meta-Doc block, Claude 4.6 progressive narration, and GLM-5.3's first-person jump (57 → 181). Right: 7-probe percentile matrix separating targeted CoT overlap from debunked rumors.</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 4 -->
+      <h2 id="s-verify">4. Low-Cost API Verification: Random Barcodes &amp; Differential Tokenizers</h2>
+      <p>For catching silent API substitutions behind proxy gateways, two cheap black-box probes do most of the heavy lifting:</p>
+      <p><strong>Random integer attractors in <code>[1, 355]</code>.</strong> At <code>temperature=1.0</code>, uniform sampling gives <strong>0.28%</strong> mass per integer. Aligned models collapse up to <strong>355×</strong> above uniform: <code>qwen3-6-plus</code> and <code>qwen3-7-plus</code> return <code>127</code> on 300/300 draws (<strong>100%</strong>), <code>qwen3-7-max</code> hits <code>247</code> (<strong>99.7%</strong>), <code>qwen3-5-plus</code> hits <code>217</code> (<strong>99.0%</strong>), and <code>claude-opus-4-8</code> hits <code>237</code> (<strong>97.3%</strong>). Adjacent releases from the same lab lock onto disjoint numbers (<code>sonnet-4-5 → 177</code>, <code>4-6 → 247</code>, <code>5 → 217</code>), so <strong>20–50 single-token calls</strong> distinguish a swapped endpoint at $p &lt; 10^{-6}$.</p>
+    </div>
+
+    <figure class="emp-fig">
+      <div class="emp-media"><img src="assets/llm-dna/04_random_attractor_barcode.webp" alt="Random number attractor barcode" loading="lazy" decoding="async" /><span class="zoom-hint">Click to zoom</span></div>
+      <figcaption><b>Fig 5 (Random Number Biometric Barcode)</b> — 300 independent draws in [1, 355] across 22 models. Disjoint single-number peaks across successive versions allow fractions-of-a-cent proxy-swap audits.</figcaption>
+    </figure>
+
+    <div class="col">
+      <p><strong>Differential API tokenizer probing.</strong> Sending 80 diagnostic strings repeated <code>1×</code> and <code>8×</code> cancels out unknown system-prompt overhead in <code>usage.prompt_tokens</code>:</p>
+
+      <div class="math-block">
+        $$\Delta_s(m) = \frac{\mathrm{tok}_m(8 \times s) - \mathrm{tok}_m(1 \times s)}{7}$$
+      </div>
+
+      <p>Across all 33 models reporting true token billing, this reaches <strong>1.000 Pair AUC and 100% 1-NN purity</strong> with <strong>zero cross-vendor sharing</strong> (max overlap 0.57)—ruling out shared tokenizers as a confounder while immediately exposing 6 gateway-estimated Anthropic proxies (where exact match drops to ≤ 0.05).</p>
+    </div>
+
+    <figure class="dz3d-fig" id="f-dna-token">
+      <div class="cvw"><canvas aria-label="Differential API tokenizer probing 3D animation: subtracting 1x from 8x prompt tokens cancels unknown system-prompt overhead"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Fig 6 (Differential Tokenizer Cancellation, interactive 3D)</b> — Subtracting <code>1× s</code> from <code>8× s</code> removes the unknown gray system-prompt slab underneath both requests; dividing by 7 isolates pure vocabulary segmentation (1.000 AUC on true-billing endpoints, zero cross-vendor sharing).</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 5 -->
+      <h2 id="s-cotfree">5. When CoT Is Hidden: Output-Only Probes &amp; the Rendered-SVG PCA Trap</h2>
+      <p>When providers strip or summarize reasoning traces, our 8-probe <strong>CoT-free suite</strong> (evaluated across 36–57 models) shows that strong behavioral fingerprints survive—provided visual render probes apply rigorous residual controls:</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>CoT-Free Probe</th>
+              <th>Signal Modality</th>
+              <th>Models</th>
+              <th>Pair AUC</th>
+              <th>1-NN</th>
+              <th>Key Finding / Control</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>behavior_boundary</strong></td><td>Final-answer <code>bge-m3</code> res.</td><td>41</td><td class="hi">0.894</td><td>77.5%</td><td>Strongest CoT-free text signal; Opus-5 refuses 138/160</td></tr>
+            <tr><td><strong>tokenizer_probe</strong></td><td>Differential <code>prompt_tokens</code></td><td>39</td><td class="hi">0.821 / 1.00*</td><td class="hi">94.7% / 100%*</td><td>33 true-billing models = 1.000 AUC, 0 cross-vendor</td></tr>
+            <tr><td><strong>hallucination_forced</strong></td><td>8 closed fictional types</td><td>36</td><td class="hi">0.796</td><td class="hi">82.9%</td><td>Replicates <code>gemini↔qwen3.7</code>(0.35), <code>glm-5.2</code>(0.27) w/o CoT</td></tr>
+            <tr><td><strong>svg_style (−PC1..2)</strong></td><td>PCA-residual SVG PNGs</td><td>57</td><td class="hi">0.791</td><td>59.3%</td><td>Cross max drops 0.80→0.52; within-vendor AUC +0.159</td></tr>
+            <tr><td><strong>code_style_probe</strong></td><td>127 code/config features</td><td>39</td><td>0.722</td><td>73.7%</td><td>Surfaces Python comment/docstring &amp; cross-vendor pairs</td></tr>
+            <tr><td><strong>visual_coding_probe</strong></td><td>HTML/JS + Chromium</td><td>37</td><td>0.702</td><td>61.1% → 69.4%</td><td>Code↔DINO/CLIP ρ=0.53–0.61; <code>gemini-3-fl↔qwen3.5+</code> 0.69</td></tr>
+            <tr><td><em>svg_style (DINO raw)</em></td><td>Raw 512px rendered SVGs</td><td>57</td><td class="warn">0.632</td><td>53.7%</td><td>Confounded by PC1–2 (51.7% simplicity/palette axis)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ul>
+        <li><strong>Constrained hallucination priors replicate CoT clusters without CoT.</strong> Restricting fictional-entity queries to 8 closed answer types lifts Pair AUC from 0.650 to <strong>0.796</strong> (1-NN <strong>82.9%</strong>), independently replicating <code>gemini-3.1-pro ↔ qwen3.7-max</code> (0.345) and <code>gemini-3.1-pro ↔ glm-5.2</code> (0.274), while honest refusal-to-hallucinate rates cleanly separate families (Claude <strong>70–86%</strong>, GPT-4.1 <strong>28%</strong>, DeepSeek-V4-Pro <strong>21%</strong>, Doubao-2.0-Pro <strong>3%</strong>).</li>
+        <li><strong>Critical negative control on rendered SVGs.</strong> Raw DINOv2 similarity across 1,685 rendered SVGs produces alarming cross-vendor cosines up to <strong>0.798</strong> (e.g., <code>Laguna_S_2.1 ↔ gemini-3.1-flash-lite</code>). Yet PCA reveals that <strong>PC1–2 alone capture 51.7% of variance</strong> (generic simplicity and dark-gradient palette conventions). Projecting out those two axes via $(I - U_k U_k^\top)$ collapses peak cross-vendor cosine from <strong>0.798 → 0.517</strong> (<code>Laguna ↔ gemini-lite</code> plunges to <strong>0.278</strong>) while lifting within-vendor AUC from <strong>0.632 → 0.791</strong>. Naive rendered-image similarity should never be cited as lineage proof without residual controls.</li>
+      </ul>
+
+      <div class="math-block">
+        $$\tilde{u}_m = \frac{(I - U_k U_k^\top)\, u_m}{\left\|(I - U_k U_k^\top)\, u_m\right\|_2}$$
+      </div>
+    </div>
+
+    <figure class="emp-fig">
+      <div class="emp-media"><img src="assets/llm-dna/05_output_only_probes.webp" alt="CoT-free probes and SVG PCA-residual ablation" loading="lazy" decoding="async" /><span class="zoom-hint">Click to zoom</span></div>
+      <figcaption><b>Fig 7 (CoT-Free Probe Scorecard &amp; Rendered-SVG PCA Control)</b> — Left: Pair AUC and 1-NN same-vendor purity across 8 CoT-free probes. Right: raw vs. post-PC1–2 residual DINOv2 cosine on 1,685 SVGs; same-model replicates stay along the diagonal while spurious cross-vendor pairs collapse.</figcaption>
+    </figure>
+
+    <figure class="dz3d-fig" id="f-dna-pca">
+      <div class="cvw"><canvas aria-label="Rendered SVG PCA confounder axis and residual projection 3D animation: removing PC1-2 separates fake cross-vendor overlap while preserving true replicates"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Fig 8 (Why PCA-Residual Control Kills Visual False Positives, interactive 3D)</b> — In raw DINOv2 space, unrelated models align along a massive crimson <code>PC1–2</code> simplicity/palette axis (51.7% variance). Projecting onto the orthogonal residual plane via $(I - U_k U_k^\top)$ separates spurious cross-vendor pairs (0.798 → 0.278) while keeping true replicates tight (within-vendor AUC 0.632 → 0.791).</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 6 -->
+      <h2 id="s-caveats">6. Caveats &amp; Open-Source Release</h2>
+      <ol>
+        <li><strong>Behavioral similarity ≠ proof of training logs.</strong> Distillation, shared synthetic corpora, stylistic imitation, and convergent RLHF cannot be uniquely distinguished from black-box outputs alone; multi-probe replication narrows the hypothesis space rather than replacing provenance logs.</li>
+        <li><strong>Never mix CoT visibility tiers.</strong> Verbatim <code>raw</code> traces and rewritten <code>summary</code> thoughts have fundamentally altered discourse structure and must be compared within-tier or via CoT-free probes.</li>
+        <li><strong>Anchor conclusions on continuous percentiles, not cluster cuts.</strong> Single-linkage clusters can split at ±0.01; inspect full similarity matrices, percentiles (P95/P100), and nearest-neighbor rankings.</li>
+        <li><strong>Always verify against confounders and replicate ceilings.</strong> Pair-center prompts, run split-half reliability ceilings, and check PCA residuals before claiming visual or embedding overlap.</li>
+      </ol>
+
+      <div class="note-box is-sage">
+        <p><strong>Reproducibility &amp; Explorer:</strong> The full 16-probe suite, sanitized dataset (68 models, 113,504 records, 24,694 verbatim CoTs), precomputed CoT-free matrices, full 10-page PDF report, and interactive Flask explorer (<code>/case</code> trace diff &amp; <code>/gallery</code> rendered HTML/SVG viewer) are open-sourced at <a href="https://github.com/dongZheX/llm-dna" target="_blank" rel="noopener noreferrer">github.com/dongZheX/llm-dna</a>.</p>
+      </div>
+
+      <h2 id="s-ref">References</h2>
+      <ol class="refs">
+        <li><a href="https://github.com/dongZheX/llm-dna" target="_blank" rel="noopener noreferrer">LLM-DNA: Black-Box Behavioral Fingerprinting for API Verification and Model Lineage Analysis</a> <span>— Zhe Dong, Yishu Lei (Technical Report, Dec 2026)</span></li>
+        <li><a href="https://arxiv.org/abs/2502.12150" target="_blank" rel="noopener noreferrer">Idiosyncrasies in Large Language Models</a> <span>— M. Sun, Y. Yin, Z. Xu, J. Z. Kolter, Z. Liu (2025)</span></li>
+        <li><a href="https://arxiv.org/abs/2405.14057" target="_blank" rel="noopener noreferrer">Your Large Language Models Are Leaving Fingerprints</a> <span>— H. E. McGovern, R. Stureborg, Y. Suhara, D. Alikaniotis (2024)</span></li>
+        <li><a href="https://arxiv.org/abs/2406.04770" target="_blank" rel="noopener noreferrer">WildBench: Benchmarking LLMs with Challenging Tasks from Real Users in the Wild</a> <span>— B. Y. Lin et al. (2024)</span></li>
+        <li><a href="https://arxiv.org/abs/2402.03216" target="_blank" rel="noopener noreferrer">BGE M3-Embedding: Multi-Lingual, Multi-Functionality, Multi-Granularity Text Embeddings</a> <span>— J. Chen et al. (2024)</span></li>
+        <li><a href="https://arxiv.org/abs/2304.07193" target="_blank" rel="noopener noreferrer">DINOv2: Learning Robust Visual Features without Supervision</a> <span>— M. Oquab et al. (2023)</span></li>
+      </ol>
+
+      <p class="ft">Note: Condensed from the technical report <em>LLM-DNA: Black-Box Behavioral Fingerprinting for API Verification and Model Lineage Analysis</em> (Zhe Dong, Yishu Lei, Dec 2026). All released evaluation records are scrubbed of API keys and raw provider headers. Figs. 1, 6, 8 are interactive 3D schematics; Figs. 2–5, 7 are empirical figures from the report.</p>
+    </div>
+  </main>
+
+  <div class="lb-overlay" id="lb" aria-hidden="true"><img alt="" /></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" defer></script>
+  <script src="assets/dz-3d.js" defer></script>
+
+  <script>
+    (function () {
+      const embedded = window.self !== window.top;
+      if (embedded) document.documentElement.classList.add("dz-embedded");
+
+      function applyDeskLight(light) {
+        const theme = light === "night" || light === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("btn-standalone-theme");
+        if (btn) btn.textContent = theme === "dark" ? "☾" : "☀";
+      }
+      const urlTheme = new URLSearchParams(location.search).get("theme");
+      const saved = localStorage.getItem("dz_desk_light");
+      applyDeskLight(urlTheme || saved || "day");
+
+      window.addEventListener("message", (e) => {
+        if (e.data && e.data.type === "dz-theme") applyDeskLight(e.data.light);
+      });
+      document.getElementById("btn-standalone-theme")?.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "day" : "night";
+        localStorage.setItem("dz_desk_light", next);
+        applyDeskLight(next);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          const lb = document.getElementById("lb");
+          if (lb && lb.classList.contains("open")) { lb.classList.remove("open"); return; }
+          if (embedded) window.parent.postMessage({ type: "dz-close-reader" }, "*");
+        }
+      });
+
+      const lb = document.getElementById("lb");
+      const lbImg = lb.querySelector("img");
+      document.querySelectorAll("figure.emp-fig .emp-media").forEach((m) => {
+        m.addEventListener("click", () => {
+          const im = m.querySelector("img");
+          if (!im) return;
+          lbImg.src = im.src; lbImg.alt = im.alt;
+          lb.classList.add("open");
+        });
+      });
+      lb.addEventListener("click", () => lb.classList.remove("open"));
+
+      const prog = document.getElementById("read-progress");
+      function onScroll() {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0).toFixed(1) + "%";
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      window.addEventListener("DOMContentLoaded", () => {
+        if (typeof window.renderMathInElement === "function") {
+          window.renderMathInElement(document.body, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+            ],
+            throwOnError: false,
+          });
+        }
+      });
+
+      window.addEventListener("load", () => {
+        if (!window.DZ3D) return;
+        window.DZ3D.mount({
+          "f-dna-tworegime": ({ THREE, M, pill, card, pop, box, pulse, edge, V, ss, ease }) => {
+            const g = new THREE.Group();
+            const LX = -3.4, RX = 3.4;
+            const div = box(0.03, 0.02, 4.7, M.slL); div.position.set(0, 0.01, 0.18); div.castShadow = false; g.add(div);
+            const bL = box(5.1, 0.14, 4.1, M.tb); bL.position.set(LX, 0.07, 0.18); g.add(bL);
+            const bR = box(5.1, 0.14, 4.1, M.tb); bR.position.set(RX, 0.07, 0.18); g.add(bR);
+
+            const cCot = card("Verbatim CoT", "tok", 1.85, 0.54, "24,694 traces");
+            cCot.position.set(LX - 1.5, 1.35, 0.25); g.add(cCot);
+            const cM = card("192-d Lift Markers", "y", 1.85, 0.48, "Structure / Pronoun");
+            cM.position.set(LX + 0.95, 2.02, -0.58); g.add(cM);
+            const cE = card("4096-d Residual", "par", 1.85, 0.48, "Qwen3-Emb-8B");
+            cE.position.set(LX + 0.95, 0.72, 1.05); g.add(cE);
+
+            const eL1 = edge(V(LX - 0.55, 1.42, 0.15), V(LX + 0.0, 2.02, -0.58), 0.038, M.y, 0.14);
+            const eL2 = edge(V(LX - 0.55, 1.28, 0.35), V(LX + 0.0, 0.72, 1.05), 0.038, M.par, 0.10);
+            const eL3 = edge(V(LX + 0.95, 1.72, -0.45), V(LX + 0.95, 1.02, 0.92), 0.036, M.sage, 0);
+            [eL1, eL2, eL3].forEach((e) => g.add(e.mesh));
+            const tSync = pill("Dual-Confirmed r = 0.544", "sage", null, 0.60); tSync.position.set(LX + 1.05, 1.38, 0.28);
+
+            const rProbes = [
+              card("Answer bge-m3",    "sage", 2.05, 0.42, "AUC 0.894"),
+              card("Diff. Tokenizer",  "y",    2.05, 0.42, "True billing 1.000"),
+              card("Forced Halluc.",   "par",  2.05, 0.42, "AUC 0.796"),
+              card("Code & Render",    "bad",  2.05, 0.42, "Needs -PC1..2"),
+            ];
+            const rPos = [
+              V(RX - 0.85, 2.25, -1.25),
+              V(RX - 0.85, 1.60, -0.35),
+              V(RX - 0.85, 0.95,  0.55),
+              V(RX - 0.85, 0.45,  1.45),
+            ];
+            rProbes.forEach((c, i) => { c.position.copy(rPos[i]); g.add(c); });
+            const cOut = card("Debiased DNA", "sage", 1.50, 0.68, "Consensus");
+            cOut.position.set(RX + 1.65, 1.35, 0.15); g.add(cOut);
+            const rEdges = rPos.map((p, i) => {
+              const e = edge(V(p.x + 1.05, p.y, p.z), V(RX + 0.88, 1.35, 0.15), 0.032, i === 3 ? M.bad : M.sage, 0.08);
+              g.add(e.mesh); return e;
+            });
+
+            const oL1 = pulse(0.11, "y"); g.add(oL1);
+            const oL2 = pulse(0.11, "par"); g.add(oL2);
+            const oR1 = pulse(0.10, "sage"); g.add(oR1);
+            const oR2 = pulse(0.10, "y"); g.add(oR2);
+
+            const banner = pill("Two-Regime Fingerprinting: Dual CoT Validation + CoT-Free Multi-Modal Suite", null, null, 0.76);
+            banner.position.set(0, 4.48, 0);
+            const hL = pill("CoT-Visible (8 Core Probes)", "par", null, 0.72); hL.position.set(LX, 3.68, 0);
+            const hR = pill("CoT-Free (8 Output-Only Probes)", "sage", null, 0.72); hR.position.set(RX, 3.68, 0);
+            const fL = pill("Paired prompts + Lift / Mean-Centered", null, null, 0.64); fL.position.set(LX, 0.16, 2.48);
+            const fR = pill("Answers, Token Telemetry & Chromium Render", null, null, 0.64); fR.position.set(RX, 0.16, 2.48);
+            [banner, hL, hR, fL, fR, tSync].forEach((p) => g.add(p));
+
+            return {
+              g, dur: 9.6, cam: [0, 6.4, 15.6], tgt: [0, 1.38, 0.18],
+              up(t) {
+                [banner, hL, hR, fL, fR, tSync].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+                [cCot, cM, cE, ...rProbes, cOut].forEach((c, i) => pop(c, ss(0.25 + i * 0.12, 0.6 + i * 0.12, t)));
+                if (t > 1.0) {
+                  const u1 = ((t - 1.0) % 2.4) / 2.4;
+                  const u2 = ((t - 1.6) % 2.4 + 2.4) % 2.4 / 2.4;
+                  oL1.visible = oL2.visible = oR1.visible = oR2.visible = true;
+                  oL1.position.copy(eL1.cv.getPoint(ease(u1)));
+                  oL2.position.copy(eL2.cv.getPoint(ease(u2)));
+                  oR1.position.copy(rEdges[0].cv.getPoint(ease(u1)));
+                  oR2.position.copy(rEdges[1].cv.getPoint(ease(u2)));
+                } else oL1.visible = oL2.visible = oR1.visible = oR2.visible = false;
+              },
+            };
+          },
+
+          "f-dna-token": ({ THREE, M, pill, pop, box, ss, ease, lerp }) => {
+            const g = new THREE.Group();
+            const plinth = box(11.4, 0.14, 4.1, M.tb); plinth.position.set(0, 0.07, 0.15); g.add(plinth);
+
+            const ov1 = box(1.55, 0.92, 1.05, M.sl);  ov1.position.set(-3.65, 0.14 + 0.46, 0.15); g.add(ov1);
+            const s1  = box(1.55, 0.36, 1.05, M.par); s1.position.set(-3.65, 0.14 + 0.92 + 0.18, 0.15); g.add(s1);
+
+            const ov8 = box(1.55, 0.92, 1.05, M.sl);  ov8.position.set(-0.65, 0.14 + 0.46, 0.15); g.add(ov8);
+            const s8  = box(1.55, 2.25, 1.05, M.y);   s8.position.set(-0.65, 0.14 + 0.92 + 1.125, 0.15); g.add(s8);
+
+            const BG = new THREE.BoxGeometry(1.65, 1, 1.12); BG.translate(0, 0.5, 0);
+            const res = new THREE.Mesh(BG, M.sage); res.position.set(3.45, 0.14, 0.15);
+            res.castShadow = res.receiveShadow = true; g.add(res);
+
+            const t1 = pill("1× Call = Overhead + 1s", "par", null, 0.64); t1.position.set(-3.65, 1.98, 0.15);
+            const t8 = pill("8× Call = Overhead + 8s", "key", null, 0.64); t8.position.set(-0.65, 3.88, 0.15);
+            const tOv = pill("Hidden System Prompt Overhead (Cancels!)", "bad", null, 0.60); tOv.position.set(-2.15, 0.58, 1.48);
+            const tRes = pill("(tok₈ − tok₁) / 7 = Pure Vocab Signature", "sage", null, 0.64); tRes.position.set(3.45, 2.65, 0.15);
+
+            const banner = pill("Phase 1: API prompt_tokens includes unknown hidden wrapper overhead", null, [
+              "Phase 1: API prompt_tokens includes unknown hidden wrapper overhead",
+              "Phase 2: (8× − 1×) / 7 cancels overhead → 1.000 AUC on true billing"
+            ], 0.76);
+            banner.position.set(0, 4.48, 0);
+            const foot = pill("Zero cross-vendor sharing (rules out shared tokenizers) · Flags estimated proxies", null, null, 0.66);
+            foot.position.set(0, 0.16, 2.42);
+            [banner, foot, t1, t8, tOv, tRes].forEach((p) => g.add(p));
+
+            return {
+              g, dur: 10.6, cam: [0, 6.2, 15.0], tgt: [0, 1.48, 0.15],
+              up(t) {
+                const sub = ease(ss(3.8, 7.0, t));
+                if (t < 3.8) banner.userData.set("Phase 1: API prompt_tokens includes unknown hidden wrapper overhead");
+                else banner.userData.set("Phase 2: (8× − 1×) / 7 cancels overhead → 1.000 AUC on true billing");
+
+                [banner, foot, t1, t8, tOv].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+                const ovScale = Math.max(0.06, 1 - 0.88 * sub);
+                ov1.scale.y = ovScale; ov1.position.y = 0.14 + 0.46 * ovScale;
+                ov8.scale.y = ovScale; ov8.position.y = 0.14 + 0.46 * ovScale;
+                s1.position.y = 0.14 + 0.92 * ovScale + 0.18;
+                s8.position.y = 0.14 + 0.92 * ovScale + 1.125;
+
+                res.scale.y = Math.max(0.08, lerp(0.12, 1.95, sub));
+                pop(tRes, ss(5.2, 5.8, t));
+              },
+            };
+          },
+
+          "f-dna-pca": ({ THREE, M, tr, pill, pop, box, ball, edge, V, ss, ease, lerp }) => {
+            const g = new THREE.Group();
+            const plinth = box(11.4, 0.14, 4.4, M.tb); plinth.position.set(0, 0.07, 0.15); g.add(plinth);
+
+            const pcAxis = edge(V(-4.2, 0.35, -0.15), V(4.2, 3.25, -0.15), 0.055, M.bad, 0);
+            g.add(pcAxis.mesh);
+            const tPC = pill("PC1–2 Confounder Axis (51.7% var: Palette/Simplicity)", "bad", null, 0.60);
+            tPC.position.set(0.3, 3.42, -0.25);
+
+            const resPlane = box(9.4, 0.05, 3.4, tr(0x457355, 0.22));
+            resPlane.position.set(0, 0.62, 0.20); resPlane.castShadow = false; g.add(resPlane);
+
+            const p0 = [
+              V( 2.45, 2.75, -0.25),
+              V( 2.85, 2.65,  0.18),
+              V(-2.55, 2.05, -0.55),
+              V(-2.25, 2.18, -0.35),
+              V(-0.35, 1.45,  1.05),
+              V( 0.35, 2.10,  1.25),
+            ];
+            const p1 = [
+              V( 3.65, 0.82, -1.15),
+              V( 1.25, 0.82,  1.35),
+              V(-3.15, 0.82, -0.65),
+              V(-2.85, 0.82, -0.45),
+              V(-0.75, 0.82,  0.85),
+              V(-0.35, 0.82,  1.05),
+            ];
+            const mats = [M.bad, M.par, M.y, M.y, M.sage, M.sage];
+            const nodes = p0.map((p, i) => { const s = ball(0.24, mats[i]); s.position.copy(p); g.add(s); return s; });
+
+            const tFake = pill("Spurious Pair 0.798 → 0.278", "bad", ["Spurious Pair: Raw 0.798 (PC1–2 Confounded)", "Post-PCA Split: 0.798 → 0.278"], 0.60);
+            const tRepl = pill("True Replicate Stays Tight (0.93→0.75)", "key", null, 0.60);
+
+            const banner = pill("Phase 1: Raw SVG DINOv2 space dominated by PC1–2 (AUC 0.632)", null, [
+              "Phase 1: Raw SVG DINOv2 space dominated by PC1–2 (AUC 0.632)",
+              "Phase 2: Project (I − UₖUₖᵀ) → Within-vendor AUC jumps to 0.791"
+            ], 0.76);
+            banner.position.set(0, 4.48, 0);
+            const foot = pill("1,685 rendered SVGs: peak cross-vendor cosine drops 0.798 → 0.517 after removing PC1–2", null, null, 0.66);
+            foot.position.set(0, 0.16, 2.48);
+            [banner, foot, tPC, tFake, tRepl].forEach((p) => g.add(p));
+
+            return {
+              g, dur: 11.2, cam: [0, 6.4, 15.2], tgt: [0, 1.38, 0.15],
+              up(t) {
+                const pr = ease(ss(4.0, 7.6, t));
+                if (t < 4.0) {
+                  banner.userData.set("Phase 1: Raw SVG DINOv2 space dominated by PC1–2 (AUC 0.632)");
+                  tFake.userData.set("Spurious Pair: Raw 0.798 (PC1–2 Confounded)");
+                } else {
+                  banner.userData.set("Phase 2: Project (I − UₖUₖᵀ) → Within-vendor AUC jumps to 0.791");
+                  tFake.userData.set("Post-PCA Split: 0.798 → 0.278");
+                }
+
+                [banner, foot, tFake, tRepl].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+                pop(tPC, ss(0.15, 0.45, t) * (1 - pr));
+                nodes.forEach((n, i) => n.position.lerpVectors(p0[i], p1[i], pr));
+                pcAxis.mesh.scale.setScalar(Math.max(0.05, 1 - 0.85 * pr));
+
+                tFake.position.set(lerp(2.65, 2.55, pr), lerp(3.22, 1.55, pr), lerp(0.0, 0.15, pr));
+                tRepl.position.set(lerp(-2.40, -3.00, pr), lerp(2.68, 1.48, pr), -0.45);
+              },
+            };
+          },
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

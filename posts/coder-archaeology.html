@@ -304,6 +304,7 @@
       .article-content .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; vertical-align: middle; }
     }
 </style>
+  <link rel="stylesheet" href="assets/dz-3d.css?v=2" />
 </head>
 <body>
   <div class="read-progress" id="read-progress" aria-hidden="true"></div>
@@ -322,7 +323,11 @@
         <h1>Vibe Reading：Coder 考古</h1>
         <p class="lede">Coding LLM 这五年走了三段——单文件 → 多文件拼接 → Agent 级。每一段都解决前一段的硬伤。</p>
         <div class="date-ledger"><span>原稿初成：2026-05-11</span><span>·</span><span>首次发布：2026-05-19</span><span>·</span><span>原稿修订：2026-05-29</span><span>·</span><span class="stamp-new">最新补充：2026-12-13（Context Distillation &amp; H2 2026）</span></div>
-        <div class="archive-note"><strong>阅读提示：</strong>第 1–4 章严格保留 <strong>2026 年 5 月</strong>阅读笔记原文的话语、结构、63 张图解与 14 份交互展板；第 5 章为 <strong>2026 年 12 月</strong>新增补充，衔接 <strong>Context Distillation（OPCD / SDPO / OPSD / SDFT / OPSDL / SWE-OPD）</strong> 与 Harness 工程最新演进。<a href="#sec-update-2026">直达 2026-12 补充 ↓</a></div>
+        <div class="archive-note"><strong>阅读提示：</strong>第 1–4 章完整保留 <strong>2026 年 5 月</strong>阅读笔记原文脉络与 14 份交互展板，并将核心架构与流程示意图重绘为可交互 3D 图解；第 5 章为 <strong>2026 年 12 月</strong>新增补充，衔接 <strong>Context Distillation（OPCD / SDPO / OPSD / SDFT / OPSDL / SWE-OPD）</strong> 与 Harness 工程最新演进。<a href="#sec-update-2026">直达 2026-12 补充 ↓</a></div>
+        <div class="paper-note-banner">
+          <div class="pnb-head"><span class="pnb-badge">论文综述笔记</span><span class="pnb-disclaimer">外部文献与技术演进梳理（非本站作者论文）</span></div>
+          <div class="pnb-meta">本文梳理 Coding LLM 五年代表作：<strong>StarCoder / StarCoder2</strong>、<strong>Code Llama</strong>、<strong>DeepSeek-Coder</strong>、<strong>Qwen2.5-Coder</strong>、<strong>CodeGemma</strong>、<strong>Seed-Coder</strong>、<strong>SWE-bench / SWE-agent / SWE-Gym / SWE-smith</strong>，以及 2026 年 <strong>Context Distillation（OPCD / SDPO / OPSD / SDFT / SWE-OPD）</strong> 等公开论文与工程报告，所有方法与数据均归属原论文与团队。</div>
+        </div>
       </header>
 
       <div class="article-content">
@@ -341,14 +346,14 @@
 <ul><li><strong>数据处理Pipeline</strong><ul><li><strong>语言筛选</strong>：保证语言足够的多样性</li><li><strong>用户退出机制</strong>：允许public将自己的代码库从Stack中去掉。</li><li><strong>启发式规则过滤</strong>：<strong>字母数字占比过低</strong>、最大行长过长、XML/HTML 比例过高的文件被过滤；标注员检查 50–100 个文件</li><li>PII脱敏：去重用户名、密钥等隐私信息</li></ul></li></ul>
 <div class="table-wrap"><table><thead><tr><th><strong>处理阶段</strong></th><th><strong>方法</strong></th><th><strong>关键细节</strong></th><th><strong>目标</strong></th></tr></thead><tbody><tr><td><strong>1. 数据来源</strong></td><td>The Stack v1.2</td><td>仅含宽松许可证（permissive license）GitHub 仓库；86 种编程语言；基于文件扩展名分配语言</td><td>确保版权合规</td></tr><tr><td><strong>2. 语言筛选</strong></td><td>规模 + 排名双重标准</td><td>数据量 &gt; 500MB，或在 Githut 2.0 / TIOBE Index 排名前 50</td><td>保证语言覆盖质量</td></tr><tr><td><strong>3. 用户退出机制</strong></td><td>Opt-out 流程</td><td>提供 &quot;Am I in The Stack&quot; 查询工具；处理时已有 44 人退出，其代码被移除</td><td>尊重开发者意愿</td></tr><tr><td><strong>4. 近似去重</strong></td><td>MinHash LSH</td><td>使用 5-gram + Jaccard 相似度（阈值 0.7）；相似文件分入同一 bucket，仅保留一份</td><td>消除训练数据冗余</td></tr><tr><td><strong>5. 启发式质量过滤</strong></td><td>规则过滤 + 人工检查</td><td><strong>字母数字占比过低</strong>、最大行长过长、XML/HTML 比例过高的文件被过滤；标注员检查 50–100 个文件</td><td>保证代码质量</td></tr><tr><td><strong>6. PII 脱敏</strong></td><td>StarPII（NER 模型）</td><td>检测并屏蔽：邮件地址、IP 地址、密钥、用户名；GitHub Issues 中额外脱敏姓名</td><td>保护个人隐私</td></tr><tr><td><strong>7. Jupyter Notebook 处理</strong></td><td>Jupytext 转换</td><td>转为两种格式：<strong>Jupyter–scripts（脚本）和 Jupyter–structured（结构化）</strong>；支持 31 种语言</td><td>充分利用 Notebook 数据</td></tr><tr><td><strong>8. GitHub Issues 处理</strong></td><td>过滤掉bot信息。</td><td>移除用户通过邮件回复产生的自动生成文本；保留事件类型、作者、消息、日期等字段</td><td>清洗非代码噪声</td></tr><tr><td><strong>9. GitHub Commits 处理</strong></td><td>commit message + unified diff 配对</td><td>移除用户通过邮件回复产生的自动生成文本；保留事件类型、作者、消息、日期等字段</td><td>清洗非代码噪声</td></tr><tr><td><strong>10. 基准去污</strong></td><td>Decontamination</td><td>对所有 86 种语言 + Issues + Notebooks + Commits 全部去污处理</td><td>防止评估集泄漏</td></tr></tbody></table></div>
 <div class="fig-grid-2">
-<figure><img src="assets/coder-archaeology/fig01.webp" alt="Jupyter" loading="lazy" decoding="async" /><figcaption><span>Jupyter</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/coder-archaeology/fig02.webp" alt="Issue" loading="lazy" decoding="async" /><figcaption><span>Issue</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig01.webp" alt="Jupyter" loading="lazy" decoding="async" /><figcaption><span>Jupyter</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig02.webp" alt="Issue" loading="lazy" decoding="async" /><figcaption><span>Issue</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 </div>
 <div class="fig-grid-2">
-<figure><img src="assets/coder-archaeology/fig03.webp" alt="Commits" loading="lazy" decoding="async" /><figcaption><span>Commits</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/coder-archaeology/fig04.webp" alt="Github Issues Filter" loading="lazy" decoding="async" /><figcaption><span>Github Issues Filter</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig03.webp" alt="Commits" loading="lazy" decoding="async" /><figcaption><span>Commits</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig04.webp" alt="Github Issues Filter" loading="lazy" decoding="async" /><figcaption><span>Github Issues Filter</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 </div>
-<figure><img src="assets/coder-archaeology/fig05.webp" alt="Github Commi Filters" loading="lazy" decoding="async" /><figcaption><span>Github Commi Filters</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig05.webp" alt="Github Commi Filters" loading="lazy" decoding="async" /><figcaption><span>Github Commi Filters</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <ul><li><strong>数据组织：</strong></li></ul>
 <div class="exhibit-card" data-src="assets/coder-archaeology/widgets/w01.html" data-auto="1">
   <div class="exhibit-head">
@@ -365,10 +370,10 @@
 </div>
 <ul><li><strong>评估预期</strong>：提升Humaneval、MBPP和DS1000和多语言的效果，主要考察Completions.</li></ul>
 <div class="fig-grid-2">
-<figure><img src="assets/coder-archaeology/fig06.webp" alt="Humaneval" loading="lazy" decoding="async" /><figcaption><span>Humaneval</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/coder-archaeology/fig07.webp" alt="DS1000" loading="lazy" decoding="async" /><figcaption><span>DS1000</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig06.webp" alt="Humaneval" loading="lazy" decoding="async" /><figcaption><span>Humaneval</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig07.webp" alt="DS1000" loading="lazy" decoding="async" /><figcaption><span>DS1000</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 </div>
-<figure><img src="assets/coder-archaeology/fig08.webp" alt="多语言" loading="lazy" decoding="async" /><figcaption><span>多语言</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig08.webp" alt="多语言" loading="lazy" decoding="async" /><figcaption><span>多语言</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <h3 id="h-3">1.2 The Stack/CodeLlama等其他源</h3>
 <p><strong>The Stack</strong> 的核心贡献是<strong>数据</strong>：首个大规模、宽松许可证、可公开审计的代码预训练语料，并配套数据治理机制（opt-out、PII 检测）。它解决的是&quot;用什么数据训练代码 LLM&quot;的问题，让社区不再需要依赖封闭或法律存疑的数据集。（）</p>
 <p><strong>Code Llama</strong> 的核心贡献是<strong>模型</strong>：在开放数据基础上，系统性地把&quot;代码专项能力&quot;拆解为三个正交维度——infilling（FIM）、长上下文（LCFT）、指令跟随（self-instruct）——并证明这三者可以低成本叠加在同一个继续预训练流程里，而不互相损害。</p>
@@ -380,13 +385,11 @@ PSM:  [PRE: 用户输入变化] [SUF: 固定后缀] &lt;MID&gt;
        ↑ 变化导致后面全部失效</code></pre></div>
 <ul><li><strong>Mini-Hash + LSH: 可视化解释</strong></li></ul>
 <div class="fig-grid-2">
-<figure class="fig-tall"><img src="assets/coder-archaeology/fig09.webp" alt="The stack" loading="lazy" decoding="async" /><figcaption><span>The stack</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure class="fig-tall"><img src="assets/coder-archaeology/fig10.webp" alt="CodeLLAMA" loading="lazy" decoding="async" /><figcaption><span>CodeLLAMA</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class=\"fig-tall fig-blend\"><img src="assets/coder-archaeology/fig09.webp" alt="The stack" loading="lazy" decoding="async" /><figcaption><span>The stack</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class=\"fig-tall fig-blend\"><img src="assets/coder-archaeology/fig10.webp" alt="CodeLLAMA" loading="lazy" decoding="async" /><figcaption><span>CodeLLAMA</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 </div>
-<div class="fig-grid-2">
-<figure class="fig-tall"><img src="assets/coder-archaeology/fig11.webp" alt="近似去重和FIM" loading="lazy" decoding="async" /><figcaption><span>近似去重和FIM</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/coder-archaeology/fig12.webp" alt="图 12" loading="lazy" decoding="async" /><figcaption><span>图 12</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-</div>
+<figure class="dz3d-fig" id="f-ca-fim"><div class="cvw"><canvas aria-label="FIM Fill-in-the-Middle 3D 序列重排动画：原始 Prefix-Middle-Suffix 切分后将 Suffix 提前拼成 PSM 格式让自回归模型补全中间代码"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>FIM（Fill-in-the-Middle 序列重排，3D 交互）</b>　不改任何模型架构，只把原始代码随机切为 <code>Prefix | Middle | Suffix</code> 三段，将 <code>Suffix</code> 提前拼成 <code>&lt;PRE&gt; Prefix &lt;SUF&gt; Suffix &lt;MID&gt; Middle &lt;EOT&gt;</code>（PSM，或混训 SPM），让标准自回归模型同时看见上下文并补全中间空缺。（可拖动旋转）</figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig12.webp" alt="图 12" loading="lazy" decoding="async" /><figcaption><span>图 12</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <hr />
 <h2 id="h-4">2.<strong>多文件拼接时代</strong></h2>
 <p><strong>核心问题:如何把&quot;仓库&quot;这个结构注入 pretrain。数据粒度从文件升级为仓库,  需要解决三个新问题:如何排序多文件、如何打包成训练序列、如何在仓库粒度去重、如何解决Context-Len和数据长度的冲突。</strong></p>
@@ -396,12 +399,12 @@ PSM:  [PRE: 用户输入变化] [SUF: 固定后缀] &lt;MID&gt;
 <h3 id="h-5">2.1 Repository-Level Prompt Generation for Large Language Models of Code</h3>
 <ul><li><strong>目标：用于优化早期codex的代码补全功能，主要解决</strong>Context Window 与 Repo 规模的矛盾。</li><li>这篇论文<strong>不是预训练论文</strong>，它的贡献是范式层面的：首次将&quot;repo 上下文如何检索和组装&quot;作为独立的、可学习的子问题来形式化，定义了 hole / prompt proposal / black-box prompting 这套术语体系，直接启发了后续的 RepoCoder、RepoFusion、CCFinder 等工作。</li></ul>
 <div class="fig-grid-2">
-<figure><img src="assets/coder-archaeology/fig13.webp" alt="图 13" loading="lazy" decoding="async" /><figcaption><span>图 13</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/coder-archaeology/fig14.webp" alt="图 14" loading="lazy" decoding="async" /><figcaption><span>图 14</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig13.webp" alt="图 13" loading="lazy" decoding="async" /><figcaption><span>图 13</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig14.webp" alt="图 14" loading="lazy" decoding="async" /><figcaption><span>图 14</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 </div>
 <h3 id="h-6">2.2 DeepSeek-Coder</h3>
 <ul><li><strong>核心亮点：引入了依赖解析和Repo级去重</strong></li><li><strong>亮点解析：</strong><ul><li><strong>依赖解析：改进版的拓扑排序。（允许从最小的度节点开始，解决循环依赖问题）</strong></li><li><strong>Repo-level去重：Repo-Level组织数据必须使用Repo-Level去重，</strong>防止file-level 去重误删掉在不同 repo 中合理复用的库代码</li></ul></li><li><strong>依赖解析</strong></li></ul>
-<figure><img src="assets/coder-archaeology/fig15.webp" alt="算法解析" loading="lazy" decoding="async" /><figcaption><span>算法解析</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="dz3d-fig" id="f-ca-topo"><div class="cvw"><canvas aria-label="仓库级代码依赖 DAG 到拓扑排序训练序列的 3D 展开动画"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>Repo-level 依赖图与拓扑排序拼接（3D 交互）</b>　用正则抽取文件间 <code>import / include</code> 依赖建有向图，通过 <code>argmin(inDegree)</code> 优雅打破循环依赖，把底层定义文件排在前、调用方排在后（<code>config.py → db.py → api.py → main.py</code>）拼成同一条跨文件预训练序列。</figcaption></figure>
 <div class="exhibit-card" data-src="assets/coder-archaeology/widgets/w02.html" data-auto="1">
   <div class="exhibit-head">
     <div class="exhibit-meta">
@@ -429,66 +432,75 @@ PSM:  [PRE: 用户输入变化] [SUF: 固定后缀] &lt;MID&gt;
   <div class="exhibit-body"><iframe class="exhibit-frame" title="循环依赖死锁与最小入度破环演示"></iframe></div>
 </div>
 <ul><li><strong>去重：Near-Deduplication</strong><ul><li>对于Repo-level的数据，<strong>Repo是一个整体，此时如果使用file-level去重， 会导致某些repo丢掉关键上下文。</strong></li></ul></li></ul>
-<div class="fig-grid-2">
-<figure><img src="assets/coder-archaeology/fig16.webp" alt="近似去重" loading="lazy" decoding="async" /><figcaption><span>近似去重</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/coder-archaeology/fig17.webp" alt="去污" loading="lazy" decoding="async" /><figcaption><span>去污</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-</div>
+<figure class="dz3d-fig" id="f-ca-lsh"><div class="cvw"><canvas aria-label="MinHash LSH 代码近似去重 3D 动画：高相似 fork 文件在 LSH 桶中碰撞聚合，每桶仅保留 1 份代表进入预训练"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>MinHash LSH 近似去重流水线（3D 交互）</b>　代码文件切分 n-gram Shingles 后压缩为 MinHash 签名，按 Band 哈希落入 LSH 桶；高 Jaccard 相似度的克隆/fork 文件落入同一桶并被折叠为 1 份代表，避免 $O(n^2)$ 全量比对并大幅减少模型死记重复代码。</figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig17.webp" alt="去污" loading="lazy" decoding="async" /><figcaption><span>去污</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <h3 id="h-7">2.2 Stack-v2 &amp; StartCoder-v2</h3>
 <ul><li><strong>相较Stack-v1的主要变动：</strong><ul><li>数据从6.4TB(200B tokens) -&gt; 67.5 TB (900B tokens)，语言种类从384上涨到619，代码主要收集自SWH，Software Heritage（SWH）是由法国国家信息与自动化研究院（Inria）联合 UNESCO 发起的非营利组织，致力于收集、保存和共享全球所有公开可用的软件源代码及其开发历史。)。</li><li><strong>更大的PR-Collect</strong>，PR + Issue过滤，多样性保证，新的数据组织形式。（3-Block PR）</li><li>repo-level代码组织（随机排序）</li><li>Kaggle数据</li><li><strong>Documents</strong>：代码文档</li><li><strong>IR</strong>: 低代码语言</li></ul></li><li><strong>整体数据策略</strong></li></ul>
-<figure><img src="assets/coder-archaeology/fig18.webp" alt="图 18" loading="lazy" decoding="async" /><figcaption><span>图 18</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig18.webp" alt="图 18" loading="lazy" decoding="async" /><figcaption><span>图 18</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <ul><li><strong>Code Datas</strong>：<ul><li><strong>PR Collect:</strong>GH Archive + SWH<ul><li>用 GH Archive 提供事件元数据（无法获取代码diff），用 SWH 提供实际代码文件</li></ul></li><li><strong>Repo-Level：</strong>打包采用的是随机排序对文件进行拼接，论文发现这样更好。</li><li><strong>Jupyter</strong>: Jupyter-Script + Jupyter Structure + Kaggle</li></ul></li></ul>
-<div class="fig-grid-2">
-<figure><img src="assets/coder-archaeology/fig19.webp" alt="图 19" loading="lazy" decoding="async" /><figcaption><span>图 19</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/coder-archaeology/fig20.webp" alt="重点看PR数据处理" loading="lazy" decoding="async" /><figcaption><span>重点看PR数据处理</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-</div>
-<figure><img src="assets/coder-archaeology/fig21.webp" alt="Jupyter" loading="lazy" decoding="async" /><figcaption><span>Jupyter</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig19.webp" alt="图 19" loading="lazy" decoding="async" /><figcaption><span>图 19</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="dz3d-fig" id="f-ca-pr">
+  <div class="cvw"><canvas aria-label="StarCoder2 Pull Request 六级清洗漏斗 3D 交互图：300M PR 15TB 收束至 3.3M 67.3GB"></canvas><button class="rp" type="button">重播</button></div>
+  <figcaption><b>StarCoder2 Pull Request 六级清洗漏斗（3D 交互）</b>　GHArchive 提供事件元数据、Software Heritage 提供真实 base commit 代码；历经 7 项 PR 过滤、8 项文件过滤、标题/描述截断、Bot 评论清洗匿名化与仓库级多样性子采样（大仓库最多留 100 条），最终收束为 <strong>3.3M 高质量 PR（67.3GB）</strong>。（可拖动旋转）</figcaption>
+</figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig21.webp" alt="Jupyter" loading="lazy" decoding="async" /><figcaption><span>Jupyter</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <ul><li><strong>Document:</strong><ul><li><strong>包管理平台上的所有文档</strong>：Libraies.io -&gt; 网站主页；Read the Docs</li><li><strong>包管理平台上的PDF:</strong>PDF解析</li><li><strong>代码网页数据：</strong>自行爬取(Minihash LSH近似去重)  + 现成数据(RefinedWeb等)</li></ul></li></ul>
-<figure><img src="assets/coder-archaeology/fig22.webp" alt="图 22" loading="lazy" decoding="async" /><figcaption><span>图 22</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig22.webp" alt="图 22" loading="lazy" decoding="async" /><figcaption><span>图 22</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <ul><li><strong>Data-Formating:</strong><ul><li>PR截断策略：We shorten lengthy input fields in the PRs as follows. <strong>We truncate titles to 500 characters and descriptions to 80 lines, only displaying the first 60 and the last 20 lines</strong>. If the description length still exceeds 1000 characters, we truncate it.</li></ul></li></ul>
 <div class="fig-grid-2">
-<figure><img src="assets/coder-archaeology/fig23.webp" alt="Source Code" loading="lazy" decoding="async" /><figcaption><span>Source Code</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/coder-archaeology/fig24.webp" alt="其他" loading="lazy" decoding="async" /><figcaption><span>其他</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig23.webp" alt="Source Code" loading="lazy" decoding="async" /><figcaption><span>Source Code</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig24.webp" alt="其他" loading="lazy" decoding="async" /><figcaption><span>其他</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 </div>
 <div class="fig-grid-2">
-<figure><img src="assets/coder-archaeology/fig25.webp" alt="图 25" loading="lazy" decoding="async" /><figcaption><span>图 25</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure class="fig-tall"><img src="assets/coder-archaeology/fig26.webp" alt="PR" loading="lazy" decoding="async" /><figcaption><span>PR</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig25.webp" alt="图 25" loading="lazy" decoding="async" /><figcaption><span>图 25</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class=\"fig-tall fig-blend\"><img src="assets/coder-archaeology/fig26.webp" alt="PR" loading="lazy" decoding="async" /><figcaption><span>PR</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 </div>
 <h3 id="h-8">2.3. Others</h3>
 <ul><li><strong>Qwen2.5-Coder:</strong><ul><li><strong>Text-Code数据：</strong>多阶段生产，使用小模型更准确的确定代码链接，并且进行质量筛选，保留高质量数据。</li><li><strong>数据配比实验</strong>：Code:Text:Math = 7:2:1</li><li><strong>加入合成数据</strong>：合成 + 验证。</li><li><strong>多语言专家</strong>：在后训练阶段每种语言训练专家模型。</li></ul></li></ul>
-<figure><img src="assets/coder-archaeology/fig27.webp" alt="图 27" loading="lazy" decoding="async" /><figcaption><span>图 27</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="dz3d-fig" id="f-ca-qwen">
+  <div class="cvw"><canvas aria-label="Qwen2.5-Coder 三阶段训练与 5.5T 数据 7:2:1 配比 3D 交互图"></canvas><button class="rp" type="button">重播</button></div>
+  <figcaption><b>Qwen2.5-Coder 三阶段跃迁与 5.5T 配比（3D 交互）</b>　在 Qwen2.5 基座上，依次执行 <strong>5.2T 文件级预训练（8K ctx）</strong> → <strong>300B 仓库级长文扩展（32K→YaRN 128K）</strong> → <strong>SFT + DPO 多语言专家对齐</strong>；实验验证 <code>Code 70% : Text 20% : Math 10%</code> 为最优配比，辅以 FIM 填空与 10-gram 去污染。</figcaption>
+</figure>
 <ul><li><strong>CodeGemma</strong><ul><li><strong>多文件：PSM</strong>:  FIM前加依赖的文件Context，并且切分点尽可能对齐到语言自然断点（行末，或语句结束）</li><li><strong>依赖图排序：</strong><ul><li><strong>import扫描建立边，某种规则移出不重要的边，去除循环依赖。</strong></li><li><strong>计算任意两文件之间的最短路径。</strong></li><li><strong>进行拓扑排序</strong>，在某个平局局面时优先选择跟已选节点平均距离最短的节点。</li><li><strong>单测配对，未覆盖文件按照字母排序。</strong></li></ul></li></ul></li></ul>
 <div class="fig-grid-2">
 <figure><img src="assets/coder-archaeology/fig28.webp" alt="多文件PSM" loading="lazy" decoding="async" /><figcaption><span>多文件PSM</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <figure><img src="assets/coder-archaeology/fig29.webp" alt="依赖获取" loading="lazy" decoding="async" /><figcaption><span>依赖获取</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 </div>
 <ul><li><strong>Seed-Coder (Let the Code Model Curate Data for Itself)</strong><ul><li>核心<strong>加入了大量的LLM参与的代码质量过滤流程。</strong></li><li><strong>整体流程：</strong>GithubCode -&gt; Commits -&gt; CC -&gt; LLM精筛</li><li><strong>Github代码精筛：</strong><ul><li>File-Level + Repo-Level去重</li><li>使用Tree-sitter进行初步的语法检测。</li><li>用DeepSeek-V2-Chat作为oracle打0-10分，评估四个维度：可读性、模块化、清晰度、可复用性，并附带评分解释，打分结果训练小模型作为轻量化分类模型。</li><li>保留top-90的数据作为训练数据</li><li><strong>LLM精筛必要性</strong>：<ul><li><strong>漏招</strong>：一段 Python 代码因数字字符比例高，被规则过滤器错误丢弃；但 LLM 识别出它实际上是在 LED 屏上显示皮卡丘图像，是有意义的代码，正确保留。</li><li><strong>误招</strong>：一段视觉上格式良好的脚本通过了规则过滤，但 LLM 发现其中有逻辑错误（<code>if temp &lt; 0 and temp &gt; 1</code> 永远不成立）和文档不一致，正确拒绝。</li></ul></li></ul></li><li><strong>CC代码数据精筛：</strong><ul><li>首先筛选出包含y①显式包含&lt;code&gt;和②不包含&lt;code&gt;的数据。</li><li>对于无显式代码标签的数据，先用 LLM oracle 对从 CC 中采样的 1000 万候选样本进行标注，构建一个小型黄金种子语料库；基于该语料库训练 fastText 模型，对大规模 CC 数据做代码相关性召回，最终达到 <strong>99% 召回率、45% 精确率</strong>。会对该模型进行不断迭代精化，通过构造困难负例(误召)来提高准确率。</li><li>LLM评分进一步减少fast-text高召回带来的噪声。</li></ul></li><li><strong>飞轮高质过滤：</strong><ul><li>通过一些严格规则获取第一批高质量种子，然后构造随机负例和Hard Negative训练Fast-Text</li><li>使用Fast-text在大规模数据中获取高质量数据，使用新的高质量集合和扩充的负例继续训练Fast-Text，继续扩充高质量数据。</li><li>反复进行上一步骤，直到达到规定数据量。</li></ul></li></ul></li></ul>
+<figure class="dz3d-fig" id="f-ca-train">
+  <div class="cvw"><canvas aria-label="Seed-Coder 6T Token 四阶段课程训练阶梯与学习率退火 3D 交互图"></canvas><button class="rp" type="button">重播</button></div>
+  <figcaption><b>Seed-Coder 6T 四阶段课程训练调度（3D 交互）</b>　Llama 3 架构（8.2B 参数，GQA 32Q/8KV），总计 <strong>6T tokens</strong>：① 1T 预热（LR 3e-4）→ ② 4T 常规预训练（8K ctx）→ ③ 400B CPT-1（扩展至 32K，LR 3e-4/√10）→ ④ 600B CPT-2 退火注入高质量精华语料（LR 3e-5）；FIM 采用位置偏差更小的 <strong>SPM</strong> 格式。</figcaption>
+</figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig31.webp" alt="github筛选" loading="lazy" decoding="async" /><figcaption><span>github筛选</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <div class="fig-grid-2">
-<figure><img src="assets/coder-archaeology/fig30.webp" alt="整体训练流程" loading="lazy" decoding="async" /><figcaption><span>整体训练流程</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/coder-archaeology/fig31.webp" alt="github筛选" loading="lazy" decoding="async" /><figcaption><span>github筛选</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig32.webp" alt="PR数据" loading="lazy" decoding="async" /><figcaption><span>PR数据</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig33.webp" alt="CC" loading="lazy" decoding="async" /><figcaption><span>CC</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 </div>
-<div class="fig-grid-2">
-<figure><img src="assets/coder-archaeology/fig32.webp" alt="PR数据" loading="lazy" decoding="async" /><figcaption><span>PR数据</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/coder-archaeology/fig33.webp" alt="CC" loading="lazy" decoding="async" /><figcaption><span>CC</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<div class="dz-note-box is-sage">
+  <p class="dnb-title">Continued Pretraining ① · 高质量数据筛选飞轮（Seed-Coder · ~130B tokens）</p>
+  <ol>
+    <li><strong>LLM Oracle 标注种子：</strong>在已有质量分基础上选出高分样本作为初始黄金种子集，覆盖多种编程语言、不同注释丰富度与 <code>import</code> 使用模式。</li>
+    <li><strong>迭代训练 fastText 扩展：</strong>基于种子训练轻量化 fastText 模型从海量池中召回相似高质量候选，再用 LLM 精筛并将新入选样本回灌种子集，循环放大语料规模。</li>
+    <li><strong>多维特征均衡覆盖：</strong>联合约束 LLM 质量分、编程语言类型、注释丰富度与 <code>import</code> 依赖特征，避免高分集合塌缩到单一分布。</li>
+  </ol>
+  <p>这批约 130B 精华语料在 Continued Pretraining 末期低学习率阶段集中投喂，让模型在训练尾声“吃最好的”。</p>
 </div>
-<div class="fig-grid-2">
-<figure><img src="assets/coder-archaeology/fig34.webp" alt="Continued Pretrain" loading="lazy" decoding="async" /><figcaption><span>Continued Pretrain</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/coder-archaeology/fig35.webp" alt="Long-Conext" loading="lazy" decoding="async" /><figcaption><span>Long-Conext</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-</div>
-<figure class="fig-tall"><img src="assets/coder-archaeology/fig36.webp" alt="飞轮告知过滤" loading="lazy" decoding="async" /><figcaption><span>飞轮告知过滤</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig35.webp" alt="Long-Conext" loading="lazy" decoding="async" /><figcaption><span>Long-Conext</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class=\"fig-tall fig-blend\"><img src="assets/coder-archaeology/fig36.webp" alt="飞轮告知过滤" loading="lazy" decoding="async" /><figcaption><span>飞轮告知过滤</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <h2 id="h-9">3.新时代：Agent 级数据构建</h2>
 <p>这一阶段的核心问题:<strong>如何从静态代码 → 可执行环境 + 轨迹数据。</strong>直接对齐 SWE-bench 任务形态。解决这一阶段问题需要同时依赖Scaffold + Model.</p>
 <h3 id="h-10">3.1 SWE-Bench (评估先行 Benchmark)</h3>
 <ul><li><strong>核心：</strong>语言模型能力的进步已经超过了我们评估它们的能力。</li></ul>
 <div class="fig-grid-2">
-<figure><img src="assets/coder-archaeology/fig37.webp" alt="图 37" loading="lazy" decoding="async" /><figcaption><span>图 37</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure class="fig-tall"><img src="assets/coder-archaeology/fig38.webp" alt="题目示例" loading="lazy" decoding="async" /><figcaption><span>题目示例</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig37.webp" alt="图 37" loading="lazy" decoding="async" /><figcaption><span>图 37</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class=\"fig-tall fig-blend\"><img src="assets/coder-archaeology/fig38.webp" alt="题目示例" loading="lazy" decoding="async" /><figcaption><span>题目示例</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 </div>
 <ul><li><strong>数据集构建</strong>：<ul><li><strong>Step1:</strong>爬取12个热门python仓库的全量merged PR。</li><li><strong>Step2:</strong> 过滤保证PR必须关联了issue并且修改了测试文件。（说明贡献者提供了验证fix的测试）</li><li><strong>Step3:</strong>实际测试必须发生了Fail -&gt; Pass的过程。</li></ul></li><li><strong>微调模型：</strong>Swebench的train集微调模型，并且使用检索策略解决上下文问题（无法将全量数据塞进上下文，平均长度438K lines）</li><li><strong>检索策略：</strong>结果显示 Claude 2 在 Oracle 下能解决 4.8%（BM25 下只有 1.96%），说明检索质量确实是一大瓶颈。<ul><li><strong>BM25稀疏检索：</strong>用 issue 描述文字作为 query，对代码库里的所有文件做关键词匹配打分（BM25 是经典的词频/逆文档频率算法），把分数最高的文件依次塞入 context，直到填满为止。</li><li><strong>Oracle 检索：</strong>直接把&quot;参考 PR 实际修改了哪些文件&quot;提供给模型，相当于作弊——提前告诉模型&quot;你需要改这几个文件&quot;。</li></ul></li></ul>
 <div class="fig-grid-2">
-<figure><img src="assets/coder-archaeology/fig39.webp" alt="制造流程" loading="lazy" decoding="async" /><figcaption><span>制造流程</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/coder-archaeology/fig40.webp" alt="微调模型" loading="lazy" decoding="async" /><figcaption><span>微调模型</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig39.webp" alt="制造流程" loading="lazy" decoding="async" /><figcaption><span>制造流程</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig40.webp" alt="微调模型" loading="lazy" decoding="async" /><figcaption><span>微调模型</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 </div>
-<figure><img src="assets/coder-archaeology/fig41.webp" alt="实验结果" loading="lazy" decoding="async" /><figcaption><span>实验结果</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig41.webp" alt="实验结果" loading="lazy" decoding="async" /><figcaption><span>实验结果</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <p>【<strong>更多的类似Benchmark</strong>】</p>
 <div class="exhibit-card" data-src="assets/coder-archaeology/widgets/w04.html">
   <div class="exhibit-head">
@@ -534,19 +546,19 @@ DefaultAgent._step()
     │
     └── 返回观测 → 加入 history → 下一轮</code></pre></div>
 <ul><li><strong>自然涌现的行为</strong>：search-dir -&gt; file-lcoated -&gt; line-located -&gt; 修复，符合有经验的工程师修复bug的思路，人类没有明确教过模型。</li><li><strong>linter护栏</strong>：没有它，edit 失败时 LM 收到的反馈是空的或模糊的，会陷入&quot;我写了代码→感觉成功了→测试挂了→不知道哪里错&quot;的循环。</li><li><strong>行为模型</strong>：见下图</li></ul>
-<figure class="fig-tall"><img src="assets/coder-archaeology/fig42.webp" alt="SweAgent" loading="lazy" decoding="async" /><figcaption><span>SweAgent</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/coder-archaeology/fig43.webp" alt="图 43" loading="lazy" decoding="async" /><figcaption><span>图 43</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/coder-archaeology/fig44.webp" alt="图 44" loading="lazy" decoding="async" /><figcaption><span>图 44</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class=\"fig-tall fig-blend\"><img src="assets/coder-archaeology/fig42.webp" alt="SweAgent" loading="lazy" decoding="async" /><figcaption><span>SweAgent</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig43.webp" alt="图 43" loading="lazy" decoding="async" /><figcaption><span>图 43</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig44.webp" alt="图 44" loading="lazy" decoding="async" /><figcaption><span>图 44</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <p><strong>核心结论:</strong></p>
 <ul><li><strong>上下文工程很重要</strong>：Search，Cat和上下文管理不能信息太多也不能信息太少。<ul><li><strong>Search效果最好是Summarized search</strong>，核心机制是<strong>一次输出全部匹配文件名，超限时提示重查。</strong></li><li><strong>Viewer效果最好的是</strong>：一次显示100行，更多或者更少都会带来效果下降。</li><li><strong>上下文管理</strong>：只保留最近的5条观测，全部保留零保留都比较差。</li></ul></li><li><strong>Feeback最重要</strong>：编辑这一重要操作必须具有feedback，否则模型很容易陷入循环。</li><li><strong>Agent行为分析</strong>：<ul><li><strong>模型行为自动分为：</strong>search/view/edit三阶段，view花费时间最长。</li><li><strong>失败行为主要集中</strong>：（1）实现错误，完成修改但是实现依然错误；（2）无法正确修改错误和文件定位正确文件。</li></ul></li></ul>
-<figure><img src="assets/coder-archaeology/fig45.webp" alt="Search" loading="lazy" decoding="async" /><figcaption><span>Search</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/coder-archaeology/fig46.webp" alt="Edit" loading="lazy" decoding="async" /><figcaption><span>Edit</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/coder-archaeology/fig47.webp" alt="Cat" loading="lazy" decoding="async" /><figcaption><span>Cat</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig45.webp" alt="Search" loading="lazy" decoding="async" /><figcaption><span>Search</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig46.webp" alt="Edit" loading="lazy" decoding="async" /><figcaption><span>Edit</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig47.webp" alt="Cat" loading="lazy" decoding="async" /><figcaption><span>Cat</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <div class="fig-grid-2">
-<figure><img src="assets/coder-archaeology/fig48.webp" alt="图 48" loading="lazy" decoding="async" /><figcaption><span>图 48</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/coder-archaeology/fig49.webp" alt="Agnt行为分析" loading="lazy" decoding="async" /><figcaption><span>Agnt行为分析</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig48.webp" alt="图 48" loading="lazy" decoding="async" /><figcaption><span>图 48</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig49.webp" alt="Agnt行为分析" loading="lazy" decoding="async" /><figcaption><span>Agnt行为分析</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 </div>
-<figure class="fig-tall"><img src="assets/coder-archaeology/fig50.webp" alt="错误分析" loading="lazy" decoding="async" /><figcaption><span>错误分析</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class=\"fig-tall fig-blend\"><img src="assets/coder-archaeology/fig50.webp" alt="错误分析" loading="lazy" decoding="async" /><figcaption><span>错误分析</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <p>【<strong>更多Scaffolds</strong>】</p>
 <ul><li><strong>OpenHands</strong>: CodeAct方案（Qwen佬贡献，All-in-Python），也支持其他方案。</li><li><strong>SweAgent</strong>：ACI原则</li><li><strong>R2yGym</strong>: bash + file-edit + search。</li><li><strong>Lite-SweAgent:</strong> 极简，只有bash工具</li></ul>
 <div class="exhibit-card" data-src="assets/coder-archaeology/widgets/w06.html">
@@ -562,29 +574,58 @@ DefaultAgent._step()
   </div>
   <div class="exhibit-body"><iframe class="exhibit-frame" title="SWE-bench 开源脚手架全景对比"></iframe></div>
 </div>
-<figure class="fig-natural"><img src="assets/coder-archaeology/fig51.webp" alt="OpenHands" loading="lazy" decoding="async" /><figcaption><span>OpenHands</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure class="fig-natural"><img src="assets/coder-archaeology/fig52.webp" alt="Moatless" loading="lazy" decoding="async" /><figcaption><span>Moatless</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/coder-archaeology/fig53.webp" alt="R2e-Gym" loading="lazy" decoding="async" /><figcaption><span>R2e-Gym</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class=\"fig-natural fig-blend\"><img src="assets/coder-archaeology/fig51.webp" alt="OpenHands" loading="lazy" decoding="async" /><figcaption><span>OpenHands</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class=\"fig-natural fig-blend\"><img src="assets/coder-archaeology/fig52.webp" alt="Moatless" loading="lazy" decoding="async" /><figcaption><span>Moatless</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="dz3d-fig" id="f-ca-agent">
+  <div class="cvw"><canvas aria-label="OpenHands 脚手架 ReAct 多轮工具调用与 Patch 验证 3D 交互图"></canvas><button class="rp" type="button">重播</button></div>
+  <figcaption><b>OpenHands ReAct 工具闭环（3D 交互）</b>　输入 GitHub Issue 后，LLM（如 Qwen2.5-Coder）在 <code>Think → Act → Observe</code> 循环中自由调用 <strong>bash terminal</strong>、<strong>file editor</strong> 与 <strong>search (grep/find)</strong>，将工具反馈持续回注上下文，直至提交最终代码 <strong>Patch</strong> 并通过 F2P 单元测试。</figcaption>
+</figure>
 <ul><li><strong>Raising the bar on SWE-bench Verified with Claude 3.5 Sonnet:</strong><a href="https://www.anthropic.com/engineering/swe-bench-sonnet" target="_blank" rel="noopener noreferrer">https://www.anthropic.com/engineering/swe-bench-sonnet</a> （2025.1）<ul><li><strong>核心哲学</strong>：最小化scaffold，极简的工具集 + 及其精细的工具描述。</li><li><strong>工具设计核心原则</strong>：Error-proofing，Anthropic 把工具接口设计视为与人类工具界面设计同等重要的工作。<ul><li>通过实际运行发现模型误用模式，再迭代 description 预防这些问题，而非等出错后再修补。</li><li>正确的错误放回，让模型正确重试。</li></ul></li><li><strong>挑战</strong>：多模能力缺失；工程难度要求更高，评分可能同时收到模型能力/Scaffold/评测基建等多重影响。</li></ul></li></ul>
 <div class="fig-grid-2">
-<figure><img src="assets/coder-archaeology/fig54.webp" alt="设计哲学" loading="lazy" decoding="async" /><figcaption><span>设计哲学</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/coder-archaeology/fig55.webp" alt="图 55" loading="lazy" decoding="async" /><figcaption><span>图 55</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig54.webp" alt="设计哲学" loading="lazy" decoding="async" /><figcaption><span>设计哲学</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig55.webp" alt="图 55" loading="lazy" decoding="async" /><figcaption><span>图 55</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 </div>
-<figure><img src="assets/coder-archaeology/fig56.webp" alt="挑战与局限" loading="lazy" decoding="async" /><figcaption><span>挑战与局限</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig56.webp" alt="挑战与局限" loading="lazy" decoding="async" /><figcaption><span>挑战与局限</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <h3 id="h-12">3.3 数据与环境构建</h3>
 <ul><li><strong>Swebench-Gym(数据合成 + SFT)</strong><ul><li><strong>简介</strong>：数据集采集工作，在358个github仓库中构建2438个训练示例，提供可执行环境（6T dockers) + 真实 GitHub issue + 单元测试反馈。</li></ul></li></ul>
-<figure><img src="assets/coder-archaeology/fig57.webp" alt="图 57" loading="lazy" decoding="async" /><figcaption><span>图 57</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig57.webp" alt="图 57" loading="lazy" decoding="async" /><figcaption><span>图 57</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <ul><li><strong>Agent训练：使用gpt-4o和Claude生成大量轨迹（平均39.9条message），并在Qwen2.5-Coder上微调（OpenHands/Moatless），效果提升明显，并且显著减少stuck-in-loop和empty-patch。</strong><ul><li><strong>OpenHands(ReAct)：模型自由度较高，需要通过自由的调用bash/edit解决问题，适合使用强模型蒸馏。</strong><ul><li>Empty-Patch和Stuck-in-loop显著减少（成功轨迹中有跳出loop的action）。</li></ul></li><li><strong>Moatless</strong>: 固定工作流，使用模型自身进行zero-shot采样。<ul><li>多次iteration(采样-&gt;训练-&gt;采样)，效果有限。</li><li>简单样本采样到更多的成功轨迹，困难样本成功轨迹很少，导致整体训练对困难样本提升较小。</li></ul></li></ul></li></ul>
-<figure><img src="assets/coder-archaeology/fig58.webp" alt="图 58" loading="lazy" decoding="async" /><figcaption><span>图 58</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/coder-archaeology/fig59.webp" alt="图 59" loading="lazy" decoding="async" /><figcaption><span>图 59</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<ul><li><strong>SWE-smith</strong>: Scaling Data for Software Engineering Agents<ul><li><strong>背景</strong>：<ul><li><strong>人力成本极高</strong>：为某个 2021 年的 commit 配置执行环境，需要反复调试依赖版本兼容性、系统库、Python 版本等，平均一个仓库就要花数小时甚至数天。据作者描述，SWE-bench 的环境搭建耗费了 10 周人工试错时间。</li><li><strong>存储成本极高</strong>：SWE-bench 的做法是为每个任务实例（每个 commit）单独打一个 Docker 镜像，平均每个镜像 1~3 GB，1000 个任务就需要约 1 TB 存储空间。</li></ul></li><li><strong>方案</strong>：<ul><li><strong>Step1:</strong> 构建仓库级别的环境（历史swebench等是构建commit级别的环境， 需要先找bugs再构建对应环境），若干样本可以公用一个docker镜像环境。</li><li><strong>Step2</strong>: BUG合成<ul><li><strong>LLM生成</strong>：<ul><li><strong>LLM-Modify</strong>: 效果最差，模型生成的bugs的非常刻意。</li><li><strong>LLM-Rewrite</strong>:  某个函数只保留一个函数名和docs，让模型重新生成函数内容。</li></ul></li><li><strong>程序化修改</strong>：基于AST随机变化，例如删除一个条件判断、改变一个运算符、删除 return 语句等。</li><li><strong>BUG合并</strong>：将多个合成的bugs合并在一起，生成更复杂、更难解的任务实例。</li><li><strong>PR 反转（PR Mirror/Invert PRs）</strong>：收集修改了 Python 文件的 Pull Request，用语言模型在当前版本代码库中撤销这些 PR 带来的改动，从而在最新代码上重建历史 bug。这是对 SWE-bench 原始思路的创造性改造——不是回滚 commit，而是让 LM 在最新代码上&quot;逆向应用&quot;PR。</li></ul></li><li><strong>Step3-执行验证：保留</strong>导致至少一个原本通过的测试变为失败（即产生有效的 F2P 测试）的 patch 。</li><li><strong>Step4-Issue生成</strong>：LLM生成issue文本。</li></ul></li><li><strong>消融结论：</strong><ul><li>轨迹越多越好，多样性越强越好（仓库数量）</li><li><strong>PR-Mirror &gt; LLM-Rewrite &gt; Procedural &gt; LLM-Modify</strong></li><li><strong>真实issue &gt; LLM生产 &gt; F2P测试 &gt; 固定模板</strong>， F2P测试泄露了答案导致模型跳过复现步骤，反而性能下降。</li></ul></li></ul></li></ul>
-<div class="fig-grid-2">
-<figure><img src="assets/coder-archaeology/fig60.webp" alt="图 60" loading="lazy" decoding="async" /><figcaption><span>图 60</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/coder-archaeology/fig61.webp" alt="效果" loading="lazy" decoding="async" /><figcaption><span>效果</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig58.webp" alt="图 58" loading="lazy" decoding="async" /><figcaption><span>图 58</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<div class="dz-table-card">
+  <div class="dt-hd">SWE-Gym 自采样迭代训练（Moatless 脚手架）· 7B vs 32B 模型消融（EP↓ / RR↑）</div>
+  <div class="dt-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th rowspan="2">Setting</th>
+          <th colspan="2">7B Model</th>
+          <th colspan="2">32B Model</th>
+        </tr>
+        <tr>
+          <th>EP (%, ↓)</th>
+          <th>RR (%, ↑)</th>
+          <th>EP (%, ↓)</th>
+          <th>RR (%, ↑)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Zero-Shot</td><td>56.3%</td><td>7.0%</td><td>24.3%</td><td>19.0%</td></tr>
+        <tr><td>Iteration 1</td><td>29.0%</td><td>9.0%</td><td>18.3%</td><td class="dt-best">19.7%</td></tr>
+        <tr><td><strong>Iteration 2</strong></td><td class="dt-best">23.3%</td><td class="dt-best">10.0%</td><td class="dt-best">9.7%</td><td class="dt-best">19.7%</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="dt-note">数据源自 SWE-Gym 原文（EP = Empty Patch 率，RR = Resolve Rate）：多轮自采样显著压低空补丁率，但在 32B 上 Resolve Rate 迅速触顶（19.0% → 19.7%），暴露纯自采样对困难样本覆盖不足的瓶颈。</div>
 </div>
+<ul><li><strong>SWE-smith</strong>: Scaling Data for Software Engineering Agents<ul><li><strong>背景</strong>：<ul><li><strong>人力成本极高</strong>：为某个 2021 年的 commit 配置执行环境，需要反复调试依赖版本兼容性、系统库、Python 版本等，平均一个仓库就要花数小时甚至数天。据作者描述，SWE-bench 的环境搭建耗费了 10 周人工试错时间。</li><li><strong>存储成本极高</strong>：SWE-bench 的做法是为每个任务实例（每个 commit）单独打一个 Docker 镜像，平均每个镜像 1~3 GB，1000 个任务就需要约 1 TB 存储空间。</li></ul></li><li><strong>方案</strong>：<ul><li><strong>Step1:</strong> 构建仓库级别的环境（历史swebench等是构建commit级别的环境， 需要先找bugs再构建对应环境），若干样本可以公用一个docker镜像环境。</li><li><strong>Step2</strong>: BUG合成<ul><li><strong>LLM生成</strong>：<ul><li><strong>LLM-Modify</strong>: 效果最差，模型生成的bugs的非常刻意。</li><li><strong>LLM-Rewrite</strong>:  某个函数只保留一个函数名和docs，让模型重新生成函数内容。</li></ul></li><li><strong>程序化修改</strong>：基于AST随机变化，例如删除一个条件判断、改变一个运算符、删除 return 语句等。</li><li><strong>BUG合并</strong>：将多个合成的bugs合并在一起，生成更复杂、更难解的任务实例。</li><li><strong>PR 反转（PR Mirror/Invert PRs）</strong>：收集修改了 Python 文件的 Pull Request，用语言模型在当前版本代码库中撤销这些 PR 带来的改动，从而在最新代码上重建历史 bug。这是对 SWE-bench 原始思路的创造性改造——不是回滚 commit，而是让 LM 在最新代码上&quot;逆向应用&quot;PR。</li></ul></li><li><strong>Step3-执行验证：保留</strong>导致至少一个原本通过的测试变为失败（即产生有效的 F2P 测试）的 patch 。</li><li><strong>Step4-Issue生成</strong>：LLM生成issue文本。</li></ul></li><li><strong>消融结论：</strong><ul><li>轨迹越多越好，多样性越强越好（仓库数量）</li><li><strong>PR-Mirror &gt; LLM-Rewrite &gt; Procedural &gt; LLM-Modify</strong></li><li><strong>真实issue &gt; LLM生产 &gt; F2P测试 &gt; 固定模板</strong>， F2P测试泄露了答案导致模型跳过复现步骤，反而性能下降。</li></ul></li></ul></li></ul>
+<figure class="dz3d-fig" id="f-ca-smith">
+  <div class="cvw"><canvas aria-label="SWE-smith 自动化 Bug 合成与 50k 任务实例构建 3D 交互流水线"></canvas><button class="rp" type="button">重播</button></div>
+  <figcaption><b>SWE-smith 自动化 Bug 合成流水线（3D 交互）</b>　基于 128 个 Python 仓库共享 Docker 环境，并行执行 <strong>PR 反转（PR Mirror）</strong>、<strong>LM Rewrite</strong>、<strong>AST 程序化修改</strong> 与 <strong>合并多 Bug</strong>，经 F2P 测试验证并由 LM 合成 Issue，产出 <strong>50k 实例</strong>、训出 SWE-agent-LM-32B（SWE-bench Verified <strong>40.2%</strong> Pass@1）。</figcaption>
+</figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig61.webp" alt="效果" loading="lazy" decoding="async" /><figcaption><span>效果</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 <div class="fig-grid-2">
-<figure><img src="assets/coder-archaeology/fig62.webp" alt="Ablation" loading="lazy" decoding="async" /><figcaption><span>Ablation</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
-<figure><img src="assets/coder-archaeology/fig63.webp" alt="Agent行为分析" loading="lazy" decoding="async" /><figcaption><span>Agent行为分析</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig62.webp" alt="Ablation" loading="lazy" decoding="async" /><figcaption><span>Ablation</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
+<figure class="fig-blend"><img src="assets/coder-archaeology/fig63.webp" alt="Agent行为分析" loading="lazy" decoding="async" /><figcaption><span>Agent行为分析</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure>
 </div>
 <div class="exhibit-card" data-src="assets/coder-archaeology/widgets/w07.html" data-auto="1">
   <div class="exhibit-head">
@@ -1011,5 +1052,509 @@ DefaultAgent._step()
     })();
   </script>
 
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" defer></script>
+  <script src="assets/dz-3d.js" defer></script>
+  <script>
+    window.addEventListener("load", function () {
+      if (!window.DZ3D) return;
+      window.DZ3D.mount({
+        "f-ca-fim": ({ THREE, M, pill, card, pop, box, ss, ease, lerp }) => {
+          const g = new THREE.Group();
+          const plinth = box(11.2, 0.14, 4.1, M.tb); plinth.position.set(0, 0.07, 0.18); g.add(plinth);
+
+          // 3 code segment blocks that physically rearrange in 3D from [Prefix, Middle, Suffix] -> [<PRE>Prefix, <SUF>Suffix, <MID>Middle]
+          const cPre = card("Prefix", "par", 2.35, 0.68, "函数头 / 上文");
+          const cMid = card("Middle", "y",   2.35, 0.68, "待预测补全段");
+          const cSuf = card("Suffix", "sage",2.35, 0.68, "return / 下文");
+          [cPre, cMid, cSuf].forEach((c) => g.add(c));
+
+          // Special token markers appearing in Phase 2
+          const tPre = card("<PRE>", "tok", 0.92, 0.50);
+          const tSuf = card("<SUF>", "tok", 0.92, 0.50);
+          const tMid = card("<MID>", "tok", 0.92, 0.50);
+          tPre.position.set(-4.65, 0.52, 0.2);
+          tSuf.position.set(-1.18, 0.52, 0.2);
+          tMid.position.set( 2.28, 0.52, 0.2);
+          [tPre, tSuf, tMid].forEach((c) => g.add(c));
+
+          const banner = pill("阶段 1：原始代码文件随机切分为 Prefix | Middle | Suffix", null, [
+            "阶段 1：原始代码文件随机切分为 Prefix | Middle | Suffix",
+            "阶段 2：重排为 <PRE> Prefix <SUF> Suffix <MID> Middle"
+          ], 0.78);
+          banner.position.set(0, 4.45, 0);
+          const tagLoss = pill("只对 Middle 预测 · 架构零改动", "key", null, 0.72);
+          tagLoss.position.set(3.95, 1.95, 0.2);
+          const foot = pill("训练时 90% 普通 Causal + 10% FIM（PSM/SPM 混训），生成能力几乎无损", null, null, 0.70);
+          foot.position.set(0, 0.18, 2.38);
+          [banner, tagLoss, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 11.4, cam: [0, 6.4, 15.0], tgt: [0, 1.32, 0.18],
+            up(t) {
+              const p = ease(ss(3.4, 7.2, t));
+              if (t < 3.4) banner.userData.set("阶段 1：原始代码文件随机切分为 Prefix | Middle | Suffix");
+              else banner.userData.set("阶段 2：重排为 <PRE> Prefix <SUF> Suffix <MID> Middle");
+
+              [banner, foot].forEach((q) => pop(q, ss(0.15, 0.45, t)));
+              [cPre, cMid, cSuf].forEach((c, i) => pop(c, ss(0.4 + i * 0.25, 0.8 + i * 0.25, t)));
+
+              // Prefix stays on left, slides slightly to make room for <PRE>
+              cPre.position.set(lerp(-2.75, -2.92, p), 0.62, 0.2);
+              // Suffix arcs OVER Middle to land in center!
+              const arcY = Math.sin(Math.PI * p) * 1.45;
+              const arcZ = -Math.sin(Math.PI * p) * 0.85;
+              cSuf.position.set(lerp(2.75, 0.55, p), 0.62 + arcY, 0.2 + arcZ);
+              // Middle glides smoothly to the right end (behind <MID>)
+              cMid.position.set(lerp(0.0, 4.02, p), 0.62 + Math.sin(Math.PI * p) * 0.35, 0.2 + Math.sin(Math.PI * p) * 0.65);
+
+              [tPre, tSuf, tMid].forEach((c) => pop(c, ss(6.8, 7.3, t)));
+              pop(tagLoss, ss(7.4, 7.8, t));
+            },
+          };
+        },
+
+        "f-ca-topo": ({ THREE, M, pill, card, pop, box, pulse, edge, V, ss, ease, lerp }) => {
+          const g = new THREE.Group();
+          const plinth = box(11.4, 0.14, 4.1, M.tb); plinth.position.set(0, 0.07, 0.18); g.add(plinth);
+
+          // 4 files starting in a 3D scattered dependency DAG, then aligning cleanly into a topological training sequence!
+          const dagPos = [
+            V(-3.4, 1.85, -0.95), // config.py (inDegree 0)
+            V(-0.8, 0.72,  0.95), // db.py (depends on config)
+            V( 1.6, 1.85, -0.85), // api.py (depends on db & config)
+            V( 3.8, 0.72,  0.85), // main.py (depends on api)
+          ];
+          const seqPos = [
+            V(-4.05, 0.68, 0.25),
+            V(-1.35, 0.68, 0.25),
+            V( 1.35, 0.68, 0.25),
+            V( 4.05, 0.68, 0.25),
+          ];
+          const files = [
+            card("① config.py", "sage", 2.05, 0.58, "inDegree = 0"),
+            card("② db.py",     "par",  2.05, 0.58, "import config"),
+            card("③ api.py",    "y",    2.05, 0.58, "import db"),
+            card("④ main.py",   "tok",  2.05, 0.58, "import api"),
+          ];
+          files.forEach((c) => g.add(c));
+
+          // Static DAG reference edges (fade out as cards align into sequence)
+          const dagEdges = [
+            edge(dagPos[0], dagPos[1], 0.032, M.sage, 0.12),
+            edge(dagPos[1], dagPos[2], 0.032, M.par,  0.12),
+            edge(dagPos[0], dagPos[2], 0.024, M.sl,   0.35),
+            edge(dagPos[2], dagPos[3], 0.032, M.y,    0.12),
+          ];
+          dagEdges.forEach((e) => g.add(e.mesh));
+
+          // Sequence concat rail appearing in Phase 2
+          const seqRail = edge(V(-4.05, 0.68, 0.25), V(4.05, 0.68, 0.25), 0.048, M.y, 0);
+          seqRail.mesh.visible = false; g.add(seqRail.mesh);
+          const orb = pulse(0.13, "y"); g.add(orb);
+
+          const banner = pill("阶段 1：抽取仓库级文件 import 依赖，构建有向依赖图", null, [
+            "阶段 1：抽取仓库级文件 import 依赖，构建有向依赖图",
+            "阶段 2：按 argmin(inDegree) 拓扑排序，拼接为跨文件预训练序列"
+          ], 0.80);
+          banner.position.set(0, 4.48, 0);
+          const foot = pill("底层定义在前、调用方在后 + 文件路径注释 → 学会跨文件上下文", null, null, 0.70);
+          foot.position.set(0, 0.18, 2.38);
+          [banner, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 11.4, cam: [0, 6.4, 15.0], tgt: [0, 1.38, 0.18],
+            up(t) {
+              const p = ease(ss(4.2, 7.6, t));
+              if (t < 4.2) banner.userData.set("阶段 1：抽取仓库级文件 import 依赖，构建有向依赖图");
+              else banner.userData.set("阶段 2：按 argmin(inDegree) 拓扑排序，拼接为跨文件预训练序列");
+
+              [banner, foot].forEach((q) => pop(q, ss(0.15, 0.45, t)));
+              files.forEach((c, i) => {
+                pop(c, ss(0.4 + i * 0.25, 0.8 + i * 0.25, t));
+                c.position.lerpVectors(dagPos[i], seqPos[i], p);
+              });
+              dagEdges.forEach((e) => { e.mesh.visible = p < 0.35; });
+              seqRail.mesh.visible = p > 0.75;
+              if (t >= 7.8) {
+                const u = ((t - 7.8) % 2.8) / 2.8;
+                orb.visible = true;
+                orb.position.copy(seqRail.cv.getPoint(ease(u)));
+              } else orb.visible = false;
+            },
+          };
+        },
+
+        "f-ca-lsh": ({ THREE, M, pill, card, pop, box, edge, V, ss, ease }) => {
+          const g = new THREE.Group();
+          const plinth = box(11.4, 0.14, 4.2, M.tb); plinth.position.set(0, 0.07, 0.18); g.add(plinth);
+
+          // Left: 4 source files staggered in Y and Z so all 4 are 100% legible
+          const fPos = [
+            V(-4.15, 1.72, -1.35),
+            V(-4.15, 1.18, -0.45),
+            V(-4.15, 0.64,  0.45),
+            V(-4.15, 0.42,  1.45),
+          ];
+          const inFiles = [
+            card("repoA/util.py", "bad", 1.85, 0.42, "原文件"),
+            card("fork1/util.py", "bad", 1.85, 0.42, "94% 相似"),
+            card("fork2/util.py", "bad", 1.85, 0.42, "91% 相似"),
+            card("core/net.py",   "sage",1.85, 0.42, "独立文件"),
+          ];
+          inFiles.forEach((c, i) => { c.position.copy(fPos[i]); g.add(c); });
+
+          // Middle: 2 LSH Buckets cleanly separated in Y and Z (zero occlusion!)
+          const buck1 = box(1.75, 0.72, 1.05, M.bad);  buck1.position.set(0.0, 1.38, -1.15); g.add(buck1);
+          const buck2 = box(1.75, 0.72, 1.05, M.sage); buck2.position.set(0.0, 0.50,  1.25); g.add(buck2);
+          const tagB1 = pill("LSH 桶 #42（撞桶 3 份）", "bad", null, 0.64); tagB1.position.set(0.0, 2.25, -1.15);
+          const tagB2 = pill("LSH 桶 #87（唯一）", "sage", null, 0.64); tagB2.position.set(0.0, 1.28,  1.25);
+
+          // Right: Clean survivors aligned with their buckets
+          const out1 = card("保留 1 份代表", "y",    2.05, 0.56, "删去 2 份克隆");
+          out1.position.set(4.05, 1.38, -1.15); g.add(out1);
+          const out2 = card("core/net.py",  "sage", 2.05, 0.56, "完整保留");
+          out2.position.set(4.05, 0.50,  1.25); g.add(out2);
+
+          // Connections: first 3 collide into Bucket #42, 4th goes to Bucket #87
+          [0, 1, 2].forEach((i) => g.add(edge(V(-3.2, fPos[i].y, fPos[i].z), V(-0.88, 1.38, -1.15), 0.032, M.bad, 0.14).mesh));
+          g.add(edge(V(-3.2, fPos[3].y, fPos[3].z), V(-0.88, 0.50, 1.25), 0.038, M.sage, 0.10).mesh);
+          g.add(edge(V(0.88, 1.38, -1.15), V(3.0, 1.38, -1.15), 0.044, M.y, 0.08).mesh);
+          g.add(edge(V(0.88, 0.50,  1.25), V(3.0, 0.50,  1.25), 0.044, M.sage, 0.08).mesh);
+
+          const banner = pill("MinHash LSH 近似去重：亚线性 O(n) 过滤 TB 级克隆代码", null, null, 0.80);
+          banner.position.set(0, 4.48, 0);
+          const foot = pill("Shingling → MinHash 签名 → LSH 分桶碰撞 → 每桶仅留 1 份", null, null, 0.70);
+          foot.position.set(0, 0.18, 2.42);
+          [banner, tagB1, tagB2, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 9.6, cam: [0, 6.5, 15.2], tgt: [0, 1.35, 0.18],
+            up(t) {
+              [banner, tagB1, tagB2, foot].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              inFiles.forEach((c, i) => pop(c, ss(0.4 + i * 0.2, 0.8 + i * 0.2, t)));
+              pop(out1, ss(2.6, 3.0, t));
+              pop(out2, ss(3.0, 3.4, t));
+            },
+          };
+        },
+
+        "f-ca-pr": ({ THREE, M, pill, card, pop, box, pulse, edge, V, ss, ease }) => {
+          const g = new THREE.Group();
+          const plinth = box(11.8, 0.14, 4.1, M.tb); plinth.position.set(0, 0.07, 0.12); g.add(plinth);
+
+          // 5 tapering 3D volume blocks showing massive funnel compression 15TB -> 67.3GB
+          const stages = [
+            { x: -4.55, w: 1.55, h: 2.35, d: 2.15, mat: M.sl,   top: "原始池",     sub: "300M PR · 15TB", col: null },
+            { x: -2.25, w: 1.45, h: 1.85, d: 1.75, mat: M.bad,  top: "15条规则",   sub: "7 PR + 8 文件",   col: "bad" },
+            { x:  0.00, w: 1.45, h: 1.40, d: 1.40, mat: M.y,    top: "质量截断",   sub: "80行 / 1K字符",   col: "key" },
+            { x:  2.25, w: 1.45, h: 1.02, d: 1.12, mat: M.par,  top: "匿名子采样", sub: "单仓 ≤100 PR",    col: null },
+            { x:  4.55, w: 1.50, h: 0.72, d: 0.90, mat: M.sage, top: "最终 PR 集", sub: "3.3M · 67.3GB",   col: "sage" },
+          ];
+          const vols = [];
+          const tags = [];
+          stages.forEach((s) => {
+            const b = box(s.w, s.h, s.d, s.mat);
+            b.position.set(s.x, 0.14 + s.h / 2, 0.05);
+            g.add(b); vols.push(b);
+            const t1 = pill(s.top, s.col, null, 0.66);
+            t1.position.set(s.x, 0.14 + s.h + 0.52, 0.05);
+            g.add(t1); tags.push(t1);
+            const t2 = pill(s.sub, null, null, 0.56);
+            t2.position.set(s.x, 0.18, 1.58);
+            g.add(t2); tags.push(t2);
+          });
+
+          const bridges = [];
+          const orbs = [];
+          for (let i = 0; i < 4; i++) {
+            const a = stages[i], b = stages[i + 1];
+            const e = edge(V(a.x + a.w / 2, 0.14 + a.h * 0.55, 0.05), V(b.x - b.w / 2, 0.14 + b.h * 0.55, 0.05), 0.04, i === 3 ? M.sage : M.y, 0.16);
+            g.add(e.mesh); bridges.push(e);
+            const o = pulse(0.11, i === 3 ? "sage" : "y"); g.add(o); orbs.push(o);
+          }
+
+          const banner = pill("StarCoder2 PR 六级清洗漏斗：15TB → 67.3GB（保留率 ~1.1%）", null, null, 0.78);
+          banner.position.set(0, 4.45, 0);
+          const foot = pill("GHArchive 事件元数据 + Software Heritage 真实 diff · 剔除 bot 与超大仓库垄断", null, null, 0.68);
+          foot.position.set(0, 0.16, 2.38);
+          [banner, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 10.0, cam: [0, 6.2, 15.2], tgt: [0, 1.38, 0.15],
+            up(t) {
+              [banner, foot].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              vols.forEach((v, i) => pop(v, ss(0.4 + i * 0.35, 0.8 + i * 0.35, t)));
+              tags.forEach((tg, i) => pop(tg, ss(0.55 + Math.floor(i / 2) * 0.35, 0.95 + Math.floor(i / 2) * 0.35, t)));
+              orbs.forEach((o, i) => {
+                const u = ((t - 1.5 - i * 0.45) % 2.4 + 2.4) % 2.4 / 2.4;
+                if (t > 1.5 + i * 0.45) { o.visible = true; o.position.copy(bridges[i].cv.getPoint(ease(u))); }
+                else o.visible = false;
+              });
+            },
+          };
+        },
+
+        "f-ca-qwen": ({ THREE, M, pill, card, pop, box, pulse, edge, V, ss, ease }) => {
+          const g = new THREE.Group();
+          const plinth = box(11.6, 0.14, 4.3, M.tb); plinth.position.set(0, 0.07, 0.12); g.add(plinth);
+
+          // Back/upper track: 4-stage pipeline
+          const pCards = [
+            card("Qwen2.5 基座",  "tok",  2.05, 0.64, "通用语言底座"),
+            card("文件级预训练",  "sage", 2.25, 0.64, "5.2T · 8K ctx"),
+            card("仓库级预训练",  "par",  2.25, 0.64, "300B · 32K→128K"),
+            card("指令与专家对齐","y",    2.15, 0.64, "SFT + DPO"),
+          ];
+          const px = [-4.35, -1.48, 1.48, 4.35];
+          pCards.forEach((c, i) => { c.position.set(px[i], 1.72, -0.82); g.add(c); });
+
+          const links = [];
+          const orbs = [];
+          for (let i = 0; i < 3; i++) {
+            const e = edge(V(px[i] + 1.08, 1.72, -0.82), V(px[i + 1] - 1.08, 1.72, -0.82), 0.044, M.y, 0.12);
+            g.add(e.mesh); links.push(e);
+            const o = pulse(0.12, "y"); g.add(o); orbs.push(o);
+          }
+
+          // Front showcase: Optimal 5.5T data ratio (70% Code, 20% Text, 10% Math) as physical proportional 3D blocks
+          const bCode = box(5.40, 0.56, 0.82, M.sage); bCode.position.set(-1.35, 0.42, 1.12); g.add(bCode);
+          const bText = box(1.56, 0.56, 0.82, M.sl);   bText.position.set( 2.25, 0.42, 1.12); g.add(bText);
+          const bMath = box(0.84, 0.56, 0.82, M.y);    bMath.position.set( 3.58, 0.42, 1.12); g.add(bMath);
+
+          const tCode = pill("代码 70%（92语言+合成）", "sage", null, 0.62); tCode.position.set(-1.35, 1.08, 1.12);
+          const tText = pill("自然语言 20%", null, null, 0.60);              tText.position.set( 2.25, 1.08, 1.12);
+          const tMath = pill("数学 10%", "key", null, 0.60);                 tMath.position.set( 3.85, 1.08, 1.12);
+
+          const banner = pill("Qwen2.5-Coder 三阶段跃迁与 5.5T 最优配比（7 : 2 : 1）", null, null, 0.80);
+          banner.position.set(0, 4.42, 0);
+          const foot = pill("FIM 填空 + YaRN 128K 长文扩展 + 多语言专家协作 + 10-gram 去污染", null, null, 0.68);
+          foot.position.set(0, 0.16, 2.42);
+          [banner, foot, tCode, tText, tMath].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 9.6, cam: [0, 6.4, 15.0], tgt: [0, 1.32, 0.15],
+            up(t) {
+              [banner, foot].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              pCards.forEach((c, i) => pop(c, ss(0.35 + i * 0.32, 0.75 + i * 0.32, t)));
+              [bCode, bText, bMath].forEach((b, i) => pop(b, ss(1.8 + i * 0.25, 2.2 + i * 0.25, t)));
+              [tCode, tText, tMath].forEach((tg, i) => pop(tg, ss(2.0 + i * 0.25, 2.4 + i * 0.25, t)));
+              orbs.forEach((o, i) => {
+                const u = ((t - 1.6 - i * 0.5) % 2.4 + 2.4) % 2.4 / 2.4;
+                if (t > 1.6 + i * 0.5) { o.visible = true; o.position.copy(links[i].cv.getPoint(ease(u))); }
+                else o.visible = false;
+              });
+            },
+          };
+        },
+
+        "f-ca-train": ({ THREE, M, pill, card, pop, box, pulse, edge, V, ss, ease }) => {
+          const g = new THREE.Group();
+          const plinth = box(11.6, 0.14, 4.1, M.tb); plinth.position.set(0, 0.07, 0.12); g.add(plinth);
+
+          // 4-stage staircase: Context & Data Quality rise while LR anneals down!
+          const steps = [
+            { x: -4.15, w: 2.05, h: 0.75, mat: M.sage, title: "① 预热 1T",     sub: "LR 3e-4 · 8K",       lrY: 2.95 },
+            { x: -1.40, w: 2.35, h: 1.35, mat: M.par,  title: "② 常规 4T",     sub: "LR 3e-4 · 8K",       lrY: 2.95 },
+            { x:  1.45, w: 2.05, h: 2.00, mat: M.y,    title: "③ CPT-1 400B", sub: "LR 9.5e-5 · 32K",    lrY: 2.15 },
+            { x:  4.15, w: 2.05, h: 2.65, mat: M.y,    title: "④ CPT-2 600B", sub: "LR 3e-5 · 精华注入", lrY: 1.40 },
+          ];
+          const bars = [];
+          const labels = [];
+          steps.forEach((s) => {
+            const b = box(s.w, s.h, 1.35, s.mat);
+            b.position.set(s.x, 0.14 + s.h / 2, 0.15);
+            g.add(b); bars.push(b);
+            const t1 = pill(s.title, s.h > 1.8 ? "key" : null, null, 0.66);
+            t1.position.set(s.x, 0.14 + s.h + 0.55, 0.15);
+            g.add(t1); labels.push(t1);
+            const t2 = pill(s.sub, null, null, 0.58);
+            t2.position.set(s.x, 0.18, 1.50);
+            g.add(t2); labels.push(t2);
+          });
+
+          // Annealing LR curve behind the bars (high crimson -> low emerald)
+          const lrEdges = [];
+          for (let i = 0; i < 3; i++) {
+            const e = edge(V(steps[i].x, steps[i].lrY, -1.10), V(steps[i + 1].x, steps[i + 1].lrY, -1.10), 0.048, M.bad, 0.06);
+            g.add(e.mesh); lrEdges.push(e);
+          }
+          const lrTag = pill("学习率退火曲线：3e-4 → 3e-5", "bad", null, 0.64);
+          lrTag.position.set(-1.35, 3.45, -1.10); g.add(lrTag);
+          const orb = pulse(0.13, "bad"); g.add(orb);
+
+          const banner = pill("Seed-Coder 8.2B · 6T Tokens 四阶段课程训练（8K → 32K）", null, null, 0.80);
+          banner.position.set(0, 4.48, 0);
+          const foot = pill("Llama 3 架构（GQA 32Q/8KV）· 尾声低 LR 集中投喂高质量数据 · SPM 优于 PSM", null, null, 0.68);
+          foot.position.set(0, 0.16, 2.38);
+          [banner, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 9.8, cam: [0, 6.2, 15.2], tgt: [0, 1.55, 0.10],
+            up(t) {
+              [banner, foot, lrTag].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              bars.forEach((b, i) => pop(b, ss(0.4 + i * 0.35, 0.8 + i * 0.35, t)));
+              labels.forEach((lb, i) => pop(lb, ss(0.6 + Math.floor(i / 2) * 0.35, 1.0 + Math.floor(i / 2) * 0.35, t)));
+              if (t > 1.8) {
+                const seg = ((t - 1.8) * 0.55) % 3;
+                const idx = Math.floor(seg);
+                orb.visible = true;
+                orb.position.copy(lrEdges[idx].cv.getPoint(ease(seg - idx)));
+              } else orb.visible = false;
+            },
+          };
+        },
+
+        "f-ca-agent": ({ THREE, M, pill, card, pop, box, pulse, edge, V, ss, ease }) => {
+          const g = new THREE.Group();
+          const plinth = box(11.6, 0.14, 4.4, M.tb); plinth.position.set(0, 0.07, 0.12); g.add(plinth);
+
+          const cIssue = card("GitHub Issue", "tok",  2.05, 0.58, "自然语言任务描述");
+          cIssue.position.set(-4.35, 2.05, -0.75); g.add(cIssue);
+
+          const cLLM = card("LLM · ReAct",    "par",  2.75, 0.78, "Think → Act → Observe");
+          cLLM.position.set(0.0, 2.15, -0.75); g.add(cLLM);
+
+          const cPatch = card("Patch · F2P",  "sage", 2.15, 0.62, "提交修改并通过测试");
+          cPatch.position.set(4.35, 2.05, -0.75); g.add(cPatch);
+
+          // 3 tool stations fanned cleanly on the front arc
+          const tBash = card("bash terminal", "y",    2.25, 0.56, "执行命令 · 运行测试");
+          const tEdit = card("file editor",   "y",    2.25, 0.56, "查看 · 修改源码");
+          const tFind = card("search",        "y",    2.15, 0.56, "grep / find 定位");
+          tBash.position.set(-3.35, 0.60, 1.30);
+          tEdit.position.set( 0.00, 0.60, 1.55);
+          tFind.position.set( 3.35, 0.60, 1.30);
+          [tBash, tEdit, tFind].forEach((c) => g.add(c));
+
+          // Entry & exit rails
+          g.add(edge(V(-3.28, 2.05, -0.75), V(-1.42, 2.15, -0.75), 0.042, M.sl, 0.08).mesh);
+          const eExit = edge(V(1.42, 2.15, -0.75), V(3.25, 2.05, -0.75), 0.046, M.sage, 0.10);
+          g.add(eExit.mesh);
+
+          // Bidirectional Act (gold down) + Observe (emerald back up) arcs between LLM & tools
+          const toolsPos = [V(-3.35, 0.88, 1.12), V(0.0, 0.88, 1.32), V(3.35, 0.88, 1.12)];
+          const actEdges = [], obsEdges = [];
+          toolsPos.forEach((tp, i) => {
+            const dx = (i - 1) * 0.55;
+            const ea = edge(V(dx - 0.16, 1.76, -0.58), V(tp.x - 0.16, tp.y, tp.z), 0.036, M.y, 0.22);
+            const eo = edge(V(tp.x + 0.16, tp.y, tp.z), V(dx + 0.16, 1.76, -0.58), 0.036, M.sage, -0.22);
+            g.add(ea.mesh); g.add(eo.mesh);
+            actEdges.push(ea); obsEdges.push(eo);
+          });
+
+          const orbAct = pulse(0.12, "y");    g.add(orbAct);
+          const orbObs = pulse(0.12, "sage"); g.add(orbObs);
+          const orbOut = pulse(0.12, "sage"); g.add(orbOut);
+
+          const banner = pill("OpenHands 自由度 ReAct 闭环：推理 → 调用工具 → 观察反馈", null, null, 0.78);
+          banner.position.set(0, 4.45, 0);
+          const foot = pill("金色脉冲 = Act（调用工具）· 墨绿脉冲 = Observe（回注观测）· 多轮迭代收敛为 Patch", null, null, 0.68);
+          foot.position.set(0, 0.16, 2.48);
+          [banner, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 10.5, cam: [0, 6.5, 15.2], tgt: [0, 1.35, 0.18],
+            up(t) {
+              [banner, foot].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              pop(cIssue, ss(0.35, 0.75, t));
+              pop(cLLM,   ss(0.65, 1.05, t));
+              [tBash, tEdit, tFind].forEach((c, i) => pop(c, ss(1.0 + i * 0.25, 1.4 + i * 0.25, t)));
+              pop(cPatch, ss(2.2, 2.6, t));
+
+              if (t > 1.8) {
+                const cycle = ((t - 1.8) / 2.2);
+                const idx = Math.floor(cycle) % 3;
+                const u = cycle - Math.floor(cycle);
+                if (u < 0.5) {
+                  orbAct.visible = true; orbObs.visible = false;
+                  orbAct.position.copy(actEdges[idx].cv.getPoint(ease(u * 2)));
+                } else {
+                  orbAct.visible = false; orbObs.visible = true;
+                  orbObs.position.copy(obsEdges[idx].cv.getPoint(ease((u - 0.5) * 2)));
+                }
+                const uo = ((t - 2.6) % 2.8 + 2.8) % 2.8 / 2.8;
+                orbOut.visible = t > 2.6;
+                if (orbOut.visible) orbOut.position.copy(eExit.cv.getPoint(ease(uo)));
+              } else {
+                orbAct.visible = orbObs.visible = orbOut.visible = false;
+              }
+            },
+          };
+        },
+
+        "f-ca-smith": ({ THREE, M, pill, card, pop, box, pulse, edge, V, ss, ease }) => {
+          const g = new THREE.Group();
+          const plinth = box(11.8, 0.14, 4.4, M.tb); plinth.position.set(0, 0.07, 0.15); g.add(plinth);
+
+          // Stage 1 (far left): Shared repo-level Docker env
+          const cEnv = card("128 Python 仓库", "tok", 2.05, 0.72, "共享 Docker 环境");
+          cEnv.position.set(-4.55, 1.35, 0.05); g.add(cEnv);
+
+          // Stage 2 (mid-left): 4 parallel bug-synthesis lanes staggered cleanly in Y and Z
+          const lanes = [
+            { name: "PR 反转 (最优)", sub: "LM 撤销真实 PR",  y: 2.25, z: -1.35, col: "sage" },
+            { name: "LM Rewrite",     sub: "重实现函数体",     y: 1.55, z: -0.45, col: "par"  },
+            { name: "AST 程序化修改", sub: "删条件 / 改运算符", y: 0.90, z:  0.48, col: "par"  },
+            { name: "合并多 Bug",     sub: "叠加复杂缺陷",     y: 0.45, z:  1.42, col: "tok"  },
+          ];
+          const lCards = [];
+          const inEdges = [], outEdges = [];
+          lanes.forEach((ln) => {
+            const c = card(ln.name, ln.col, 2.05, 0.44, ln.sub);
+            c.position.set(-1.35, ln.y, ln.z);
+            g.add(c); lCards.push(c);
+            const ei = edge(V(-3.48, 1.35, 0.05), V(-2.40, ln.y, ln.z), 0.03, M.sl, 0.10);
+            const eo = edge(V(-0.30, ln.y, ln.z), V( 1.00, 1.35, 0.05), 0.032, ln.col === "sage" ? M.sage : M.par, 0.10);
+            g.add(ei.mesh); g.add(eo.mesh);
+            inEdges.push(ei); outEdges.push(eo);
+          });
+
+          // Stage 3 (mid-right): F2P verification + LM Issue synthesis
+          const cF2P = card("F2P 执行验证", "y", 2.05, 0.68, "保留真实失败单测");
+          cF2P.position.set(2.05, 1.35, 0.05); g.add(cF2P);
+
+          // Stage 4 (far right): 50k tasks -> SWE-agent-LM-32B
+          const cOut = card("50k 任务实例", "sage", 2.05, 0.72, "Verified 40.2%");
+          cOut.position.set(4.68, 1.35, 0.05); g.add(cOut);
+
+          const eFinal = edge(V(3.10, 1.35, 0.05), V(3.62, 1.35, 0.05), 0.048, M.sage, 0.08);
+          g.add(eFinal.mesh);
+
+          const orbs = [0, 1, 2, 3].map((i) => { const o = pulse(0.10, i === 0 ? "sage" : "y"); g.add(o); return o; });
+          const orbEnd = pulse(0.12, "sage"); g.add(orbEnd);
+
+          const banner = pill("SWE-smith 流水线：仓库级复用环境 → 四路 Bug 合成 → F2P 验真", null, null, 0.78);
+          banner.position.set(0, 4.48, 0);
+          const foot = pill("效果排序：PR-Mirror > LM-Rewrite > Procedural > LM-Modify · 5,016 轨迹训出 32B 开源 SOTA", null, null, 0.66);
+          foot.position.set(0, 0.16, 2.48);
+          [banner, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 10.2, cam: [0, 6.4, 15.6], tgt: [0, 1.35, 0.15],
+            up(t) {
+              [banner, foot].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              pop(cEnv, ss(0.35, 0.75, t));
+              lCards.forEach((c, i) => pop(c, ss(0.75 + i * 0.22, 1.15 + i * 0.22, t)));
+              pop(cF2P, ss(1.85, 2.25, t));
+              pop(cOut, ss(2.35, 2.75, t));
+              orbs.forEach((o, i) => {
+                if (t > 1.8) {
+                  const u = ((t - 1.8 + i * 0.55) % 2.6) / 2.6;
+                  o.visible = true;
+                  if (u < 0.5) o.position.copy(inEdges[i].cv.getPoint(ease(u * 2)));
+                  else o.position.copy(outEdges[i].cv.getPoint(ease((u - 0.5) * 2)));
+                } else o.visible = false;
+              });
+              if (t > 2.6) {
+                const u = ((t - 2.6) % 2.0) / 2.0;
+                orbEnd.visible = true;
+                orbEnd.position.copy(eFinal.cv.getPoint(ease(u)));
+              } else orbEnd.visible = false;
+            },
+          };
+        },
+      });
+    });
+  </script>
 </body>
 </html>

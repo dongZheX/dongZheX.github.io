@@ -305,6 +305,7 @@
       .article-content .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; vertical-align: middle; }
     }
 </style>
+  <link rel="stylesheet" href="assets/dz-3d.css?v=2" />
 </head>
 <body>
   <div class="read-progress" id="read-progress" aria-hidden="true"></div>
@@ -323,10 +324,14 @@
         <h1>目前看的GNN论文的一些总结</h1>
         <p class="lede">组会整理版图神经网络综述笔记：为什么需要 GNN、发展脉络、Basic Model、理论分析、效率优化、图池化 Pooling、实验与开放问题。</p>
         <div class="date-ledger"><span>首发日期：2020-04-13</span><span>·</span><span>更新日期：2021-08-06</span><span>·</span><span>原文：<a href="https://zhuanlan.zhihu.com/p/129308686" target="_blank" rel="noopener noreferrer">知乎专栏 ↗</a></span></div>
+        <div class="paper-note-banner">
+          <div class="pnb-head"><span class="pnb-badge">论文综述笔记</span><span class="pnb-disclaimer">本文为组会整理的公开 GNN 论文综述与学习笔记，文中模型与定理均归属原作者</span></div>
+          <div class="pnb-meta">涵盖经典工作：GCN（Kipf &amp; Welling, ICLR 2017）、GraphSAGE（Hamilton et al., NeurIPS 2017）、MPNN（Gilmer et al., ICML 2017）、GIN（Xu et al., ICLR 2019）、DiffPool（Ying et al., NeurIPS 2018）、FastGCN / LADIES / Cluster-GCN 及《深入浅出图神经网络》。</div>
+        </div>
       </header>
 
       <div class="article-content">
-<p>最近组会轮到我讲了，打算讲一下目前看的一些GNN论文以及该方向的一些重要思想，其中有借鉴论文[1]、[2]的一些观点和《深入浅出图神经网络：GNN原理解析》一书中的观点。其中可能有一些不准确和不全面的地方，欢迎大家指出。</p><h2 id="h-1">1.为什么我们需要图神经网络：</h2><figure><img alt="图 1" decoding="async" loading="lazy" src="assets/gnn-papers-summary/fig01.webp"/><figcaption><span>图 1</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>        当前，深度学习技术已经在语音识别、机器翻译、图像分析和计算机视觉等方向取得了重要成果，之所以CNN、RNN等模型能够在图像、音频等处理中取得很好地效果，其一个重要原因是：图像、音频等数据都可以很好地在欧氏空间中进行表示，并且以规则的<b>栅栏结构</b>呈现，CNN等可以很自然的在这些数据上进行操作。</p><p>       而也有很多数据，如社交网络数据、生物化学图结构和引文网络等，这些只能在<b>非欧空间</b>中表示，图（Graph）是其中一个典型的表示方式。</p><p>      图结构数据的表示一般是不规则，<b>传统的CNN等模型无法直接运用在图数据上</b>，所以需要在图上重新定义卷积操作。其中要着重考虑感受野如何定义，节点的顺序性如何定义，如何进行池化操作等等，这方面大家可以参考论文论文[3]，其中有比较详细的讨论。</p><h2 id="h-2">2.图神经网络发展的一些历史</h2><figure><img alt="图 2" decoding="async" loading="lazy" src="assets/gnn-papers-summary/fig02.webp"/><figcaption><span>图 2</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>      ①最早的图神经网络是Network Embedding的形式，它的核心思想是通过表征学习的方式，在保持当前空间一些几何特性的前提下，把数据转换到一个低维的、更加有判别能力的空间。常见的方法有LLE、DeepWalk、SNE、Graph Factorization等方法。更多可以参考，这篇知乎（谢谢该作者）：</p><a href="https://zhuanlan.zhihu.com/p/62629465" rel="noopener noreferrer" target="_blank"><span class="invisible">https://</span><span class="visible">zhuanlan.zhihu.com/p/62</span><span class="invisible">629465</span><span class="ellipsis"></span></a><p>      这方面强烈建议看一下<b>DeepWalk</b>这篇论文，是network embedding中非常重的一篇论文，该方法借鉴NLP的思想，使用random walk和SkipGram来提取社交网络数据中的结构信息。</p><p>     这些方法的通病是对那些拥有节点特征的数据不感冒，有些方法加入节点特征的处理，但其实效果都不是特别好。</p><p>      ②在之后出现了Recurrent graph neural networks，这种方法的主要思想是假设一个节点不断地与邻居节点交换信息直到达到一个平衡，其大多借鉴了LSTM、GRU这些RNN模型，然后改进并运用到 图数据上，这方面我没有具体看过论文。大家如果有兴趣可以参考论文[1]，然后再去查看相关论文。</p><p>     ③在2013年nips上，论文[4]提出使用图信号处理技术来定义谱图卷积，其核心思想是通过图傅里叶变换将图信号从空间域转换到频域，进而在频域上定义图卷积操作，其具体操作可以可以参考这篇知乎：</p><a href="https://www.zhihu.com/question/54504471/answer/332657604" rel="noopener noreferrer" target="_blank">如何理解 Graph Convolutional Network（GCN）？</a><p>我们直接看结果：</p><figure><img alt="图 3" decoding="async" loading="lazy" src="assets/gnn-papers-summary/fig03.webp"/><figcaption><span>图 3</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>图 3 上方的第一行式子就是对图数据x进行的谱图卷积操作，其中U代表拉普拉斯矩阵的特征向量，Lambda表示拉普拉斯矩阵的特征值矩阵，拉普拉斯矩阵是对称矩阵，所以他一定可以进行对角化。</p><p>$g_{\theta}(\Lambda)$ 表示图卷积的卷积核，最初始的卷积核定义有两种形式</p><ol><li>第一种为图3左下角形式为一个拥有N（节点数）个参数的对角阵，这种形式比较简单，但是会遇到几个问题：（i）参数数量与图节点数量挂钩，在处理大图时会产生参数过多的问题（ii）解释性极差;（iii）需要计算特征向量，并进行多次矩阵乘法，计算复杂度高。</li><li>为了解决1中的问题，提出了第二种图3右下角的形式，这种形式看似复杂，但是可以通过对角化性质进行化简成：</li></ol><figure class="fig-natural"><img alt="图 04" decoding="async" loading="lazy" src="assets/gnn-papers-summary/fig04.webp"/><figcaption><span>图 04</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>    这是式子中，对于每个K只有一个参数，L的j次幂可以表示节点的j阶连通性，这也带来了较好的解释性：中心<b>节点聚合其K阶邻居的信息，</b>所以K可以理解为感受野，且参数数量等于K（一般K很小，例如K=2）。但是这个卷积核形式带来一些问题如：需要计算L的幂，造成了较高的计算复杂度。</p><p>    自此GNN变得可以一边提取结构特征、一边提取节点特征。</p><h2 id="h-3">3. Basic Model</h2><figure><img alt="图 4" decoding="async" loading="lazy" src="assets/gnn-papers-summary/fig05.webp"/><figcaption><span>图 4</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>论文[5]提出了ChebNet（图4左侧），该模型对于图卷积的改进在于使用<b>切比雪夫多项式</b>来近似计算拉普拉斯矩阵的幂运算，原来的幂运算可以通过递归的形式来求得，简化了运算。</p><p>论文[6]是图卷积领域一篇非常经典的论文，将图卷积应用于半监督学习中。我们这里不讨论其半监督学习的方法。该论文在论文[5]的基础上进行了<b>一阶近似</b>，即每次卷积操作只对节点的一阶邻居进行信息聚合，并且省略了部分参数。除此之外，作者在层与层之间加入了线性变化矩阵和激活函数的操作，并使用<b>softmax和交叉熵损失</b>完成节点分类任务。图4右侧展示了模型的核心计算公式，可以看到卷积核几乎消失了。论文[1]中也因此称该论文为连接谱图卷积和空间域卷积的桥梁。除此之外，该式中的 $\hat{A}$ 为经过标准化和<b>增加自连接</b>的拉普拉斯矩阵，可以起到稳定计算的作用。具体细节可以查询具体论文。</p><p>值得一提的是，<b>从半监督的角度来看这篇论文，</b>也可以解释为使用图卷积提取结构信息来达到使用少量标签数据完成节点分类任务的目的。但是这篇论文在半监督上做的并不是特别好，我在做实验的时候发现模型对于标签数据的依赖性还是很大的，当减少训练集的标签数据时，模型效果会明显的下降。所以现在半监督领域有许多改进CN的工作，想办法用更少的标签来训练GCN，这些论文一个通常的特征就是做实验的时候会摆出训练集的分割比。</p><p><b>目前提到的方法存在着很多问题：</b></p><ul><li>无法进行分批训练，其原因是$\hat{A}$的存在，无法对分批的数据完成运算，这也对应了该方法的灵活性差，无法处理大图。</li><li>模型基于transductive，即在训练过程中，测试集的数据也有参与，这造成模型的泛化能力很差。</li><li>无法通过加深网络层数来加强网络，这是GNN领域的一个重要问题。Shallow or Deep？这方面在文末会顺带一提，相关论文也非常之多。</li></ul><p>基于以上前两个两个比较致命的缺点，研究者使用空间域卷积来解决。空间域卷积的论文也比较多：DCNN(扩散卷积)、GraphSage、GAT(基于self-attention)、LGCN(邻居采样+top-k selection+ 1DCNN)等等，其实后面讲的模型都是空间域卷积，有比较有代表性的模型即GraphSAGE：</p><figure><img alt="图 5" decoding="async" loading="lazy" src="assets/gnn-papers-summary/fig06.webp"/><figcaption><span>图 5</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>该模型指出，以前的模型的目标是为每个不同的节点学习到一个唯一的Embedding，这导致模型的可扩展性很差。本论文[7]提出GraphSAGE将目标定于学习聚合器，聚合器的任务在于完成邻居节点的信息聚合，因此GraphSAGE不会因为新节点的加入而造成模型无法工作。除此之外，GraphSAGE支持分批训练。</p><p>如图5，该模型的工作步骤可以分为：</p><ul><li>分批采样若干源节点，对于其中一个中心节点来说，首先对其一阶邻居采样固定数目个节点，若感受野为2，则在对中心节点的每个一阶邻居的邻居节点进行固定数目的采样，采样数目为超参数。一般感受野的大小K=2.</li><li>采样结束后，对节点的邻居节点进行聚合，其聚合方式应该具有排列不变性，作者提供了三种：（i）mean，（ii）max, （iii）lstm，其中mean的聚合方式让模型近似等价于论文[6]，lstm不具有排列不变性。</li><li>中心节点的K阶邻域聚合完毕后，通过concat或sum的形式两者进行融合，获得最后的embdding，然后用于半监督学习或者无监督学习。</li></ul><p>其分批算法流程可以表示为：</p><figure class="fig-natural"><img alt="图 6" decoding="async" loading="lazy" src="assets/gnn-papers-summary/fig07.webp"/><figcaption><span>图 6</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>具体的算法细节，大家可以参考源码，这篇论文十分适合落地。</p><p>值得一提，这篇论文也存在着一定的缺陷，后面会提到。</p><p> 下面在分别讲一下几个重要的研究方向，分类可能不太对，大家凑活着看。</p><h2 id="h-4">3. Analysis</h2><figure><img alt="图 7" decoding="async" loading="lazy" src="assets/gnn-papers-summary/fig08.webp"/><figcaption><span>图 7</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>论文[8]提出了一种描述GNN的通用框架即信息传递机制。其核心思想很简单，通过中心节点、其一个邻接节点和它们之间的边信息生成一个信息M，然后将中心节点能生成的所有信息加和得到m，然后将该信息传递给中心节点做一个融合得到新的Embedding。若是做图分类任务，则再加入一个Readout层来做一个全局的池化。其实这种思想在论文[9]中也有提高过。</p><p>作者认为大家的模型都应该按照他的框架来，红红火火恍恍惚惚红红火火\(^o^)/~。</p><p>在通用框架方面，还有非常多的代表性论文，Relational Inductive Biases, Deep Learning, and Graph Networks.arxiv 2018.<a href="https://arxiv.org/pdf/1806.01261.pdf" rel="noopener noreferrer" target="_blank">paper</a>，这篇论文中也提出了非常多的框架。</p><figure><img alt="图 8" decoding="async" loading="lazy" src="assets/gnn-papers-summary/fig09.webp"/><figcaption><span>图 8</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>论文[10]探讨了<b>什么样的模型能够有更强大的表达能力</b>。早在GraphSAGE中，作者就提出了空间域卷积的操作与Weisfeiler-Lehman test十分相似, WL test的流程如下：</p><ol><li>聚合节点的节点与他们邻居节点的标签。</li><li>对聚合结束后的新标签进行hash操作。</li><li>迭代1、2几次，观察标签的分布来判断图是否同构。</li></ol><p>如图8中间的图所示，GNN的聚合和WL test都能得到一个类似树的结构，作者认为拥有不同子树的根节点应该拥有不同的Embedding。</p><p>这就引出了作者的一个理论：</p><figure><img alt="图 9" decoding="async" loading="lazy" src="assets/gnn-papers-summary/fig10.webp"/><figcaption><span>图 9</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>简单一点说，聚合函数f、 $\Phi$ 、readout的函数映射是<b>单射</b>的。</p><p>作者据此，设计了一种能够发挥最大表达能力的模型，即图8最下方的模型。该模型聚合函数使用了加和（作者在论文中对比了mean、max和sum的优劣），$\Phi$使用了MLP，readout使用了跨层级的加和操作。</p><figure><img alt="图 10" decoding="async" loading="lazy" src="assets/gnn-papers-summary/fig11.webp"/><figcaption><span>图 10</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>论文[11] 探讨了强大的图神经网络的必要性问题，作者在文中去除了那些复杂的聚合操作，之加入一些线性变化和激活函数，在readout层使用MLP来增强网络。</p><p>网络的输入数据有进行更改，其数据位节点度、节点信息，节点K接邻居信息的concat结果，可以认为作者仅仅通过在输入数据中加入<b>度信息</b>和邻居信息，而用线性变化和激活函数代替邻域节点聚合操作仍能在图分类任务上取得很好地效果。（后面有篇论文特别强调了度信息的重要性）。从这点看来，图神经网络应该是什么样的还处于混沌状态。我们怎么才能更加有效地、更加高效率的获取<b>数据中的结构信息</b>呢。</p><h2 id="h-5">4 Efficiency</h2><p>图神经网络领域还有一个关于模型效率的方向。</p><figure><img alt="图 11" decoding="async" loading="lazy" src="assets/gnn-papers-summary/fig12.webp"/><figcaption><span>图 11</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>首先引入一个概念<b>Embedding utilization，</b>该概念最早提出在论文[12]中。如果一个节点在l层中被采样计算，并且在l+1层重复利用u次，我们说节点利用率为u。这个指标可以很好地衡量模型的时间复杂度，embedding utilization跟采样图中边数量成正比。</p><p>这里说一个事实，虽然GraphSAGE采用了分批训练极大地提升了模型的的收敛速度，但是其每个epoch的时间却比FullGCN[6]要慢很多，这用Embedding utilization可以很好地解释。</p><p>可以很容易的想到，在GraphSAGE中的u是很小的，这一层采样的节点在下一层也被采样的几率是不大的。而对于FullGCN这种全采样的方法，u是节点度的平均值，很明显要大于GraphSAGE，所以GraphSAGE的per-epoch time要更长。</p><p>接下来介绍几种重要的采样方式：</p><figure><img alt="图 12" decoding="async" loading="lazy" src="assets/gnn-papers-summary/fig13.webp"/><figcaption><span>图 12</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><ol><li>Node-wise：其代表就是GraphSAGE，每次采样中心节点固定数目的邻居节点，这种方法面临的问题是，当网络层数变深时，模型的<b>复杂程度指数增加</b>。</li><li>Layer-wise：该方法进行层间独立采样，在每一层中都单独采样固定数目的节点，这样就不会有指数级的复杂度，并且采样遵循<b>重要性采样</b>方法（具体见论文[13]、[14]）。这种方法面临的问题是，节点间的关系可能很稀疏，导致模型的效果下降。</li><li>Layer-wise x Node-wise: 论文[15]提出一种方法，在层间独立采样的基础上，在第一层采样固定数目节点，然后下一层的采样在第一层所有节点的邻居节点中采样固定数目节点，这样可以同时减少复杂度、减弱稀疏。</li><li>基于图划分：论文[15]提出了一种基于图划分的方式，首先使用METIS划分算法对图进行划分，划分结果趋向于拥有更多的边，然后在这个图划分中完成图卷积操作可以有效提升节点利用率。有一个问题，划分之间的关系很可能损失掉，这会导致模型性能下降，作者采用将多个划分合并的方法来减弱这种趋势。</li></ol><p>这个研究领域的成果其实并不是具体的模型，而是一种训练方法，这是需要注意的。</p><h2 id="h-6">5.Pooling</h2><p>对应于传统深度学习中的pooling，GNN中也有池化操作，这方面我看的论文不是很多，简单介绍一下。Pooling常用于图分类任务中。</p><figure><img alt="图 13" decoding="async" loading="lazy" src="assets/gnn-papers-summary/fig14.webp"/><figcaption><span>图 13</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>Pooling常用于readout中进行全局池化，最基本的方法有Max-pooling、SUM-pooling、mean-pooling等。</p><p>论文[16]首次将<b>attention</b>加入到pooling操作中（在这之前有GAT网络用于图卷积，大家有兴趣可以查看相关论文）。该方法的步骤如下：</p><ol><li>使用FullGCN进行操作得到每个节点的一个Embedding。</li><li>根据Embedding计算top-k节点，然后删除剩余节点。</li><li>将top-k进行Max-pooling、Mean-pooling进行池化，在用MLP进行映射进而完成图分类任务。</li></ol><p>作者在论文中给出了两种模型搭建方式，可分别应用于大图数据和小图数据中，具体大家可以参考论文。</p><p>这里说一下<b>attention</b>的问题，attention最近在GNN领域的应用非常多，比较有代表性的就是GAT这个模型，具体的大家可以看论文。这里我想说一下我理解的attention在GNN中作用：一是帮助结构特征的提取，帮助我们得知哪个邻居更加重要，需要更大的权重。二是帮助构造节点序列，在CNN中卷积核中心节点的周围节点都因为相对位置而获得顺序，但是图节点的邻居并没有顺序，这时候通过attention机制可以帮助我们搞定节点顺序选择问题。attention我觉得可以作为一个小trick用到各种模型中来加强模型效果。</p><p>有研究者发现，目前的pooling方法没有类似于传统pool的层级结构，论文[19]就此提出了<b>DiffPool模型</b>。</p><figure><img alt="图 14" decoding="async" loading="lazy" src="assets/gnn-papers-summary/fig15.webp"/><figcaption><span>图 14</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>模型的思想是这样的，在模型的前向传播过程中，加入一个矩阵S，S的作用是将当前层的节点进行划分，划分后节点的数目减少，在网络的<b>最后划分数目变为1</b>。其计算过程如图14左侧所示，更加具体的操作细节，可以参考论文原文。</p><p>这个S如何获得呢，答案是通过学习获得。模型被分为<b>两部分</b>，一部分学习节点的embedding，一部分用于学习矩阵S（其中用到了top-k的思想），其计算模型如图14中间所示。</p><p>作者在训练过程中，发现模型很难收敛，遂加入一个新的损失项，该损失基于假设：<b>邻居节点应该尽可能的被分在同一个划分中。</b></p><h2 id="h-7"><b>6.</b>About Experiment</h2><p><b>看这方面论文很惊悚，让我感觉以前的实验真的白做了。</b></p><figure><img alt="图  15" decoding="async" loading="lazy" src="assets/gnn-papers-summary/fig16.webp"/><figcaption><span>图  15</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>论文[18]做了这样一个工作，他在一个统一的实验设置下，对当前重要的模型进行测试。</p><p>论文指出现今的模型存在一个问题，他们的实验设置非常不同，不同的实验导致会导致模型效果天差地别，并且缺少可再现性。。最近自己在做实验的时候也深有体会，无论如何也无法复现一些论文中的效果，增加训练集节点数目会让效果天差地别。</p><p>作者将模型评价分为两个阶段：（i）model  selection （ii） model assessment。前者为超参数的选择阶段，后者为模型结果测试阶段。一个合格的评价流程可以提高模型的可再现性。</p><p>就此作者提出了一套基于交叉验证的评测流程，如图15所示。</p><p>除此之外，我还得知了并非所有的数据都有节点特征，像如reddit这样的社交网络数据是缺少节点特征的，论文采用的方法是将节点特征设置为相同值或者度的独热编码。</p><p>论文在完成测试后，得到两个重要结论：</p><ol><li>一些没有适用结构特征提取的方法在某些情境下，效果优于GNN，所以这告诉我们当前的GNN模型没有充分提取结构信息。</li><li>节点的度是一个非常重要的特征，能够显著提升模型效果，这也印证了之前的GFN模型。</li></ol><p><b>现在在图神经网络领域还缺少一个像ImageNet这样的评测平台，不可否认的是ImageNet对于计算机视觉的发展推动十分大。所以我们需要这样一个平台。</b></p><figure><img alt="图 16" decoding="async" loading="lazy" src="assets/gnn-papers-summary/fig17.webp"/><figcaption><span>图 16</span><span class="fig-zoom-hint">点击放大</span></figcaption></figure><p>论文[19]做了一个benchmark。</p><p>该论文指出当前工作常用的引文网络数据集存在很大的问题，它的数据规模太小了，这对于开发更加复杂的图神经网络模型是十分不利的。一些好的模型会在这些数据集上趋向于过拟合而不是提升泛化能力。</p><p>所以作者在计算机视觉、生物信息、社交网络等领域建立了多个中等规模的数据集，并使用一致的评测流程来保证公平，希望这个benchmark可以促进图神经网络的发展。</p><h2 id="h-8">7.GNN领域中的一些问题：</h2><ol><li><b>训练方式问题（sampling）</b>：目的是寻找一种训练方式，使得收敛速度加快、time per epoch时间降低，并且不明显损耗效果。值得一提VR-GCN在重要性采样这一方面已经做到了方差为0，很不错了。</li><li><b>Deep network : </b>GNN现在一般的层数为2-3层，研究者发现加深网络会导致模型的效果变差。我理解的有以下<b>几种解释方法</b>：（1）拉普拉斯矩阵的幂运算在指数很大时， $L^k \rightarrow L^{k+1}$ 变化很小。（2）GCN它基于假设：让相邻的节点尽可能的处于同一类，如果加深层数会导致距离比较远（不属于同一类）的节点成为同类，这明显会损耗GNN效果。（3）当GNN的层数加深，会聚集更多节点的noise information。（4）当GNN层数加深时，中心节点的节点特征会慢慢地被丢弃，所以有工作通过加多个自旋的方式来加深层数。（5）统计学常识：参数越多，需要的数据越多，然而没有大型图数据集。解决加深GNN层数的问题主要使用skip connection的方法，如残差网络，hightway network,Dilated 等方法。</li><li>异质图：异质图中的节点和边拥有不同的类型，异质图问题一般很复杂，现在也有很多相关的工作，其中一个重要思想是先想办法将节点和边分类，然后进行类内的信息聚合，然后在进行类间的节点聚合。</li><li>有向图：前面提到的很多GNN模型只面向无向图，要想处理有向图，就必须考虑child和father这一项信息。</li><li>动态图：图中的节点信息、节点存在与否动态变化，这要求模型泛化能力极强并且拥有很好的灵活性。</li><li>有信息的边：遇到带信息的边，需要考虑边带有的信息。现在有这么几个方法：（i）将边变为一个节点和两条边，这样就去掉了信息边。（ii）不同的边拥有不同的参数矩阵（需要考虑参数数量问题）。</li></ol><p>其github的地址：</p><a href="https://github.com/graphdeeplearning/benchmarking-gnns" rel="noopener noreferrer" target="_blank">GitHub - graphdeeplearning/benchmarking-gnns: Repository for benchmarking graph neural networks</a><p>其配置流程可以参考我的一篇文章：</p><a href="https://zhuanlan.zhihu.com/p/112511854" rel="noopener noreferrer" target="_blank"><span class="invisible">https://</span><span class="visible">zhuanlan.zhihu.com/p/11</span><span class="invisible">2511854</span><span class="ellipsis"></span></a><p><b>给大家推荐一个库pyG，大家可以用这个库来实现baseline模型，能够很好的提升效率。</b></p><a href="https://github.com/rusty1s/pytorch_geometric" rel="noopener noreferrer" target="_blank"><span class="invisible">https://</span><span class="visible">github.com/rusty1s/pyto</span><span class="invisible">rch_geometric</span><span class="ellipsis"></span></a><p><b>给大家推荐一个找论文的好地方：</b></p><a href="https://github.com/thunlp/GNNPapers" rel="noopener noreferrer" target="_blank">GitHub - thunlp/GNNPapers: Must-read papers on graph neural networks (GNN)</a><p>MSU大学汤继良老师的一本关于GNN的书籍《Deep Learning on Graphs》，内容比较全面，下面的回答也有提到：</p><a href="http://cse.msu.edu/~mayao4/dlg_book/" rel="noopener noreferrer" target="_blank">Deep Learning on Graphs (msu.edu)​cse.msu.edu/~mayao4/dlg_book/</a><p>有时看书可能感觉云里雾里，有问题无法很快得到解答，也无法跟从事GNN领域研究的老师同学有效的交流，所以系统学习一门优秀的GNN课程至关重要。汤老师与深蓝学院共同推出了一门《图深度学习理论与实践》课程，课程覆盖深度学习基础，传统图学习方法，图神经网络的基础理论和实践，图神经网络的变体，图神经网络的应用和前沿研究等，能够帮助初学者快速入门并进行实践，最重要的是可以与汤老师和其他同学交流讨论问题，非常NIIIIICE!!! 课程链接：</p><a href="https://www.shenlanxueyuan.com/course/376?source=1?zhihu" rel="noopener noreferrer" target="_blank">图深度学习：理论与实践（全新版） - 深蓝学院 - 专注人工智能的在线教育</a><p>更多关于GNN入门的书籍可参考我的另一个回答：</p><a href="https://www.zhihu.com/question/418645679/answer/1445942492" rel="noopener noreferrer" target="_blank">(2 封私信 / 1 条消息) 图神经网络有什么较好的教材吗，想仔细了解这一块领域的基础知识和方法（刘知远老师的书看过了)? - 知乎 (zhihu.com)</a><p><b>我感觉我写的脉络性不是特别的强，如果想系统学习一下可以参考一些综述，推荐几篇：</b></p><ol><li>A Comprehensive Survey on Graph Neural Networks.arxiv 2019.<a href="https://arxiv.org/pdf/1901.00596.pdf" rel="noopener noreferrer" target="_blank">paper</a></li><li>Relational Inductive Biases, Deep Learning, and Graph Networks.arxiv 2018.<a href="https://arxiv.org/pdf/1806.01261.pdf" rel="noopener noreferrer" target="_blank">paper</a></li><li>Geometric Deep Learning: Going beyond Euclidean data.IEEE SPM 2017.<a href="https://arxiv.org/pdf/1611.08097.pdf" rel="noopener noreferrer" target="_blank">paper</a></li></ol><p>写写代码可以先看这个github，自己写写试试：</p><a href="https://github.com/FighterLYL/GraphNeuralNetwork" rel="noopener noreferrer" target="_blank"><span class="invisible">https://</span><span class="visible">github.com/FighterLYL/G</span><span class="invisible">raphNeuralNetwork</span><span class="ellipsis"></span></a><p><b>大概就说这么多啦，最新的论文还没看，心情不好，忙着搞毕设呢，以后再更。这是初稿，欢迎大家指出不准确的地方。</b></p><p>参考论文：</p><p>[1] Wu Z, Pan S, Chen F, et al. A comprehensive survey on graph neural networks[J].     arXiv preprint arXiv:1901.00596, 2019.</p><p>[2] Monti, Federico, Boscaini, Davide, Masci, Jonathan,等. Geometric deep learning on graphs and manifolds using mixture model CNNs[J].</p><p>[3] Niepert M, Ahmed M, Kutzkov K. Learning convolutional neural networks for graphs[C]//International conference on machine learning. 2016: 2014-2023.</p><p>[4] Bruna, Joan, Zaremba, Wojciech, Szlam, Arthur,等. Spectral Networks and Locally Connected Networks on Graphs[J]. Computer Science, 2013.</p><p>[5] Defferrard M, Bresson X, Vandergheynst P. Convolutional neural networks on graphs with fast localized spectral filtering[C]//Advances in neural information processing systems. 2016: 3844-3852.</p><p>[6] Kipf T N, Welling M. Semi-supervised classification with graph convolutional networks[J]. arXiv preprint arXiv:1609.02907, 2016.</p><p>[7] Hamilton W, Ying Z, Leskovec J. Inductive representation learning on large graphs[C]//Advances in Neural Information Processing Systems. 2017: 1024-1034.</p><p>[8] Gilmer J , Schoenholz S S , Riley P F , et al. Neural Message Passing for Quantum Chemistry[J]. 2017.</p><p>[9] Relational Inductive Biases, Deep Learning, and Graph Networks. Battaglia, Peter W and Hamrick, Jessica B and Bapst, Victor and Sanchez-Gonzalez, Andrea and Raposo, David and Santoro, Adam and Faulkner, Ryan and others. 2018. Paper</p><p>[10] Xu K, Hu W, Leskovec J, et al. How powerful are graph neural networks?[J]. arXiv preprint arXiv:1810.00826, 2018.</p><p>[11] Chen, Ting, Bian, Song, Sun, Yizhou. Are Powerful Graph Neural Nets Necessary? A Dissection on Graph Classification[J].</p><p>[12] Chiang W L, Liu X, Si S, et al. Cluster-GCN: An Efficient Algorithm for Training Deep and Large Graph Convolutional Networks[J]. arXiv preprint arXiv:1905.07953, 2019.</p><p>[13] Chen J, Ma T, Xiao C. Fastgcn: fast learning with graph convolutional networks via importance sampling[J]. arXiv preprint arXiv:1801.10247, 2018.</p><p>[14] Stochastic training of graph convolutional networks with variance reduction[J]. arXiv preprint arXiv:1710.10568, 2017</p><p>[15] Layer-Dependent Importance Sampling for Training Deep and Large Graph Convolutional Networks[C]//Advances in Neural Information Processing Systems. 2019: 11247-11256.</p><p>[16] Lee, Junhyun, Inyeop Lee, and Jaewoo Kang. "Self-attention graph pooling."<i>arXiv preprint arXiv:1904.08082</i>(2019).</p><p>[17] Ying Z, You J, Morris C, et al. Hierarchical graph representation learning with differentiable pooling[C]//Advances in neural information processing systems. 2018: 4800-4810.</p><p>[18] Errica F, Podda M, Bacciu D, et al. A fair comparison of graph neural networks for graph classification[J]. arXiv preprint arXiv:1912.09893, 2019.</p><p>[19] Dwivedi V P, Joshi C K, Laurent T, et al. Benchmarking Graph Neural Networks[J]. arXiv preprint arXiv:2003.00982, 2020.</p><p class="ztext-empty-paragraph"><br/></p><p>ppt的链接：</p><p>链接：<a href="https://pan.baidu.com/s/1zo0cwk9DKKlRxQyoMwwKnw" rel="noopener noreferrer" target="_blank"><span class="invisible">https://</span><span class="visible">pan.baidu.com/s/1zo0cwk</span><span class="invisible">9DKKlRxQyoMwwKnw</span><span class="ellipsis"></span></a> </p><p>提取码：eddm</p>
+<p>最近组会轮到我讲了，打算讲一下目前看的一些GNN论文以及该方向的一些重要思想，其中有借鉴论文[1]、[2]的一些观点和《深入浅出图神经网络：GNN原理解析》一书中的观点。其中可能有一些不准确和不全面的地方，欢迎大家指出。</p><h2 id="h-1">1.为什么我们需要图神经网络：</h2><figure class="dz3d-fig" id="f-gnn-euclid"><div class="cvw"><canvas aria-label="欧氏规则网格卷积与非欧不规则图邻域聚合的 3D 对比"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>图 1（欧氏网格卷积 vs 非欧图卷积，3D 交互）</b>　左侧图像位于规则欧氏网格上，3×3 卷积核的邻居数量与顺序固定；右侧图数据位于非欧空间，每个节点的邻居数量和拓扑连接各不相同，因此需要置换不变的邻域聚合算子。（可拖动旋转）</figcaption></figure><p>        当前，深度学习技术已经在语音识别、机器翻译、图像分析和计算机视觉等方向取得了重要成果，之所以CNN、RNN等模型能够在图像、音频等处理中取得很好地效果，其一个重要原因是：图像、音频等数据都可以很好地在欧氏空间中进行表示，并且以规则的<b>栅栏结构</b>呈现，CNN等可以很自然的在这些数据上进行操作。</p><p>       而也有很多数据，如社交网络数据、生物化学图结构和引文网络等，这些只能在<b>非欧空间</b>中表示，图（Graph）是其中一个典型的表示方式。</p><p>      图结构数据的表示一般是不规则，<b>传统的CNN等模型无法直接运用在图数据上</b>，所以需要在图上重新定义卷积操作。其中要着重考虑感受野如何定义，节点的顺序性如何定义，如何进行池化操作等等，这方面大家可以参考论文论文[3]，其中有比较详细的讨论。</p><h2 id="h-2">2.图神经网络发展的一些历史</h2><div class="dz-table-card"><div class="dt-hd">图 2 · 图神经网络演进三阶段</div><div class="dt-scroll"><table><thead><tr><th>阶段</th><th>核心思想</th><th>代表方法 / 局限</th></tr></thead><tbody><tr><td><strong>1. Network Embedding</strong></td><td>通过随机游走或矩阵分解学习图节点低维表示</td><td>DeepWalk、Node2Vec、LLE、Graph Factorization（无端到端参数共享）</td></tr><tr><td><strong>2. Recurrent GNN</strong></td><td>节点持续与邻居交换消息直至状态收敛到不动点</td><td>原始 GNN（Scarselli et al.），不动点迭代计算开销极大</td></tr><tr><td><strong>3. Graph Convolutional Network</strong></td><td>借助图傅里叶变换在频域定义卷积，再经多项式近似过渡到空域局部聚合</td><td>Spectral GCN → ChebNet → 1-阶 GCN，奠定现代 GNN 基础</td></tr></tbody></table></div></div><p>      ①最早的图神经网络是Network Embedding的形式，它的核心思想是通过表征学习的方式，在保持当前空间一些几何特性的前提下，把数据转换到一个低维的、更加有判别能力的空间。常见的方法有LLE、DeepWalk、SNE、Graph Factorization等方法。更多可以参考，这篇知乎（谢谢该作者）：</p><a href="https://zhuanlan.zhihu.com/p/62629465" rel="noopener noreferrer" target="_blank"><span class="invisible">https://</span><span class="visible">zhuanlan.zhihu.com/p/62</span><span class="invisible">629465</span><span class="ellipsis"></span></a><p>      这方面强烈建议看一下<b>DeepWalk</b>这篇论文，是network embedding中非常重的一篇论文，该方法借鉴NLP的思想，使用random walk和SkipGram来提取社交网络数据中的结构信息。</p><p>     这些方法的通病是对那些拥有节点特征的数据不感冒，有些方法加入节点特征的处理，但其实效果都不是特别好。</p><p>      ②在之后出现了Recurrent graph neural networks，这种方法的主要思想是假设一个节点不断地与邻居节点交换信息直到达到一个平衡，其大多借鉴了LSTM、GRU这些RNN模型，然后改进并运用到 图数据上，这方面我没有具体看过论文。大家如果有兴趣可以参考论文[1]，然后再去查看相关论文。</p><p>     ③在2013年nips上，论文[4]提出使用图信号处理技术来定义谱图卷积，其核心思想是通过图傅里叶变换将图信号从空间域转换到频域，进而在频域上定义图卷积操作，其具体操作可以可以参考这篇知乎：</p><a href="https://www.zhihu.com/question/54504471/answer/332657604" rel="noopener noreferrer" target="_blank">如何理解 Graph Convolutional Network（GCN）？</a><p>我们直接看结果：</p><div class="dz-table-card"><div class="dt-hd">图 3 · 谱域图卷积与卷积核参数化演进</div><div class="dt-scroll"><table><thead><tr><th>方案</th><th>数学形式</th><th>优缺点</th></tr></thead><tbody><tr><td><strong>基础谱域卷积</strong></td><td>$L = D - A = U\Lambda U^\top,\quad y = U\,g_\theta(\Lambda)\,U^\top x,\quad g_\theta = \mathrm{diag}(\theta_1,\dots,\theta_n)$</td><td>参数量达 $O(N)$、无局部性、特征分解与矩阵乘开销极高</td></tr><tr><td><strong>K 阶多项式核</strong></td><td>$g_\theta(\Lambda) = \sum_{j=0}^{K} a_j \Lambda^j \;\Longrightarrow\; y = \sum_{j=0}^{K} a_j L^j x$</td><td>参数量降至 $O(K)$、具备 $K$-hop 局部可解释性，但直接算 $L^j$ 仍昂贵</td></tr></tbody></table></div></div><p>图 3 上方的第一行式子就是对图数据x进行的谱图卷积操作，其中U代表拉普拉斯矩阵的特征向量，Lambda表示拉普拉斯矩阵的特征值矩阵，拉普拉斯矩阵是对称矩阵，所以他一定可以进行对角化。</p><p>$g_{\theta}(\Lambda)$ 表示图卷积的卷积核，最初始的卷积核定义有两种形式</p><ol><li>第一种为图3左下角形式为一个拥有N（节点数）个参数的对角阵，这种形式比较简单，但是会遇到几个问题：（i）参数数量与图节点数量挂钩，在处理大图时会产生参数过多的问题（ii）解释性极差;（iii）需要计算特征向量，并进行多次矩阵乘法，计算复杂度高。</li><li>为了解决1中的问题，提出了第二种图3右下角的形式，这种形式看似复杂，但是可以通过对角化性质进行化简成：</li></ol><div class="math-block">$$y = \sum_{j=0}^{K} a_j L^j x$$</div><p>    这是式子中，对于每个K只有一个参数，L的j次幂可以表示节点的j阶连通性，这也带来了较好的解释性：中心<b>节点聚合其K阶邻居的信息，</b>所以K可以理解为感受野，且参数数量等于K（一般K很小，例如K=2）。但是这个卷积核形式带来一些问题如：需要计算L的幂，造成了较高的计算复杂度。</p><p>    自此GNN变得可以一边提取结构特征、一边提取节点特征。</p><h2 id="h-3">3. Basic Model</h2><div class="dz-table-card"><div class="dt-hd">图 4 · Transductive 基础模型：ChebNet 与 FullGCN</div><div class="dt-scroll"><table><thead><tr><th>模型</th><th>核心公式</th><th>特点与局限</th></tr></thead><tbody><tr><td><strong>① ChebNet</strong></td><td>$y = \sum_{j=0}^{K} a_j T_j(\tilde{L}) x,\quad T_k(x) = 2x T_{k-1}(x) - T_{k-2}(x)$（$T_0=1, T_1=x$）</td><td>用切比雪夫递推绕开特征分解，复杂度降为 $O(K|\mathcal{E}|)$</td></tr><tr><td><strong>② FullGCN (Kipf &amp; Welling)</strong></td><td>$Z = f(X, A) = \mathrm{softmax}\!\left(\hat{A}\,\mathrm{ReLU}(\hat{A} X W^{(0)}) W^{(1)}\right)$</td><td>取 $K=1$ 阶近似架起谱域与空域桥梁；缺点是需全图前向，难做 mini-batch 且直推式泛化受限</td></tr></tbody></table></div></div><p>论文[5]提出了ChebNet（图4左侧），该模型对于图卷积的改进在于使用<b>切比雪夫多项式</b>来近似计算拉普拉斯矩阵的幂运算，原来的幂运算可以通过递归的形式来求得，简化了运算。</p><p>论文[6]是图卷积领域一篇非常经典的论文，将图卷积应用于半监督学习中。我们这里不讨论其半监督学习的方法。该论文在论文[5]的基础上进行了<b>一阶近似</b>，即每次卷积操作只对节点的一阶邻居进行信息聚合，并且省略了部分参数。除此之外，作者在层与层之间加入了线性变化矩阵和激活函数的操作，并使用<b>softmax和交叉熵损失</b>完成节点分类任务。图4右侧展示了模型的核心计算公式，可以看到卷积核几乎消失了。论文[1]中也因此称该论文为连接谱图卷积和空间域卷积的桥梁。除此之外，该式中的 $\hat{A}$ 为经过标准化和<b>增加自连接</b>的拉普拉斯矩阵，可以起到稳定计算的作用。具体细节可以查询具体论文。</p><p>值得一提的是，<b>从半监督的角度来看这篇论文，</b>也可以解释为使用图卷积提取结构信息来达到使用少量标签数据完成节点分类任务的目的。但是这篇论文在半监督上做的并不是特别好，我在做实验的时候发现模型对于标签数据的依赖性还是很大的，当减少训练集的标签数据时，模型效果会明显的下降。所以现在半监督领域有许多改进CN的工作，想办法用更少的标签来训练GCN，这些论文一个通常的特征就是做实验的时候会摆出训练集的分割比。</p><p><b>目前提到的方法存在着很多问题：</b></p><ul><li>无法进行分批训练，其原因是$\hat{A}$的存在，无法对分批的数据完成运算，这也对应了该方法的灵活性差，无法处理大图。</li><li>模型基于transductive，即在训练过程中，测试集的数据也有参与，这造成模型的泛化能力很差。</li><li>无法通过加深网络层数来加强网络，这是GNN领域的一个重要问题。Shallow or Deep？这方面在文末会顺带一提，相关论文也非常之多。</li></ul><p>基于以上前两个两个比较致命的缺点，研究者使用空间域卷积来解决。空间域卷积的论文也比较多：DCNN(扩散卷积)、GraphSage、GAT(基于self-attention)、LGCN(邻居采样+top-k selection+ 1DCNN)等等，其实后面讲的模型都是空间域卷积，有比较有代表性的模型即GraphSAGE：</p><figure class="dz3d-fig" id="f-gnn-sage"><div class="cvw"><canvas aria-label="GraphSAGE 邻域采样与自底向上层级消息聚合 3D 动画"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>图 5（GraphSAGE 邻域采样与层级聚合，3D 交互）</b>　对目标节点（金色）按固定扇出数逐层采样 1-hop（蓝色）与 2-hop（绿色）邻居，其余未采样节点变暗剪枝，随后沿采样树自底向上聚合特征生成目标表示。</figcaption></figure><p>该模型指出，以前的模型的目标是为每个不同的节点学习到一个唯一的Embedding，这导致模型的可扩展性很差。本论文[7]提出GraphSAGE将目标定于学习聚合器，聚合器的任务在于完成邻居节点的信息聚合，因此GraphSAGE不会因为新节点的加入而造成模型无法工作。除此之外，GraphSAGE支持分批训练。</p><p>如图5，该模型的工作步骤可以分为：</p><ul><li>分批采样若干源节点，对于其中一个中心节点来说，首先对其一阶邻居采样固定数目个节点，若感受野为2，则在对中心节点的每个一阶邻居的邻居节点进行固定数目的采样，采样数目为超参数。一般感受野的大小K=2.</li><li>采样结束后，对节点的邻居节点进行聚合，其聚合方式应该具有排列不变性，作者提供了三种：（i）mean，（ii）max, （iii）lstm，其中mean的聚合方式让模型近似等价于论文[6]，lstm不具有排列不变性。</li><li>中心节点的K阶邻域聚合完毕后，通过concat或sum的形式两者进行融合，获得最后的embdding，然后用于半监督学习或者无监督学习。</li></ul><p>其分批算法流程可以表示为：</p><div class="algo-card"><div class="algo-hd"><span>Algorithm 1 · GraphSAGE Minibatch Forward Propagation</span><span class="algo-tag">归纳式采样</span></div><div class="algo-body"><div class="algo-line"><span class="algo-ln">1</span><span class="algo-code"><span class="algo-kw">Input:</span> Graph $\mathcal{G}(\mathcal{V}, \mathcal{E})$, batch $\mathcal{B}$, features $\{x_v\}$, depth $K$, weights $W^k$, aggregators $\mathrm{AGG}_k$, samplers $\mathcal{N}_k$</span></div><div class="algo-line"><span class="algo-ln">2</span><span class="algo-code">$\mathcal{B}^K \leftarrow \mathcal{B}$</span></div><div class="algo-line"><span class="algo-ln">3</span><span class="algo-code"><span class="algo-kw">for</span> $k = K \dots 1$:  <span class="algo-cm">// 自顶向下逐层扩展采样邻域</span></span></div><div class="algo-line"><span class="algo-ln">4</span><span class="algo-code">    $\mathcal{B}^{k-1} \leftarrow \mathcal{B}^k$;  <span class="algo-kw">for</span> $u \in \mathcal{B}^k$: $\mathcal{B}^{k-1} \leftarrow \mathcal{B}^{k-1} \cup \mathcal{N}_k(u)$</span></div><div class="algo-line"><span class="algo-ln">5</span><span class="algo-code">$h_u^0 \leftarrow x_u,\; \forall u \in \mathcal{B}^0$</span></div><div class="algo-line"><span class="algo-ln">6</span><span class="algo-code"><span class="algo-kw">for</span> $k = 1 \dots K$:  <span class="algo-cm">// 自底向上逐层聚合更新</span></span></div><div class="algo-line"><span class="algo-ln">7</span><span class="algo-code">    <span class="algo-kw">for</span> $u \in \mathcal{B}^k$:</span></div><div class="algo-line"><span class="algo-ln">8</span><span class="algo-code">        $h_{\mathcal{N}(u)}^k \leftarrow \mathrm{AGG}_k(\{h_{u'}^{k-1}, \forall u' \in \mathcal{N}_k(u)\})$</span></div><div class="algo-line"><span class="algo-ln">9</span><span class="algo-code">        $h_u^k \leftarrow \sigma(W^k \cdot \mathrm{CONCAT}(h_u^{k-1}, h_{\mathcal{N}(u)}^k))$;  $h_u^k \leftarrow h_u^k / \|h_u^k\|_2$</span></div><div class="algo-line"><span class="algo-ln">10</span><span class="algo-code"><span class="algo-kw">Return:</span> $z_u \leftarrow h_u^K,\; \forall u \in \mathcal{B}$</span></div></div></div><p>具体的算法细节，大家可以参考源码，这篇论文十分适合落地。</p><p>值得一提，这篇论文也存在着一定的缺陷，后面会提到。</p><p> 下面在分别讲一下几个重要的研究方向，分类可能不太对，大家凑活着看。</p><h2 id="h-4">3. Analysis</h2><figure class="dz3d-fig" id="f-gnn-mpnn"><div class="cvw"><canvas aria-label="MPNN 神经消息传递框架 3D 扩散动画：两个源节点特征逐跳沿边传播并由 Readout 汇总全图预测"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>图 7（Neural Message Passing Networks · MPNN，3D 交互）</b>　统一消息传递范式：$m_v^{t+1} = \sum_{w\in\mathcal{N}(v)} M_t(h_v^t, h_w^t, e_{vw})$，$h_v^{t+1} = U_t(h_v^t, m_v^{t+1})$，最终经 $\hat{y} = R(\{h_v^T \mid v\in G\})$ 输出全图预测。动画演示蓝/红两处源节点信息随时间步 $t=0\to 1\to 2$ 在分子双环上扩散交汇。</figcaption></figure><p>论文[8]提出了一种描述GNN的通用框架即信息传递机制。其核心思想很简单，通过中心节点、其一个邻接节点和它们之间的边信息生成一个信息M，然后将中心节点能生成的所有信息加和得到m，然后将该信息传递给中心节点做一个融合得到新的Embedding。若是做图分类任务，则再加入一个Readout层来做一个全局的池化。其实这种思想在论文[9]中也有提高过。</p><p>作者认为大家的模型都应该按照他的框架来，红红火火恍恍惚惚红红火火\(^o^)/~。</p><p>在通用框架方面，还有非常多的代表性论文，Relational Inductive Biases, Deep Learning, and Graph Networks.arxiv 2018.<a href="https://arxiv.org/pdf/1806.01261.pdf" rel="noopener noreferrer" target="_blank">paper</a>，这篇论文中也提出了非常多的框架。</p><figure class="dz3d-fig" id="f-gnn-gin"><div class="cvw"><canvas aria-label="WL-test 子树展开与 GIN 单射求和聚合的 3D 示意"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>图 8（WL-test 根子树与 GIN 表达能力上界，3D 交互）</b>　左侧原始图经 2 轮 WL-test 展开为带根子树；右侧 GIN 通过单射多集合求和更新 $h_v^{(k)} = \mathrm{MLP}^{(k)}\!\left((1+\epsilon^{(k)})h_v^{(k-1)} + \sum_{u\in\mathcal{N}(v)} h_u^{(k-1)}\right)$ 达到与 1-WL 同构测试等价的最大区分力。</figcaption></figure><p>论文[10]探讨了<b>什么样的模型能够有更强大的表达能力</b>。早在GraphSAGE中，作者就提出了空间域卷积的操作与Weisfeiler-Lehman test十分相似, WL test的流程如下：</p><ol><li>聚合节点的节点与他们邻居节点的标签。</li><li>对聚合结束后的新标签进行hash操作。</li><li>迭代1、2几次，观察标签的分布来判断图是否同构。</li></ol><p>如图8中间的图所示，GNN的聚合和WL test都能得到一个类似树的结构，作者认为拥有不同子树的根节点应该拥有不同的Embedding。</p><p>这就引出了作者的一个理论：</p><blockquote><p><strong>Theorem 3（Xu et al., ICLR 2019 · GIN）：</strong>设 $\mathcal{A}: \mathcal{G} \to \mathbb{R}^d$ 为 GNN。在层数足够时，只要同时满足：（a）每层迭代聚合与更新函数 $h_v^{(k)} = \phi\!\left(h_v^{(k-1)},\, f(\{h_u^{(k-1)} : u \in \mathcal{N}(v)\})\right)$ 在多集合（multiset）上均为<strong>单射（injective）</strong>；（b）图级读出函数（readout）同样是<strong>单射</strong>，则任意能被 1-WL 同构测试区分的非同构图 $G_1, G_2$，都会被 $\mathcal{A}$ 映射为不同的表示向量。</p></blockquote><p>简单一点说，聚合函数f、 $\Phi$ 、readout的函数映射是<b>单射</b>的。</p><p>作者据此，设计了一种能够发挥最大表达能力的模型，即图8最下方的模型。该模型聚合函数使用了加和（作者在论文中对比了mean、max和sum的优劣），$\Phi$使用了MLP，readout使用了跨层级的加和操作。</p><div class="math-block">$$X^G = \gamma(G, X) = \left[d,\; X,\; \tilde{A}^1 X,\; \tilde{A}^2 X,\; \dots,\; \tilde{A}^K X\right],\qquad \mathrm{GFN}(G, X) = \rho\!\left(\sum_{v \in V} \phi(X_v^G)\right)$$</div><p>论文[11] 探讨了强大的图神经网络的必要性问题，作者在文中去除了那些复杂的聚合操作，之加入一些线性变化和激活函数，在readout层使用MLP来增强网络。</p><p>网络的输入数据有进行更改，其数据位节点度、节点信息，节点K接邻居信息的concat结果，可以认为作者仅仅通过在输入数据中加入<b>度信息</b>和邻居信息，而用线性变化和激活函数代替邻域节点聚合操作仍能在图分类任务上取得很好地效果。（后面有篇论文特别强调了度信息的重要性）。从这点看来，图神经网络应该是什么样的还处于混沌状态。我们怎么才能更加有效地、更加高效率的获取<b>数据中的结构信息</b>呢。</p><h2 id="h-5">4 Efficiency</h2><p>图神经网络领域还有一个关于模型效率的方向。</p><figure class="dz2d-fig"><div class="dz2d-stage"><svg viewBox="0 0 680 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Embedding Utilization：GraphSAGE 低复用率 vs FullGCN 满复用率对比"><style>.t{fill:var(--ink,#1e1d1a);font:600 13px var(--sans,sans-serif)}.m{fill:var(--ink-muted,#847e72);font:500 12px var(--sans,sans-serif)}</style><rect x="14" y="14" width="310" height="202" rx="12" fill="var(--card,#fcfaf5)" stroke="var(--line,rgba(45,39,31,.15))"/><rect x="356" y="14" width="310" height="202" rx="12" fill="var(--card,#fcfaf5)" stroke="var(--line,rgba(45,39,31,.15))"/><text class="t" x="169" y="42" text-anchor="middle">GraphSAGE 局部采样：复用率 u 偏低</text><circle cx="169" cy="118" r="56" fill="none" stroke="var(--line,rgba(45,39,31,.25))" stroke-dasharray="5 4"/><circle cx="169" cy="118" r="30" fill="none" stroke="#4e7ea6" stroke-dasharray="4 3"/><line x1="169" y1="118" x2="144" y2="104" stroke="#4e7ea6" stroke-width="2"/><line x1="169" y1="118" x2="193" y2="102" stroke="#4e7ea6" stroke-width="2"/><line x1="169" y1="118" x2="176" y2="146" stroke="#4e7ea6" stroke-width="2"/><line x1="144" y1="104" x2="122" y2="86" stroke="#847e72" stroke-width="1.5"/><line x1="193" y1="102" x2="216" y2="88" stroke="#847e72" stroke-width="1.5"/><circle cx="169" cy="118" r="9" fill="#d8402c"/><circle cx="144" cy="104" r="6" fill="#ffd84a"/><circle cx="193" cy="102" r="6" fill="#ffd84a"/><circle cx="176" cy="146" r="6" fill="#ffd84a"/><circle cx="122" cy="86" r="5" fill="#847e72"/><circle cx="216" cy="88" r="5" fill="#847e72"/><text class="m" x="169" y="198" text-anchor="middle">不同 batch 反复重算同一中间节点 embedding</text><text class="t" x="511" y="42" text-anchor="middle">FullGCN 全图前向：复用率 u = 度数 d</text><g stroke="#457355" stroke-width="2.2"><line x1="511" y1="118" x2="511" y2="66"/><line x1="511" y1="118" x2="558" y2="92"/><line x1="511" y1="118" x2="558" y2="144"/><line x1="511" y1="118" x2="511" y2="168"/><line x1="511" y1="118" x2="464" y2="144"/><line x1="511" y1="118" x2="464" y2="92"/></g><circle cx="511" cy="118" r="10" fill="#ffd84a" stroke="#1e1d1a" stroke-width="1.5"/><g fill="#457355"><circle cx="511" cy="66" r="7"/><circle cx="558" cy="92" r="7"/><circle cx="558" cy="144" r="7"/><circle cx="511" cy="168" r="7"/><circle cx="464" cy="144" r="7"/><circle cx="464" cy="92" r="7"/></g><text class="m" x="511" y="198" text-anchor="middle">每层节点表示仅算 1 次，被全部 d 个邻居共享</text></svg></div><figcaption><b>图 11（Embedding Utilization 概念对比）</b>　若第 $l$ 层某节点表示 $z_i^{(l)}$ 被第 $l+1$ 层复用了 $u$ 次，则称利用率为 $u$。FullGCN 全图计算时每个表示可被全部 $d$ 个邻居复用，因此单 epoch 速度反而高于重复算邻域的 GraphSAGE。</figcaption></figure><p>首先引入一个概念<b>Embedding utilization，</b>该概念最早提出在论文[12]中。如果一个节点在l层中被采样计算，并且在l+1层重复利用u次，我们说节点利用率为u。这个指标可以很好地衡量模型的时间复杂度，embedding utilization跟采样图中边数量成正比。</p><p>这里说一个事实，虽然GraphSAGE采用了分批训练极大地提升了模型的的收敛速度，但是其每个epoch的时间却比FullGCN[6]要慢很多，这用Embedding utilization可以很好地解释。</p><p>可以很容易的想到，在GraphSAGE中的u是很小的，这一层采样的节点在下一层也被采样的几率是不大的。而对于FullGCN这种全采样的方法，u是节点度的平均值，很明显要大于GraphSAGE，所以GraphSAGE的per-epoch time要更长。</p><p>接下来介绍几种重要的采样方式：</p><figure class="dz3d-fig" id="f-gnn-sample"><div class="cvw"><canvas aria-label="三类图采样方式 3D 对比：Node-wise GraphSAGE 邻居爆炸、Layer-wise FastGCN 孤立节点断开、Layer-Dependent LADIES 保持层间连通"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>图 12（三类核心图采样方式对比，3D 交互）</b>　左：Node-wise（GraphSAGE）逐点扇出易随层数指数爆炸；中：Layer-wise（FastGCN）各层独立采样易出现红色孤立断边；右：Layer-Dependent（LADIES）按上层邻域联合采样，既控住规模又保住层间连通（另有 VR-GCN 复用历史表示、Cluster-GCN 按 Metis 划分子图）。</figcaption></figure><ol><li>Node-wise：其代表就是GraphSAGE，每次采样中心节点固定数目的邻居节点，这种方法面临的问题是，当网络层数变深时，模型的<b>复杂程度指数增加</b>。</li><li>Layer-wise：该方法进行层间独立采样，在每一层中都单独采样固定数目的节点，这样就不会有指数级的复杂度，并且采样遵循<b>重要性采样</b>方法（具体见论文[13]、[14]）。这种方法面临的问题是，节点间的关系可能很稀疏，导致模型的效果下降。</li><li>Layer-wise x Node-wise: 论文[15]提出一种方法，在层间独立采样的基础上，在第一层采样固定数目节点，然后下一层的采样在第一层所有节点的邻居节点中采样固定数目节点，这样可以同时减少复杂度、减弱稀疏。</li><li>基于图划分：论文[15]提出了一种基于图划分的方式，首先使用METIS划分算法对图进行划分，划分结果趋向于拥有更多的边，然后在这个图划分中完成图卷积操作可以有效提升节点利用率。有一个问题，划分之间的关系很可能损失掉，这会导致模型性能下降，作者采用将多个划分合并的方法来减弱这种趋势。</li></ol><p>这个研究领域的成果其实并不是具体的模型，而是一种训练方法，这是需要注意的。</p><h2 id="h-6">5.Pooling</h2><p>对应于传统深度学习中的pooling，GNN中也有池化操作，这方面我看的论文不是很多，简单介绍一下。Pooling常用于图分类任务中。</p><figure class="dz2d-fig"><div class="dz2d-stage"><svg viewBox="0 0 680 186" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Self-Attention Graph Pooling (SAGPool) 流程图"><style>.box{fill:var(--card,#fcfaf5);stroke:var(--line,rgba(45,39,31,.22));stroke-width:1.4}.tx{fill:var(--ink,#1e1d1a);font:600 12.5px var(--sans,sans-serif)}.sb{fill:var(--ink-muted,#847e72);font:500 11px var(--sans,sans-serif)}.ar{stroke:var(--accent,#b84a2c);stroke-width:2;fill:none}</style><rect class="box" x="16" y="42" width="132" height="94" rx="10"/><text class="tx" x="82" y="76" text-anchor="middle">Input Graph</text><text class="sb" x="82" y="98" text-anchor="middle">节点特征 X + 邻接 A</text><text class="sb" x="82" y="116" text-anchor="middle">常规：MAX / SUM / MEAN</text><line class="ar" x1="148" y1="89" x2="184" y2="89"/><rect class="box" x="186" y="42" width="144" height="94" rx="10"/><text class="tx" x="258" y="76" text-anchor="middle">1. GCN 自注意力打分</text><text class="sb" x="258" y="98" text-anchor="middle">Z = σ(D̃⁻½ÃD̃⁻½ X Θ)</text><text class="sb" x="258" y="116" text-anchor="middle">兼顾节点特征与拓扑</text><line class="ar" x1="330" y1="89" x2="366" y2="89"/><rect class="box" x="368" y="42" width="136" height="94" rx="10"/><text class="tx" x="436" y="76" text-anchor="middle">2. Top-K 节点筛选</text><text class="sb" x="436" y="98" text-anchor="middle">保留高分 Top-⌈kN⌉</text><text class="sb" x="436" y="116" text-anchor="middle">生成 Attention Mask</text><line class="ar" x1="504" y1="89" x2="540" y2="89"/><rect x="542" y="42" width="122" height="94" rx="10" fill="#457355"/><text x="603" y="78" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">粗化子图输出</text><text x="603" y="100" text-anchor="middle" fill="rgba(255,255,255,.85)" font-size="11">X' = X_idx ⊙ Z_mask</text><text x="603" y="118" text-anchor="middle" fill="rgba(255,255,255,.85)" font-size="11">接 Readout + MLP</text></svg></div><figcaption><b>图 13（Self-Attention Pooling · SAGPool）</b>　区别于全局直接 MAX/SUM/MEAN，SAGPool 先用一层 GCN 计算每个节点的自注意力分数，再按 Top-K 掩码裁剪保留关键子图结构。</figcaption></figure><p>Pooling常用于readout中进行全局池化，最基本的方法有Max-pooling、SUM-pooling、mean-pooling等。</p><p>论文[16]首次将<b>attention</b>加入到pooling操作中（在这之前有GAT网络用于图卷积，大家有兴趣可以查看相关论文）。该方法的步骤如下：</p><ol><li>使用FullGCN进行操作得到每个节点的一个Embedding。</li><li>根据Embedding计算top-k节点，然后删除剩余节点。</li><li>将top-k进行Max-pooling、Mean-pooling进行池化，在用MLP进行映射进而完成图分类任务。</li></ol><p>作者在论文中给出了两种模型搭建方式，可分别应用于大图数据和小图数据中，具体大家可以参考论文。</p><p>这里说一下<b>attention</b>的问题，attention最近在GNN领域的应用非常多，比较有代表性的就是GAT这个模型，具体的大家可以看论文。这里我想说一下我理解的attention在GNN中作用：一是帮助结构特征的提取，帮助我们得知哪个邻居更加重要，需要更大的权重。二是帮助构造节点序列，在CNN中卷积核中心节点的周围节点都因为相对位置而获得顺序，但是图节点的邻居并没有顺序，这时候通过attention机制可以帮助我们搞定节点顺序选择问题。attention我觉得可以作为一个小trick用到各种模型中来加强模型效果。</p><p>有研究者发现，目前的pooling方法没有类似于传统pool的层级结构，论文[19]就此提出了<b>DiffPool模型</b>。</p><figure class="dz3d-fig" id="f-gnn-diffpool"><div class="cvw"><canvas aria-label="DiffPool 层级软聚类图池化 3D 动画：底层细粒度图逐层粗化为超节点与全图表示"></canvas><button class="rp" type="button">重播</button></div><figcaption><b>图 14（DiffPool 层级图池化，3D 交互）</b>　底层原始图节点通过可学习的软分配矩阵 $S$ 向上聚类为中层超节点（Cluster），再进一步池化为顶层全图表示，让图分类具备类似 CNN Pooling 的多尺度层级结构。</figcaption></figure><p>模型的思想是这样的，在模型的前向传播过程中，加入一个矩阵S，S的作用是将当前层的节点进行划分，划分后节点的数目减少，在网络的<b>最后划分数目变为1</b>。其计算过程如图14左侧所示，更加具体的操作细节，可以参考论文原文。</p><p>这个S如何获得呢，答案是通过学习获得。模型被分为<b>两部分</b>，一部分学习节点的embedding，一部分用于学习矩阵S（其中用到了top-k的思想），其计算模型如图14中间所示。</p><p>作者在训练过程中，发现模型很难收敛，遂加入一个新的损失项，该损失基于假设：<b>邻居节点应该尽可能的被分在同一个划分中。</b></p><h2 id="h-7"><b>6.</b>About Experiment</h2><p><b>看这方面论文很惊悚，让我感觉以前的实验真的白做了。</b></p><div class="dz-note-box is-sage"><p class="dnb-title">图 15 · A Fair Comparison of GNNs（Errica et al., ICLR 2020 · Nested $k$-Fold CV 严谨评测协议）</p><ol><li><strong>Outer Loop（模型评估）：</strong>将数据集 $\mathcal{D}$ 划为 $k$ 折 $F_1,\dots,F_k$，每折令 $\mathrm{train}_k = \bigcup_{j\neq i} F_j$、$\mathrm{test}_k = F_i$。</li><li><strong>Inner Loop（超参选择）：</strong>仅在 $\mathrm{train}_k$ 内部切分验证集选出最优超参配置 $\mathrm{best}_k$，严格杜绝测试集泄漏。</li><li><strong>多次复现取均值：</strong>在 $\mathrm{train}_k$ 上以不同随机种子重复训练 $R$ 次，在 $\mathrm{test}_k$ 上汇报均值与方差 $\mathrm{perf}_k$。</li></ol><p><strong>核心发现：</strong>在严格协议下，忽略图结构的基线在部分化学数据集上反超复杂 GNN；而在社交图上，节点度数本身就是极强特征。</p></div><p>论文[18]做了这样一个工作，他在一个统一的实验设置下，对当前重要的模型进行测试。</p><p>论文指出现今的模型存在一个问题，他们的实验设置非常不同，不同的实验导致会导致模型效果天差地别，并且缺少可再现性。。最近自己在做实验的时候也深有体会，无论如何也无法复现一些论文中的效果，增加训练集节点数目会让效果天差地别。</p><p>作者将模型评价分为两个阶段：（i）model  selection （ii） model assessment。前者为超参数的选择阶段，后者为模型结果测试阶段。一个合格的评价流程可以提高模型的可再现性。</p><p>就此作者提出了一套基于交叉验证的评测流程，如图15所示。</p><p>除此之外，我还得知了并非所有的数据都有节点特征，像如reddit这样的社交网络数据是缺少节点特征的，论文采用的方法是将节点特征设置为相同值或者度的独热编码。</p><p>论文在完成测试后，得到两个重要结论：</p><ol><li>一些没有适用结构特征提取的方法在某些情境下，效果优于GNN，所以这告诉我们当前的GNN模型没有充分提取结构信息。</li><li>节点的度是一个非常重要的特征，能够显著提升模型效果，这也印证了之前的GFN模型。</li></ol><p><b>现在在图神经网络领域还缺少一个像ImageNet这样的评测平台，不可否认的是ImageNet对于计算机视觉的发展推动十分大。所以我们需要这样一个平台。</b></p><div class="dz-table-card"><div class="dt-hd">图 16 · 传统小图基准（过拟合风险）vs 中等规模 Benchmarking GNNs</div><div class="dt-scroll"><table><thead><tr><th>基准类别</th><th>数据集</th><th>规模（图数 / 节点数）</th><th>主要问题 / 定位</th></tr></thead><tbody><tr><td>传统小图（直推）</td><td>Cora / Citeseer / Pubmed</td><td>单图：2,708 / 3,327 / 19,717 节点（训练集仅 140 / 120 / 60 节点）</td><td>规模过小，新模型极易过拟合固定验证/测试划分</td></tr><tr><td>CV 超像素图</td><td>MNIST / CIFAR10</td><td>70K / 60K 图，每图 40–150 节点</td><td>中等规模图分类对照（<code>benchmarking-gnns</code>）</td></tr><tr><td>化学分子图</td><td>ZINC</td><td>12K 图，每图 9–37 节点</td><td>真实分子回归任务</td></tr><tr><td>合成图 / 组合优化</td><td>PATTERN / CLUSTER / TSP</td><td>14K / 12K / 12K 图，每图 40–500 节点</td><td>测试社区检测、模式识别与边级组合泛化</td></tr></tbody></table></div></div><p>论文[19]做了一个benchmark。</p><p>该论文指出当前工作常用的引文网络数据集存在很大的问题，它的数据规模太小了，这对于开发更加复杂的图神经网络模型是十分不利的。一些好的模型会在这些数据集上趋向于过拟合而不是提升泛化能力。</p><p>所以作者在计算机视觉、生物信息、社交网络等领域建立了多个中等规模的数据集，并使用一致的评测流程来保证公平，希望这个benchmark可以促进图神经网络的发展。</p><h2 id="h-8">7.GNN领域中的一些问题：</h2><ol><li><b>训练方式问题（sampling）</b>：目的是寻找一种训练方式，使得收敛速度加快、time per epoch时间降低，并且不明显损耗效果。值得一提VR-GCN在重要性采样这一方面已经做到了方差为0，很不错了。</li><li><b>Deep network : </b>GNN现在一般的层数为2-3层，研究者发现加深网络会导致模型的效果变差。我理解的有以下<b>几种解释方法</b>：（1）拉普拉斯矩阵的幂运算在指数很大时， $L^k \rightarrow L^{k+1}$ 变化很小。（2）GCN它基于假设：让相邻的节点尽可能的处于同一类，如果加深层数会导致距离比较远（不属于同一类）的节点成为同类，这明显会损耗GNN效果。（3）当GNN的层数加深，会聚集更多节点的noise information。（4）当GNN层数加深时，中心节点的节点特征会慢慢地被丢弃，所以有工作通过加多个自旋的方式来加深层数。（5）统计学常识：参数越多，需要的数据越多，然而没有大型图数据集。解决加深GNN层数的问题主要使用skip connection的方法，如残差网络，hightway network,Dilated 等方法。</li><li>异质图：异质图中的节点和边拥有不同的类型，异质图问题一般很复杂，现在也有很多相关的工作，其中一个重要思想是先想办法将节点和边分类，然后进行类内的信息聚合，然后在进行类间的节点聚合。</li><li>有向图：前面提到的很多GNN模型只面向无向图，要想处理有向图，就必须考虑child和father这一项信息。</li><li>动态图：图中的节点信息、节点存在与否动态变化，这要求模型泛化能力极强并且拥有很好的灵活性。</li><li>有信息的边：遇到带信息的边，需要考虑边带有的信息。现在有这么几个方法：（i）将边变为一个节点和两条边，这样就去掉了信息边。（ii）不同的边拥有不同的参数矩阵（需要考虑参数数量问题）。</li></ol><p>其github的地址：</p><a href="https://github.com/graphdeeplearning/benchmarking-gnns" rel="noopener noreferrer" target="_blank">GitHub - graphdeeplearning/benchmarking-gnns: Repository for benchmarking graph neural networks</a><p>其配置流程可以参考我的一篇文章：</p><a href="https://zhuanlan.zhihu.com/p/112511854" rel="noopener noreferrer" target="_blank"><span class="invisible">https://</span><span class="visible">zhuanlan.zhihu.com/p/11</span><span class="invisible">2511854</span><span class="ellipsis"></span></a><p><b>给大家推荐一个库pyG，大家可以用这个库来实现baseline模型，能够很好的提升效率。</b></p><a href="https://github.com/rusty1s/pytorch_geometric" rel="noopener noreferrer" target="_blank"><span class="invisible">https://</span><span class="visible">github.com/rusty1s/pyto</span><span class="invisible">rch_geometric</span><span class="ellipsis"></span></a><p><b>给大家推荐一个找论文的好地方：</b></p><a href="https://github.com/thunlp/GNNPapers" rel="noopener noreferrer" target="_blank">GitHub - thunlp/GNNPapers: Must-read papers on graph neural networks (GNN)</a><p>MSU大学汤继良老师的一本关于GNN的书籍《Deep Learning on Graphs》，内容比较全面，下面的回答也有提到：</p><a href="http://cse.msu.edu/~mayao4/dlg_book/" rel="noopener noreferrer" target="_blank">Deep Learning on Graphs (msu.edu)​cse.msu.edu/~mayao4/dlg_book/</a><p>有时看书可能感觉云里雾里，有问题无法很快得到解答，也无法跟从事GNN领域研究的老师同学有效的交流，所以系统学习一门优秀的GNN课程至关重要。汤老师与深蓝学院共同推出了一门《图深度学习理论与实践》课程，课程覆盖深度学习基础，传统图学习方法，图神经网络的基础理论和实践，图神经网络的变体，图神经网络的应用和前沿研究等，能够帮助初学者快速入门并进行实践，最重要的是可以与汤老师和其他同学交流讨论问题，非常NIIIIICE!!! 课程链接：</p><a href="https://www.shenlanxueyuan.com/course/376?source=1?zhihu" rel="noopener noreferrer" target="_blank">图深度学习：理论与实践（全新版） - 深蓝学院 - 专注人工智能的在线教育</a><p>更多关于GNN入门的书籍可参考我的另一个回答：</p><a href="https://www.zhihu.com/question/418645679/answer/1445942492" rel="noopener noreferrer" target="_blank">(2 封私信 / 1 条消息) 图神经网络有什么较好的教材吗，想仔细了解这一块领域的基础知识和方法（刘知远老师的书看过了)? - 知乎 (zhihu.com)</a><p><b>我感觉我写的脉络性不是特别的强，如果想系统学习一下可以参考一些综述，推荐几篇：</b></p><ol><li>A Comprehensive Survey on Graph Neural Networks.arxiv 2019.<a href="https://arxiv.org/pdf/1901.00596.pdf" rel="noopener noreferrer" target="_blank">paper</a></li><li>Relational Inductive Biases, Deep Learning, and Graph Networks.arxiv 2018.<a href="https://arxiv.org/pdf/1806.01261.pdf" rel="noopener noreferrer" target="_blank">paper</a></li><li>Geometric Deep Learning: Going beyond Euclidean data.IEEE SPM 2017.<a href="https://arxiv.org/pdf/1611.08097.pdf" rel="noopener noreferrer" target="_blank">paper</a></li></ol><p>写写代码可以先看这个github，自己写写试试：</p><a href="https://github.com/FighterLYL/GraphNeuralNetwork" rel="noopener noreferrer" target="_blank"><span class="invisible">https://</span><span class="visible">github.com/FighterLYL/G</span><span class="invisible">raphNeuralNetwork</span><span class="ellipsis"></span></a><p><b>大概就说这么多啦，最新的论文还没看，心情不好，忙着搞毕设呢，以后再更。这是初稿，欢迎大家指出不准确的地方。</b></p><p>参考论文：</p><p>[1] Wu Z, Pan S, Chen F, et al. A comprehensive survey on graph neural networks[J].     arXiv preprint arXiv:1901.00596, 2019.</p><p>[2] Monti, Federico, Boscaini, Davide, Masci, Jonathan,等. Geometric deep learning on graphs and manifolds using mixture model CNNs[J].</p><p>[3] Niepert M, Ahmed M, Kutzkov K. Learning convolutional neural networks for graphs[C]//International conference on machine learning. 2016: 2014-2023.</p><p>[4] Bruna, Joan, Zaremba, Wojciech, Szlam, Arthur,等. Spectral Networks and Locally Connected Networks on Graphs[J]. Computer Science, 2013.</p><p>[5] Defferrard M, Bresson X, Vandergheynst P. Convolutional neural networks on graphs with fast localized spectral filtering[C]//Advances in neural information processing systems. 2016: 3844-3852.</p><p>[6] Kipf T N, Welling M. Semi-supervised classification with graph convolutional networks[J]. arXiv preprint arXiv:1609.02907, 2016.</p><p>[7] Hamilton W, Ying Z, Leskovec J. Inductive representation learning on large graphs[C]//Advances in Neural Information Processing Systems. 2017: 1024-1034.</p><p>[8] Gilmer J , Schoenholz S S , Riley P F , et al. Neural Message Passing for Quantum Chemistry[J]. 2017.</p><p>[9] Relational Inductive Biases, Deep Learning, and Graph Networks. Battaglia, Peter W and Hamrick, Jessica B and Bapst, Victor and Sanchez-Gonzalez, Andrea and Raposo, David and Santoro, Adam and Faulkner, Ryan and others. 2018. Paper</p><p>[10] Xu K, Hu W, Leskovec J, et al. How powerful are graph neural networks?[J]. arXiv preprint arXiv:1810.00826, 2018.</p><p>[11] Chen, Ting, Bian, Song, Sun, Yizhou. Are Powerful Graph Neural Nets Necessary? A Dissection on Graph Classification[J].</p><p>[12] Chiang W L, Liu X, Si S, et al. Cluster-GCN: An Efficient Algorithm for Training Deep and Large Graph Convolutional Networks[J]. arXiv preprint arXiv:1905.07953, 2019.</p><p>[13] Chen J, Ma T, Xiao C. Fastgcn: fast learning with graph convolutional networks via importance sampling[J]. arXiv preprint arXiv:1801.10247, 2018.</p><p>[14] Stochastic training of graph convolutional networks with variance reduction[J]. arXiv preprint arXiv:1710.10568, 2017</p><p>[15] Layer-Dependent Importance Sampling for Training Deep and Large Graph Convolutional Networks[C]//Advances in Neural Information Processing Systems. 2019: 11247-11256.</p><p>[16] Lee, Junhyun, Inyeop Lee, and Jaewoo Kang. "Self-attention graph pooling."<i>arXiv preprint arXiv:1904.08082</i>(2019).</p><p>[17] Ying Z, You J, Morris C, et al. Hierarchical graph representation learning with differentiable pooling[C]//Advances in neural information processing systems. 2018: 4800-4810.</p><p>[18] Errica F, Podda M, Bacciu D, et al. A fair comparison of graph neural networks for graph classification[J]. arXiv preprint arXiv:1912.09893, 2019.</p><p>[19] Dwivedi V P, Joshi C K, Laurent T, et al. Benchmarking Graph Neural Networks[J]. arXiv preprint arXiv:2003.00982, 2020.</p><p class="ztext-empty-paragraph"><br/></p><p>ppt的链接：</p><p>链接：<a href="https://pan.baidu.com/s/1zo0cwk9DKKlRxQyoMwwKnw" rel="noopener noreferrer" target="_blank"><span class="invisible">https://</span><span class="visible">pan.baidu.com/s/1zo0cwk</span><span class="invisible">9DKKlRxQyoMwwKnw</span><span class="ellipsis"></span></a> </p><p>提取码：eddm</p>
       </div>
     </article>
 
@@ -483,5 +488,369 @@
     })();
   </script>
 
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" defer></script>
+  <script src="assets/dz-3d.js" defer></script>
+  <script>
+    window.addEventListener("load", function () {
+      if (!window.DZ3D) return;
+      window.DZ3D.mount({
+        "f-gnn-euclid": ({ THREE, M, tr, pill, pop, box, ball, edge, V, ss, ease }) => {
+          const g = new THREE.Group();
+          const LX = -3.45, RX = 3.45;
+          const div = box(0.03, 0.02, 4.7, M.slL); div.position.set(0, 0.01, 0.2); div.castShadow = false; g.add(div);
+          const baseL = box(4.9, 0.14, 3.9, M.tb); baseL.position.set(LX, 0.07, 0.2); g.add(baseL);
+          const baseR = box(4.9, 0.14, 3.9, M.tb); baseR.position.set(RX, 0.07, 0.2); g.add(baseR);
+
+          // Left: 5x5 regular Euclidean image grid + sliding 3x3 gold kernel frame
+          const gridCells = [];
+          for (let r = 0; r < 5; r++) {
+            for (let c = 0; c < 5; c++) {
+              const m = box(0.56, 0.26, 0.56, M.sl);
+              m.position.set(LX + (c - 2) * 0.66, 0.27, 0.2 + (r - 2) * 0.66);
+              g.add(m);
+              gridCells.push({ r, c, m });
+            }
+          }
+          const kernel = box(1.98, 0.08, 1.98, tr(0xffd84a, 0.42));
+          kernel.position.set(LX - 0.66, 0.56, 0.2 - 0.66); kernel.castShadow = false; g.add(kernel);
+
+          // Right: irregular 3D Non-Euclidean graph with varying degrees
+          const gPts = [
+            V(RX + 0.0,  1.25,  0.10), // 0: center target (deg 4)
+            V(RX - 1.35, 1.55, -0.75), // 1
+            V(RX + 1.15, 1.65, -0.65), // 2
+            V(RX - 1.25, 0.68,  1.05), // 3
+            V(RX + 1.05, 0.72,  0.95), // 4
+            V(RX + 1.85, 1.15,  0.25), // 5
+            V(RX - 0.25, 0.52, -1.25), // 6
+          ];
+          const gEdges = [[0,1],[0,2],[0,3],[0,4],[2,5],[4,5],[1,6],[2,6]];
+          const gNodes = gPts.map((p, i) => {
+            const mat = i === 0 ? M.bad : (i <= 4 ? M.y : M.par);
+            const s = ball(i === 0 ? 0.28 : 0.21, mat);
+            s.position.copy(p); g.add(s); return s;
+          });
+          gEdges.forEach(([a, b]) => {
+            const hi = a === 0 || b === 0;
+            g.add(edge(gPts[a], gPts[b], hi ? 0.048 : 0.03, hi ? M.y : M.slL, 0).mesh);
+          });
+          const halo = new THREE.Mesh(new THREE.SphereGeometry(1.75, 28, 18), tr(0x4e7ea6, 0.14));
+          halo.position.copy(gPts[0]); g.add(halo);
+
+          const banner = pill("为什么需要 GNN：从规则网格卷积到不规则非欧图聚合", null, null, 0.80);
+          banner.position.set(0, 4.48, 0);
+          const hL = pill("欧氏空间：规则网格 (CNN)", "par", null, 0.76); hL.position.set(LX, 3.72, 0);
+          const hR = pill("非欧空间：不规则图 (GNN)", "bad", null, 0.76); hR.position.set(RX, 3.72, 0);
+          const bL = pill("固定 3×3 邻域 · 顺序明确", null, null, 0.66); bL.position.set(LX, 0.18, 2.38);
+          const bR = pill("度数可变 · 需置换不变聚合", null, null, 0.66); bR.position.set(RX, 0.18, 2.38);
+          [banner, hL, hR, bL, bR].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 9.6, cam: [0, 6.5, 14.8], tgt: [0, 1.35, 0.18],
+            up(t) {
+              [banner, hL, hR, bL, bR].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              // Slide 3x3 kernel smoothly across 4 positions
+              const u = ease(ss(1.0, 8.2, t));
+              const kx = u < 0.5 ? -0.66 + (u * 2) * 1.32 : 0.66 - ((u - 0.5) * 2) * 0.66;
+              const kz = u < 0.5 ? -0.66 : -0.66 + ((u - 0.5) * 2) * 1.32;
+              kernel.position.set(LX + kx, 0.56, 0.2 + kz);
+              halo.scale.setScalar(0.85 + 0.15 * ease(ss(1.2, 3.5, t)));
+            },
+          };
+        },
+
+        "f-gnn-sage": ({ THREE, M, pill, pop, box, ball, pulse, edge, V, ss, ease, cl }) => {
+          const g = new THREE.Group();
+          const plinth = box(10.8, 0.14, 4.1, M.tb); plinth.position.set(0, 0.07, 0.18); g.add(plinth);
+
+          // 3-tier tree layout: top target -> middle 1-hop (3 sampled, 1 dropped) -> bottom 2-hop (6 sampled, 2 dropped)
+          const pRoot = V(0, 2.75, 0);
+          const pH1 = [V(-2.8, 1.65, 0.25), V(0.0, 1.65, -0.35), V(2.8, 1.65, 0.25)];
+          const pH1Drop = V(4.35, 1.65, -0.55);
+          const pH2 = [
+            V(-4.1, 0.55,  0.95), V(-1.9, 0.55,  0.95),
+            V(-0.9, 0.55, -0.95), V( 0.9, 0.55, -0.95),
+            V( 1.9, 0.55,  0.95), V( 4.1, 0.55,  0.95),
+          ];
+          const pH2Drop = [V(-4.5, 0.55, -0.85), V(4.6, 0.55, -0.75)];
+
+          const rootM = ball(0.32, M.y); rootM.position.copy(pRoot); g.add(rootM);
+          const h1M = pH1.map((p) => { const s = ball(0.24, M.par); s.position.copy(p); g.add(s); return s; });
+          const h2M = pH2.map((p) => { const s = ball(0.20, M.sage); s.position.copy(p); g.add(s); return s; });
+          const dropM = [pH1Drop, ...pH2Drop].map((p) => { const s = ball(0.18, M.ghost); s.position.copy(p); g.add(s); return s; });
+
+          const e12 = [];
+          pH2.forEach((p, i) => {
+            const parent = pH1[Math.floor(i / 2)];
+            const e = edge(p, parent, 0.036, M.sage, 0.08);
+            g.add(e.mesh); e12.push(e);
+          });
+          const e01 = pH1.map((p) => {
+            const e = edge(p, pRoot, 0.044, M.par, 0.1);
+            g.add(e.mesh); return e;
+          });
+          // Ghost pruned edges
+          g.add(edge(pH1Drop, pRoot, 0.02, M.ghost, 0).mesh);
+          g.add(edge(pH2Drop[0], pH1[0], 0.02, M.ghost, 0).mesh);
+          g.add(edge(pH2Drop[1], pH1[2], 0.02, M.ghost, 0).mesh);
+
+          const orbs2 = e12.map(() => { const o = pulse(0.10, "y"); g.add(o); return o; });
+          const orbs1 = e01.map(() => { const o = pulse(0.12, "y"); g.add(o); return o; });
+
+          const banner = pill("阶段 1：固定扇出数逐层采样邻域（剪掉冗余邻居）", null, [
+            "阶段 1：固定扇出数逐层采样邻域（剪掉冗余邻居）",
+            "阶段 2：自底向上逐层 AGGREGATE → 生成目标节点表示"
+          ], 0.80);
+          banner.position.set(0, 4.45, 0);
+          const tRoot = pill("目标节点 v (输出 Embedding)", "key", null, 0.70); tRoot.position.set(0, 3.42, 0);
+          const tDrop = pill("未采样（剪枝）", null, null, 0.62); tDrop.position.set(4.45, 2.22, -0.55);
+          const foot = pill("支持 Mini-batch 归纳式学习（Inductive），无需整图加载", null, null, 0.72); foot.position.set(0, 0.18, 2.38);
+          [banner, tRoot, tDrop, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 11.4, cam: [0, 6.2, 14.8], tgt: [0, 1.55, 0.15],
+            up(t) {
+              if (t < 4.5) banner.userData.set("阶段 1：固定扇出数逐层采样邻域（剪掉冗余邻居）");
+              else banner.userData.set("阶段 2：自底向上逐层 AGGREGATE → 生成目标节点表示");
+
+              [banner, tRoot, tDrop, foot].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              pop(rootM, ss(0.3, 0.7, t));
+              h1M.forEach((m, i) => pop(m, ss(0.8 + i * 0.2, 1.2 + i * 0.2, t)));
+              h2M.forEach((m, i) => pop(m, ss(1.6 + i * 0.15, 2.0 + i * 0.15, t)));
+              dropM.forEach((m) => pop(m, ss(2.2, 2.6, t)));
+
+              if (t >= 4.5 && t < 7.8) {
+                const u = ease(cl((t - 4.5) / 2.8));
+                orbs2.forEach((o, i) => { o.visible = true; o.position.copy(e12[i].cv.getPoint(u)); });
+              } else orbs2.forEach((o) => (o.visible = false));
+
+              if (t >= 7.2) {
+                const u = ease(cl((t - 7.2) / 3.2));
+                orbs1.forEach((o, i) => { o.visible = true; o.position.copy(e01[i].cv.getPoint(u)); });
+              } else orbs1.forEach((o) => (o.visible = false));
+            },
+          };
+        },
+
+        "f-gnn-diffpool": ({ THREE, M, tr, pill, pop, box, ball, pulse, edge, V, ss, ease, cl }) => {
+          const g = new THREE.Group();
+          // 3 stacked translucent layer planes: Layer 0 (fine graph) -> Layer 1 (3 super-nodes) -> Layer 2 (global graph node)
+          const p0 = box(9.4, 0.08, 3.2, M.tb); p0.position.set(0, 0.08, 0.15); g.add(p0);
+          const p1 = box(6.8, 0.06, 2.4, tr(0x5c8ab0, 0.20)); p1.position.set(0, 1.55, 0.15); p1.castShadow = false; g.add(p1);
+          const p2 = box(3.2, 0.06, 1.5, tr(0xffd84a, 0.22)); p2.position.set(0, 2.88, 0.15); p2.castShadow = false; g.add(p2);
+
+          // Layer 0: 9 nodes in 3 clusters
+          const l0 = [
+            V(-3.4, 0.36, -0.55), V(-2.4, 0.36,  0.65), V(-3.8, 0.36,  0.75),
+            V(-0.4, 0.36, -0.65), V( 0.6, 0.36,  0.65), V(-0.6, 0.36,  0.75),
+            V( 2.6, 0.36, -0.55), V( 3.6, 0.36,  0.65), V( 2.4, 0.36,  0.75),
+          ];
+          const l1 = [V(-2.7, 1.82, 0.15), V(0.0, 1.82, 0.15), V(2.7, 1.82, 0.15)];
+          const l2 = V(0, 3.16, 0.15);
+
+          const cMats = [M.par, M.sage, M.purp];
+          l0.forEach((p, i) => { const s = ball(0.19, cMats[Math.floor(i / 3)]); s.position.copy(p); g.add(s); });
+          // Intra-cluster + inter-cluster edges at Layer 0
+          [[0,1],[1,2],[0,2],[3,4],[4,5],[3,5],[6,7],[7,8],[6,8],[1,3],[4,6]].forEach(([a,b]) => g.add(edge(l0[a], l0[b], 0.024, M.slL, 0).mesh));
+
+          const l1Nodes = l1.map((p, i) => { const s = ball(0.28, cMats[i]); s.position.copy(p); g.add(s); return s; });
+          [[0,1],[1,2]].forEach(([a,b]) => g.add(edge(l1[a], l1[b], 0.036, M.tok, 0).mesh));
+
+          const l2Node = ball(0.35, M.y); l2Node.position.copy(l2); g.add(l2Node);
+
+          // Soft assignment beams S^(0): L0 -> L1, and S^(1): L1 -> L2
+          const assign01 = l0.map((p, i) => { const e = edge(p, l1[Math.floor(i / 3)], 0.022, M.ghost, 0); g.add(e.mesh); return e; });
+          const assign12 = l1.map((p) => { const e = edge(p, l2, 0.034, M.y, 0); g.add(e.mesh); return e; });
+          const orbs01 = [0, 3, 6].map(() => { const o = pulse(0.10, "par"); g.add(o); return o; });
+          const orbs12 = l1.map(() => { const o = pulse(0.12, "y"); g.add(o); return o; });
+
+          const banner = pill("DiffPool：通过软分配矩阵 S 逐层粗化图结构", null, null, 0.80); banner.position.set(0, 4.48, 0);
+          const tag0 = pill("原始细粒度图 (N 节点)", null, null, 0.66); tag0.position.set(-4.2, 0.35, 1.55);
+          const tag1 = pill("粗化超节点 (S·X)", "par", null, 0.68); tag1.position.set(4.1, 1.85, 0.15);
+          const tag2 = pill("全图分类表示", "key", null, 0.72); tag2.position.set(2.4, 3.22, 0.15);
+          [banner, tag0, tag1, tag2].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 10.6, cam: [0, 5.8, 14.8], tgt: [0, 1.75, 0.15],
+            up(t) {
+              [banner, tag0, tag1, tag2].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+              l1Nodes.forEach((n, i) => pop(n, ss(1.4 + i * 0.3, 1.9 + i * 0.3, t)));
+              pop(l2Node, ss(5.2, 5.8, t));
+
+              if (t >= 1.2 && t < 5.6) {
+                const u = ease(cl((t - 1.2) / 3.8));
+                orbs01.forEach((o, i) => { o.visible = true; o.position.copy(assign01[i * 3].cv.getPoint(u)); });
+              } else orbs01.forEach((o) => (o.visible = false));
+
+              if (t >= 5.2) {
+                const u = ease(cl((t - 5.2) / 3.8));
+                orbs12.forEach((o, i) => { o.visible = true; o.position.copy(assign12[i].cv.getPoint(u)); });
+              } else orbs12.forEach((o) => (o.visible = false));
+            },
+          };
+        },
+
+        "f-gnn-mpnn": ({ THREE, M, pill, pop, box, ball, edge, V, ss, ease }) => {
+          const g = new THREE.Group();
+          const plinth = box(10.8, 0.14, 4.1, M.tb); plinth.position.set(0, 0.07, 0.18); g.add(plinth);
+
+          // Bicyclic molecular graph (10 nodes) where blue (idx 0) and red (idx 5) messages diffuse outward at t=0,1,2
+          const pts = [
+            V(-3.4, 1.35, -0.85), // 0: Blue source
+            V(-2.0, 1.62, -1.15), // 1
+            V(-0.8, 1.15, -0.35), // 2: bridge top
+            V(-0.8, 0.78,  0.95), // 3: bridge bottom
+            V(-2.2, 0.58,  1.25), // 4
+            V(-3.5, 0.85,  0.45), // 5
+            V( 0.8, 1.52, -0.85), // 6: Red source!
+            V( 2.2, 1.25, -0.15), // 7
+            V( 2.0, 0.68,  1.05), // 8
+            V( 0.6, 0.58,  1.45), // 9
+          ];
+          const pairs = [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[2,6],[6,7],[7,8],[8,9],[9,3]];
+          pairs.forEach(([a,b]) => g.add(edge(pts[a], pts[b], 0.042, M.slL, 0).mesh));
+
+          const dBlue = [0, 1, 2, 3, 2, 1, 3, 4, 4, 4];
+          const dRed  = [3, 2, 1, 2, 3, 4, 0, 1, 2, 3];
+          const cIdle = new THREE.Color(0x9aa7b4);
+          const cB    = new THREE.Color(0x4e7ea6);
+          const cR    = new THREE.Color(0xd8402c);
+          const cMix  = new THREE.Color(0x7c5ca8);
+
+          const mats = pts.map(() => new THREE.MeshStandardMaterial({ color: 0x9aa7b4, roughness: 0.42 }));
+          pts.forEach((p, i) => { const s = ball(i === 0 || i === 6 ? 0.30 : 0.23, mats[i]); s.position.copy(p); g.add(s); });
+
+          const banner = pill("t = 0：初始节点特征 h_v⁰（蓝/红两个局部官能团信号）", null, [
+            "t = 0：初始节点特征 h_v⁰（蓝/红两个局部官能团信号）",
+            "t = 1：1-hop 消息传递，相邻节点吸收一跳邻域信息",
+            "t = 2：2-hop 扩散交汇（紫色桥接点同时融合蓝/红双侧语境）"
+          ], 0.78);
+          banner.position.set(0, 4.45, 0);
+          const foot = pill("迭代 T 步后经 Readout R({h_v^T}) 汇总得到全图性质预测 ŷ", null, null, 0.70);
+          foot.position.set(0, 0.18, 2.38);
+          [banner, foot].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 11.4, cam: [0, 6.4, 14.6], tgt: [-0.4, 1.25, 0.18],
+            up(t) {
+              if (t < 3.4) banner.userData.set("t = 0：初始节点特征 h_v⁰（蓝/红两个局部官能团信号）");
+              else if (t < 7.0) banner.userData.set("t = 1：1-hop 消息传递，相邻节点吸收一跳邻域信息");
+              else banner.userData.set("t = 2：2-hop 扩散交汇（紫色桥接点同时融合蓝/红双侧语境）");
+              [banner, foot].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+
+              const step1 = ease(ss(3.4, 4.6, t));
+              const step2 = ease(ss(7.0, 8.4, t));
+              mats.forEach((m, i) => {
+                const hasB = dBlue[i] === 0 ? 1 : (dBlue[i] === 1 ? step1 : (dBlue[i] === 2 ? step2 : 0));
+                const hasR = dRed[i]  === 0 ? 1 : (dRed[i]  === 1 ? step1 : (dRed[i]  === 2 ? step2 : 0));
+                if (hasB > 0.3 && hasR > 0.3) m.color.copy(cIdle).lerp(cMix, Math.min(hasB, hasR));
+                else if (hasB > 0) m.color.copy(cIdle).lerp(cB, hasB);
+                else if (hasR > 0) m.color.copy(cIdle).lerp(cR, hasR);
+                else m.color.copy(cIdle);
+              });
+            },
+          };
+        },
+
+        "f-gnn-gin": ({ THREE, M, pill, pop, box, ball, edge, V, ss }) => {
+          const g = new THREE.Group();
+          const LX = -3.35, RX = 3.35;
+          const div = box(0.03, 0.02, 4.7, M.slL); div.position.set(0, 0.01, 0.2); div.castShadow = false; g.add(div);
+          const baseL = box(4.8, 0.14, 3.9, M.tb); baseL.position.set(LX, 0.07, 0.2); g.add(baseL);
+          const baseR = box(4.8, 0.14, 3.9, M.tb); baseR.position.set(RX, 0.07, 0.2); g.add(baseR);
+
+          // Left: 2-level WL Rooted Subtree
+          const pR = V(LX, 2.55, 0);
+          const p1 = [V(LX - 1.35, 1.55, 0.2), V(LX, 1.55, -0.35), V(LX + 1.35, 1.55, 0.2)];
+          const p2 = [V(LX - 1.9, 0.55, 0.8), V(LX - 0.8, 0.55, 0.8), V(LX + 0.8, 0.55, 0.8), V(LX + 1.9, 0.55, 0.8)];
+          const sR = ball(0.28, M.par); sR.position.copy(pR); g.add(sR);
+          p1.forEach((p, i) => {
+            const s = ball(0.22, i === 1 ? M.y : M.sage); s.position.copy(p); g.add(s);
+            g.add(edge(p, pR, 0.038, M.par, 0).mesh);
+          });
+          [[0,0],[1,0],[2,2],[3,2]].forEach(([ci, pi]) => {
+            const s = ball(0.18, ci % 2 === 0 ? M.par : M.sage); s.position.copy(p2[ci]); g.add(s);
+            g.add(edge(p2[ci], p1[pi], 0.03, M.sl, 0).mesh);
+          });
+
+          // Right: Multiset {G, G} vs {G, G, G} — Mean/Max collapses both; GIN SUM distinguishes!
+          const BG = new THREE.BoxGeometry(0.76, 1, 0.72); BG.translate(0, 0.5, 0);
+          const bMean1 = new THREE.Mesh(BG, M.bad); bMean1.position.set(RX - 1.35, 0.14, 0.2); bMean1.scale.y = 1.05; g.add(bMean1);
+          const bMean2 = new THREE.Mesh(BG, M.bad); bMean2.position.set(RX - 0.45, 0.14, 0.2); bMean2.scale.y = 1.05; g.add(bMean2);
+          const bSum1  = new THREE.Mesh(BG, M.sage); bSum1.position.set(RX + 0.65, 0.14, 0.2); bSum1.scale.y = 1.10; g.add(bSum1);
+          const bSum2  = new THREE.Mesh(BG, M.y);    bSum2.position.set(RX + 1.55, 0.14, 0.2); bSum2.scale.y = 1.95; g.add(bSum2);
+          [bMean1, bMean2, bSum1, bSum2].forEach((m) => { m.castShadow = m.receiveShadow = true; });
+
+          const banner = pill("GIN 表达力核心：用单射求和（Sum）捕获多集合完整结构", null, null, 0.80);
+          banner.position.set(0, 4.48, 0);
+          const hL = pill("1-WL 展开为带根子树", "par", null, 0.74); hL.position.set(LX, 3.72, 0);
+          const hR = pill("Mean/Max 撞车 vs Sum 区分", "sage", null, 0.74); hR.position.set(RX, 3.72, 0);
+          const tEq = pill("Mean({G,G}) = Mean({G,G,G})", "bad", null, 0.58); tEq.position.set(RX - 0.9, 1.85, 0.2);
+          const tNeq = pill("Sum 区分多集合基数！", "key", null, 0.62); tNeq.position.set(RX + 1.1, 2.55, 0.2);
+          const bL = pill("不同子树结构 → 映射到不同向量", null, null, 0.64); bL.position.set(LX, 0.18, 2.38);
+          const bR = pill("MLP((1+ε)h_v + Σ h_u) 达 1-WL 上界", null, null, 0.64); bR.position.set(RX, 0.18, 2.38);
+          [banner, hL, hR, tEq, tNeq, bL, bR].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 8.6, cam: [0, 6.4, 14.8], tgt: [0, 1.38, 0.18],
+            up(t) { [banner, hL, hR, tEq, tNeq, bL, bR].forEach((p) => pop(p, ss(0.15, 0.45, t))); },
+          };
+        },
+
+        "f-gnn-sample": ({ THREE, M, pill, pop, box, ball, edge, V, ss }) => {
+          const g = new THREE.Group();
+          const xs = [-3.65, 0.0, 3.65];
+          xs.forEach((cx) => {
+            const p = box(3.25, 0.14, 3.8, M.tb); p.position.set(cx, 0.07, 0.2); g.add(p);
+          });
+
+          // Column 1: Node-wise (GraphSAGE) - fanout expands 1 -> 2 -> 4 (exponential blowup!)
+          const c1Top = V(xs[0], 2.35, 0);
+          const c1Mid = [V(xs[0] - 0.75, 1.35, 0), V(xs[0] + 0.75, 1.35, 0)];
+          const c1Bot = [V(xs[0] - 1.2, 0.48, 0.6), V(xs[0] - 0.4, 0.48, -0.5), V(xs[0] + 0.4, 0.48, 0.6), V(xs[0] + 1.2, 0.48, -0.5)];
+          const c1TopS = ball(0.24, M.y); c1TopS.position.copy(c1Top); g.add(c1TopS);
+          c1Mid.forEach((p) => { const s = ball(0.20, M.par); s.position.copy(p); g.add(s); g.add(edge(p, c1Top, 0.034, M.par, 0).mesh); });
+          c1Bot.forEach((p, i) => { const s = ball(0.18, M.bad); s.position.copy(p); g.add(s); g.add(edge(p, c1Mid[Math.floor(i/2)], 0.028, M.bad, 0).mesh); });
+
+          // Column 2: Layer-wise (FastGCN) - independent per layer -> red isolated nodes!
+          const c2Top = [V(xs[1] - 0.65, 2.35, 0), V(xs[1] + 0.65, 2.35, 0)];
+          const c2Mid = [V(xs[1] - 0.95, 1.35, 0.3), V(xs[1] + 0.15, 1.35, -0.2), V(xs[1] + 1.1, 1.35, 0.4)];
+          const c2Bot = [V(xs[1] - 0.75, 0.48, 0.2), V(xs[1] + 0.85, 0.48, -0.3)];
+          c2Top.forEach((p) => { const s = ball(0.22, M.y); s.position.copy(p); g.add(s); });
+          c2Mid.forEach((p, i) => { const s = ball(0.20, i === 2 ? M.bad : M.par); s.position.copy(p); g.add(s); });
+          c2Bot.forEach((p, i) => { const s = ball(0.19, i === 1 ? M.bad : M.sage); s.position.copy(p); g.add(s); });
+          g.add(edge(c2Mid[0], c2Top[0], 0.032, M.par, 0).mesh);
+          g.add(edge(c2Mid[1], c2Top[0], 0.032, M.par, 0).mesh);
+          g.add(edge(c2Bot[0], c2Mid[0], 0.030, M.sage, 0).mesh);
+
+          // Column 3: Layer-Dependent (LADIES) - connected & bounded!
+          const c3Top = [V(xs[2] - 0.65, 2.35, 0), V(xs[2] + 0.65, 2.35, 0)];
+          const c3Mid = [V(xs[2] - 0.75, 1.35, 0.2), V(xs[2] + 0.75, 1.35, -0.2)];
+          const c3Bot = [V(xs[2] - 0.75, 0.48, -0.2), V(xs[2] + 0.75, 0.48, 0.2)];
+          c3Top.forEach((p) => { const s = ball(0.22, M.y); s.position.copy(p); g.add(s); });
+          c3Mid.forEach((p) => { const s = ball(0.20, M.sage); s.position.copy(p); g.add(s); });
+          c3Bot.forEach((p) => { const s = ball(0.19, M.sage); s.position.copy(p); g.add(s); });
+          [[0,0],[0,1],[1,0],[1,1]].forEach(([a,b]) => {
+            g.add(edge(c3Mid[a], c3Top[b], 0.032, M.sage, 0).mesh);
+            g.add(edge(c3Bot[a], c3Mid[b], 0.030, M.sage, 0).mesh);
+          });
+
+          const banner = pill("图采样效率对比：控制邻居爆炸，同时避免层间断开", null, null, 0.80); banner.position.set(0, 4.48, 0);
+          const h1 = pill("Node-wise (GraphSAGE)", "bad", null, 0.66); h1.position.set(xs[0], 3.55, 0);
+          const h2 = pill("Layer-wise (FastGCN)", "par", null, 0.66); h2.position.set(xs[1], 3.55, 0);
+          const h3 = pill("Layer-Dep (LADIES)", "sage", null, 0.66); h3.position.set(xs[2], 3.55, 0);
+          const b1 = pill("深层节点数指数爆炸", null, null, 0.60); b1.position.set(xs[0], 0.18, 2.32);
+          const b2 = pill("独立采样→红点孤立断边", null, null, 0.60); b2.position.set(xs[1], 0.18, 2.32);
+          const b3 = pill("按上层邻域联合采样→连通", null, null, 0.60); b3.position.set(xs[2], 0.18, 2.32);
+          [banner, h1, h2, h3, b1, b2, b3].forEach((p) => g.add(p));
+
+          return {
+            g, dur: 8.6, cam: [0, 6.4, 15.2], tgt: [0, 1.38, 0.18],
+            up(t) { [banner, h1, h2, h3, b1, b2, b3].forEach((p) => pop(p, ss(0.15, 0.45, t))); },
+          };
+        },
+      });
+    });
+  </script>
 </body>
 </html>

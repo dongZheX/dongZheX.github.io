@@ -1,0 +1,386 @@
+/* ==========================================================================
+   Shared Editorial Visual System for dongzhex-blog
+   Aligned 1:1 with the bpb-tokenizer-invariance editorial standard:
+   flat warm-paper surfaces, crisp 1px hairline rules, zero drop-shadows,
+   calm typography, full-width math blocks, booktabs algorithms & tables.
+   ========================================================================== */
+
+/* --- 0. Full-width Math Blocks & Mobile Overflow Safeguard --- */
+.math-block {
+  grid-column: 1 / -1 !important;
+  width: 100%;
+  max-width: 100%;
+  margin: 18px 0 22px;
+  padding: 14px 18px;
+  border-radius: 8px;
+  background: var(--surface, var(--pn, #f2ece0));
+  border: 1px solid var(--line, var(--ln, rgba(45, 39, 31, 0.14)));
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+  -webkit-overflow-scrolling: touch;
+}
+.katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 2px;
+  margin: 0.4em 0 !important;
+  -webkit-overflow-scrolling: touch;
+}
+.math-block .katex-display {
+  margin: 0 !important;
+  padding: 2px 0;
+}
+
+/* --- 1. Editorial Note / Proof Box (matches bpb-tokenizer-invariance .note-box) --- */
+.dz-note-box {
+  grid-column: 1 / -1 !important;
+  margin: 20px 0 24px;
+  padding: 14px 18px;
+  border-radius: 7px;
+  background: var(--card, #fcfaf5);
+  border: 1px solid var(--line, var(--ln, rgba(45, 39, 31, 0.14)));
+  border-left: 3.5px solid var(--accent, #b84a2c);
+  font: 400 14.8px/1.76 var(--sans, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif);
+  color: var(--ink-soft, #4e4a43);
+}
+.dz-note-box.is-sage {
+  border-left-color: var(--sage, #3f6a4e);
+  background: color-mix(in srgb, var(--sage, #3f6a4e) 6%, var(--card, #fcfaf5));
+  color: var(--ink, #1e1d1a);
+}
+.dz-note-box .dnb-title {
+  margin: 0 0 8px;
+  font: 600 14.5px/1.45 var(--sans, sans-serif);
+  color: var(--ink, #1e1d1a);
+}
+.dz-note-box p:last-child,
+.dz-note-box ol:last-child,
+.dz-note-box ul:last-child {
+  margin-bottom: 0;
+}
+.dz-note-box ol,
+.dz-note-box ul {
+  margin: 6px 0 8px;
+  padding-left: 1.35em;
+}
+.dz-note-box li {
+  margin-bottom: 6px;
+}
+
+/* --- 2. Paper Reading Note / Attribution Colophon (quiet, refined) --- */
+.paper-note-banner {
+  margin: 14px 0 0;
+  padding: 11px 15px;
+  border-radius: 7px;
+  background: var(--card, #fcfaf5);
+  border: 1px solid var(--line, var(--ln, rgba(45, 39, 31, 0.14)));
+  border-left: 3px solid var(--accent, #b84a2c);
+  font: 400 13.5px/1.68 var(--sans, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif);
+  color: var(--ink-soft, #4e4a43);
+}
+.paper-note-banner .pnb-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+.paper-note-banner .pnb-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: var(--accent-soft, rgba(184, 74, 44, 0.1));
+  border: 1px solid color-mix(in srgb, var(--accent, #b84a2c) 26%, transparent);
+  color: var(--accent, #b84a2c);
+  font: 600 11px/1.4 var(--mono, ui-monospace, monospace);
+  letter-spacing: 0.03em;
+}
+.paper-note-banner .pnb-disclaimer {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink, #1e1d1a);
+}
+.paper-note-banner .pnb-meta {
+  font-size: 13px;
+  color: var(--ink-soft, #4e4a43);
+}
+.paper-note-banner a {
+  color: var(--accent, #b84a2c);
+  font-weight: 500;
+}
+
+/* --- 3. Interactive 3D Three.js Figure Container (exact bpb .fig match) --- */
+figure.dz3d-fig {
+  grid-column: 1 / -1 !important;
+  flex: 1 0 100% !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 24px 0 28px !important;
+  padding: 0 !important;
+  border-radius: 10px;
+  border: 1px solid var(--line, var(--ln, rgba(45, 39, 31, 0.14)));
+  background: var(--card, #fcfaf5);
+  overflow: hidden;
+  box-shadow: none !important;
+}
+figure.dz3d-fig .cvw {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9.4;
+  background: var(--surface, var(--pn, #f2ece0));
+  border-bottom: 1px solid var(--line, var(--ln, rgba(45, 39, 31, 0.14)));
+  overflow: hidden;
+}
+figure.dz3d-fig canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  cursor: grab;
+  touch-action: pan-y;
+}
+figure.dz3d-fig canvas:active {
+  cursor: grabbing;
+}
+figure.dz3d-fig .rp {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line, var(--ln, rgba(45, 39, 31, 0.16)));
+  background: var(--card, #fcfaf5);
+  color: var(--ink, #1e1d1a);
+  font: 600 11.5px/1 var(--mono, ui-monospace, monospace);
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease;
+}
+figure.dz3d-fig .rp:hover {
+  border-color: var(--accent, #b84a2c);
+  color: var(--accent, #b84a2c);
+}
+figure.dz3d-fig figcaption,
+figure.dz2d-fig figcaption {
+  display: block !important;
+  margin: 0 !important;
+  padding: 12px 16px 14px !important;
+  border-top: 0 !important;
+  background: var(--card, #fcfaf5);
+  color: var(--ink-muted, var(--sl, #7c7569));
+  font: 400 13.2px/1.68 var(--sans, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif) !important;
+  text-align: left !important;
+}
+figure.dz3d-fig figcaption b,
+figure.dz3d-fig figcaption strong,
+figure.dz2d-fig figcaption b,
+figure.dz2d-fig figcaption strong {
+  color: var(--ink, #1e1d1a);
+  font-weight: 600;
+}
+
+/* --- 4. Matching Editorial 2D Vector SVG Chart Card --- */
+figure.dz2d-fig {
+  grid-column: 1 / -1 !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 24px 0 28px !important;
+  padding: 0 !important;
+  border-radius: 10px;
+  border: 1px solid var(--line, var(--ln, rgba(45, 39, 31, 0.14)));
+  background: var(--card, #fcfaf5);
+  overflow: hidden;
+  box-shadow: none !important;
+}
+figure.dz2d-fig .dz2d-stage {
+  padding: 20px 22px 16px;
+  background: var(--surface, var(--pn, #f2ece0));
+  border-bottom: 1px solid var(--line, var(--ln, rgba(45, 39, 31, 0.14)));
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+figure.dz2d-fig svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 740px;
+}
+
+/* --- 5. Academic Booktabs Algorithm / Prompt Card (only for genuine pseudocode & prompts) --- */
+.algo-card {
+  grid-column: 1 / -1 !important;
+  margin: 22px 0 26px;
+  border-top: 1.5px solid color-mix(in srgb, var(--ink, #1e1d1a) 52%, transparent);
+  border-bottom: 1.5px solid color-mix(in srgb, var(--ink, #1e1d1a) 52%, transparent);
+  border-left: 0;
+  border-right: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--surface, #f2ece0) 42%, var(--bg, #faf7f0));
+  box-shadow: none;
+}
+.algo-card .algo-hd {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 9px 14px;
+  background: transparent;
+  border-bottom: 1px solid var(--line, rgba(45, 39, 31, 0.16));
+  font: 600 13.8px/1.45 var(--sans, sans-serif);
+  color: var(--ink, #1e1d1a);
+}
+.algo-card .algo-tag {
+  font: 500 11.5px/1.2 var(--mono, monospace);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-muted, #847e72);
+}
+.algo-card .algo-body {
+  padding: 11px 14px 13px;
+  font: 400 13px/1.8 var(--mono, ui-monospace, monospace);
+  color: var(--ink, #1e1d1a);
+  overflow-x: auto;
+}
+.algo-card .algo-line {
+  display: flex;
+  gap: 12px;
+  padding: 1px 0;
+  white-space: pre-wrap;
+}
+.algo-card .algo-ln {
+  flex: 0 0 20px;
+  text-align: right;
+  color: var(--ink-muted, #847e72);
+  font-size: 11.5px;
+  user-select: none;
+}
+.algo-card .algo-code {
+  flex: 1 1 auto;
+}
+.algo-card .algo-kw {
+  font-weight: 700;
+  color: var(--accent, #b84a2c);
+}
+.algo-card .algo-fn {
+  font-weight: 600;
+  color: var(--sage, #3f6a4e);
+}
+.algo-card .algo-cm {
+  color: var(--ink-muted, #847e72);
+  font-style: italic;
+}
+
+/* --- 6. Editorial Data Table Card (matches bpb-tokenizer-invariance .table-wrap) --- */
+.dz-table-card {
+  grid-column: 1 / -1 !important;
+  margin: 20px 0 24px;
+  border-radius: 8px;
+  border: 1px solid var(--line, var(--ln, rgba(45, 39, 31, 0.14)));
+  background: var(--card, #fcfaf5);
+  overflow: hidden;
+  box-shadow: none;
+}
+.dz-table-card .dt-hd {
+  padding: 10px 14px 9px;
+  background: var(--card, #fcfaf5);
+  border-bottom: 1px solid var(--line, rgba(45, 39, 31, 0.12));
+  font: 600 13.5px/1.45 var(--sans, sans-serif);
+  color: var(--ink, #1e1d1a);
+}
+.dz-table-card .dt-scroll {
+  overflow-x: auto;
+}
+.dz-table-card table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 !important;
+  font: 400 13.6px/1.6 var(--sans, sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+.dz-table-card th,
+.dz-table-card td {
+  padding: 9px 13px;
+  border-bottom: 1px solid var(--line, rgba(45, 39, 31, 0.1));
+  text-align: left;
+  color: var(--ink-soft, #4e4a43);
+}
+.dz-table-card th {
+  font-family: var(--mono, monospace);
+  font-weight: 600;
+  font-size: 11.5px;
+  color: var(--ink, #1e1d1a);
+  background: var(--surface, var(--pn, #f2ece0));
+}
+.dz-table-card td strong {
+  color: var(--ink, #1e1d1a);
+}
+.dz-table-card tr:last-child td {
+  border-bottom: 0;
+}
+.dz-table-card .dt-best {
+  font-weight: 700;
+  color: var(--sage, #3f6a4e);
+}
+.dz-table-card .dt-note {
+  padding: 9px 14px 10px;
+  font-size: 12.5px;
+  line-height: 1.62;
+  color: var(--ink-muted, #847e72);
+  border-top: 1px solid var(--line, rgba(45, 39, 31, 0.1));
+  background: var(--card, #fcfaf5);
+}
+
+/* --- 7. Seamless Warm-Paper Framing for Retained Empirical Figures --- */
+article figure:not(.dz3d-fig):not(.dz2d-fig),
+.article figure:not(.dz3d-fig):not(.dz2d-fig) {
+  border-radius: 10px !important;
+  border: 1px solid var(--line, var(--ln, rgba(45, 39, 31, 0.14))) !important;
+  background: var(--surface, var(--pn, #f2ece0)) !important;
+  overflow: hidden;
+  box-shadow: none !important;
+}
+article figure:not(.dz3d-fig):not(.dz2d-fig) img,
+.article figure:not(.dz3d-fig):not(.dz2d-fig) img {
+  display: block;
+  max-width: 100%;
+  margin: 0 auto;
+  border-radius: 6px;
+}
+:root:not([data-theme="dark"]) article figure.fig-blend img,
+:root:not([data-theme="dark"]) .article figure.fig-blend img {
+  mix-blend-mode: multiply;
+}
+:root[data-theme="dark"] article figure:not(.dz3d-fig):not(.dz2d-fig) img,
+:root[data-theme="dark"] .article figure:not(.dz3d-fig):not(.dz2d-fig) img {
+  filter: brightness(0.90) contrast(1.03);
+}
+:root[data-theme="dark"] article figure.fig-blend,
+:root[data-theme="dark"] .article figure.fig-blend {
+  background: #2b2824 !important;
+}
+
+@media (max-width: 680px) {
+  figure.dz3d-fig .cvw {
+    aspect-ratio: 4 / 3;
+  }
+  figure.dz3d-fig figcaption,
+  figure.dz2d-fig figcaption {
+    padding: 11px 14px 13px !important;
+    font-size: 13px !important;
+  }
+  figure.dz2d-fig .dz2d-stage {
+    padding: 14px 10px 12px;
+  }
+  .math-block {
+    padding: 12px 12px;
+  }
+}
