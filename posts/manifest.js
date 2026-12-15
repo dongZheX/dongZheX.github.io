@@ -28,6 +28,29 @@ window.BLOG_POSTS = [
     file: "posts/agent-dev-handbook.html",
   },
   {
+    slug: "openai-skydive-paradigm",
+    date: "2026-12-15",
+    type: "html",
+    category: { zh: "Agent 范式 · CUA", en: "Agent Paradigms · CUA" },
+    lang: "zh",
+    readTime: 9,
+    featured: false,
+    tone: "oat",
+    art: "skydive-stream",
+    title: {
+      zh: "OpenAI Skydive 原理拆解：实时流 CUA、AGY 与混合 Agent 范式对比",
+      en: "Inside OpenAI Skydive: Real-Time Stream CUA vs. Antigravity & Hybrid Agent Harnesses",
+    },
+    excerpt: {
+      zh: "拆解 OpenAI Skydive 背后的连续音视频流、屏幕叠层与双层同步激活探针安全栈，正面对比 Google Antigravity（AGY）的异步结构化编排，并梳理持久化桌面代码内核、批量动作、帧指纹与延迟工具加载等六项依然成立的 CUA 工程范式。",
+      en: "Breaking down OpenAI Skydive's continuous video/audio streaming, on-screen overlays, and two-tier activation-probe safety stack—contrasted with Google Antigravity (AGY) and six durable discrete/hybrid CUA harness patterns.",
+    },
+    file: {
+      zh: "posts/openai-skydive-paradigm.html",
+      en: "posts/openai-skydive-paradigm-en.html",
+    },
+  },
+  {
     slug: "rsi-demystified",
     date: "2026-12-15",
     type: "html",
@@ -123,6 +146,7 @@ window.BLOG_POSTS = [
   },
   {
     slug: "know-jev",
+    shelf: "papers",
     date: "2026-09-20",
     type: "html",
     category: { zh: "技术解读 · 模型剖析", en: "Tech Note · Model Study" },
@@ -167,6 +191,7 @@ window.BLOG_POSTS = [
   },
   {
     slug: "coder-archaeology",
+    shelf: "papers",
     date: "2026-05-19",
     updated: "2026-12-13",
     type: "html",
@@ -188,6 +213,7 @@ window.BLOG_POSTS = [
   },
   {
     slug: "deepeyes-v2",
+    shelf: "papers",
     date: "2025-11-18",
     type: "html",
     category: { zh: "论文精读 · 视觉推理", en: "Paper Notes · Visual Reasoning" },
@@ -208,6 +234,7 @@ window.BLOG_POSTS = [
   },
   {
     slug: "learning-dynamics",
+    shelf: "papers",
     date: "2025-05-13",
     type: "html",
     category: { zh: "论文精读 · 微调理论", en: "Paper Note · Finetuning" },
@@ -228,6 +255,7 @@ window.BLOG_POSTS = [
   },
   {
     slug: "transformer-gnn",
+    shelf: "papers",
     date: "2022-07-08",
     type: "html",
     category: { zh: "论文综述 · 图网络", en: "Paper Survey · GNN" },
@@ -248,6 +276,7 @@ window.BLOG_POSTS = [
   },
   {
     slug: "neural-fingerprints",
+    shelf: "papers",
     date: "2021-11-25",
     type: "html",
     category: { zh: "论文精读 · 分子图", en: "Paper Note · Molecular GNN" },
@@ -268,6 +297,7 @@ window.BLOG_POSTS = [
   },
   {
     slug: "gnn-papers-summary",
+    shelf: "papers",
     date: "2020-04-13",
     updated: "2021-08-06",
     type: "html",
@@ -289,6 +319,7 @@ window.BLOG_POSTS = [
   },
   {
     slug: "isqrt-cov-backprop",
+    shelf: "papers",
     date: "2020-03-25",
     updated: "2020-05-15",
     type: "html",

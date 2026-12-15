@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>OpenAI Skydive 原理拆解：实时流 CUA、AGY 与混合 Agent 范式对比</title>
+  <!-- seo:start -->
+  <meta name="description" content="拆解 OpenAI Skydive 背后的连续音视频流、屏幕叠层与双层同步激活探针安全栈，正面对比 Google Antigravity（AGY）的异步结构化编排，并梳理持久化桌面代码内核、批量动作、帧指纹与延迟工具加载等六项依然成立的 CUA 工程范式。" />
+  <meta name="author" content="Zhe Dong" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://dongzhex.github.io/posts/openai-skydive-paradigm.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://dongzhex.github.io/posts/openai-skydive-paradigm.html" />
+  <link rel="alternate" hreflang="en" href="https://dongzhex.github.io/posts/openai-skydive-paradigm-en.html" />
+  <link rel="alternate" hreflang="x-default" href="https://dongzhex.github.io/posts/openai-skydive-paradigm.html" />
+  <link rel="alternate" type="application/rss+xml" title="Zhe Dong · 董喆 — RSS" href="https://dongzhex.github.io/feed.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Zhe Dong · 董喆" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:title" content="OpenAI Skydive 原理拆解：实时流 CUA、AGY 与混合 Agent 范式对比" />
+  <meta property="og:description" content="拆解 OpenAI Skydive 背后的连续音视频流、屏幕叠层与双层同步激活探针安全栈，正面对比 Google Antigravity（AGY）的异步结构化编排，并梳理持久化桌面代码内核、批量动作、帧指纹与延迟工具加载等六项依然成立的 CUA 工程范式。" />
+  <meta property="og:url" content="https://dongzhex.github.io/posts/openai-skydive-paradigm.html" />
+  <meta property="og:image" content="https://dongzhex.github.io/assets/avatar.webp" />
+  <meta property="article:published_time" content="2026-12-15" />
+  <meta property="article:modified_time" content="2026-12-15" />
+  <meta property="article:author" content="Zhe Dong" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="OpenAI Skydive 原理拆解：实时流 CUA、AGY 与混合 Agent 范式对比" />
+  <meta name="twitter:description" content="拆解 OpenAI Skydive 背后的连续音视频流、屏幕叠层与双层同步激活探针安全栈，正面对比 Google Antigravity（AGY）的异步结构化编排，并梳理持久化桌面代码内核、批量动作、帧指纹与延迟工具加载等六项依然成立的 CUA 工程范式。" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "OpenAI Skydive 原理拆解：实时流 CUA、AGY 与混合 Agent 范式对比", "description": "拆解 OpenAI Skydive 背后的连续音视频流、屏幕叠层与双层同步激活探针安全栈，正面对比 Google Antigravity（AGY）的异步结构化编排，并梳理持久化桌面代码内核、批量动作、帧指纹与延迟工具加载等六项依然成立的 CUA 工程范式。", "inLanguage": "zh-CN", "datePublished": "2026-12-15", "dateModified": "2026-12-15", "url": "https://dongzhex.github.io/posts/openai-skydive-paradigm.html", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://dongzhex.github.io/posts/openai-skydive-paradigm.html"}, "author": {"@type": "Person", "name": "Zhe Dong", "url": "https://dongzhex.github.io/"}, "publisher": {"@type": "Person", "name": "Zhe Dong", "url": "https://dongzhex.github.io/"}, "image": "https://dongzhex.github.io/assets/avatar.webp", "articleSection": "Agent 范式 · CUA"}</script>
+  <!-- seo:end -->
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <style>
+    :root {
+      --bg: #f6f4ee;
+      --pn: #eeeae0;
+      --card: #fbf9f4;
+      --ink: #1e1d1a;
+      --ink-soft: #4e4b43;
+      --sl: #736f65;
+      --ln: #ddd7c9;
+      --accent: #b84a2c;
+      --accent-soft: rgba(184, 74, 44, 0.11);
+      --sage: #3f6a4e;
+      --sage-soft: rgba(63, 106, 78, 0.11);
+      --blue: #3c6d96;
+      --blue-soft: rgba(60, 109, 150, 0.11);
+      --y: #d4a640;
+      --serif: "Noto Serif SC", "Instrument Serif", Georgia, serif;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --measure: 720px;
+    }
+    :root[data-theme="dark"] {
+      --bg: #171613;
+      --pn: #1f1e1a;
+      --card: #22201c;
+      --ink: #ece8dc;
+      --ink-soft: #bab4a6;
+      --sl: #8f897b;
+      --ln: #312f29;
+      --accent: #df7451;
+      --accent-soft: rgba(223, 116, 81, 0.16);
+      --sage: #7fb892;
+      --sage-soft: rgba(127, 184, 146, 0.16);
+      --blue: #7db4de;
+      --blue-soft: rgba(125, 180, 222, 0.16);
+      --y: #e2be67;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 16.2px;
+      line-height: 1.82;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: hidden;
+    }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    a:hover { opacity: 0.85; }
+
+    .read-progress {
+      position: fixed; top: 0; left: 0; height: 2.5px; width: 0%;
+      background: var(--accent); z-index: 60; transition: width 0.08s linear;
+    }
+    .standalone-bar {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 20px;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--ln);
+    }
+    .dz-embedded .standalone-bar { display: none; }
+    .bar-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink);
+      font: 500 12.5px/1.2 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .bar-pill:hover { border-color: var(--accent); color: var(--accent); }
+
+    .col { max-width: var(--measure); margin: 0 auto; padding: 0 22px; }
+    .wide { max-width: min(920px, calc(100% - 24px)); margin: 22px auto 28px; }
+
+    .masthead {
+      padding: 46px 0 26px;
+      border-bottom: 1px solid var(--ln);
+    }
+    .dz-embedded .masthead { padding-top: 28px; }
+    h1 {
+      font-family: var(--serif);
+      font-size: clamp(30px, 4.4vw, 42px);
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.015em;
+      margin: 0 0 14px;
+    }
+    .meta-strip {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+      font: 400 12.8px/1.5 var(--mono); color: var(--sl);
+      margin-bottom: 18px;
+    }
+    .toc {
+      display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto;
+      padding: 4px 0 2px; scrollbar-width: none;
+    }
+    .toc::-webkit-scrollbar { display: none; }
+    .toc a {
+      flex: none; text-decoration: none;
+      font: 500 13px/1.2 var(--sans); color: var(--sl);
+      padding: 5px 8px; border-radius: 5px; white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .toc a:hover { background: var(--pn); color: var(--ink); border-color: var(--ln); }
+
+    main { padding-top: 26px; }
+    h2 {
+      font-family: var(--serif);
+      font-size: clamp(23px, 2.9vw, 29px);
+      font-weight: 700;
+      line-height: 1.28;
+      margin: 54px 0 18px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--ln);
+    }
+    h3 {
+      font-family: var(--serif);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 34px 0 12px;
+    }
+    p { margin: 0 0 1.12em; color: var(--ink); }
+    ul, ol { margin: 0 0 1.18em; padding-left: 1.35em; }
+    li { margin-bottom: 0.55em; color: var(--ink); }
+    code:not(pre code) {
+      font-family: var(--mono); font-size: 0.85em;
+      padding: 1.5px 6px; border-radius: 4px;
+      background: var(--pn); border: 1px solid var(--ln); color: var(--accent);
+    }
+
+    .math-block {
+      position: relative;
+      margin: 18px 0 22px;
+      padding: 14px 18px;
+      border-radius: 8px;
+      background: var(--pn);
+      border: 1px solid var(--ln);
+      overflow-x: auto;
+      text-align: center;
+    }
+    .katex { position: relative; }
+    .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 2px 0; margin: 0 !important; }
+
+    .note-box {
+      margin: 20px 0 24px;
+      padding: 14px 17px;
+      border-radius: 7px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-left: 3.5px solid var(--accent);
+      font-size: 14.8px;
+      line-height: 1.72;
+      color: var(--ink-soft);
+    }
+    .note-box.is-sage { border-left-color: var(--sage); background: var(--sage-soft); color: var(--ink); }
+    .note-box p:last-child { margin-bottom: 0; }
+
+    .table-wrap {
+      margin: 20px 0 24px;
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid var(--ln);
+      background: var(--card);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.4px; line-height: 1.58; font-variant-numeric: tabular-nums; }
+    .wide-tbl { min-width: 760px; table-layout: fixed; }
+    .wide-tbl td { overflow-wrap: anywhere; }
+    th {
+      text-align: left; font-family: var(--mono); font-size: 11.2px;
+      background: var(--pn); padding: 10px 11px; border-bottom: 1px solid var(--ln);
+      color: var(--ink); white-space: nowrap;
+    }
+    td { padding: 9px 11px; border-bottom: 1px solid var(--ln); color: var(--ink-soft); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+
+    .pill {
+      display: inline-block; padding: 2px 7px; border-radius: 4px;
+      font: 600 11px/1.35 var(--mono); white-space: nowrap;
+    }
+    .pill-acc { background: var(--accent-soft); color: var(--accent); }
+    .pill-blue { background: var(--blue-soft); color: var(--blue); }
+    .pill-sage { background: var(--sage-soft); color: var(--sage); }
+
+    /* 3D Interactive Figures */
+    figure.dz3d-fig {
+      max-width: min(760px, calc(100% - 36px));
+      margin: 24px auto 28px !important;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    figure.dz3d-fig .cvw {
+      position: relative; width: 100%; aspect-ratio: 16 / 9.4;
+      background: var(--pn); border-bottom: 1px solid var(--ln);
+    }
+    @media (max-width: 640px) { figure.dz3d-fig .cvw { aspect-ratio: 4 / 3; } }
+    figure.dz3d-fig .cvw canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: block; touch-action: pan-y; cursor: grab;
+    }
+    figure.dz3d-fig .rp {
+      position: absolute; right: 10px; top: 10px; z-index: 4;
+      height: 28px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink);
+      font: 600 11.5px/1 var(--mono); cursor: pointer;
+    }
+    figure.dz3d-fig .rp:hover { border-color: var(--accent); color: var(--accent); }
+    figure.dz3d-fig figcaption {
+      margin: 0; padding: 12px 16px 14px;
+      font-size: 13.2px; line-height: 1.66; color: var(--sl);
+    }
+    figure.dz3d-fig figcaption b { color: var(--ink); }
+
+    .card-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
+      margin: 18px 0 24px;
+    }
+    @media (max-width: 680px) { .card-grid { grid-template-columns: 1fr; } }
+    .p-card {
+      padding: 14px 16px; border-radius: 8px;
+      background: var(--card); border: 1px solid var(--ln);
+    }
+    .p-card h4 {
+      margin: 0 0 6px; font-family: var(--serif); font-size: 16.5px; font-weight: 700; color: var(--ink);
+    }
+    .p-card p { margin: 0; font-size: 13.8px; line-height: 1.66; color: var(--ink-soft); }
+
+    .refs { padding-left: 1.35em; font-size: 14px; line-height: 1.7; }
+    .refs li { margin-bottom: 0.55em; color: var(--ink-soft); }
+    .ft {
+      color: var(--sl); font-size: 13.5px; line-height: 1.65;
+      border-top: 1px solid var(--ln); padding-top: 16px; margin: 44px 0 80px;
+    }
+
+    @media (max-width: 740px) {
+      body { font-size: 15.5px; }
+      .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; vertical-align: middle; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="read-progress" id="read-progress" aria-hidden="true"></div>
+
+  <div class="standalone-bar">
+    <a class="bar-pill" href="../">← 返回书桌</a>
+    <div style="display:flex;gap:8px;align-items:center">
+      <a class="bar-pill" href="openai-skydive-paradigm-en.html" title="Read in English">EN</a>
+      <button class="bar-pill" id="btn-standalone-theme" type="button" title="切换亮/暗色">☀</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="col">
+      <div class="masthead">
+        <h1>OpenAI Skydive 原理拆解：实时流 CUA、AGY 与混合 Agent 范式对比</h1>
+        <div class="meta-strip">
+          <span>2026-12-15</span>
+          <span>·</span>
+          <span>CUA 架构 · 流式多模态 · AGY 与工程 Harness 对比</span>
+        </div>
+        <nav class="toc" aria-label="目录">
+          <a href="#s-what">Skydive 改了什么</a>
+          <a href="#s-arch">背后的四个机制</a>
+          <a href="#s-agy">对比 AGY 范式</a>
+          <a href="#s-cua">离散 CUA 的硬核工程</a>
+          <a href="#s-converge">三者如何融合</a>
+          <a href="#s-ref">参考</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="col">
+      <p>2026 年 12 月 14 日，OpenAI 在 macOS 版 ChatGPT 桌面端上线了 <strong>Skydive</strong>。从演示看，它是一个“操作电脑快得多”的语音交互界面——在默认档提速约 <strong>17 倍</strong>、极速档提速约 <strong>26 倍</strong>，峰值可达每分钟约 <strong>300 次点击</strong>，把 OSWorld 2.1 上平均耗时约 11 分钟的多步桌面任务压到约 <strong>2 分钟</strong>，同时准确率与上一代计算机使用方案持平。</p>
+
+      <div class="note-box">
+        <p><strong>结论先行：</strong>Skydive 不是把旧版“截图 → 思考 → 点击”做了一点推理加速，而是把计算机操作代理（CUA）从<strong>离散回合制（turn-based）</strong>切到了<strong>全双工实时音视频流（full-duplex streaming）</strong>。但这种范式主要补齐的是“人机同屏协作 + 封闭原生 GUI 软件”的短板，并不会取代以 <strong>Google Antigravity（AGY）</strong> 为代表的异步结构化工作区 Agent，也没有让现代离散 CUA 在工程层沉淀下来的状态化代码内核、批量动作、坐标契约与上下文治理失效。更合理的终局是三者按任务类型分层协作。</p>
+      </div>
+
+      <!-- 1 -->
+      <h2 id="s-what">一、Skydive 到底改了什么？从“回合制拍照”到“持续看屏幕”</h2>
+      <p>过去两年的主流 CUA（包括早期 Claude Computer Use、OpenAI Operator 以及大多数开源 GUI Agent）几乎都采用同一种离散闭环：截取静态屏幕 PNG → 压缩上传 → 多模态模型 prefill + 解码一个动作 JSON → 客户端执行 → 固定等待几百毫秒 → 再拍下一张图。</p>
+      <p>这套架构在工程上有三个天生拖慢速度的瓶颈：</p>
+      <ol>
+        <li><strong>串联往返延迟（RTT）叠满：</strong>每一次点击都要完整走一遍网络传输、全图视觉编码和推理首字延迟，哪怕只是“点地址栏 → 输入网址 → 回车”这种确定性操作。</li>
+        <li><strong>时间感缺失：</strong>模型只看到几张离散静帧，分不清页面是在加载转圈、动画正在过渡，还是点击根本没生效，只好频繁调用 <code>wait</code> 或盲目重复点击。</li>
+        <li><strong>单工交互：</strong>一旦 Agent 开始跑，用户要么干等它跑完，要么强行中断重来，很难在执行中途顺嘴纠正一句“不是那个按钮，往左移一点”。</li>
+      </ol>
+      <p>Skydive 依托 <strong>GPT-6.1 Terra</strong>，在 macOS 桌面端通过系统级 <strong>Screen Recording</strong> 与 <strong>Accessibility</strong> 权限直接接入本地界面，把上面的离散回合换成了三条并行流动的通道：连续桌面视频流输入、麦克风实时音频 token 输入，以及动作执行与屏幕叠层（overlay）标注输出。用户还在说话时，模型就已经在读屏幕状态、移动光标或圈出界面元素。</p>
+    </div>
+
+    <figure class="dz3d-fig" id="f-sky-stream">
+      <div class="cvw"><canvas aria-label="离散截图循环与 Skydive 连续音视频流双工架构的 3D 对比"></canvas><button class="rp" type="button">重播</button></div>
+      <figcaption><b>图 1（离散截图回合 vs Skydive 实时流架构，3D 交互）</b>　后排蓝轨为传统离散 CUA：截静帧、等待网络与推理、点一次再等下一帧，耗时堆在串联往返上；前排金轨为 Skydive：桌面视频帧与语音 token 持续流入 GPT-6.1 Terra，经同步激活探针过筛后即时输出键鼠动作与屏幕叠层标注，人类可随时语音或移动鼠标接管。（可拖动旋转）</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 2 -->
+      <h2 id="s-arch">二、Skydive 背后的四个核心机制</h2>
+
+      <h3>1. 连续视频流 + 原生音频 token：把“时间”还给多模态模型</h3>
+      <p>从建模角度看，离散截帧与连续流最大的差别不只是帧率，而是<strong>状态转移的可见性</strong>。在连续视频流里，窗口弹出、下拉菜单展开、鼠标悬停高亮和进度条推进都落在相邻帧的变化里，模型不再需要靠猜测决定“要不要再等 2 秒”。同时，麦克风声音以音频 token 流直接进入同一上下文，省去了独立的 ASR 断句等待，人可以在它操作的过程中随时插话改方向。</p>
+      <div class="math-block">
+        $$\text{离散 CUA：} T_{\text{total}} = \sum_{k=1}^{N}\bigl(t_{\text{cap}} + t_{\text{RTT}} + t_{\text{prefill}} + t_{\text{dec}} + t_{\text{settle}}\bigr) \quad \longrightarrow \quad \text{流式双工：动作与感知流水线重叠}$$
+      </div>
+      <p>当然，连续流也有硬代价：视频和音频 token 会持续消耗算力。公开资料显示，Skydive 共享 ChatGPT 的高阶工作/Codex 额度，在 Pro 套餐下每周可用时长仍然受限，极速档（26× / 300 次点击每分钟）更只面向更高档位开放。它不是廉价的后台批处理引擎，而是高算力密度的前台实时交互接口。</p>
+
+      <h3>2. 双向屏幕叠层（Visual Overlay）：从“替你点”扩展到“跟你共看一块屏”</h3>
+      <p>传统 CUA 的输出通道只有键鼠坐标，用户只能被动看着鼠标自己乱飞。Skydive 增加了一层贴在桌面最顶层的图形覆盖层，可以直接在陌生软件里圈出菜单、画简图或标出下一步操作。这让它的使用形态从“无人值守代跑”拓宽到了“实时结对操作”和无障碍语音控机——对视频剪辑、设计软件、系统排错这类人需要保留审美或确认权的任务尤其有用。</p>
+
+      <h3>3. 双层同步安全栈：高速执行逼出来的“激活探针”</h3>
+      <p>当一个拥有本地 macOS 辅助功能权限的 Agent 能以每分钟 300 次点击的速度操作个人电脑时，旧式安全机制直接失效：如果在每个动作之前都插一个慢速外部大模型做文本审查，17×–26× 的速度优势会被彻底吃掉；如果改成事后审计，文件删了或消息发了就已经晚了。</p>
+      <p>OpenAI 在 Skydive 的系统卡与部署说明中给出了一个很有代表性的工程解法——<strong>双层同步安全栈（two-tier synchronous safety stack）</strong>：</p>
+      <ul>
+        <li><strong>Tier-1 激活探针（Activation Probes）：</strong>轻量分类器直接挂载在模型内部激活状态上，按 token 实时扫描，在毫秒级开销内拦截高风险语音、越权工具调用或破坏性桌面操作，不打断主生成流的低延迟预算。</li>
+        <li><strong>Tier-2 推理审查器（Reasoning Reviewer）：</strong>只在 Tier-1 触发告警或涉及敏感动作（如外发消息、删除数据、高危安全边界）时介入做深层上下文研判，必要时暂停等待用户确认。</li>
+        <li><strong>物理接管与隐私边界：</strong>移动物理鼠标、连按两次 <code>Escape</code> 或点击停止键具有最高优先级；官方声明原始桌面视频流与麦克风音频默认不留存，仅在触发安全告警时记录文本摘要与动作日志。</li>
+      </ul>
+
+      <h3>4. 仍然绕不开的结构性短板</h3>
+      <p>看清原理的同时，也要看到 Skydive 天生不擅长的事：它直接跑在用户本机前台桌面上，<strong>抢占唯一的光标和焦点</strong>；无法像后端容器那样一次并发拉起 10 个独立分支并行干活；所有操作走像素和 Accessibility 事件，面对几万行代码库的重构、Git 冲突解决、单元测试回归和 CI 调试时，既没有文件级确定性 diff，也缺乏可复现的沙箱隔离。</p>
+
+      <!-- 3 -->
+      <h2 id="s-agy">三、与 Google Antigravity（AGY）范式的正面对比</h2>
+      <p>把 Skydive 和 <strong>Google Antigravity（AGY，涵盖 CLI、IDE、App 2.0 桌面端与 Python SDK）</strong> 放在一起看，会发现它们根本不是同一条赛道上的替代品，而是代表了 2026 年 Agent 设计的两种底层世界观：</p>
+      <ul>
+        <li><strong>Skydive 的世界观是“屏幕即接口，人机同屏同步协作”：</strong>把整个操作系统看成一块连续变化的像素画布，靠高频视觉与语音流抹平软件之间缺乏 API 的鸿沟。</li>
+        <li><strong>AGY 的世界观是“工作区即结构化状态机，异步多体并行编排”：</strong>能走文件读写、终端命令、Git 分支、浏览器 DevTools DOM、MCP 和 Sidecar 的绝不靠猜像素；把单次对话扩展成可后台运行、可拉起子 Agent（<code>branch</code> / <code>share</code> 隔离工作区）、可通过 Python <code>run_workflow</code> 做代码化扇出编排、可挂定时任务的异步工程平台。</li>
+      </ul>
+    </div>
+
+    <div class="wide">
+      <div class="table-wrap">
+        <table class="wide-tbl">
+          <colgroup>
+            <col style="width:15%">
+            <col style="width:28%">
+            <col style="width:29%">
+            <col style="width:28%">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>维度</th>
+              <th><span class="pill pill-acc">OpenAI Skydive</span></th>
+              <th><span class="pill pill-blue">Google Antigravity (AGY)</span></th>
+              <th><span class="pill pill-sage">现代离散 / 混合 CUA 框架</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>感知通道</strong></td>
+              <td>连续桌面视频流 + 实时语音音频 token</td>
+              <td>文件系统、终端输出、DOM/DevTools、MCP 结构化数据（按需看图）</td>
+              <td>受控分辨率静态截图 + 帧指纹变化信号 + 可选 Shell/DOM 文本</td>
+            </tr>
+            <tr>
+              <td><strong>动作原语</strong></td>
+              <td>高频键鼠操作（≤300 次/分）+ 屏幕图形叠层标注</td>
+              <td>确定性文件 Edit、终端沙箱命令、浏览器工具、MCP/Sidecar、代码编排</td>
+              <td>混合动作空间：原子点击、批量动作 <code>batch</code>、持久化桌面 Python 内核</td>
+            </tr>
+            <tr>
+              <td><strong>时间与并发</strong></td>
+              <td>单机前台全双工同步协作；强抢占光标，无法后台多开</td>
+              <td>异步非阻塞；原生支持后台任务、事件唤醒、并行子 Agent、Swarm 与 Workflow</td>
+              <td>云端/容器沙箱可大规模横向并发跑评测与轨迹采样</td>
+            </tr>
+            <tr>
+              <td><strong>安全模型</strong></td>
+              <td>本机 OS 权限 + 双层同步激活探针 + 物理鼠标/<code>Esc×2</code> 接管</td>
+              <td>工作区边界、终端沙箱、命令/域名白名单、全局与项目级细粒度权限策略</td>
+              <td>容器/VM 强隔离、越界坐标前置拦截、无副作用可回滚环境</td>
+            </tr>
+            <tr>
+              <td><strong>长期复用</strong></td>
+              <td>偏向实时临场指令，少结构化复现产物</td>
+              <td>Skills、Rules、Hooks、Plugins、Artifacts 与可审计会话日志</td>
+              <td>Skills/Memory 挂接、结构化上下文压缩、全链路轨迹树与质检回放</td>
+            </tr>
+            <tr>
+              <td><strong>最适配场景</strong></td>
+              <td>封闭原生 GUI（剪辑/设计/桌面软件）、实时语音结对、界面教学与无障碍</td>
+              <td>软件工程、多文件重构、实验流水线、长周期并行研究与自动化运维</td>
+              <td>高并发数据合成、跨 OS 自动化测试、GUI+脚本混合批处理任务</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <figure class="dz3d-fig" id="f-sky-space">
+      <div class="cvw"><canvas aria-label="Skydive、AGY 与混合状态化 CUA 在三轴空间中的定位 3D 图"></canvas><button class="rp" type="button">重播</button></div>
+      <figcaption><b>图 2（三类 Agent 范式的三维定位，3D 交互）</b>　横轴：接口抽象度（像素 GUI → 符号 CLI/MCP）；纵轴：时间耦合度（后台异步并行 → 前台全双工实时）；纵深轴：隔离与治理强度（本机前台权限 → 沙箱与策略治理）。Skydive 占住“前台像素实时协作”一角，AGY 占住“高抽象异步并行治理”一角，二者几乎正交。</figcaption>
+    </figure>
+
+    <div class="col">
+      <p>这个对比给现有 AGY 类平台带来三个非常具体的启发：</p>
+      <ul>
+        <li><strong>AGY 不必把所有任务都改成“看视频点屏幕”：</strong>在写代码、改配置、查日志、跑测试里，符号工具的每 token 信息密度比像素高出几个数量级，且天然支持分支隔离与多 Agent 并行。</li>
+        <li><strong>但 AGY 的“人机中途纠偏”和“视觉协作”偏重异步：</strong>目前开发平台大多仍是“发一条 prompt → 看 agent 跑完 → 再发下一条”的文字回合。Skydive 展示的<strong>低延迟语音插话</strong>与<strong>屏幕/浏览器可视化叠层指示</strong>，完全可以反哺到 IDE 和桌面 Agent 中——比如在浏览器验收 UI 时，Agent 直接在页面高亮元素并听你口头微调，而不是每改 2 像素都要切回聊天框打字。</li>
+        <li><strong>安全审查从“纯规则弹窗”走向“模型内部状态感知”：</strong>AGY 的沙箱和命令白名单防的是已知高危操作，而 Skydive 的 Tier-1 激活探针展示了另一条路——把安全监测前移到推理内部表征层，在几乎不增加延迟的情况下拦截隐蔽的越权或注入行为。</li>
+      </ul>
+
+      <!-- 4 -->
+      <h2 id="s-cua">四、回头看现有离散 CUA 与 Agent 工程框架：哪些范式依然成立？</h2>
+      <p>Skydive 上线后，一个很容易产生的误判是“既然实时视频流快 20 倍，传统 CUA 和 Agent Harness 里攒的工程技巧是不是全过时了”。恰恰相反：真正跑过大规模桌面环境和长程工具任务的工程团队，早就针对延迟、幻觉、上下文爆炸和隐蔽失败积累出一批非常扎实的范式。即便模型变得更快，下面这六项设计依然有不可替代的工程价值：</p>
+
+      <div class="card-grid">
+        <div class="p-card">
+          <h4>1. 持久化桌面代码内核（Code-as-CUA）</h4>
+          <p>把一个带状态的 Python 内核直接挂到桌面显示环境（如 <code>DISPLAY=:0</code>），预置 <code>pyautogui</code>、<code>PIL</code>、<code>subprocess</code> 与 <code>display()</code>。一次调用就能写循环、局部裁图放大（<code>screenshot().crop(...)</code>）、代码内轮询等待加载，并把文件检查与 GUI 点击合在同一段脚本里。纯计算不发截图、历史图片自动折叠为 <code>[image #N]</code> 占位符。Skydive 靠算力堆出高帧率，而 Code-as-CUA 靠程序化抽象把 20 次机械点击压缩成 10 行代码。</p>
+        </div>
+        <div class="p-card">
+          <h4>2. 确定性批量动作（Action Batching）</h4>
+          <p>把“点击输入框 → 键入文本 → 按回车”这类确定性序列封装进单次 <code>batch</code> 调用，环境顺序执行后只回传最终一帧截图（Anthropic Cookbook 与 OSWorld 2.0 均已验证其在长步数任务上的收益）。在不需要实时语音伴随的场景下，它能用极低算力成本把离散 CUA 的往返次数压掉大半。</p>
+        </div>
+        <div class="p-card">
+          <h4>3. 显式坐标契约与“无变化”帧指纹</h4>
+          <p>离散 GUI 执行最隐蔽的坑有两个：一是服务端静默缩放图片导致模型猜错分辨率（解法是在 Prompt 里不写死像素数，把图像缩放开关与 <code>0–1000</code> 归一化坐标解耦，并在坐标映射前做越界拒签，防止 <code>pyautogui</code> 把越界点静默截断到屏幕边缘还返回成功）；二是点击无效时模型反复死点同一处（解法是对截图做<strong>屏蔽状态栏时钟与鼠标光标</strong>的哈希指纹，若前后两帧一致则显式提示“画面未变，请换目标”）。</p>
+        </div>
+        <div class="p-card">
+          <h4>4. 保前缀 KV Cache 的延迟工具加载</h4>
+          <p>当 Agent 接入几十上百个工具或 MCP 服务时，把全部 schema 塞进顶层 <code>tools</code> 列表既浪费输入 token，又会在动态增删工具时击穿推理端 KV Cache 前缀。更稳妥的做法是把非核心工具放进延迟注册表，由 <code>tool_search</code>（如 BM25 检索）按需把命中的工具定义作为普通文本追加到工具返回里，同时对模型常犯的字符串数字引号错误做参数强制解析与 Schema 校验——前缀全程不改写。</p>
+        </div>
+        <div class="p-card">
+          <h4>5. 可审计的结构化上下文压缩</h4>
+          <p>连续视频流一旦任务拉长，早期帧必然滑出上下文窗口；长程工程 Agent 同样面临 token 上限。成熟的 Orchestrator 会在接近预算阈值时自动触发结构化多段摘要（保留用户原始需求、关键文件路径、函数签名与已解报错），并把压缩前后的原始请求与摘要文本一并落盘留档，避免一次糟糕的摘要把整条长程任务带偏却无从排查。</p>
+        </div>
+        <div class="p-card">
+          <h4>6. 沙箱池隔离 + 分阶段视觉状态验收</h4>
+          <p>Skydive 跑在本机前台，天然难以用于批量评测、无人值守回归或 RL 轨迹采集。容器/VM 沙箱池提供了可复现、可回滚的并行桌面；而在缺少脚本裁判的开放 GUI 任务里，用<strong>初始帧 + 中间变化帧 + 终态帧</strong>搭配动作日志做视觉验收（区分“未达标 0 分”与“裁判失败未打分”），比只看最后一帧可靠得多，也能筛掉任务在 $t=0$ 就已满足的伪成功。</p>
+        </div>
+      </div>
+
+      <p>回头对照一下很有意思：上面第 3 项的“画面无变化检测”和第 2 项的“批量动作”，本质上是离散 CUA 为弥补低帧率打的补丁，在 Skydive 这种连续流架构下会被原生时间感知自然弱化；但第 1 项（<strong>Code-as-CUA 算法压缩</strong>）、第 4 项（<strong>KV 友好的延迟工具加载</strong>）、第 5 项（<strong>长程结构化压缩</strong>）与第 6 项（<strong>沙箱隔离与状态验收</strong>）解决的是<strong>信息密度、算力经济性、长程记忆和工程隔离</strong>问题——哪怕底层模型明天做到 60fps 全双工，这些工程范式依然是刚需。</p>
+
+      <!-- 5 -->
+      <h2 id="s-converge">五、下一代 Agent 架构：三层执行引擎的融合</h2>
+      <p>如果跳出“Skydive 还是 AGY 谁会赢”的二元视角，把三套范式的长板拼到同一套系统里，下一代通用桌面与开发 Agent 的合理分工其实很清楚：<strong>上层是一个 AGY 式的异步编排大脑，下层按任务形态动态路由到三条执行通路</strong>。</p>
+      <ol>
+        <li><strong>编排与治理层（吸取 AGY + 现代 Orchestrator）：</strong>统一管理任务拆解、子 Agent 并行隔离、Skills / Rules / Memory 注入、保 KV Cache 的延迟工具检索、结构化上下文压缩，以及按项目生效的沙箱与权限策略。</li>
+        <li><strong>通路 A · 符号快轨（CLI / File Edit / MCP / DevTools）：</strong>所有能用文件、命令行、API 或 DOM 完成的工作优先走这里。确定性最高、token 成本最低、支持后台无头并发。</li>
+        <li><strong>通路 B · 状态化代码–GUI 桥（Persistent Desktop Kernel + Batch）：</strong>面对需要同时碰文件、跑脚本又要点桌面的重复性任务（如批量处理表格、科学软件流水线、跨应用数据搬运），走挂接桌面的持久化 Python 内核与批量动作，兼顾灵活性与算力成本。</li>
+        <li><strong>通路 C · 实时流双工引擎（Skydive 式 Video + Audio + Overlay）：</strong>留给封闭原生创意软件、视觉交互排错、陌生界面引导和人机实时共创；由双层同步安全栈（内部激活探针 + 敏感动作确认）和物理键鼠即时接管兜底。</li>
+      </ol>
+    </div>
+
+    <figure class="dz3d-fig" id="f-sky-converge">
+      <div class="cvw"><canvas aria-label="下一代三层融合 Agent 架构 3D 图：上层异步编排治理层路由至符号快轨、状态化代码GUI桥与实时音视频流引擎"></canvas><button class="rp" type="button">重播</button></div>
+      <figcaption><b>图 3（收敛架构：异步编排层 + 三条执行通路，3D 交互）</b>　顶层由 AGY 式编排器统一负责计划、Skills/Memory、延迟工具加载与权限策略；中间根据任务特征动态路由到三条通路——符号工具轨（蓝）、状态化代码–GUI 桥（绿）与 Skydive 级实时流双工引擎（金）；底层由沙箱隔离与同步安全探针共同兜底。</figcaption>
+    </figure>
+
+    <div class="col">
+      <div class="note-box is-sage">
+        <p><strong>一句话总结：</strong>Skydive 证明了“连续音视频流 + 内部激活探针”可以把 GUI 操作从分钟级回合压缩到秒级协同，填上了 AI 接管前台原生软件的最后一块交互拼图；但真正能扛起复杂工程、长周期自治和大规模并发的，仍然是 AGY 式异步结构化编排与状态化代码执行。未来强的不是纯点屏幕的模型，也不是只会写终端命令的模型，而是能在一秒内判断“这件事该写三行脚本、调一个 MCP，还是直接看屏幕动手”的混合系统。</p>
+      </div>
+
+      <!-- ref -->
+      <h2 id="s-ref">参考</h2>
+      <ol class="refs">
+        <li><strong>OpenAI (2026-12-14).</strong> <em>Introducing Skydive: Real-time computer use in ChatGPT for macOS</em> (GPT-6.1 Terra, OSWorld 2.1 benchmarks &amp; two-tier synchronous safety stack).</li>
+        <li><strong>OpenAI (2026-10).</strong> <em>GPT-6.1 Terra Release &amp; System Card</em> (visual reasoning, computer use &amp; activation-probe safety monitoring).</li>
+        <li><strong>Google Antigravity Documentation (2026).</strong> <em>Antigravity CLI, IDE, App 2.0 &amp; Python SDK</em> (<code>antigravity.google/docs</code> — Skills, Rules, Hooks, MCP, Sidecars, Permissions &amp; Terminal Sandbox).</li>
+        <li><strong>Anthropic (2024–2026).</strong> <em>Computer Use Reference Implementation, Batch Tool Pattern &amp; Tool Search (Deferred Tool Loading)</em>.</li>
+        <li><strong>OSWorld Team (2026).</strong> <em>OSWorld 2.0 / 2.1: Benchmarking Multimodal Computer-Use Agents &amp; Batched Action Execution</em> (<code>arXiv:2606.29537</code>).</li>
+      </ol>
+
+      <p class="ft">注：本文基于 2026 年 12 月公开产品发布资料、系统卡摘要、公开文档及通用 CUA/Agent 工程架构经验整理；图 1–3 为机制概念 3D 示意。</p>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" defer></script>
+  <script src="assets/dz-3d.js" defer></script>
+
+  <script>
+    (function () {
+      const embedded = window.self !== window.top;
+      if (embedded) document.documentElement.classList.add("dz-embedded");
+
+      function applyDeskLight(light) {
+        const theme = light === "night" || light === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("btn-standalone-theme");
+        if (btn) btn.textContent = theme === "dark" ? "☾" : "☀";
+      }
+      const urlTheme = new URLSearchParams(location.search).get("theme");
+      const saved = localStorage.getItem("dz_desk_light");
+      applyDeskLight(urlTheme || saved || "day");
+
+      window.addEventListener("message", (e) => {
+        if (e.data && e.data.type === "dz-theme") applyDeskLight(e.data.light);
+      });
+      document.getElementById("btn-standalone-theme")?.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "day" : "night";
+        localStorage.setItem("dz_desk_light", next);
+        applyDeskLight(next);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && embedded) window.parent.postMessage({ type: "dz-close-reader" }, "*");
+      });
+
+      const prog = document.getElementById("read-progress");
+      function onScroll() {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0).toFixed(1) + "%";
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      window.addEventListener("DOMContentLoaded", () => {
+        if (typeof window.renderMathInElement === "function") {
+          window.renderMathInElement(document.body, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+            ],
+            throwOnError: false,
+          });
+        }
+      });
+
+      window.addEventListener("load", () => {
+        if (!window.DZ3D) return;
+        window.DZ3D.mount({
+          // 图 1: Discrete Screenshot Loop vs Skydive Full-Duplex Streaming
+          "f-sky-stream": ({ THREE, M, tr, pill, pop, box, ball, pulse, edge, tube, V, ss, ease }) => {
+            const g = new THREE.Group();
+            const base = box(11.6, 0.14, 5.4, M.tb); base.position.set(0, 0.07, 0); g.add(base);
+
+            // Back lane (z = -1.75): Legacy Discrete Turn-Based CUA (stop-and-wait blocks)
+            const legSteps = [
+              { x: -4.2, lbl: "截静帧 PNG" },
+              { x: -1.4, lbl: "上传 + Prefill" },
+              { x:  1.4, lbl: "解码 1 个动作" },
+              { x:  4.2, lbl: "点击 + 死等" },
+            ];
+            const legBoxes = legSteps.map((s) => {
+              const b = box(1.85, 0.72, 0.92, M.par);
+              b.position.set(s.x, 0.56, -1.75);
+              g.add(b);
+              const t = pill(s.lbl, "par", null, 0.54);
+              t.position.set(s.x, 1.48, -1.75);
+              g.add(t);
+              return { b, t };
+            });
+            for (let i = 0; i < 3; i++) {
+              g.add(edge(V(legSteps[i].x + 0.95, 0.56, -1.75), V(legSteps[i + 1].x - 0.95, 0.56, -1.75), 0.04, M.sl, 0.06).mesh);
+            }
+            const orbLeg = pulse(0.12, "par"); g.add(orbLeg);
+            const legTrack = tube([V(-4.2, 0.95, -1.75), V(-1.4, 0.95, -1.75), V(1.4, 0.95, -1.75), V(4.2, 0.95, -1.75)], 0.025, M.sl, 32);
+            g.add(legTrack.mesh);
+
+            // Front lane (z = +1.35): Skydive Continuous Video + Audio -> Terra -> Tier-1 Probe -> Action + Overlay
+            const vidRail = tube([V(-4.8, 0.85, 0.95), V(-2.2, 0.92, 1.15), V(-0.6, 0.92, 1.30)], 0.055, M.y, 32);
+            const audRail = tube([V(-4.8, 0.42, 1.95), V(-2.2, 0.55, 1.65), V(-0.6, 0.72, 1.40)], 0.045, M.sage, 32);
+            g.add(vidRail.mesh); g.add(audRail.mesh);
+
+            const terra = box(1.85, 1.25, 1.35, M.y); terra.position.set(0.15, 0.82, 1.35); g.add(terra);
+            const probeGate = box(0.28, 1.38, 1.52, tr(0xd8402c, 0.42)); probeGate.position.set(2.25, 0.86, 1.35); g.add(probeGate);
+            const actOut = tube([V(1.08, 0.95, 1.35), V(2.25, 0.95, 1.35), V(4.65, 1.05, 1.05)], 0.055, M.y, 28);
+            const ovOut  = tube([V(1.08, 0.58, 1.35), V(2.25, 0.58, 1.35), V(4.65, 0.52, 1.80)], 0.045, M.tok, 28);
+            g.add(actOut.mesh); g.add(ovOut.mesh);
+
+            const tVid = pill("连续桌面视频流", "key", null, 0.52); tVid.position.set(-3.75, 1.42, 0.85);
+            const tAud = pill("实时语音 Token", "sage", null, 0.50); tAud.position.set(-3.65, 0.45, 2.48);
+            const tTer = pill("GPT-6.1 Terra 流式核心", "key", null, 0.54); tTer.position.set(-0.05, 1.88, 1.65);
+            const tPrb = pill("Tier-1 激活探针", "bad", null, 0.50); tPrb.position.set(2.35, 1.88, 1.65);
+            const tAct = pill("键鼠动作 (≤300/min)", "key", null, 0.50); tAct.position.set(4.35, 1.48, 0.82);
+            const tOv  = pill("屏幕叠层 + 语音接管", "tok", null, 0.50); tOv.position.set(4.10, 0.45, 2.48);
+
+            const banner = pill("后排：离散截帧串联等待  vs  前排：Skydive 全双工流式流水线", null, null, 0.74);
+            banner.position.set(0, 3.85, 0);
+            const foot = pill("Skydive 把感知、语音插话、安全探测与键鼠执行重叠在同一时间轴上（提速 17×–26×）", null, null, 0.62);
+            foot.position.set(0, 0.16, 3.20);
+            [tVid, tAud, tTer, tPrb, tAct, tOv, banner, foot].forEach((p) => g.add(p));
+
+            const pV = pulse(0.11, "y"), pA = pulse(0.10, "sage"), pO = pulse(0.11, "y"), pG = pulse(0.10, "tok");
+            [pV, pA, pO, pG].forEach((p) => g.add(p));
+
+            return {
+              g, dur: 9.6, cam: [0, 7.8, 13.8], tgt: [0, 1.15, 0.15],
+              up(t) {
+                [banner, foot, tVid, tAud, tTer, tPrb, tAct, tOv].forEach((p) => pop(p, ss(0.15, 0.5, t)));
+                legBoxes.forEach((x, i) => { pop(x.b, ss(0.2 + i * 0.18, 0.55 + i * 0.18, t)); pop(x.t, ss(0.3 + i * 0.18, 0.65 + i * 0.18, t)); });
+                pop(terra, ss(0.35, 0.75, t)); pop(probeGate, ss(0.55, 0.95, t));
+                if (t > 0.7) {
+                  // Slow stepped motion on legacy lane vs fast smooth flow on Skydive lane
+                  const uSlow = ((t - 0.7) % 5.4) / 5.4;
+                  const stepped = Math.floor(uSlow * 4) / 4 + Math.min(1, ((uSlow * 4) % 1) * 1.4) / 4;
+                  orbLeg.visible = true;
+                  orbLeg.position.copy(legTrack.cv.getPoint(Math.min(1, stepped)));
+
+                  const uFast = ((t - 0.7) % 1.6) / 1.6;
+                  const uOut  = ((t - 0.2) % 1.6) / 1.6;
+                  pV.visible = pA.visible = pO.visible = pG.visible = true;
+                  pV.position.copy(vidRail.cv.getPoint(ease(uFast)));
+                  pA.position.copy(audRail.cv.getPoint(ease((uFast + 0.35) % 1)));
+                  pO.position.copy(actOut.cv.getPoint(ease(uOut)));
+                  pG.position.copy(ovOut.cv.getPoint(ease((uOut + 0.45) % 1)));
+                } else {
+                  orbLeg.visible = pV.visible = pA.visible = pO.visible = pG.visible = false;
+                }
+              },
+            };
+          },
+
+          // 图 2: 3D Paradigm Space (Skydive vs AGY vs Hybrid Stateful CUA)
+          "f-sky-space": ({ THREE, M, tr, pill, pop, box, ball, edge, V, ss }) => {
+            const g = new THREE.Group();
+            const floor = box(9.4, 0.12, 6.2, M.tb); floor.position.set(0, 0.06, 0); g.add(floor);
+
+            // Translucent wireframe cube representing the 3 axes
+            const ox = -3.8, oy = 0.25, oz = 2.4;
+            g.add(edge(V(ox, oy, oz), V(3.8, oy, oz), 0.04, M.sl, 0).mesh);       // X: Pixel GUI -> Symbolic CLI/MCP
+            g.add(edge(V(ox, oy, oz), V(ox, 3.65, oz), 0.04, M.sl, 0).mesh);      // Y: Async Parallel -> Real-Time Sync
+            g.add(edge(V(ox, oy, oz), V(ox, oy, -2.4), 0.04, M.sl, 0).mesh);      // Z: Live Personal OS -> Sandboxed Governance
+
+            // 4 Paradigm Nodes + drop pillars to floor for crisp 3D depth perception
+            const nodes = [
+              { pos: V(-1.65, 2.85,  1.55), loff: V( 0.85, 0.62, 0), col: M.y,    cls: "key",  lbl: "OpenAI Skydive · 实时像素流" },
+              { pos: V( 2.95, 0.95, -1.65), loff: V( 0.00, 0.65, 0), col: M.par,  cls: "par",  lbl: "Antigravity (AGY) · 异步符号编排" },
+              { pos: V( 0.55, 1.55, -1.25), loff: V( 0.00, 0.68, 0), col: M.sage, cls: "sage", lbl: "混合 CUA · 代码内核 + 容器沙箱" },
+              { pos: V(-2.25, 0.85, -0.25), loff: V( 0.15, 0.62, 0), col: M.sl,   cls: null,   lbl: "传统离散 CUA · 静态截图" },
+            ];
+            const objs = nodes.map((n) => {
+              const s = ball(0.32, n.col); s.position.copy(n.pos); g.add(s);
+              const stem = edge(V(n.pos.x, 0.15, n.pos.z), n.pos, 0.028, M.sl, 0).mesh; g.add(stem);
+              const t = pill(n.lbl, n.cls, null, 0.54);
+              t.position.set(n.pos.x + n.loff.x, n.pos.y + n.loff.y, n.pos.z + n.loff.z);
+              g.add(t);
+              return { s, t };
+            });
+
+            // Complementarity triangle connecting Skydive, AGY & Hybrid CUA
+            g.add(edge(nodes[0].pos, nodes[1].pos, 0.032, M.y, 0.12).mesh);
+            g.add(edge(nodes[0].pos, nodes[2].pos, 0.028, M.sage, 0.08).mesh);
+            g.add(edge(nodes[1].pos, nodes[2].pos, 0.028, M.par, 0.08).mesh);
+
+            const axX = pill("X：像素 GUI  →  符号文件 / CLI / MCP", null, null, 0.54); axX.position.set(0.3, 0.20, 2.95);
+            const axY = pill("Y：后台异步 → 前台全双工实时", null, null, 0.50); axY.position.set(-4.35, 3.98, 2.35);
+            const axZ = pill("Z：本机前台 → 沙箱治理", null, null, 0.50); axZ.position.set(-4.95, 0.48, -2.55);
+            const banner = pill("三类 Agent 范式在「抽象度 × 实时性 × 隔离治理」中的正交分布", null, null, 0.72);
+            banner.position.set(0, 4.65, 0);
+            [axX, axY, axZ, banner].forEach((p) => g.add(p));
+
+            return {
+              g, dur: 9.0, cam: [3.2, 6.2, 13.6], tgt: [0, 1.55, 0],
+              up(t) {
+                [banner, axX, axY, axZ].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+                objs.forEach((o, i) => {
+                  pop(o.s, ss(0.3 + i * 0.25, 0.65 + i * 0.25, t));
+                  pop(o.t, ss(0.45 + i * 0.25, 0.8 + i * 0.25, t));
+                });
+              },
+            };
+          },
+
+          // 图 3: Converged Dual-Engine / 3-Path Architecture
+          "f-sky-converge": ({ THREE, M, tr, pill, pop, box, pulse, edge, tube, V, ss, ease }) => {
+            const g = new THREE.Group();
+            const base = box(11.4, 0.14, 4.2, M.tb); base.position.set(0, 0.07, 0); g.add(base);
+
+            // Top: AGY-style Async Orchestrator + Governance Plane
+            const brain = box(8.6, 0.72, 1.65, M.par); brain.position.set(0, 3.25, 0); g.add(brain);
+            const brainTag = pill("上层异步编排与治理层（AGY 范式：子 Agent · Skills · 延迟工具 · 上下文压缩）", "par", null, 0.58);
+            brainTag.position.set(0, 4.02, 0); g.add(brainTag);
+
+            // Middle: 3 Pluggable Execution Backends
+            const lanes = [
+              { x: -3.55, col: M.par,  cls: "par",  h: "通路 A · 符号快轨",      sub: "CLI · File Edit · MCP · DOM" },
+              { x:  0.00, col: M.sage, cls: "sage", h: "通路 B · 代码–GUI 桥",   sub: "持久 Python 内核 · Batch · 帧指纹" },
+              { x:  3.55, col: M.y,    cls: "key",  h: "通路 C · 实时流双工",    sub: "Skydive 视频/语音 · Overlay" },
+            ];
+            const laneBoxes = lanes.map((l) => {
+              const b = box(2.85, 0.95, 1.55, l.col); b.position.set(l.x, 1.55, 0); g.add(b);
+              const t1 = pill(l.h, l.cls, null, 0.56); t1.position.set(l.x, 2.38, 0.35); g.add(t1);
+              const t2 = pill(l.sub, null, null, 0.48); t2.position.set(l.x, 0.92, 1.35); g.add(t2);
+              const r = tube([V(l.x * 0.55, 2.88, 0), V(l.x, 2.35, 0), V(l.x, 2.05, 0)], 0.042, l.col, 20);
+              g.add(r.mesh);
+              const p = pulse(0.11, l.cls === "key" ? "y" : l.cls); g.add(p);
+              return { b, t1, t2, r, p };
+            });
+
+            // Bottom Safety / Sandbox Plane
+            const guard = box(9.8, 0.24, 2.4, tr(0xd8402c, 0.22)); guard.position.set(0, 0.36, 0); g.add(guard);
+            const guardTag = pill("底层安全基座：容器沙箱 + 权限白名单（通路 A/B）｜ 同步激活探针 + 物理接管（通路 C）", "bad", null, 0.54);
+            guardTag.position.set(0, 0.22, 2.32); g.add(guardTag);
+
+            const banner = pill("下一代融合架构：按任务形态动态路由，而非单一路线通吃", null, null, 0.74);
+            banner.position.set(0, 4.78, 0); g.add(banner);
+
+            return {
+              g, dur: 9.4, cam: [0, 5.8, 15.2], tgt: [0, 2.05, 0],
+              up(t) {
+                [banner, brainTag, guardTag].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+                pop(brain, ss(0.2, 0.55, t));
+                pop(guard, ss(0.45, 0.8, t));
+                laneBoxes.forEach((l, i) => {
+                  pop(l.b, ss(0.35 + i * 0.2, 0.7 + i * 0.2, t));
+                  pop(l.t1, ss(0.45 + i * 0.2, 0.8 + i * 0.2, t));
+                  pop(l.t2, ss(0.55 + i * 0.2, 0.9 + i * 0.2, t));
+                  if (t > 0.9) {
+                    const u = ((t - 0.9 + i * 0.55) % 2.1) / 2.1;
+                    l.p.visible = true;
+                    l.p.position.copy(l.r.cv.getPoint(ease(u)));
+                  } else l.p.visible = false;
+                });
+              },
+            };
+          },
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

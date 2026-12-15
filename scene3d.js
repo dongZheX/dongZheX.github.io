@@ -1184,7 +1184,11 @@ function init3DBackdrop() {
   const clock = new THREE.Clock();
   function animate() {
     requestAnimationFrame(animate);
-    if (document.hidden || document.body.classList.contains("blog-open")) return;
+    if (
+      document.hidden ||
+      document.body.classList.contains("blog-open") ||
+      document.body.classList.contains("inspect-open")
+    ) return;
     const world = getWorld(activeScene);
     if (!world) return;
 

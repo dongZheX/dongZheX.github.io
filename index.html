@@ -61,7 +61,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
   </noscript>
   <link rel="stylesheet" href="styles.css?v=34" />
-  <link rel="stylesheet" href="blog.css?v=8" />
+  <link rel="stylesheet" href="blog.css?v=14" />
   <script type="importmap">
     {
       "imports": {
@@ -280,21 +280,43 @@
       <!-- 9. PHYSICAL PROJECT & GAME CARTRIDGES -->
       <div id="cartridge-layer"></div>
 
-      <!-- 9B. FULL-HEIGHT SCROLLABLE BLOG BOOKSHELF VITRINE (Anthropic-Style Editorial Covers) -->
+      <!-- 9B. FULL-HEIGHT SCROLLABLE BLOG BOOKSHELF VITRINE + INSPECTABLE PAPER FOLIO SPINE -->
       <aside class="desk-item card-blog" id="card-blog" data-item="blog" tabindex="0" aria-label="Blog Bookshelf">
-        <div class="shelf-cabinet-head">
-          <div class="shelf-title-group">
-            <span class="shelf-lamp-dot" aria-hidden="true"></span>
-            <span class="mono blog-kicker" id="label-blog">博客橱窗 · 1</span>
+        <div class="shelf-main-cabinet">
+          <div class="shelf-cabinet-head">
+            <div class="shelf-title-group">
+              <span class="shelf-lamp-dot" aria-hidden="true"></span>
+              <span class="mono blog-kicker" id="label-blog">博客橱窗 · 7</span>
+            </div>
+            <div class="shelf-scroll-btns" id="shelf-scroll-btns">
+              <button class="shelf-nudge mono" id="btn-shelf-search" type="button" title="搜索全部文章 ( / )" aria-label="Search posts">⌕</button>
+              <button class="shelf-nudge mono" id="btn-shelf-up" type="button" title="上滑">↑</button>
+              <button class="shelf-nudge mono" id="btn-shelf-down" type="button" title="下滑">↓</button>
+            </div>
           </div>
-          <div class="shelf-scroll-btns" id="shelf-scroll-btns" aria-hidden="true">
-            <button class="shelf-nudge mono" id="btn-shelf-up" type="button" title="上滑">↑</button>
-            <button class="shelf-nudge mono" id="btn-shelf-down" type="button" title="下滑">↓</button>
+          <div class="shelf-well">
+            <div class="blog-scroll" id="blog-list" role="list"></div>
           </div>
         </div>
-        <div class="shelf-well">
-          <div class="blog-scroll" id="blog-list" role="list"></div>
-        </div>
+
+        <!-- Tucked Archival Paper Slipcase Spine (click to lift & inspect in 3D center stage) -->
+        <button
+          class="shelf-folio-spine"
+          id="btn-paper-folio"
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="paper-inspect-overlay"
+          title="取出论文匣检视"
+        >
+          <span class="folio-rivet" aria-hidden="true"></span>
+          <span class="folio-spine-core">
+            <span class="folio-spine-dot" aria-hidden="true"></span>
+            <span class="folio-spine-label mono" id="folio-spine-label">论文匣 · 8</span>
+          </span>
+          <span class="folio-inspect-mark mono" id="folio-inspect-mark" aria-hidden="true">◎</span>
+          <span class="folio-rivet" aria-hidden="true"></span>
+        </button>
       </aside>
 
       <!-- 10. LIVE DESK PLATFORMER CLIMBER OVERLAY (rides 1:1 with desk pan/zoom, pointer-events:none!) -->
@@ -373,6 +395,87 @@
     <button class="bar-btn" id="btn-light" type="button" title="白昼窗光 / 深夜台灯">☀</button>
   </footer>
 
+  <!-- Game-Style Archival Paper Folio Inspect Stage -->
+  <div
+    class="inspect-overlay"
+    id="paper-inspect-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="inspect-hud-title"
+    hidden
+  >
+    <div class="inspect-backdrop" id="inspect-backdrop"></div>
+    <div class="inspect-shell">
+      <header class="inspect-hud-top">
+        <div class="inspect-hud-left mono">
+          <span class="inspect-reticle-dot" aria-hidden="true"></span>
+          <span class="inspect-hud-title" id="inspect-hud-title">检视 · 论文匣</span>
+          <span class="inspect-hud-sep" aria-hidden="true">/</span>
+          <span class="inspect-hud-counter" id="inspect-counter">01 / 08</span>
+        </div>
+        <button class="inspect-close-btn mono" id="btn-inspect-close" type="button">
+          <span class="inspect-keycap">ESC</span>
+          <span id="inspect-close-label">放回书架</span>
+          <span aria-hidden="true">✕</span>
+        </button>
+      </header>
+
+      <div class="inspect-box" id="inspect-box">
+        <div class="inspect-case-frame">
+          <span class="inspect-corner tl" aria-hidden="true"></span>
+          <span class="inspect-corner tr" aria-hidden="true"></span>
+          <span class="inspect-corner bl" aria-hidden="true"></span>
+          <span class="inspect-corner br" aria-hidden="true"></span>
+
+          <div class="inspect-toolbar">
+            <div class="inspect-scope-group mono" role="tablist" aria-label="Archive scope">
+              <button class="inspect-scope-btn active" id="btn-scope-papers" type="button" data-scope="papers" role="tab" aria-selected="true">论文匣 · 8</button>
+              <button class="inspect-scope-btn" id="btn-scope-all" type="button" data-scope="all" role="tab" aria-selected="false">全部 · 15</button>
+            </div>
+
+            <div class="inspect-search-wrap">
+              <svg class="inspect-search-ico" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.8"></circle>
+                <line x1="10.7" y1="10.7" x2="14.2" y2="14.2"></line>
+              </svg>
+              <input
+                class="inspect-search-input"
+                id="inspect-search-input"
+                type="search"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="搜索标题、分类、关键词…"
+                aria-label="Search papers"
+              />
+              <span class="inspect-search-slash mono" id="inspect-search-slash" aria-hidden="true">/</span>
+              <button class="inspect-search-clear mono" id="btn-inspect-clear" type="button" aria-label="Clear search" hidden>✕</button>
+            </div>
+
+            <span class="inspect-case-active-date mono" id="inspect-active-date">2026-09</span>
+          </div>
+
+          <div class="inspect-stage" id="inspect-stage">
+            <button class="inspect-nav-btn prev mono" id="btn-inspect-prev" type="button" aria-label="Previous paper">‹</button>
+            <div class="inspect-deck" id="inspect-deck" role="listbox" aria-label="Paper Notes"></div>
+            <div class="inspect-empty" id="inspect-empty" hidden>
+              <p class="inspect-empty-msg" id="inspect-empty-msg">未找到匹配的文章</p>
+              <div class="inspect-empty-actions">
+                <button class="inspect-empty-btn primary mono" id="btn-inspect-switch-all" type="button" hidden></button>
+                <button class="inspect-empty-btn mono" id="btn-inspect-reset-q" type="button">清空检索</button>
+              </div>
+            </div>
+            <button class="inspect-nav-btn next mono" id="btn-inspect-next" type="button" aria-label="Next paper">›</button>
+          </div>
+
+          <div class="inspect-dock-bottom">
+            <div class="inspect-rail" id="inspect-rail" role="tablist" aria-label="Paper index"></div>
+            <div class="inspect-hints mono" id="inspect-hints">[/] 搜索  ·  [← → / 滚轮] 翻选  ·  [拖动] 拨动  ·  [ENTER] 拆阅  ·  [ESC] 放回</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Full-Screen Archival Blog Editorial Reader & Archive Drawer -->
   <div class="blog-overlay" id="blog-overlay" role="dialog" aria-modal="true" aria-labelledby="blog-reader-title" hidden>
     <div class="blog-backdrop" id="blog-backdrop"></div>
@@ -426,15 +529,17 @@
   <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
 
   <script src="data.js?v=35" defer></script>
-  <script src="posts/manifest.js?v=16" defer></script>
-  <script src="app.js?v=35" defer></script>
-  <script src="blog.js?v=17" defer></script>
+  <script src="posts/manifest.js?v=19" defer></script>
+  <script src="app.js?v=38" defer></script>
+  <script src="blog.js?v=23" defer></script>
   <!-- seo-noscript:start -->
   <noscript>
     <nav aria-label="Blog Archive" style="max-width:760px;margin:2rem auto;padding:1rem;font-family:sans-serif;line-height:1.6">
       <h2>Blog Articles · 博客文章目录</h2>
       <ul>
         <li><a href="posts/agent-dev-handbook.html">Agent 开发学习手册：Agent 是怎么跑起来的</a> (2026-12-13) — 20 章交互式原理读本，涵盖 Agent 循环、工具协议、MCP、上下文与缓存工程、多 Agent、评估与生产事件流。</li>
+        <li><a href="posts/openai-skydive-paradigm.html">OpenAI Skydive 原理拆解：实时流 CUA、AGY 与混合 Agent 范式对比</a> (2026-12-15) — 拆解 OpenAI Skydive 背后的连续音视频流、屏幕叠层与双层同步激活探针安全栈，正面对比 Google Antigravity（AGY）的异步结构化编排，并梳理持久化桌面代码内核、批量动作、帧指纹与延迟工具加载等六项依然成立的 CUA 工程范式。</li>
+        <li><a href="posts/openai-skydive-paradigm-en.html">Inside OpenAI Skydive: Real-Time Stream CUA vs. Antigravity &amp; Hybrid Agent Harnesses</a> (2026-12-15) — Breaking down OpenAI Skydive&#x27;s continuous video/audio streaming, on-screen overlays, and two-tier activation-probe safety stack—contrasted with Google Antigravity (AGY) and six durable discrete/hybrid CUA harness patterns.</li>
         <li><a href="posts/rsi-demystified.html">递归自我改进（RSI）祛魅：起源、边界与 2024–2026 论文审稿</a> (2026-12-15) — 从 1965 年 I. J. Good 到 Schmidhuber 哥德尔机，拆清狭义/广义 RSI 与普通 Loop、进化的区别，并用交互式四象限全景图实名审阅涵盖 Hugging Face Daily Papers 至 2026.12 的 50 篇代表论文（含 ZGCM-1.5-27B、Waiting for Gödel、BaseRSI、Armil、RRSI、Hyperagents、HGM、SEAL 等）。</li>
         <li><a href="posts/rsi-demystified-en.html">Demystifying Recursive Self-Improvement (RSI): Origins, Boundaries &amp; a 2024–2026 Paper Audit</a> (2026-12-15) — From I. J. Good (1965) and Schmidhuber&#x27;s Gödel Machine to an interactive 4-quadrant audit of 50 landmark &amp; Hugging Face Daily Papers through Dec 2026 (ZGCM-1.5-27B, Waiting for Gödel, BaseRSI, Armil, RRSI, Hyperagents, HGM, SEAL).</li>
         <li><a href="posts/llm-dna-fingerprinting.html">LLM-DNA：只看黑盒输出，如何给大模型做「行为指纹」？</a> (2026-12-15) — 68 个模型、11.3 万条脱敏记录、16 组探针（含 8 组无 CoT 探针）：拆解思维链谱系漂移、1–355 随机数条形码验真、差分 Tokenizer 探针与渲染 SVG 的 PCA 混杂陷阱。</li>
@@ -460,7 +565,7 @@
   <script>
     window.addEventListener("DOMContentLoaded", function () {
       requestAnimationFrame(function () {
-        import("./scene3d.js?v=33").catch(function () {});
+        import("./scene3d.js?v=34").catch(function () {});
       });
     });
   </script>

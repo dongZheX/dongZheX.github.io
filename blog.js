@@ -523,6 +523,34 @@
           <path d="M 450 266 L 450 274 L 442 274"/>
         </g>
       `;
+    } else if (art === "skydive-stream") {
+      // Modernist editorial illustration for OpenAI Skydive vs AGY:
+      // Left: continuous live video/audio waves flowing into a desktop frame + overlay reticle; Right: structured symbolic tracks
+      artwork = `
+        <!-- Live video + audio stream ribbons flowing from left -->
+        <path d="M 60 116 C 110 86, 152 146, 206 122" fill="none" stroke="${cream}" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M 60 156 C 112 184, 154 134, 206 154" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M 60 194 C 110 176, 156 210, 206 184" fill="none" stroke="${cream}" stroke-opacity="0.72" stroke-width="2" stroke-dasharray="5 5"/>
+
+        <!-- Center desktop frame + overlay cursor reticle -->
+        <rect x="208" y="88" width="144" height="122" rx="10" fill="${cream}" stroke="${ink}" stroke-width="2.8"/>
+        <line x1="208" y1="112" x2="352" y2="112" stroke="${ink}" stroke-width="2"/>
+        <circle cx="224" cy="100" r="3.5" fill="${ink}"/>
+        <circle cx="236" cy="100" r="3.5" fill="${ink}" fill-opacity="0.45"/>
+        <rect x="226" y="128" width="54" height="32" rx="4" fill="none" stroke="${ink}" stroke-width="2"/>
+        <circle cx="308" cy="158" r="22" fill="none" stroke="${ink}" stroke-width="2.2" stroke-dasharray="4 4"/>
+        <polygon points="304,148 326,162 313,165 309,176" fill="${ink}"/>
+
+        <!-- Right: 3 parallel execution rails -->
+        <g stroke="${cream}" stroke-width="2.6" stroke-linecap="round">
+          <line x1="366" y1="114" x2="416" y2="114"/>
+          <line x1="366" y1="150" x2="424" y2="150" stroke="${ink}"/>
+          <line x1="366" y1="186" x2="416" y2="186"/>
+        </g>
+        <circle cx="420" cy="114" r="5" fill="${cream}" stroke="${ink}" stroke-width="2"/>
+        <circle cx="426" cy="150" r="5.5" fill="${ink}"/>
+        <circle cx="420" cy="186" r="5" fill="${cream}" stroke="${ink}" stroke-width="2"/>
+      `;
     } else if (art === "rsi-spiral") {
       // Modernist editorial illustration for Recursive Self-Improvement (RSI):
       // A closed loop bounded by a dashed ceiling vs. a nested self-modifying spiral breaking upward
@@ -579,6 +607,45 @@
         <rect x="404" y="148" width="12" height="64" rx="4" fill="${cream}" stroke="${ink}" stroke-width="2.2"/>
 
         <!-- Registration corner marks -->
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
+    } else if (art === "mind-lattice") {
+      // Anthropic-style modernist editorial illustration for Brain, Language & LLMs:
+      // Left: parallel cortical reference-frame columns voting -> narrow 1D language prism -> Right: token stream
+      artwork = `
+        <!-- Left hemisphere: 3 parallel non-verbal cortical reference columns -->
+        <rect x="86" y="88" width="44" height="124" rx="8" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+        <rect x="144" y="70" width="44" height="142" rx="8" fill="${accent}" stroke="${ink}" stroke-width="2.6"/>
+        <rect x="202" y="100" width="44" height="112" rx="8" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+        <!-- Internal reference-frame grid ticks inside columns -->
+        <g stroke="${ink}" stroke-width="2" stroke-linecap="round">
+          <line x1="98" y1="120" x2="118" y2="120"/>
+          <line x1="98" y1="150" x2="118" y2="150"/>
+          <line x1="98" y1="180" x2="118" y2="180"/>
+          <line x1="156" y1="104" x2="176" y2="104"/>
+          <line x1="156" y1="138" x2="176" y2="138"/>
+          <line x1="156" y1="172" x2="176" y2="172"/>
+          <line x1="214" y1="130" x2="234" y2="130"/>
+          <line x1="214" y1="162" x2="234" y2="162"/>
+        </g>
+        <!-- Cross-column voting horizontal arc -->
+        <path d="M 108 150 Q 166 116 224 150" fill="none" stroke="${ink}" stroke-width="2.4" stroke-dasharray="5 4"/>
+        <!-- Convergence prism into 1D token stream on the right -->
+        <path d="M 246 122 L 296 150 L 246 178" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linejoin="round"/>
+        <line x1="296" y1="150" x2="394" y2="150" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>
+        <!-- 1D Language Token Pills -->
+        <rect x="308" y="138" width="24" height="24" rx="5" fill="${ink}"/>
+        <rect x="342" y="138" width="24" height="24" rx="5" fill="${cream}" stroke="${ink}" stroke-width="2.4"/>
+        <circle cx="386" cy="150" r="11" fill="${accent}" stroke="${ink}" stroke-width="2.4"/>
+        <!-- Focal Mentalese star above columns -->
+        <g transform="translate(166, 48)">
+          <circle cx="0" cy="0" r="14" fill="${cream}" stroke="${ink}" stroke-width="2.4"/>
+          <path d="M 0 -7.5 L 2 -2 L 7.5 0 L 2 2 L 0 7.5 L -2 2 L -7.5 0 L -2 -2 Z" fill="${ink}"/>
+        </g>
+        <!-- Editorial corner marks -->
         <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
           <path d="M 30 34 L 30 26 L 38 26"/>
           <path d="M 450 266 L 450 274 L 442 274"/>
@@ -660,12 +727,9 @@
   }
 
   /* ========================================================================
-     1. Render the Tactile Scrollable Blog Bookshelf Vitrine (.card-blog)
+     1. Render the Tactile Scrollable Blog Bookshelf + Hidden Paper Pocket
      ======================================================================== */
-  function syncShelfScrollButtons() {
-    const scroller = $("#blog-list");
-    const up = $("#btn-shelf-up");
-    const down = $("#btn-shelf-down");
+  function syncScrollPair(scroller, up, down) {
     if (!scroller || !up || !down) return;
     const max = scroller.scrollHeight - scroller.clientHeight;
     up.disabled = scroller.scrollTop <= 2;
@@ -674,18 +738,12 @@
     down.title = loc(UI.shelfDown);
   }
 
-  function renderBlogList() {
-    const posts = getPosts();
-    const listEl = $("#blog-list");
-    const labelEl = $("#label-blog");
-    if (!listEl) return;
+  function syncShelfScrollButtons() {
+    syncScrollPair($("#blog-list"), $("#btn-shelf-up"), $("#btn-shelf-down"));
+  }
 
-    if (labelEl) {
-      const base = lang() === "zh" ? "博客橱窗" : "Blog Shelf";
-      labelEl.textContent = `${base} · ${posts.length}`;
-    }
-
-    const postBays = posts.map((p) => {
+  function buildShelfBaysHtml(subset, minBays = 3) {
+    const postBays = subset.map((p) => {
       const dateStr = p.updated
         ? `${String(p.date || "").slice(0, 7)} · ${lang() === "zh" ? "补 " : "upd. "}${String(p.updated).slice(0, 7)}`
         : String(p.date || "").slice(0, 7);
@@ -710,10 +768,8 @@
       `;
     });
 
-    // Keep at least 3 physical shelf bays so the full-height bookshelf feels grounded & architectural
-    const minBays = 3;
     const emptyBays = [];
-    for (let i = posts.length; i < minBays; i++) {
+    for (let i = subset.length; i < minBays; i++) {
       const slotNo = String(i + 1).padStart(2, "0");
       emptyBays.push(`
         <div class="shelf-bay is-empty" aria-hidden="true">
@@ -725,10 +781,12 @@
         </div>
       `);
     }
+    return [...postBays, ...emptyBays].join("");
+  }
 
-    listEl.innerHTML = [...postBays, ...emptyBays].join("");
-
-    $$("[data-open-post]", listEl).forEach((btn) => {
+  function bindShelfLinks(container) {
+    if (!container) return;
+    $$("[data-open-post]", container).forEach((btn) => {
       btn.addEventListener("click", (e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
         e.preventDefault();
@@ -736,6 +794,550 @@
         openPost(btn.dataset.openPost);
       });
     });
+  }
+
+  /* ========================================================================
+     1B. Game-Style Archival Paper Folio Inspect Mode (Silky FLIP + Search)
+     ======================================================================== */
+  const inspectState = {
+    open: false,
+    scope: "papers", // "papers" | "all"
+    query: "",
+    index: 0,
+    lastPaperSlug: null,
+    allPosts: [],
+    paperPosts: [],
+    filteredPosts: [],
+    cardMap: new Map(), // slug -> <a> element (pre-rendered once, zero SVG re-parse on search)
+    triggerEl: null,
+    token: 0,
+    lastFocus: null,
+    wheelLockUntil: 0,
+    dragStartX: null,
+    dragDeltaX: 0,
+    dragged: false,
+  };
+
+  const prefersReducedMotion = () =>
+    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function buildSearchHaystack(p) {
+    const parts = [
+      p.slug,
+      p.date,
+      p.updated,
+      p.author,
+      typeof p.title === "string" ? p.title : `${p.title?.zh || ""} ${p.title?.en || ""}`,
+      typeof p.subtitle === "string" ? p.subtitle : `${p.subtitle?.zh || ""} ${p.subtitle?.en || ""}`,
+      typeof p.category === "string" ? p.category : `${p.category?.zh || ""} ${p.category?.en || ""}`,
+      typeof p.excerpt === "string" ? p.excerpt : `${p.excerpt?.zh || ""} ${p.excerpt?.en || ""}`,
+    ];
+    return parts.filter(Boolean).join(" ").toLowerCase();
+  }
+
+  function filterPostsByQuery(list, rawQuery) {
+    const tokens = String(rawQuery || "")
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (!tokens.length) return list.slice();
+    return list.filter((p) => {
+      const hay = p._haystack || "";
+      return tokens.every((tok) => hay.includes(tok));
+    });
+  }
+
+  function renderInspectCardsPool() {
+    const deckEl = $("#inspect-deck");
+    if (!deckEl) return;
+
+    const isZh = lang() === "zh";
+    const earOffsets = [18, 86, 154, 46, 120, 28, 96, 160];
+    inspectState.cardMap.clear();
+
+    deckEl.innerHTML = inspectState.allPosts
+      .map((p, i) => {
+        const dateStr = String(p.date || "").slice(0, 7);
+        const postHref = resolvePostFile(p) || "#";
+        const tone = p.tone || "oat";
+        const earOffset = earOffsets[i % earOffsets.length];
+        return `
+          <a
+            class="inspect-card"
+            href="${escHtml(postHref)}"
+            data-inspect-slug="${escHtml(p.slug)}"
+            role="option"
+            aria-selected="false"
+            style="--ear-offset: ${earOffset}px"
+            draggable="false"
+            hidden
+          >
+            <div class="inspect-card-ear mono">
+              <span class="inspect-tone-dot tone-${escHtml(tone)}" aria-hidden="true"></span>
+              <span class="inspect-card-num">#01</span>
+              <span>·</span>
+              <span>${escHtml(dateStr)}</span>
+            </div>
+            <div class="inspect-card-sheet">
+              <div class="inspect-card-scrim" aria-hidden="true"></div>
+              <div class="inspect-card-cover">${buildAnthropicCoverHtml(p)}</div>
+              <div class="inspect-card-body">
+                <div class="inspect-card-meta mono">
+                  <span>${escHtml(loc(p.category))}</span>
+                  ${p.readTime ? `<span>${p.readTime} ${escHtml(loc(UI.minRead))}</span>` : ""}
+                </div>
+                <h3 class="inspect-card-title">${escHtml(loc(p.title))}</h3>
+                ${p.excerpt ? `<p class="inspect-card-excerpt">${escHtml(loc(p.excerpt))}</p>` : ""}
+                <div class="inspect-card-foot mono">
+                  <span class="inspect-card-slug">FILE · ${escHtml(p.slug)}</span>
+                  <span class="inspect-card-cta">${isZh ? "拆阅全文" : "Read Paper"} ↗</span>
+                </div>
+              </div>
+            </div>
+          </a>
+        `;
+      })
+      .join("");
+
+    $$("[data-inspect-slug]", deckEl).forEach((card) => {
+      const slug = card.dataset.inspectSlug;
+      inspectState.cardMap.set(slug, card);
+      card.addEventListener("click", (e) => {
+        if (inspectState.dragged) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        const idx = inspectState.filteredPosts.findIndex((p) => p.slug === slug);
+        if (idx === -1) return;
+        if (idx !== inspectState.index) {
+          e.preventDefault();
+          e.stopPropagation();
+          selectInspectIndex(idx);
+          return;
+        }
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        closeInspect({ silent: true, immediate: true });
+        openPost(slug);
+      });
+    });
+
+    applyInspectFilter({ preserveSlug: true });
+  }
+
+  function applyInspectFilter({ preserveSlug = true } = {}) {
+    const prevActive = inspectState.filteredPosts[inspectState.index]?.slug || null;
+    const pool = inspectState.scope === "papers" ? inspectState.paperPosts : inspectState.allPosts;
+    const filtered = filterPostsByQuery(pool, inspectState.query);
+    inspectState.filteredPosts = filtered;
+
+    if (!filtered.length) {
+      inspectState.index = 0;
+    } else if (preserveSlug && prevActive) {
+      const kept = filtered.findIndex((p) => p.slug === prevActive);
+      inspectState.index = kept >= 0 ? kept : 0;
+    } else if (inspectState.scope === "papers" && !inspectState.query && inspectState.lastPaperSlug) {
+      const remembered = filtered.findIndex((p) => p.slug === inspectState.lastPaperSlug);
+      inspectState.index = remembered >= 0 ? remembered : 0;
+    } else {
+      inspectState.index = Math.max(0, Math.min(filtered.length - 1, inspectState.index));
+    }
+
+    // Show only matching pre-rendered cards (zero SVG DOM teardown)
+    const matchIndexBySlug = new Map(filtered.map((p, i) => [p.slug, i]));
+    inspectState.cardMap.forEach((card, slug) => {
+      const visIdx = matchIndexBySlug.get(slug);
+      if (visIdx === undefined) {
+        card.hidden = true;
+        card.classList.remove("is-active");
+        return;
+      }
+      card.hidden = false;
+      const numEl = card.querySelector(".inspect-card-num");
+      if (numEl) numEl.textContent = `#${String(visIdx + 1).padStart(2, "0")}`;
+    });
+
+    // Rebuild lightweight bottom index rail
+    const railEl = $("#inspect-rail");
+    if (railEl) {
+      railEl.innerHTML = filtered
+        .map((p, i) => {
+          const num = String(i + 1).padStart(2, "0");
+          const tone = p.tone || "oat";
+          return `
+            <button
+              class="inspect-rail-pip mono"
+              type="button"
+              role="tab"
+              data-rail-idx="${i}"
+              aria-selected="${i === inspectState.index ? "true" : "false"}"
+              title="${escHtml(loc(p.title))}"
+            >
+              <span class="inspect-tone-dot tone-${escHtml(tone)}" aria-hidden="true"></span>
+              <span>${num}</span>
+            </button>
+          `;
+        })
+        .join("");
+
+      $$("[data-rail-idx]", railEl).forEach((pip) => {
+        pip.addEventListener("click", (e) => {
+          e.stopPropagation();
+          selectInspectIndex(Number(pip.dataset.railIdx));
+        });
+      });
+    }
+
+    // Update search clear & slash hint
+    const hasQuery = inspectState.query.trim().length > 0;
+    const clearBtn = $("#btn-inspect-clear");
+    const slashEl = $("#inspect-search-slash");
+    if (clearBtn) clearBtn.hidden = !hasQuery;
+    if (slashEl) slashEl.hidden = hasQuery;
+
+    // Update scope pills
+    $("#btn-scope-papers")?.classList.toggle("active", inspectState.scope === "papers");
+    $("#btn-scope-papers")?.setAttribute("aria-selected", inspectState.scope === "papers" ? "true" : "false");
+    $("#btn-scope-all")?.classList.toggle("active", inspectState.scope === "all");
+    $("#btn-scope-all")?.setAttribute("aria-selected", inspectState.scope === "all" ? "true" : "false");
+
+    // Empty state + smart cross-scope suggestion
+    const emptyEl = $("#inspect-empty");
+    if (emptyEl) {
+      const isEmpty = filtered.length === 0;
+      emptyEl.hidden = !isEmpty;
+      if (isEmpty) {
+        const isZh = lang() === "zh";
+        const qClean = inspectState.query.trim();
+        const msgEl = $("#inspect-empty-msg");
+        if (msgEl) {
+          msgEl.textContent = isZh
+            ? `未找到匹配「${qClean}」的${inspectState.scope === "papers" ? "论文" : "文章"}`
+            : `No ${inspectState.scope === "papers" ? "papers" : "essays"} matching "${qClean}"`;
+        }
+        const switchBtn = $("#btn-inspect-switch-all");
+        if (switchBtn) {
+          const allHits = inspectState.scope === "papers" ? filterPostsByQuery(inspectState.allPosts, qClean).length : 0;
+          switchBtn.hidden = allHits === 0;
+          if (allHits > 0) {
+            switchBtn.textContent = isZh
+              ? `在全部 ${inspectState.allPosts.length} 篇中找到 ${allHits} 篇 → 切换查看`
+              : `Found ${allHits} in All Essays → Switch`;
+          }
+        }
+      }
+    }
+
+    syncInspectLabels();
+    layoutInspectDeck();
+  }
+
+  function layoutInspectDeck() {
+    const deckEl = $("#inspect-deck");
+    if (!deckEl) return;
+    const filtered = inspectState.filteredPosts;
+    const pips = $$(".inspect-rail-pip", $("#inspect-rail"));
+    const total = filtered.length;
+    const prevBtn = $("#btn-inspect-prev");
+    const nextBtn = $("#btn-inspect-next");
+    const counterEl = $("#inspect-counter");
+    const dateEl = $("#inspect-active-date");
+
+    if (!total) {
+      if (counterEl) counterEl.textContent = "00 / 00";
+      if (dateEl) dateEl.textContent = "--";
+      if (prevBtn) prevBtn.disabled = true;
+      if (nextBtn) nextBtn.disabled = true;
+      return;
+    }
+
+    const active = inspectState.index;
+    const deckW = deckEl.clientWidth || Math.min(960, window.innerWidth - 40);
+    const isCompact = deckW < 560;
+    const reduced = prefersReducedMotion();
+
+    const step1 = isCompact ? Math.round(deckW * 0.42) : Math.min(282, Math.round(deckW * 0.305));
+    const step2 = isCompact ? Math.round(deckW * 0.72) : Math.min(452, Math.round(deckW * 0.485));
+    const step3 = isCompact ? Math.round(deckW * 0.92) : Math.min(548, Math.round(deckW * 0.585));
+
+    filtered.forEach((p, i) => {
+      const card = inspectState.cardMap.get(p.slug);
+      if (!card) return;
+      const d = i - active;
+      const absD = Math.abs(d);
+      const sign = d < 0 ? -1 : 1;
+      const isAct = d === 0;
+      card.classList.toggle("is-active", isAct);
+      card.dataset.depth = String(Math.min(3, absD));
+      card.setAttribute("aria-selected", isAct ? "true" : "false");
+      card.tabIndex = isAct ? 0 : -1;
+
+      if (reduced) {
+        const tx = d === 0 ? 0 : sign * Math.min(absD, 2) * (isCompact ? 180 : 280);
+        card.style.transform = `translate3d(${tx}px, ${isAct ? -4 : 6}px, 0) scale(${isAct ? 1 : 0.88})`;
+        card.style.opacity = absD <= 1 ? "1" : "0";
+        card.style.visibility = absD <= 1 ? "visible" : "hidden";
+        card.style.zIndex = String(30 - absD * 5);
+        card.style.pointerEvents = absD <= 1 ? "auto" : "none";
+        return;
+      }
+
+      if (absD === 0) {
+        card.style.transform = "translate3d(0px, -8px, 60px) rotateY(0deg) scale(1)";
+        card.style.opacity = "1";
+        card.style.visibility = "visible";
+        card.style.zIndex = "30";
+        card.style.pointerEvents = "auto";
+      } else if (absD === 1) {
+        card.style.transform = `translate3d(${sign * step1}px, 8px, -95px) rotateY(${-sign * 24}deg) scale(0.85)`;
+        card.style.opacity = "1";
+        card.style.visibility = "visible";
+        card.style.zIndex = "20";
+        card.style.pointerEvents = "auto";
+      } else if (absD === 2) {
+        card.style.transform = `translate3d(${sign * step2}px, 20px, -210px) rotateY(${-sign * 35}deg) scale(0.73)`;
+        card.style.opacity = isCompact ? "0" : "1";
+        card.style.visibility = isCompact ? "hidden" : "visible";
+        card.style.zIndex = "12";
+        card.style.pointerEvents = isCompact ? "none" : "auto";
+      } else {
+        card.style.transform = `translate3d(${sign * step3}px, 28px, -310px) rotateY(${-sign * 42}deg) scale(0.62)`;
+        card.style.opacity = "0";
+        card.style.visibility = "hidden";
+        card.style.zIndex = "5";
+        card.style.pointerEvents = "none";
+      }
+    });
+
+    pips.forEach((pip, i) => {
+      const isAct = i === active;
+      pip.classList.toggle("is-active", isAct);
+      pip.setAttribute("aria-selected", isAct ? "true" : "false");
+    });
+
+    const activePost = filtered[active];
+    if (activePost && inspectState.scope === "papers" && !inspectState.query) {
+      inspectState.lastPaperSlug = activePost.slug;
+    }
+    if (counterEl) {
+      counterEl.textContent = `${String(active + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
+    }
+    if (dateEl && activePost) {
+      dateEl.textContent = String(activePost.date || "").slice(0, 7);
+    }
+    if (prevBtn) prevBtn.disabled = active <= 0;
+    if (nextBtn) nextBtn.disabled = active >= total - 1;
+  }
+
+  function selectInspectIndex(nextIdx, { silent = false } = {}) {
+    const total = inspectState.filteredPosts.length;
+    if (!total) return;
+    const clamped = Math.max(0, Math.min(total - 1, nextIdx));
+    if (clamped === inspectState.index) return;
+    inspectState.index = clamped;
+    layoutInspectDeck();
+    if (!silent) {
+      bridge().playClick(600 + (clamped % 10) * 20);
+    }
+  }
+
+  function setInspectScope(nextScope) {
+    if (nextScope !== "papers" && nextScope !== "all") return;
+    if (inspectState.scope === nextScope) return;
+    inspectState.scope = nextScope;
+    applyInspectFilter({ preserveSlug: true });
+    bridge().playClick(nextScope === "all" ? 720 : 640);
+  }
+
+  function setInspectQuery(nextQuery) {
+    inspectState.query = String(nextQuery || "");
+    const input = $("#inspect-search-input");
+    if (input && input.value !== inspectState.query) input.value = inspectState.query;
+    applyInspectFilter({ preserveSlug: true });
+  }
+
+  function openInspect({ scope = "papers", focusSearch = false, triggerEl = null } = {}) {
+    const overlay = $("#paper-inspect-overlay");
+    const box = $("#inspect-box");
+    const spineBtn = $("#btn-paper-folio");
+    const cardBlog = $("#card-blog");
+    if (!overlay || !box || !inspectState.allPosts.length) return;
+
+    inspectState.token += 1;
+    inspectState.open = true;
+    inspectState.lastFocus = document.activeElement;
+    inspectState.triggerEl = triggerEl || spineBtn;
+    inspectState.scope = scope === "all" ? "all" : "papers";
+    inspectState.query = "";
+    const input = $("#inspect-search-input");
+    if (input) input.value = "";
+
+    const triggerRect = inspectState.triggerEl ? inspectState.triggerEl.getBoundingClientRect() : null;
+
+    // Pause background WebGL / canvas loops BEFORE laying out and animating FLIP
+    document.body.classList.add("inspect-open");
+    cardBlog?.classList.add("is-inspecting");
+    spineBtn?.setAttribute("aria-expanded", "true");
+    overlay.hidden = false;
+
+    box.style.transition = "none";
+    box.style.transform = "";
+    box.style.opacity = "";
+    applyInspectFilter({ preserveSlug: false });
+
+    const reduced = prefersReducedMotion();
+    if (!reduced && triggerRect && triggerRect.width > 0 && triggerRect.height > 0) {
+      const boxRect = box.getBoundingClientRect();
+      const dx = triggerRect.left + triggerRect.width / 2 - (boxRect.left + boxRect.width / 2);
+      const dy = triggerRect.top + triggerRect.height / 2 - (boxRect.top + boxRect.height / 2);
+
+      box.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(0.38) rotate(-1.5deg)`;
+      box.style.opacity = "0";
+      box.offsetWidth; // Force reflow
+
+      overlay.classList.add("open");
+      box.style.transition = "transform 300ms cubic-bezier(0.23, 1, 0.32, 1), opacity 200ms ease-out";
+      box.style.transform = "translate3d(0, 0, 0) scale(1) rotate(0deg)";
+      box.style.opacity = "1";
+    } else {
+      overlay.classList.add("open");
+      box.style.opacity = "1";
+    }
+
+    bridge().playPaperRustle();
+    if (focusSearch) {
+      setTimeout(() => {
+        if (inspectState.open) $("#inspect-search-input")?.focus({ preventScroll: true });
+      }, 60);
+    }
+  }
+
+  function closeInspect({ silent = false, immediate = false } = {}) {
+    const overlay = $("#paper-inspect-overlay");
+    const box = $("#inspect-box");
+    const spineBtn = $("#btn-paper-folio");
+    const cardBlog = $("#card-blog");
+    if (!overlay || !box || !inspectState.open) return;
+
+    const myToken = ++inspectState.token;
+    inspectState.open = false;
+
+    document.body.classList.remove("inspect-open");
+    cardBlog?.classList.remove("is-inspecting");
+    spineBtn?.setAttribute("aria-expanded", "false");
+    overlay.classList.remove("open");
+
+    if (immediate || prefersReducedMotion()) {
+      box.style.transition = "none";
+      box.style.transform = "";
+      box.style.opacity = "";
+      overlay.hidden = true;
+      return;
+    }
+
+    const backEl = inspectState.triggerEl || spineBtn;
+    const triggerRect = backEl ? backEl.getBoundingClientRect() : null;
+    if (triggerRect && triggerRect.width > 0 && triggerRect.height > 0) {
+      const boxRect = box.getBoundingClientRect();
+      const dx = triggerRect.left + triggerRect.width / 2 - (boxRect.left + boxRect.width / 2);
+      const dy = triggerRect.top + triggerRect.height / 2 - (boxRect.top + boxRect.height / 2);
+      box.style.transition = "transform 210ms cubic-bezier(0.23, 1, 0.32, 1), opacity 170ms ease-out";
+      box.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(0.38) rotate(-1.5deg)`;
+      box.style.opacity = "0";
+    } else {
+      box.style.transition = "transform 180ms cubic-bezier(0.23, 1, 0.32, 1), opacity 160ms ease-out";
+      box.style.transform = "scale(0.94)";
+      box.style.opacity = "0";
+    }
+
+    if (!silent) {
+      bridge().playClick(500);
+    }
+
+    setTimeout(() => {
+      if (inspectState.token !== myToken) return;
+      overlay.hidden = true;
+      box.style.transition = "none";
+      box.style.transform = "";
+      box.style.opacity = "";
+      try {
+        (inspectState.lastFocus || spineBtn)?.focus({ preventScroll: true });
+      } catch {}
+    }, 220);
+  }
+
+  function syncInspectLabels() {
+    const isZh = lang() === "zh";
+    const paperCount = inspectState.paperPosts.length;
+    const allCount = inspectState.allPosts.length;
+    const spineBtn = $("#btn-paper-folio");
+    const spineLabel = $("#folio-spine-label");
+    if (spineLabel) {
+      spineLabel.textContent = `${isZh ? "论文匣" : "PAPERS"} · ${paperCount}`;
+    }
+    if (spineBtn) {
+      spineBtn.hidden = paperCount === 0;
+      spineBtn.title = isZh ? "取出论文匣检视" : "Inspect Paper Archive";
+    }
+    const shelfSearchBtn = $("#btn-shelf-search");
+    if (shelfSearchBtn) {
+      shelfSearchBtn.title = isZh ? "搜索全部文章 ( / )" : "Search all posts ( / )";
+    }
+    if ($("#inspect-hud-title")) {
+      $("#inspect-hud-title").textContent =
+        inspectState.scope === "papers"
+          ? isZh ? "检视 · 论文匣" : "INSPECT · PAPER ARCHIVE"
+          : isZh ? "检视 · 全部文章" : "INSPECT · ALL ESSAYS";
+    }
+    if ($("#inspect-close-label")) {
+      $("#inspect-close-label").textContent = isZh ? "放回书架" : "Return";
+    }
+    if ($("#btn-scope-papers")) {
+      $("#btn-scope-papers").textContent = `${isZh ? "论文匣" : "Papers"} · ${paperCount}`;
+    }
+    if ($("#btn-scope-all")) {
+      $("#btn-scope-all").textContent = `${isZh ? "全部" : "All"} · ${allCount}`;
+    }
+    const searchInput = $("#inspect-search-input");
+    if (searchInput) {
+      searchInput.placeholder = isZh
+        ? "搜索标题、分类、关键词…"
+        : "Search titles, tags, notes…";
+    }
+    const resetBtn = $("#btn-inspect-reset-q");
+    if (resetBtn) {
+      resetBtn.textContent = isZh ? "清空检索" : "Clear Search";
+    }
+    if ($("#inspect-hints")) {
+      $("#inspect-hints").textContent = isZh
+        ? "[/] 搜索  ·  [← → / 滚轮] 翻选  ·  [拖动] 拨动  ·  [ENTER] 拆阅  ·  [ESC] 放回"
+        : "[/] Search  ·  [← → / SCROLL] Browse  ·  [DRAG] Flick  ·  [ENTER] Read  ·  [ESC] Return";
+    }
+  }
+
+  function renderBlogList() {
+    const posts = getPosts().map((p) => ({ ...p, _haystack: buildSearchHaystack(p) }));
+    const mainPosts = posts.filter((p) => p.shelf !== "papers");
+    const paperPosts = posts.filter((p) => p.shelf === "papers");
+    const listEl = $("#blog-list");
+    const labelEl = $("#label-blog");
+    if (!listEl) return;
+
+    const isZh = lang() === "zh";
+    if (labelEl) {
+      labelEl.textContent = `${isZh ? "博客橱窗" : "Blog Shelf"} · ${mainPosts.length}`;
+    }
+
+    listEl.innerHTML = buildShelfBaysHtml(mainPosts, 3);
+    bindShelfLinks(listEl);
+
+    inspectState.allPosts = posts;
+    inspectState.paperPosts = paperPosts;
+    syncInspectLabels();
+    renderInspectCardsPool();
 
     requestAnimationFrame(syncShelfScrollButtons);
   }
@@ -1234,6 +1836,92 @@
       bridge().playClick(700);
     });
 
+    // Paper Folio Inspect Mode triggers, search & interactions
+    $("#btn-paper-folio")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openInspect({ scope: "papers", focusSearch: false, triggerEl: e.currentTarget });
+    });
+    $("#btn-shelf-search")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openInspect({ scope: "all", focusSearch: true, triggerEl: e.currentTarget });
+    });
+    $("#btn-inspect-close")?.addEventListener("click", () => closeInspect());
+    $("#inspect-backdrop")?.addEventListener("click", () => closeInspect());
+    $("#btn-inspect-prev")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      selectInspectIndex(inspectState.index - 1);
+    });
+    $("#btn-inspect-next")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      selectInspectIndex(inspectState.index + 1);
+    });
+    $("#btn-scope-papers")?.addEventListener("click", () => setInspectScope("papers"));
+    $("#btn-scope-all")?.addEventListener("click", () => setInspectScope("all"));
+
+    const searchInput = $("#inspect-search-input");
+    searchInput?.addEventListener("input", (e) => {
+      setInspectQuery(e.target.value);
+    });
+    $("#btn-inspect-clear")?.addEventListener("click", () => {
+      setInspectQuery("");
+      searchInput?.focus({ preventScroll: true });
+    });
+    $("#btn-inspect-reset-q")?.addEventListener("click", () => {
+      setInspectQuery("");
+      searchInput?.focus({ preventScroll: true });
+    });
+    $("#btn-inspect-switch-all")?.addEventListener("click", () => {
+      setInspectScope("all");
+    });
+
+    const inspectOverlay = $("#paper-inspect-overlay");
+    const inspectStage = $("#inspect-stage");
+    inspectOverlay?.addEventListener(
+      "wheel",
+      (e) => {
+        if (!inspectState.open) return;
+        e.preventDefault();
+        const now = performance.now();
+        if (now < inspectState.wheelLockUntil) return;
+        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (Math.abs(delta) < 5) return;
+        inspectState.wheelLockUntil = now + 110;
+        selectInspectIndex(inspectState.index + (delta > 0 ? 1 : -1));
+      },
+      { passive: false }
+    );
+
+    // Horizontal drag / touch swipe flick across the 3D deck
+    inspectStage?.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button, input")) return;
+      inspectState.dragStartX = e.clientX;
+      inspectState.dragDeltaX = 0;
+      inspectState.dragged = false;
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (inspectState.dragStartX === null) return;
+      inspectState.dragDeltaX = e.clientX - inspectState.dragStartX;
+      if (Math.abs(inspectState.dragDeltaX) > 10) {
+        inspectState.dragged = true;
+      }
+    });
+    window.addEventListener("pointerup", () => {
+      if (inspectState.dragStartX === null) return;
+      const dx = inspectState.dragDeltaX;
+      inspectState.dragStartX = null;
+      inspectState.dragDeltaX = 0;
+      if (Math.abs(dx) > 40) {
+        selectInspectIndex(inspectState.index + (dx < 0 ? 1 : -1));
+      }
+      setTimeout(() => {
+        inspectState.dragged = false;
+      }, 40);
+    });
+
+    window.addEventListener("resize", () => {
+      if (inspectState.open) layoutInspectDeck();
+    });
+
     $("#btn-blog-close")?.addEventListener("click", () => closeOverlay(true));
     $("#btn-blog-x")?.addEventListener("click", () => closeOverlay(true));
     $("#blog-backdrop")?.addEventListener("click", () => closeOverlay(true));
@@ -1255,6 +1943,92 @@
       if (blogState.openMode && e.key === "Escape") {
         e.preventDefault();
         closeOverlay(true);
+        return;
+      }
+      const inEditable =
+        document.activeElement &&
+        /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+
+      // Desk-level instant search shortcut: "/" or Cmd/Ctrl+K
+      if (!blogState.openMode && !inspectState.open) {
+        if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) {
+          e.preventDefault();
+          openInspect({ scope: "all", focusSearch: true, triggerEl: $("#btn-shelf-search") });
+          return;
+        }
+        if (e.key === "/" && !inEditable && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          e.preventDefault();
+          openInspect({ scope: "all", focusSearch: true, triggerEl: $("#btn-shelf-search") });
+          return;
+        }
+        return;
+      }
+
+      if (!blogState.openMode && inspectState.open) {
+        if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) {
+          e.preventDefault();
+          $("#inspect-search-input")?.focus({ preventScroll: true });
+          $("#inspect-search-input")?.select();
+          return;
+        }
+        if (e.key === "Escape") {
+          e.preventDefault();
+          if (inspectState.query.trim()) {
+            setInspectQuery("");
+            $("#inspect-search-input")?.blur();
+          } else {
+            closeInspect();
+          }
+          return;
+        }
+        if (inEditable) {
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            selectInspectIndex(inspectState.index + 1);
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            selectInspectIndex(inspectState.index - 1);
+          } else if (e.key === "Enter") {
+            const activePost = inspectState.filteredPosts[inspectState.index];
+            if (activePost) {
+              e.preventDefault();
+              closeInspect({ silent: true, immediate: true });
+              openPost(activePost.slug);
+            }
+          }
+          return;
+        }
+        if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          e.preventDefault();
+          $("#inspect-search-input")?.focus({ preventScroll: true });
+          return;
+        }
+        if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+          e.preventDefault();
+          selectInspectIndex(inspectState.index - 1);
+        } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+          e.preventDefault();
+          selectInspectIndex(inspectState.index + 1);
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          selectInspectIndex(0);
+        } else if (e.key === "End") {
+          e.preventDefault();
+          selectInspectIndex(inspectState.filteredPosts.length - 1);
+        } else if (e.key === "Enter" || e.key === " ") {
+          const activePost = inspectState.filteredPosts[inspectState.index];
+          if (activePost) {
+            e.preventDefault();
+            closeInspect({ silent: true, immediate: true });
+            openPost(activePost.slug);
+          }
+        } else if (/^[1-9]$/.test(e.key)) {
+          const idx = Number(e.key) - 1;
+          if (idx < inspectState.filteredPosts.length) {
+            e.preventDefault();
+            selectInspectIndex(idx);
+          }
+        }
       }
     });
 

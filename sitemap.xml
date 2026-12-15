@@ -14,6 +14,24 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://dongzhex.github.io/posts/openai-skydive-paradigm.html</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dongzhex.github.io/posts/openai-skydive-paradigm.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://dongzhex.github.io/posts/openai-skydive-paradigm-en.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dongzhex.github.io/posts/openai-skydive-paradigm.html" />
+  </url>
+  <url>
+    <loc>https://dongzhex.github.io/posts/openai-skydive-paradigm-en.html</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dongzhex.github.io/posts/openai-skydive-paradigm.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://dongzhex.github.io/posts/openai-skydive-paradigm-en.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dongzhex.github.io/posts/openai-skydive-paradigm.html" />
+  </url>
+  <url>
     <loc>https://dongzhex.github.io/posts/rsi-demystified.html</loc>
     <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>

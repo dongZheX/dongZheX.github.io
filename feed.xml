@@ -16,6 +16,14 @@
       <description>20 章交互式原理读本，涵盖 Agent 循环、工具协议、MCP、上下文与缓存工程、多 Agent、评估与生产事件流。</description>
     </item>
     <item>
+      <title>OpenAI Skydive 原理拆解：实时流 CUA、AGY 与混合 Agent 范式对比</title>
+      <link>https://dongzhex.github.io/posts/openai-skydive-paradigm.html</link>
+      <guid isPermaLink="true">https://dongzhex.github.io/posts/openai-skydive-paradigm.html</guid>
+      <pubDate>Tue, 15 Dec 2026 12:00:00 +0000</pubDate>
+      <category>Agent 范式 · CUA</category>
+      <description>拆解 OpenAI Skydive 背后的连续音视频流、屏幕叠层与双层同步激活探针安全栈，正面对比 Google Antigravity（AGY）的异步结构化编排，并梳理持久化桌面代码内核、批量动作、帧指纹与延迟工具加载等六项依然成立的 CUA 工程范式。 (English edition: https://dongzhex.github.io/posts/openai-skydive-paradigm-en.html)</description>
+    </item>
+    <item>
       <title>递归自我改进（RSI）祛魅：起源、边界与 2024–2026 论文审稿</title>
       <link>https://dongzhex.github.io/posts/rsi-demystified.html</link>
       <guid isPermaLink="true">https://dongzhex.github.io/posts/rsi-demystified.html</guid>

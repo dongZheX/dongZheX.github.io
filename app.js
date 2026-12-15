@@ -421,7 +421,9 @@
     $("#btn-doodle-clear").textContent = t(DATA.ui.doodleClear);
     $("#label-papers").textContent = `${t(DATA.ui.papersLabel)} · ${DATA.publications.length}`;
     if ($("#label-blog")) {
-      const n = Array.isArray(window.BLOG_POSTS) ? window.BLOG_POSTS.length : 0;
+      const n = Array.isArray(window.BLOG_POSTS)
+        ? window.BLOG_POSTS.filter((p) => p.shelf !== "papers").length
+        : 0;
       $("#label-blog").textContent = `${t(DATA.ui.blogLabel)} · ${n}`;
     }
     $("#eject-label").textContent = t(DATA.ui.eject);
@@ -940,7 +942,11 @@
     }
 
     window.addEventListener("keydown", (e) => {
-      if (state.deskClimberActive) return;
+      if (
+        state.deskClimberActive ||
+        document.body.classList.contains("blog-open") ||
+        document.body.classList.contains("inspect-open")
+      ) return;
       if (e.code === "Space" || e.key === "ArrowUp") {
         if (state.loadedCartId === "keep-climbing") {
           e.preventDefault();
@@ -1041,6 +1047,14 @@
     });
 
     function loop(now) {
+      if (
+        document.hidden ||
+        document.body.classList.contains("blog-open") ||
+        document.body.classList.contains("inspect-open")
+      ) {
+        requestAnimationFrame(loop);
+        return;
+      }
       const tSec = now * 0.001;
       ctx.clearRect(0, 0, W, H);
       ctx.fillStyle = "#0e100e";
@@ -2090,7 +2104,7 @@
 
     window.addEventListener("pointermove", (e) => {
       if (!panning) return;
-      state.panX = Math.max(-560, Math.min(560, ox + (e.clientX - sx)));
+      state.panX = Math.max(-720, Math.min(560, ox + (e.clientX - sx)));
       state.panY = Math.max(-340, Math.min(340, oy + (e.clientY - sy)));
       applySurfaceTransform(false);
     });
@@ -2274,9 +2288,13 @@
       syncAmbientAudio();
     });
 
-    // Arrow keys flip papers effortlessly (when Desk Platformer & Blog Reader are not active)
+    // Arrow keys flip papers effortlessly (when Desk Platformer, Inspect Mode & Blog Reader are not active)
     window.addEventListener("keydown", (e) => {
-      if (state.deskClimberActive || document.body.classList.contains("blog-open")) return;
+      if (
+        state.deskClimberActive ||
+        document.body.classList.contains("blog-open") ||
+        document.body.classList.contains("inspect-open")
+      ) return;
       if (e.key === "ArrowRight") {
         state.paperIdx = (state.paperIdx + 1) % DATA.publications.length;
         playPaperRustle();
@@ -2584,7 +2602,11 @@
 
     function drawWeather(now) {
       requestAnimationFrame(drawWeather);
-      if (document.hidden || document.body.classList.contains("blog-open")) return;
+      if (
+        document.hidden ||
+        document.body.classList.contains("blog-open") ||
+        document.body.classList.contains("inspect-open")
+      ) return;
       const tSec = now * 0.001;
       const isNight = state.light === "night";
       const sc = state.scene;
@@ -2985,7 +3007,11 @@
     });
 
     window.addEventListener("keydown", (e) => {
-      if (!state.deskClimberActive || document.body.classList.contains("blog-open")) return;
+      if (
+        !state.deskClimberActive ||
+        document.body.classList.contains("blog-open") ||
+        document.body.classList.contains("inspect-open")
+      ) return;
       const k = e.key.toLowerCase();
       if (k === "a" || e.key === "ArrowLeft") {
         e.preventDefault();
@@ -3061,7 +3087,13 @@
 
     function stepClimber(now) {
       requestAnimationFrame(stepClimber);
-      if (player.mode === "off" || isMobile() || document.hidden || document.body.classList.contains("blog-open")) return;
+      if (
+        player.mode === "off" ||
+        isMobile() ||
+        document.hidden ||
+        document.body.classList.contains("blog-open") ||
+        document.body.classList.contains("inspect-open")
+      ) return;
 
       const tSec = now * 0.001;
       const isPlay = player.mode === "play";
