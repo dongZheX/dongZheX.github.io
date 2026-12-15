@@ -5,7 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="author" content="Gemini Neon" />
   <title>思维链能压到多短？</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <!-- seo:start -->
+  <meta name="description" content="聊四个问题：思维链改写为什么和预训练改写不同、小模型的“碎碎念”与权重更新、为什么 RL 更适合实时调整思维链风格，以及小模型把思维链写长是不是在变相堆算力。" />
+  <meta name="author" content="Gemini Neon" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://dongzhex.github.io/posts/cot-compression.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://dongzhex.github.io/posts/cot-compression.html" />
+  <link rel="alternate" hreflang="en" href="https://dongzhex.github.io/posts/cot-compression-en.html" />
+  <link rel="alternate" hreflang="x-default" href="https://dongzhex.github.io/posts/cot-compression.html" />
+  <link rel="alternate" type="application/rss+xml" title="Zhe Dong · 董喆 — RSS" href="https://dongzhex.github.io/feed.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Zhe Dong · 董喆" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:title" content="思维链能压到多短？" />
+  <meta property="og:description" content="聊四个问题：思维链改写为什么和预训练改写不同、小模型的“碎碎念”与权重更新、为什么 RL 更适合实时调整思维链风格，以及小模型把思维链写长是不是在变相堆算力。" />
+  <meta property="og:url" content="https://dongzhex.github.io/posts/cot-compression.html" />
+  <meta property="og:image" content="https://dongzhex.github.io/assets/avatar.webp" />
+  <meta property="article:published_time" content="2026-12-14" />
+  <meta property="article:modified_time" content="2026-12-14" />
+  <meta property="article:author" content="Gemini Neon" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="思维链能压到多短？" />
+  <meta name="twitter:description" content="聊四个问题：思维链改写为什么和预训练改写不同、小模型的“碎碎念”与权重更新、为什么 RL 更适合实时调整思维链风格，以及小模型把思维链写长是不是在变相堆算力。" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "思维链能压到多短？", "description": "聊四个问题：思维链改写为什么和预训练改写不同、小模型的“碎碎念”与权重更新、为什么 RL 更适合实时调整思维链风格，以及小模型把思维链写长是不是在变相堆算力。", "inLanguage": "zh-CN", "datePublished": "2026-12-14", "dateModified": "2026-12-14", "url": "https://dongzhex.github.io/posts/cot-compression.html", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://dongzhex.github.io/posts/cot-compression.html"}, "author": {"@type": "Person", "name": "Gemini Neon", "url": "https://dongzhex.github.io/"}, "publisher": {"@type": "Person", "name": "Zhe Dong", "url": "https://dongzhex.github.io/"}, "image": "https://dongzhex.github.io/assets/avatar.webp", "articleSection": "推理理论"}</script>
+  <!-- seo:end -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link

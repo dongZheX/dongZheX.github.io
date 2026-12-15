@@ -3,8 +3,48 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Zhe Dong · 董喆</title>
-  <meta name="description" content="Zhe Dong — Multimodal LLM research, Computer-Use, open-source tools & tactile desk." />
+  <title>Zhe Dong · 董喆 — AI Research, Agents &amp; Technical Blog</title>
+  <meta name="description" content="Zhe Dong (董喆) — Multimodal LLM, Coding Agents, RSI, Post-Training &amp; interactive technical essays." />
+  <meta name="author" content="Zhe Dong" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://dongzhex.github.io/" />
+  <link rel="alternate" type="application/rss+xml" title="Zhe Dong · 董喆 — Blog RSS" href="https://dongzhex.github.io/feed.xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Zhe Dong · 董喆" />
+  <meta property="og:title" content="Zhe Dong · 董喆 — AI Research, Agents &amp; Technical Blog" />
+  <meta property="og:description" content="Multimodal LLM, Coding Agents, RSI, Post-Training &amp; interactive technical essays." />
+  <meta property="og:url" content="https://dongzhex.github.io/" />
+  <meta property="og:image" content="https://dongzhex.github.io/assets/avatar.webp" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Zhe Dong · 董喆 — AI Research &amp; Technical Blog" />
+  <meta name="twitter:description" content="Multimodal LLM, Coding Agents, RSI, Post-Training &amp; interactive technical essays." />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Person",
+        "@id": "https://dongzhex.github.io/#person",
+        "name": "Zhe Dong",
+        "alternateName": "董喆",
+        "url": "https://dongzhex.github.io/",
+        "image": "https://dongzhex.github.io/assets/avatar.webp",
+        "sameAs": [
+          "https://github.com/dongZheX",
+          "https://scholar.google.com/citations?user=1BHopqAAAAAJ&hl=zh-CN"
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://dongzhex.github.io/#website",
+        "name": "Zhe Dong · 董喆",
+        "url": "https://dongzhex.github.io/",
+        "author": { "@id": "https://dongzhex.github.io/#person" },
+        "inLanguage": ["zh-CN", "en"]
+      }
+    ]
+  }
+  </script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -21,7 +61,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
   </noscript>
   <link rel="stylesheet" href="styles.css?v=34" />
-  <link rel="stylesheet" href="blog.css?v=7" />
+  <link rel="stylesheet" href="blog.css?v=8" />
   <script type="importmap">
     {
       "imports": {
@@ -386,9 +426,37 @@
   <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
 
   <script src="data.js?v=35" defer></script>
-  <script src="posts/manifest.js?v=13" defer></script>
+  <script src="posts/manifest.js?v=16" defer></script>
   <script src="app.js?v=35" defer></script>
-  <script src="blog.js?v=15" defer></script>
+  <script src="blog.js?v=17" defer></script>
+  <!-- seo-noscript:start -->
+  <noscript>
+    <nav aria-label="Blog Archive" style="max-width:760px;margin:2rem auto;padding:1rem;font-family:sans-serif;line-height:1.6">
+      <h2>Blog Articles · 博客文章目录</h2>
+      <ul>
+        <li><a href="posts/agent-dev-handbook.html">Agent 开发学习手册：Agent 是怎么跑起来的</a> (2026-12-13) — 20 章交互式原理读本，涵盖 Agent 循环、工具协议、MCP、上下文与缓存工程、多 Agent、评估与生产事件流。</li>
+        <li><a href="posts/rsi-demystified.html">递归自我改进（RSI）祛魅：起源、边界与 2024–2026 论文审稿</a> (2026-12-15) — 从 1965 年 I. J. Good 到 Schmidhuber 哥德尔机，拆清狭义/广义 RSI 与普通 Loop、进化的区别，并用交互式四象限全景图实名审阅涵盖 Hugging Face Daily Papers 至 2026.12 的 50 篇代表论文（含 ZGCM-1.5-27B、Waiting for Gödel、BaseRSI、Armil、RRSI、Hyperagents、HGM、SEAL 等）。</li>
+        <li><a href="posts/rsi-demystified-en.html">Demystifying Recursive Self-Improvement (RSI): Origins, Boundaries &amp; a 2024–2026 Paper Audit</a> (2026-12-15) — From I. J. Good (1965) and Schmidhuber&#x27;s Gödel Machine to an interactive 4-quadrant audit of 50 landmark &amp; Hugging Face Daily Papers through Dec 2026 (ZGCM-1.5-27B, Waiting for Gödel, BaseRSI, Armil, RRSI, Hyperagents, HGM, SEAL).</li>
+        <li><a href="posts/llm-dna-fingerprinting.html">LLM-DNA：只看黑盒输出，如何给大模型做「行为指纹」？</a> (2026-12-15) — 68 个模型、11.3 万条脱敏记录、16 组探针（含 8 组无 CoT 探针）：拆解思维链谱系漂移、1–355 随机数条形码验真、差分 Tokenizer 探针与渲染 SVG 的 PCA 混杂陷阱。</li>
+        <li><a href="posts/llm-dna-fingerprinting-en.html">LLM-DNA: Black-Box Behavioral Fingerprinting for API Verification and Lineage</a> (2026-12-15) — 68 models, 113.5k sanitized records, 16 probes (8 core + 8 CoT-free): cross-vendor lineage shifts, random-number API verification, differential tokenizer probing, and rendered-SVG PCA confounder controls.</li>
+        <li><a href="posts/context-distill-and-skills.html">Context-Distill 的一些思考</a> (2026-12-14) — 四个串联起来的猜想：离线去痕改写只是提效手段，更本质的是用 Skill / 专家带跑拿到高质量产物与原始轨迹、进 Midtrain 抬高无 Skill pass@N 后再大规模 rollout 或 Online RL，以及 Skill 与高级 Expert 工作流的蒸馏竞赛。</li>
+        <li><a href="posts/context-distill-and-skills-en.html">Some Thoughts on Context Distillation</a> (2026-12-14) — Four connected hypotheses on context distillation: why offline trace rewriting is only an accelerator, how raw skill/expert traces in midtraining lift bare-prompt pass@N for skill-free rollouts or online RL, Skills as human-expertise packaging, and US labs distilling senior workflows.</li>
+        <li><a href="posts/cot-compression.html">思维链能压到多短？</a> (2026-12-14) — 聊四个问题：思维链改写为什么和预训练改写不同、小模型的“碎碎念”与权重更新、为什么 RL 更适合实时调整思维链风格，以及小模型把思维链写长是不是在变相堆算力。</li>
+        <li><a href="posts/cot-compression-en.html">How Short Can Chain-of-Thought Get?</a> (2026-12-14) — Four questions on CoT compression: why CoT rewriting differs from pretraining rewrites, small-model mumbles vs. frozen weights, why online RL reshapes style more naturally, and whether longer mumbles trade tokens for FLOPs.</li>
+        <li><a href="posts/know-jev.html">Know Jev: A System One Model</a> (2026-09-20) — 拆解 TypeSafe AI 的 System One 模型 Jev：起源与演示、NanoJev / Laya / Qwen-RLCD 架构、Browse-use 实战、RLCD 校准与社区正反讨论。</li>
+        <li><a href="posts/bpb-tokenizer-invariance.html">BPB 真的跨 Tokenizer 不变吗？</a> (2026-06-22) — 辨析 BPB 的双因子分解、完美模型不变性前提、粒度与容量的 U 形甜点区、one-best vs marginal Gap，并用 3D 图拆解滑窗、条件打分以及长文（LongPPL）与 Agent 轨迹（HE-SNR）计算方案。</li>
+        <li><a href="posts/bpb-tokenizer-invariance-en.html">Is Bits-Per-Byte Really Tokenizer-Invariant?</a> (2026-06-22) — Dissecting BPB: two-factor decomposition, perfect-model invariance, finite-capacity U-curves, marginal gap, plus 3D visual guides to sliding-window, conditional scoring, LongPPL, and HE-SNR.</li>
+        <li><a href="posts/coder-archaeology.html">Vibe Reading：Coder 考古</a> (2026-05-19) — 2026-05 原稿复盘 Coding LLM 五年三段演进（单文件 → 多文件 → Agent 级，含 63 图解与 14 交互展板），2026-12 补充 Context Distillation（OPCD / SDPO / SWE-OPD）与 Harness 工程前沿。</li>
+        <li><a href="posts/deepeyes-v2.html">DeepEyes-v2 - Thinking with Images</a> (2025-11-18) — 从 OpenAI o3/o4-mini 的 Thinking with Images 切入，精读 DeepEyes (v1)、MMSearch-R1 与 DeepEyesV2（Code-Execution + 搜索工具冷启动、DAPO 与 RealX-Bench）。</li>
+        <li><a href="posts/learning-dynamics.html">Learning Dynamics of LLM Finetuning</a> (2025-05-13) — 精读 ICLR 2025 Outstanding Paper：用单步影响分解（A · K · G / NTK）解释 SFT 上拉幻觉与 DPO 负梯度挤压效应（Squeezing Effect）及完整推导。</li>
+        <li><a href="posts/transformer-gnn.html">Transformer &amp; GNN</a> (2022-07-08) — 梳理 Transformer 与 GNN 的内在联系：Transformer in Aggregator、Transformer GNN、Transformer in Pooling，以及 ViT 与 ViG 在视觉问题上的对照。</li>
+        <li><a href="posts/neural-fingerprints.html">Convolutional Networks on Graphs for Learning Molecular Fingerprints</a> (2021-11-25) — 精读经典图卷积分子指纹论文：对比传统哈希分子指纹与可微 Neural Fingerprint 的编码流程、平滑哈希与实验分析。</li>
+        <li><a href="posts/gnn-papers-summary.html">目前看的 GNN 论文的一些总结</a> (2020-04-13) — 组会整理的图神经网络脉络笔记：发展历史、Basic Model、理论分析、效率优化、图池化 Pooling、实验与开放问题。</li>
+        <li><a href="posts/isqrt-cov-backprop.html">iSQRT-COV 中的矩阵反向传播</a> (2020-03-25) — 总结矩阵反向传播方法，并逐步推导协方差池化经典工作 iSQRT-COV（Newton-Schulz 迭代平方根）中的完整梯度公式。</li>
+      </ul>
+    </nav>
+  </noscript>
+  <!-- seo-noscript:end -->
   <script>
     window.addEventListener("DOMContentLoaded", function () {
       requestAnimationFrame(function () {

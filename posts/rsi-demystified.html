@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="董喆" />
+  <title>递归自我改进（RSI）祛魅：起源、边界与 2024–2026 论文审稿</title>
+  <!-- seo:start -->
+  <meta name="description" content="从 1965 年 I. J. Good 到 Schmidhuber 哥德尔机，拆清狭义/广义 RSI 与普通 Loop、进化的区别，并用交互式四象限全景图实名审阅涵盖 Hugging Face Daily Papers 至 2026.12 的 50 篇代表论文（含 ZGCM-1.5-27B、Waiting for Gödel、BaseRSI、Armil、RRSI、Hyperagents、HGM、SEAL 等）。" />
+  <meta name="author" content="Zhe Dong" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://dongzhex.github.io/posts/rsi-demystified.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://dongzhex.github.io/posts/rsi-demystified.html" />
+  <link rel="alternate" hreflang="en" href="https://dongzhex.github.io/posts/rsi-demystified-en.html" />
+  <link rel="alternate" hreflang="x-default" href="https://dongzhex.github.io/posts/rsi-demystified.html" />
+  <link rel="alternate" type="application/rss+xml" title="Zhe Dong · 董喆 — RSS" href="https://dongzhex.github.io/feed.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Zhe Dong · 董喆" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:title" content="递归自我改进（RSI）祛魅：起源、边界与 2024–2026 论文审稿" />
+  <meta property="og:description" content="从 1965 年 I. J. Good 到 Schmidhuber 哥德尔机，拆清狭义/广义 RSI 与普通 Loop、进化的区别，并用交互式四象限全景图实名审阅涵盖 Hugging Face Daily Papers 至 2026.12 的 50 篇代表论文（含 ZGCM-1.5-27B、Waiting for Gödel、BaseRSI、Armil、RRSI、Hyperagents、HGM、SEAL 等）。" />
+  <meta property="og:url" content="https://dongzhex.github.io/posts/rsi-demystified.html" />
+  <meta property="og:image" content="https://dongzhex.github.io/assets/avatar.webp" />
+  <meta property="article:published_time" content="2026-12-15" />
+  <meta property="article:modified_time" content="2026-12-15" />
+  <meta property="article:author" content="Zhe Dong" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="递归自我改进（RSI）祛魅：起源、边界与 2024–2026 论文审稿" />
+  <meta name="twitter:description" content="从 1965 年 I. J. Good 到 Schmidhuber 哥德尔机，拆清狭义/广义 RSI 与普通 Loop、进化的区别，并用交互式四象限全景图实名审阅涵盖 Hugging Face Daily Papers 至 2026.12 的 50 篇代表论文（含 ZGCM-1.5-27B、Waiting for Gödel、BaseRSI、Armil、RRSI、Hyperagents、HGM、SEAL 等）。" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "递归自我改进（RSI）祛魅：起源、边界与 2024–2026 论文审稿", "description": "从 1965 年 I. J. Good 到 Schmidhuber 哥德尔机，拆清狭义/广义 RSI 与普通 Loop、进化的区别，并用交互式四象限全景图实名审阅涵盖 Hugging Face Daily Papers 至 2026.12 的 50 篇代表论文（含 ZGCM-1.5-27B、Waiting for Gödel、BaseRSI、Armil、RRSI、Hyperagents、HGM、SEAL 等）。", "inLanguage": "zh-CN", "datePublished": "2026-12-15", "dateModified": "2026-12-15", "url": "https://dongzhex.github.io/posts/rsi-demystified.html", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://dongzhex.github.io/posts/rsi-demystified.html"}, "author": {"@type": "Person", "name": "Zhe Dong", "url": "https://dongzhex.github.io/"}, "publisher": {"@type": "Person", "name": "Zhe Dong", "url": "https://dongzhex.github.io/"}, "image": "https://dongzhex.github.io/assets/avatar.webp", "articleSection": "研究综述 · RSI 辨析"}</script>
+  <!-- seo:end -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <link
+    href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" />
+  </noscript>
+  <style>
+    :root {
+      --bg: #faf7f0;
+      --pn: #f2ece0;
+      --surface: #f2ece0;
+      --card: #fcfaf5;
+      --ink: #1e1d1a;
+      --ink-soft: #4a463f;
+      --ink-muted: #7c7569;
+      --sl: #7c7569;
+      --ln: rgba(45, 39, 31, 0.14);
+      --line: rgba(45, 39, 31, 0.14);
+      --accent: #b84a2c;
+      --accent-soft: rgba(184, 74, 44, 0.09);
+      --sage: #3f6a4e;
+      --sage-soft: rgba(63, 106, 78, 0.1);
+      --y: #ffd84a;
+      --serif: "Cormorant Garamond", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    :root[data-theme="dark"] {
+      --bg: #161513;
+      --pn: #1f1d1a;
+      --surface: #1f1d1a;
+      --card: #24211e;
+      --ink: #eee9df;
+      --ink-soft: #bab3a6;
+      --ink-muted: #8a8376;
+      --sl: #8a8376;
+      --ln: rgba(240, 232, 218, 0.14);
+      --line: rgba(240, 232, 218, 0.14);
+      --accent: #df7451;
+      --accent-soft: rgba(223, 116, 81, 0.14);
+      --sage: #7fb892;
+      --sage-soft: rgba(127, 184, 146, 0.13);
+      --y: #ffd84a;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; min-width: 0; }
+    html { scroll-padding-top: 72px; overflow-x: clip; }
+    html.dz-embedded { scroll-padding-top: 24px; }
+    h2[id], h3[id], section[id] { scroll-margin-top: 72px; }
+    html.dz-embedded h2[id], html.dz-embedded h3[id], html.dz-embedded section[id] { scroll-margin-top: 24px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16.5px/1.86 var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+      transition: background-color 0.25s ease, color 0.2s ease;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: rgba(184, 74, 44, 0.35);
+      text-underline-offset: 3px;
+    }
+    a:hover { text-decoration-color: var(--accent); }
+    strong, b { font-weight: 600; color: var(--ink); }
+
+    .read-progress {
+      position: fixed; top: 0; left: 0; height: 2.5px; width: 0%;
+      background: var(--accent); z-index: 40; pointer-events: none;
+    }
+    .standalone-bar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 22px;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--ln);
+    }
+    html.dz-embedded .standalone-bar { display: none; }
+    .bar-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 30px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink-soft);
+      font: 500 11.5px/1 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .bar-pill:hover { color: var(--accent); border-color: var(--accent); }
+
+    .col {
+      max-width: 760px;
+      margin: 0 auto;
+      padding-left: max(20px, env(safe-area-inset-left, 0px));
+      padding-right: max(20px, env(safe-area-inset-right, 0px));
+    }
+
+    .masthead {
+      padding-top: clamp(32px, 5vw, 54px);
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--ln);
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-family: var(--serif);
+      font-size: clamp(31px, 4.6vw, 46px);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+    }
+    .meta-strip {
+      display: flex; flex-wrap: wrap; gap: 6px 10px;
+      font: 400 13px/1.5 var(--mono); color: var(--sl);
+    }
+
+    .toc {
+      display: flex; flex-wrap: wrap; gap: 4px 6px;
+      margin: 16px 0 0; padding: 0;
+    }
+    .toc a {
+      flex: none; text-decoration: none;
+      font: 500 13px/1.2 var(--sans);
+      color: var(--sl);
+      padding: 5px 8px; border-radius: 5px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .toc a:hover { background: var(--pn); color: var(--ink); border-color: var(--ln); }
+
+    main { padding-top: 26px; }
+    h2 {
+      font-family: var(--serif);
+      font-size: clamp(23px, 2.9vw, 29px);
+      font-weight: 700;
+      line-height: 1.28;
+      margin: 54px 0 18px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--ln);
+    }
+    h3 {
+      font-family: var(--serif);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 34px 0 12px;
+    }
+    p { margin: 0 0 1.12em; color: var(--ink); }
+    ul, ol { margin: 0 0 1.18em; padding-left: 1.35em; }
+    li { margin-bottom: 0.55em; color: var(--ink); }
+    code:not(pre code) {
+      font-family: var(--mono); font-size: 0.85em;
+      padding: 1.5px 6px; border-radius: 4px;
+      background: var(--pn); border: 1px solid var(--ln); color: var(--accent);
+    }
+
+    .math-block {
+      position: relative;
+      margin: 18px 0 22px;
+      padding: 14px 18px;
+      border-radius: 8px;
+      background: var(--pn);
+      border: 1px solid var(--ln);
+      overflow-x: auto;
+      text-align: center;
+    }
+    .katex { position: relative; }
+    .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 2px 0; margin: 0 !important; }
+
+    .note-box {
+      margin: 20px 0 24px;
+      padding: 14px 17px;
+      border-radius: 7px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-left: 3.5px solid var(--accent);
+      font-size: 14.8px;
+      line-height: 1.72;
+      color: var(--ink-soft);
+    }
+    .note-box.is-sage { border-left-color: var(--sage); background: var(--sage-soft); color: var(--ink); }
+    .note-box p:last-child { margin-bottom: 0; }
+
+    .timeline {
+      margin: 20px 0 26px;
+      padding-left: 18px;
+      border-left: 2px solid var(--ln);
+    }
+    .tl-item {
+      position: relative;
+      padding: 0 0 16px 14px;
+    }
+    .tl-item:last-child { padding-bottom: 0; }
+    .tl-item::before {
+      content: "";
+      position: absolute;
+      left: -24px; top: 8px;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--card);
+      border: 2px solid var(--accent);
+    }
+    .tl-year {
+      font: 600 12.5px/1.3 var(--mono);
+      color: var(--accent);
+      margin-bottom: 3px;
+    }
+    .tl-body {
+      font-size: 14.8px;
+      line-height: 1.7;
+      color: var(--ink-soft);
+    }
+    .tl-body strong { color: var(--ink); }
+
+    .table-wrap {
+      margin: 20px 0 24px;
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid var(--ln);
+      background: var(--card);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.4px; line-height: 1.56; font-variant-numeric: tabular-nums; }
+    th {
+      text-align: left; font-family: var(--mono); font-size: 11.2px;
+      background: var(--pn); padding: 10px 11px; border-bottom: 1px solid var(--ln);
+      color: var(--ink); white-space: nowrap;
+    }
+    td { padding: 9px 11px; border-bottom: 1px solid var(--ln); color: var(--ink-soft); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    .tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font: 600 11px/1.35 var(--mono);
+      white-space: nowrap;
+    }
+    .tag-close { background: var(--sage-soft); color: var(--sage); border: 1px solid color-mix(in srgb, var(--sage) 28%, transparent); }
+    .tag-mid { background: color-mix(in srgb, var(--y) 26%, transparent); color: var(--ink); border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); }
+    .tag-hype { background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); }
+
+    /* 3D Interactive Figures */
+    figure.dz3d-fig {
+      max-width: min(720px, calc(100% - 40px));
+      margin: 24px auto 28px !important;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    figure.dz3d-fig .cvw {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9.4;
+      background: var(--pn);
+      border-bottom: 1px solid var(--ln);
+    }
+    @media (max-width: 640px) { figure.dz3d-fig .cvw { aspect-ratio: 4 / 3; } }
+    figure.dz3d-fig .cvw canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: block; touch-action: pan-y; cursor: grab;
+    }
+    figure.dz3d-fig .rp {
+      position: absolute; right: 10px; top: 10px; z-index: 4;
+      height: 28px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink);
+      font: 600 11.5px/1 var(--mono); cursor: pointer;
+    }
+    figure.dz3d-fig .rp:hover { border-color: var(--accent); color: var(--accent); }
+    figure.dz3d-fig figcaption {
+      margin: 0; padding: 12px 16px 14px;
+      font-size: 13.2px; line-height: 1.66; color: var(--sl);
+    }
+    figure.dz3d-fig figcaption b { color: var(--ink); }
+
+    .refs { padding-left: 1.35em; font-size: 14px; line-height: 1.7; }
+    .refs li { margin-bottom: 0.6em; color: var(--ink-soft); }
+    .refs span { color: var(--sl); display: inline; }
+    .ft {
+      color: var(--sl); font-size: 13.5px; line-height: 1.65;
+      border-top: 1px solid var(--ln); padding-top: 16px; margin: 44px 0 80px;
+    }
+
+
+    /* 4-Quadrant Strategic Landscape SVG & Filter */
+    :root {
+      --q1-dot: #3f6a4e;
+      --q2-dot: #3c6d96;
+      --q3-dot: #6b7b3e;
+      --q4-dot: #b84a2c;
+    }
+    :root[data-theme="dark"] {
+      --q1-dot: #7fb892;
+      --q2-dot: #7db4de;
+      --q3-dot: #b6c87a;
+      --q4-dot: #df7451;
+    }
+    figure.quad-fig {
+      max-width: min(940px, calc(100% - 24px));
+      margin: 26px auto 30px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .quad-stage {
+      padding: 12px 14px 6px;
+      background: var(--card);
+      border-bottom: 1px solid var(--ln);
+    }
+    .quad-svg { display: block; width: 100%; height: auto; }
+    .qf-q1 { fill: color-mix(in srgb, var(--sage) 10%, var(--bg)); }
+    .qf-q2 { fill: color-mix(in srgb, #4e7ea6 9%, var(--bg)); }
+    .qf-q3 { fill: color-mix(in srgb, #8c9a45 8%, var(--bg)); }
+    .qf-q4 { fill: color-mix(in srgb, var(--accent) 8%, var(--bg)); }
+    .qh-title { font: 700 12.5px/1.2 var(--sans); }
+    .qh-sub { font: 400 10.6px/1.2 var(--sans); fill: var(--sl); }
+    .qa-axis { font: 600 11.4px/1.2 var(--sans); fill: var(--ink-soft); }
+    .ql-txt { font: 500 11.2px/1.2 var(--sans); fill: var(--ink-soft); }
+    .qdot { cursor: pointer; outline: none; }
+    .qdot:focus { outline: none; }
+    .qdot:focus-visible .qdot-lbl { text-decoration: underline; }
+    .qdot-lbl { font: 500 10.6px/1.2 var(--sans); fill: var(--ink); transition: fill 0.12s ease; }
+    .qdot:hover .qdot-lbl, .qdot.is-active .qdot-lbl { font-weight: 700; fill: var(--accent); }
+    .qdot:hover .qdot-shape, .qdot.is-active .qdot-shape { transform-box: fill-box; transform-origin: center; transform: scale(1.32); }
+    .quad-inspector {
+      padding: 11px 16px;
+      background: var(--pn);
+      border-bottom: 1px solid var(--ln);
+      font: 400 13.4px/1.6 var(--sans);
+      color: var(--ink-soft);
+      min-height: 58px;
+    }
+    .quad-inspector strong { color: var(--ink); }
+    figure.quad-fig figcaption {
+      margin: 0; padding: 12px 16px 14px;
+      font-size: 13.2px; line-height: 1.66; color: var(--sl);
+    }
+    figure.quad-fig figcaption b { color: var(--ink); }
+
+    .audit-wide { max-width: min(940px, calc(100% - 24px)); margin: 22px auto 28px; }
+    .audit-tbl { min-width: 780px; table-layout: fixed; }
+    .audit-tbl td { overflow-wrap: anywhere; }
+    .qfilter-bar {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      margin: 18px 0 12px;
+    }
+    .qfilter-btn {
+      padding: 5px 11px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink-soft);
+      font: 500 12.2px/1.2 var(--sans); cursor: pointer;
+    }
+    .qfilter-btn:hover { border-color: var(--accent); color: var(--ink); }
+    .qfilter-btn.is-on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+    .qpill {
+      display: inline-block; padding: 1px 5px; border-radius: 3px;
+      font: 700 10.5px/1.3 var(--mono); margin-right: 4px; vertical-align: 1px;
+    }
+    .qpill-q1 { background: color-mix(in srgb, var(--q1-dot) 16%, transparent); color: var(--q1-dot); }
+    .qpill-q2 { background: color-mix(in srgb, var(--q2-dot) 16%, transparent); color: var(--q2-dot); }
+    .qpill-q3 { background: color-mix(in srgb, var(--q3-dot) 18%, transparent); color: var(--q3-dot); }
+    .qpill-q4 { background: color-mix(in srgb, var(--q4-dot) 16%, transparent); color: var(--q4-dot); }
+
+    @media (max-width: 740px) {
+      body { font-size: 15.5px; }
+      .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; vertical-align: middle; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="read-progress" id="read-progress" aria-hidden="true"></div>
+
+  <div class="standalone-bar">
+    <a class="bar-pill" href="../">← 返回书桌</a>
+    <div style="display:flex;gap:8px;align-items:center">
+      <a class="bar-pill" href="rsi-demystified-en.html" title="Read in English">EN</a>
+      <button class="bar-pill" id="btn-standalone-theme" type="button" title="切换亮/暗色">☀</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="col">
+      <div class="masthead">
+        <h1>递归自我改进（RSI）祛魅：起源、边界与 2024–2026 论文审稿</h1>
+        <div class="meta-strip">
+          <span>2026-12-15</span>
+          <span>·</span>
+          <span>概念梳理 · 机制对比 · 50 篇论文四象限审稿（含 HF Daily Papers 至 2026.12）</span>
+        </div>
+        <nav class="toc" aria-label="目录">
+          <a href="#s-origin">最早从哪里来</a>
+          <a href="#s-def">狭义与广义定义</a>
+          <a href="#s-diff">和 Loop、进化的区别</a>
+          <a href="#s-hype">为什么都在蹭 RSI</a>
+          <a href="#s-audit">四象限与 50 篇论文审稿</a>
+          <a href="#s-ref">参考</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="col">
+      <p>过去两年，<strong>RSI（Recursive Self-Improvement，递归自我改进）</strong>成了 AI 论文和融资材料里被用得最泛的词之一。ICLR 2026 的 RSI Workshop 收了上百篇投稿，arXiv 上标题带“Recursive Self-Improvement”的新论文隔几天就会出现。点开方法部分却常看到，不少系统只是让冻结权重的大模型改几行 prompt、加一个工具，或者在固定测试集上多跑几轮自蒸馏。</p>
+
+      <div class="note-box">
+        <p><strong>结论先行：</strong>严格意义上的 RSI 要求系统能改写<strong>改进机制本身</strong>（$F_t \to F_{t+1}$），让后续改进的效率随迭代提高。按这个标准看，2024–2026 年多数挂着 RSI 标题的 Agent 论文，实际做的是冻结基座上的脚手架调优（Harness Elicitation），或是固定评估器约束下的程序进化。其中不少工程结果很扎实，但离 1965 年 I. J. Good 设想的“智能爆炸”，还隔着权重更新、验证器上限和物理算力三个硬约束。</p>
+      </div>
+
+      <!-- 1 -->
+      <h2 id="s-origin">一、概念考古：RSI 最早从哪里来？</h2>
+      <p>这个概念的思想源头和术语定名隔了将近三十五年。</p>
+
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-year">1965 · 思想源头：I. J. Good</div>
+          <div class="tl-body">英国数学家、图灵在布莱切利园的同事 <strong>I. J. Good</strong> 发表了 <em>Speculations Concerning the First Ultraintelligent Machine</em>（收录于 1965/1966 年 <em>Advances in Computers</em>）。他没有用“recursive self-improvement”这个词，但给出了完整的递归推论：设计更好的机器本身是一种智力活动，一台在所有智力活动上都超过人类的超智能机器就能设计出更强的机器，进而引发“智能爆炸（intelligence explosion）”。</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-year">1987 &amp; 2003 · 形式化先驱：Jürgen Schmidhuber</div>
+          <div class="tl-body">Schmidhuber 最早把这一设想写进了计算机科学的形式化框架。1987 年他在慕尼黑工大的毕业论文 <em>Evolutionary Principles in Self-Referential Learning</em> 中提出元-元-元学习（the meta-meta-meta...-hook）；2003 年提出<strong>哥德尔机（Gödel Machine, arXiv:cs/0309048）</strong>：一个完全自指的通用求解器，可以重写自己的任何一行代码，但前提是定理证明器先在数学上证明改写能提高期望效用。</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-year">1996 &amp; 2001 · 术语定型：Eliezer Yudkowsky</div>
+          <div class="tl-body">现在常用的 <strong>Recursive Self-Improvement（RSI）</strong> 和 <strong>Seed AI</strong>，主要由 Eliezer Yudkowsky 推广定型。1996 年的 <em>Staring into the Singularity</em> 用“每两个主观年算力翻倍”的推演普及了软件自我加速的说法；2001 年的 <em>Creating Friendly AI 1.0</em> 把 RSI 界定为 Seed AI 通过修改自身源代码触发高速起飞的核心过程，并由此引出对齐问题。</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-year">2015 · 分类学落地：Roman Yampolskiy</div>
+          <div class="tl-body">Yampolskiy 在 <em>From Seed AI to Technological Singularity via Recursively Self-Improving Software</em> 中按软件工程维度对 RSI 做了分类，区分了调超参、改源码与自生智能，并指出停机问题、计算复杂度与控制失效是软件递归绕不开的理论边界。</div>
+        </div>
+      </div>
+
+      <p>从这条时间线可以看出，早期提出者谈 RSI 时，并没有把改提示词或在固定题库上做几轮 SFT 算进去。Good 讨论的是机器设计下一代机器，Schmidhuber 讨论的是连同证明搜索器和学习算法一起重写，Yudkowsky 讨论的是修改自身认知架构带来改进速率的加快。</p>
+
+      <!-- 2 -->
+      <h2 id="s-def">二、狭义 RSI 与广义 RSI：真正的分水岭在哪？</h2>
+      <p>社区里的分歧，大多来自两边用的是不同口径。拆成狭义和广义两层后，边界会清楚很多：</p>
+
+      <ul>
+        <li><strong>狭义 RSI（Strict / Second-Order RSI）：</strong>系统 $M_t$ 改写的不是单次任务的答案或局部记忆，而是负责实施改进的机制 $F_t$ 本身（包括学习算法、权重更新规则、网络架构、评估与搜索策略）。更新后的 $(M_{t+1}, F_{t+1})$ 不仅下游解题更强，自我改进的效率或能力上界也高于上一代，且闭环中不依赖人类工程师反复换框架、造新题或重写奖励函数。</li>
+        <li><strong>广义 RSI（Broad / Weak RSI）：</strong>任何把模型自身产出（轨迹、代码、数据、反思、工作流）喂回循环、让系统在目标基准上逐轮提分的流程，都被宽泛地归为自改进。</li>
+      </ul>
+
+      <div class="math-block">
+        $$\text{一阶闭环：} M_{t+1} = F_{\text{fixed}}(M_t) \qquad \text{vs.} \qquad \text{二阶递归（狭义 RSI）：} (M_{t+1},\, F_{t+1}) = F_t(M_t,\, F_t)$$
+      </div>
+
+      <p>按这个式子，可以从四个方面判断一个系统离狭义 RSI 有多远：</p>
+      <ol>
+        <li><strong>改写深度：</strong>改的是上下文与 Prompt，是外围 Python 脚手架（Harness），是元改写器本身，还是模型权重 $\theta$ 与底层训练算法？</li>
+        <li><strong>二阶增益：</strong>第 $t+1$ 代只是做题分数更高，还是产出更好改写方案的能力也跟着变强了？</li>
+        <li><strong>评估锚点：</strong>验证器是不是人写死的固定单测或评测集？如果是，迭代多了容易滑向对固定评测集的过拟合或 reward hacking。</li>
+        <li><strong>能力上限：</strong>提分是在冻结基座的天花板下面渐近饱和（属于能力榨干 / Elicitation），还是推高了能力上界？</li>
+      </ol>
+    </div>
+
+    <figure class="dz3d-fig" id="f-rsi-layers">
+      <div class="cvw"><canvas aria-label="现代 AI 系统四层可改写栈 3D 示意：从浅到深依次为 Prompt/记忆层、Harness/元脚手架层、模型权重层、学习算法与硬件算力层"></canvas><button class="rp" type="button">重播</button></div>
+      <figcaption><b>图 1（自我改写的四层纵深，3D 交互）</b>　自顶向下改写成本递增：L1 只改输入和记忆，L2 改外围代码与元脚手架（多数冻结基座的“RSI”论文停在这一层），L3 把自编辑写回权重，L4 触及学习算法、架构与物理算力闭环。（文中 3D 图均可拖动旋转）</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 3 -->
+      <h2 id="s-diff">三、RSI 跟普通 Loop、进化（Evolution）到底差在哪？</h2>
+      <p>工程上容易混在一起的是三种都能“逐轮提分”的机制：迭代 Loop、进化（Evolution）和狭义 RSI。</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>维度</th>
+              <th>普通 Loop（自博弈 / 自蒸馏 / Reflection）</th>
+              <th>进化（Evolution / 遗传编程 / 档案库搜索）</th>
+              <th>狭义 RSI（自指二阶递归）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>代表系统</strong></td>
+              <td>AlphaZero、STaR、Iterative DPO、Absolute Zero (AZR)</td>
+              <td>FunSearch、AlphaEvolve、Darwin Gödel Machine (DGM)</td>
+              <td>Gödel Machine（理论）、Hyperagents（代码层逼近）</td>
+            </tr>
+            <tr>
+              <td><strong>改进算子 $F$</strong></td>
+              <td><strong>固定不变</strong>（MCTS / RLVR / 反射模板全由人写死）</td>
+              <td><strong>半固定</strong>（变异/交叉/外部选择压力由框架控制）</td>
+              <td><strong>可自改写</strong>（连同改进机制 $F_t$ 一起进入修改作用域）</td>
+            </tr>
+            <tr>
+              <td><strong>改进方式</strong></td>
+              <td>沿固定梯度或搜索规则收敛</td>
+              <td>种群多样性 + 试错变异 + <strong>外部适应度筛选</strong></td>
+              <td>基于自我模型与诊断的<strong>定向重构</strong>（甚至先证明再改）</td>
+            </tr>
+            <tr>
+              <td><strong>典型曲线</strong></td>
+              <td>边际收益递减，收敛到固定博弈/数据集天花板</td>
+              <td>靠维持多样档案库跨过局部最优，仍受限于固定评测器与变异源</td>
+              <td>理论上可突破旧算子上界，直至撞上物理算力与数据瓶颈</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>看两个具体例子：</p>
+      <ul>
+        <li><strong>为什么 AlphaZero 和 Absolute Zero（AZR, <code>arXiv:2505.03335</code>）不是狭义 RSI？</strong>它们都是很干净的 Self-Play Loop。AZR 甚至完全不用人类标注数据，让模型自己出推理题、自己解、用代码执行器当验证器跑 RLVR，直接更新了模型权重。但它用来更新权重的 RL 算法、网络架构、验证沙箱和奖励形式全部由人预先写死，更新的是固定框架里的策略参数，而不是训练方法本身。</li>
+        <li><strong>为什么进化（Evolution）和 RSI 也不是一回事？</strong>达尔文进化靠随机或启发式变异加上外部适应度淘汰。基因不会读懂自身缺陷再去重构复制机制；即便生物演化出有性生殖，也是长期筛选的副产品。RSI 强调的是自指与定向设计：系统读自己的代码、定位瓶颈、针对性地修改改进流程。Sakana AI 的 <strong>Darwin Gödel Machine（DGM）</strong>名字起得很直白，它承认哥德尔机的形式证明在现实中做不到，于是改用达尔文式档案库进化来近似。</li>
+      </ul>
+    </div>
+
+    <figure class="dz3d-fig" id="f-rsi-triad">
+      <div class="cvw"><canvas aria-label="普通 Loop、进化 Evolution 与狭义 RSI 三种机制的 3D 几何对比"></canvas><button class="rp" type="button">重播</button></div>
+      <figcaption><b>图 2（Loop、Evolution 与狭义 RSI 的机制差异，3D 交互）</b>　左：固定算子 Loop 在固定框架下循环收敛并触及天花板；中：进化通过分叉种群和外部红色适应度滤网跨过局部最优；右：狭义 RSI 不仅抬升对象能力，金色元算子本身也随代际演进，从而突破旧上限。</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 4 -->
+      <h2 id="s-hype">四、为什么明明不是 RSI，大家还是拼命往上面套？</h2>
+      <p>2025–2026 年很多并不符合严格定义的工作也挂上了 RSI 标题，原因主要有三点：</p>
+      <ol>
+        <li><strong>叙事溢价明显。</strong>一篇论文叫《基于固定基座的迭代式工作流脚手架搜索》往往反响平平；换成《递归自我改进智能体》，关注度、引用和融资故事都会好讲得多。</li>
+        <li><strong>Coding Agent 容易制造“在改源码”的观感。</strong>神经网络改权重肉眼看不出什么变化；让 Claude 或 GPT 读自己的 <code>agent.py</code> 再提交一个 git diff，看起来就像 AI 在重写自身代码。细看之下，真正做推理的基座权重一个字节都没变，改的只是外层 Python 胶水代码。</li>
+        <li><strong>把能力榨干（Elicitation）当成能力涌现。</strong>一个初始只配极简 prompt 和两个简陋工具的 Coding Agent，在 SWE-bench 上可能只拿 17%；补齐文件检索、单测校验、上下文压缩和失败重试后，分数涨到 53%。曲线很陡，看着像能力起飞，实际只是把一个本来就能拿 55% 的基座从粗糙脚手架里释放了出来。</li>
+      </ol>
+
+      <p>业内几位研究者的批评也集中在这些边界上：<strong>François Chollet</strong> 认为当前系统展示的是针对固定评估器的“有界精炼（bounded self-refinement）”，离开放式泛化技能获取还有距离；<strong>Yann LeCun</strong> 认为缺乏因果世界模型的自回归语言循环容易陷入文本回音室；<strong>Jürgen Schmidhuber</strong> 反复提醒，纯软件循环早晚会撞上算力墙，无界自改进离不开机器参与设计和制造物理硬件；<strong>Roman Yampolskiy</strong> 则指出业界存在双重标准，一边拿“即将到来的 RSI”抬高估值，一边又声称靠几条安全护栏就能把真正的递归自改管住。</p>
+    </div>
+
+    <figure class="dz3d-fig" id="f-rsi-ceiling">
+      <div class="cvw"><canvas aria-label="冻结基座上的脚手架榨干饱和曲线 vs 狭义二阶 RSI 复利曲线的 3D 对比"></canvas><button class="rp" type="button">重播</button></div>
+      <figcaption><b>图 3（脚手架榨干曲线 vs 二阶复利曲线，3D 交互）</b>　蓝线是多数冻结基座“RSI”论文的常见轨迹：前几轮修补工具与流程带来较快提分，随后在基座上限下方趋平，并伴随固定评测集过拟合风险（红柱）；金线代表突破基座与验证器约束的二阶增长，目前仍停留在局部原型阶段。</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 5 -->
+      <h2 id="s-audit">五、四象限全景图与 50 篇代表论文审稿（截至 2026.12）</h2>
+      <p>截至 2026 年 12 月，仅 Hugging Face Daily Papers 上标题直接带“RSI”“Recursive Self-Improvement”或“Gödel”的论文就超过 100 篇，大部分发表于 2026 年 7–12 月。下面把 50 篇代表工作（涵盖早期经典、ICLR 2026 RSI Workshop Oral 与 HF Daily Papers 高赞论文）放进同一坐标系：横轴是<strong>改写纵深（冻结基座 → 动权重/底层执行栈）</strong>，纵轴是<strong>递归阶数（固定算子一阶循环 → 改写改进器本身）</strong>。</p>
+    </div>
+
+    <figure class="quad-fig" id="f-rsi-quadrant">
+      <div class="quad-stage"><svg viewBox="0 0 980 680" class="quad-svg" role="img" aria-label="RSI 50-Paper 4-Quadrant Map">
+  <rect x="76" y="54" width="441.0" height="284.0" class="qf-q2"/>
+  <rect x="517.0" y="54" width="441.0" height="284.0" class="qf-q1"/>
+  <rect x="76" y="338.0" width="441.0" height="284.0" class="qf-q4"/>
+  <rect x="517.0" y="338.0" width="441.0" height="284.0" class="qf-q3"/>
+  <rect x="76" y="54" width="882" height="568" rx="6" fill="none" stroke="var(--ln)" stroke-width="1.2"/>
+  <line x1="517.0" y1="54" x2="517.0" y2="622" stroke="var(--ink-muted)" stroke-opacity="0.42" stroke-width="1.2" stroke-dasharray="5 5"/>
+  <line x1="76" y1="338.0" x2="958" y2="338.0" stroke="var(--ink-muted)" stroke-opacity="0.42" stroke-width="1.2" stroke-dasharray="5 5"/>
+
+  <text x="90" y="74" class="qh-title" fill="var(--q2-dot)">Q2 · 脚手架 / 元代码自改（16 篇 · 论文爆发带）</text>
+  <text x="90" y="89" class="qh-sub">改自身代码甚至元策略，但底座权重冻结</text>
+  <text x="944" y="74" class="qh-title" fill="var(--q1-dot)" text-anchor="end">Q1 · 狭义 RSI 前哨（13 篇 · 最稀缺）</text>
+  <text x="944" y="89" class="qh-sub" text-anchor="end">动权重/自托管栈，又改「如何改进自己」</text>
+  <text x="90" y="598" class="qh-title" fill="var(--q4-dot)">Q4 · Prompt / 记忆 / 答案循环（8 篇 · 膨胀高发）</text>
+  <text x="90" y="612" class="qh-sub">底座冻结或仅精修答案，贴 RSI 多为包装</text>
+  <text x="944" y="598" class="qh-title" fill="var(--q3-dot)" text-anchor="end">Q3 · 权重自举 / 后训练 Loop（13 篇 · 工业主力）</text>
+  <text x="944" y="612" class="qh-sub" text-anchor="end">真动权重甚至零人工数据，但改进算子固定</text>
+
+  <text x="517.0" y="654" text-anchor="middle" class="qa-axis">改写纵深 →（左：底座权重冻结，仅改 Prompt/脚手架 ｜ 右：真正更新权重 / 底层训练与推理栈）</text>
+  <text x="26" y="338.0" text-anchor="middle" class="qa-axis" transform="rotate(-90 26 338.0)">递归阶数 →（下：固定算子一阶循环 ｜ 上：改写改进器 / 探索策略本身）</text>
+
+  <g transform="translate(76, 27)">
+    <circle cx="8" cy="0" r="5" fill="var(--sage)" stroke="var(--card)" stroke-width="1.4"/>
+    <text x="19" y="4" class="ql-txt">实心：动权重/执行栈</text>
+    <circle cx="188" cy="0" r="4.8" fill="var(--card)" stroke="#4e7ea6" stroke-width="2.1"/>
+    <text x="199" y="4" class="ql-txt">空心：底座权重冻结</text>
+    <polygon points="386,-6 392,0 386,6 380,0" fill="var(--card)" stroke="var(--sage)" stroke-width="2"/>
+    <text x="398" y="4" class="ql-txt">★/◆ 理论上限、硬评测标尺与审计</text>
+  </g>
+
+  <g class="qdot" data-pid="godel_m" tabindex="0" role="button" aria-label="Gödel Machine (03, 理论)"><circle cx="905.1" cy="116.5" r="13" fill="transparent"/><polygon class="qdot-shape" points="905.1,108.9 907.4,114.2 912.7,116.5 907.4,118.8 905.1,124.1 902.8,118.8 897.5,116.5 902.8,114.2" fill="#e6b800" stroke="var(--ink)" stroke-width="1.35"/><text class="qdot-lbl" x="891.1" y="120.5" text-anchor="end">Gödel Machine (03, 理论)</text></g><g class="qdot" data-pid="seal" tabindex="0" role="button" aria-label="SEAL (25, MIT)"><circle cx="878.6" cy="149.4" r="13" fill="transparent"/><circle class="qdot-shape" cx="878.6" cy="149.4" r="5.2" fill="var(--q1-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="867.6" y="153.4" text-anchor="end">SEAL (25, MIT)</text></g><g class="qdot" data-pid="basersi" tabindex="0" role="button" aria-label="BaseRSI (26, CUHK-SZ)"><circle cx="905.1" cy="182.4" r="13" fill="transparent"/><circle class="qdot-shape" cx="905.1" cy="182.4" r="5.2" fill="var(--q1-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="894.1" y="186.4" text-anchor="end">BaseRSI (26, CUHK-SZ)</text></g><g class="qdot" data-pid="armil" tabindex="0" role="button" aria-label="Armil (26, VRSI 算力栈)"><circle cx="913.9" cy="215.3" r="13" fill="transparent"/><circle class="qdot-shape" cx="913.9" cy="215.3" r="5.2" fill="var(--q1-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="902.9" y="219.3" text-anchor="end">Armil (26, VRSI 算力栈)</text></g><g class="qdot" data-pid="ptbench" tabindex="0" role="button" aria-label="PostTrainBench (26, 标尺)"><circle cx="887.4" cy="248.3" r="13" fill="transparent"/><polygon class="qdot-shape" points="887.4,241.8 893.9,248.3 887.4,254.8 880.9,248.3" fill="var(--card)" stroke="var(--q1-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="873.4" y="252.3" text-anchor="end">PostTrainBench (26, 标尺)</text></g><g class="qdot" data-pid="rsiexam" tabindex="0" role="button" aria-label="RSI-Exam 1.0 (26, 标尺)"><circle cx="905.1" cy="281.2" r="13" fill="transparent"/><polygon class="qdot-shape" points="905.1,274.7 911.6,281.2 905.1,287.7 898.6,281.2" fill="var(--card)" stroke="var(--q1-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="891.1" y="285.2" text-anchor="end">RSI-Exam 1.0 (26, 标尺)</text></g><g class="qdot" data-pid="sia" tabindex="0" role="button" aria-label="SIA (26, 权重+脚手架)"><circle cx="543.5" cy="139.2" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="139.2" r="5.2" fill="var(--q1-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="143.2" text-anchor="start">SIA (26, 权重+脚手架)</text></g><g class="qdot" data-pid="memrsi" tabindex="0" role="button" aria-label="MemRSI (26, Meta)"><circle cx="543.5" cy="176.1" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="176.1" r="5.2" fill="var(--q1-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="180.1" text-anchor="start">MemRSI (26, Meta)</text></g><g class="qdot" data-pid="coevo" tabindex="0" role="button" aria-label="CoEvo-RSI (26, 脑体协同)"><circle cx="543.5" cy="213.0" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="213.0" r="5.2" fill="var(--q1-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="217.0" text-anchor="start">CoEvo-RSI (26, 脑体协同)</text></g><g class="qdot" data-pid="metarew" tabindex="0" role="button" aria-label="Meta-Rewarding (24, Meta)"><circle cx="543.5" cy="250.0" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="250.0" r="5.2" fill="var(--q1-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="254.0" text-anchor="start">Meta-Rewarding (24, Meta)</text></g><g class="qdot" data-pid="mass" tabindex="0" role="button" aria-label="MASS (26, Berkeley/Sakana)"><circle cx="543.5" cy="286.9" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="286.9" r="5.2" fill="var(--q1-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="290.9" text-anchor="start">MASS (26, Berkeley/Sakana)</text></g><g class="qdot" data-pid="alphaev" tabindex="0" role="button" aria-label="AlphaEvolve (25, 间接)"><circle cx="543.5" cy="321.0" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="321.0" r="5.2" fill="var(--q1-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="325.0" text-anchor="start">AlphaEvolve (25, 间接)</text></g><g class="qdot" data-pid="rsicomp" tabindex="0" role="button" aria-label="RSI-Compass (26, 标尺)"><circle cx="887.4" cy="314.1" r="13" fill="transparent"/><polygon class="qdot-shape" points="887.4,307.6 893.9,314.1 887.4,320.6 880.9,314.1" fill="var(--card)" stroke="var(--q1-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="873.4" y="318.1" text-anchor="end">RSI-Compass (26, 标尺)</text></g><g class="qdot" data-pid="waitgodel" tabindex="0" role="button" aria-label="Waiting for Gödel (26, 审计)"><circle cx="490.5" cy="114.2" r="13" fill="transparent"/><polygon class="qdot-shape" points="490.5,107.7 497.0,114.2 490.5,120.7 484.0,114.2" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="476.5" y="118.2" text-anchor="end">Waiting for Gödel (26, 审计)</text></g><g class="qdot" data-pid="hyper" tabindex="0" role="button" aria-label="Hyperagents / DGM-H (26)"><circle cx="481.7" cy="143.7" r="13" fill="transparent"/><circle class="qdot-shape" cx="481.7" cy="143.7" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="471.7" y="147.7" text-anchor="end">Hyperagents / DGM-H (26)</text></g><g class="qdot" data-pid="hgm" tabindex="0" role="button" aria-label="HGM (25, Schmidhuber)"><circle cx="472.9" cy="173.3" r="13" fill="transparent"/><circle class="qdot-shape" cx="472.9" cy="173.3" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="462.9" y="177.3" text-anchor="end">HGM (25, Schmidhuber)</text></g><g class="qdot" data-pid="elite" tabindex="0" role="button" aria-label="ELITE (26, Schmidhuber)"><circle cx="464.1" cy="202.8" r="13" fill="transparent"/><circle class="qdot-shape" cx="464.1" cy="202.8" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="454.1" y="206.8" text-anchor="end">ELITE (26, Schmidhuber)</text></g><g class="qdot" data-pid="rrsi" tabindex="0" role="button" aria-label="RRSI (26, Google 164↑)"><circle cx="481.7" cy="232.4" r="13" fill="transparent"/><circle class="qdot-shape" cx="481.7" cy="232.4" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="471.7" y="236.4" text-anchor="end">RRSI (26, Google 164↑)</text></g><g class="qdot" data-pid="dreamrsi" tabindex="0" role="button" aria-label="Dream-RSI (26, Google)"><circle cx="472.9" cy="261.9" r="13" fill="transparent"/><circle class="qdot-shape" cx="472.9" cy="261.9" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="462.9" y="265.9" text-anchor="end">Dream-RSI (26, Google)</text></g><g class="qdot" data-pid="harness2" tabindex="0" role="button" aria-label="Harness² (26, Google)"><circle cx="464.1" cy="291.4" r="13" fill="transparent"/><circle class="qdot-shape" cx="464.1" cy="291.4" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="454.1" y="295.4" text-anchor="end">Harness² (26, Google)</text></g><g class="qdot" data-pid="sim_google" tabindex="0" role="button" aria-label="SIM (26, Google)"><circle cx="455.3" cy="321.0" r="13" fill="transparent"/><circle class="qdot-shape" cx="455.3" cy="321.0" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="445.3" y="325.0" text-anchor="end">SIM (26, Google)</text></g><g class="qdot" data-pid="mgm" tabindex="0" role="button" aria-label="MGM (26, 孟德尔哥德尔机)"><circle cx="111.3" cy="114.2" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="114.2" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="118.2" text-anchor="start">MGM (26, 孟德尔哥德尔机)</text></g><g class="qdot" data-pid="solpi" tabindex="0" role="button" aria-label="SoL-Pi (26, NVIDIA 89↑)"><circle cx="111.3" cy="143.7" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="143.7" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="147.7" text-anchor="start">SoL-Pi (26, NVIDIA 89↑)</text></g><g class="qdot" data-pid="aide2" tabindex="0" role="button" aria-label="AIDE² (26, Weco)"><circle cx="111.3" cy="173.3" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="173.3" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="177.3" text-anchor="start">AIDE² (26, Weco)</text></g><g class="qdot" data-pid="stop" tabindex="0" role="button" aria-label="STOP (23)"><circle cx="111.3" cy="202.8" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="202.8" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="206.8" text-anchor="start">STOP (23)</text></g><g class="qdot" data-pid="dgm" tabindex="0" role="button" aria-label="DGM (25, Sakana)"><circle cx="111.3" cy="232.4" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="232.4" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="236.4" text-anchor="start">DGM (25, Sakana)</text></g><g class="qdot" data-pid="sica" tabindex="0" role="button" aria-label="SICA (25)"><circle cx="111.3" cy="261.9" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="261.9" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="265.9" text-anchor="start">SICA (25)</text></g><g class="qdot" data-pid="adas" tabindex="0" role="button" aria-label="ADAS (24)"><circle cx="111.3" cy="291.4" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="291.4" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="295.4" text-anchor="start">ADAS (24)</text></g><g class="qdot" data-pid="godel_a" tabindex="0" role="button" aria-label="Gödel Agent (24)"><circle cx="111.3" cy="321.0" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="321.0" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="325.0" text-anchor="start">Gödel Agent (24)</text></g><g class="qdot" data-pid="zgcm15" tabindex="0" role="button" aria-label="ZGCM-1.5-27B (26, 57↑)"><circle cx="905.1" cy="363.6" r="13" fill="transparent"/><circle class="qdot-shape" cx="905.1" cy="363.6" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="894.1" y="367.6" text-anchor="end">ZGCM-1.5-27B (26, 57↑)</text></g><g class="qdot" data-pid="frontis" tabindex="0" role="button" aria-label="Frontis-MA1 (26, 147↑)"><circle cx="887.4" cy="397.6" r="13" fill="transparent"/><circle class="qdot-shape" cx="887.4" cy="397.6" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="876.4" y="401.6" text-anchor="end">Frontis-MA1 (26, 147↑)</text></g><g class="qdot" data-pid="agent0" tabindex="0" role="button" aria-label="Agent0 (25, ICLR26 Oral)"><circle cx="905.1" cy="431.7" r="13" fill="transparent"/><circle class="qdot-shape" cx="905.1" cy="431.7" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="894.1" y="435.7" text-anchor="end">Agent0 (25, ICLR26 Oral)</text></g><g class="qdot" data-pid="termrsi" tabindex="0" role="button" aria-label="Terminal-RSI (26, Tencent)"><circle cx="887.4" cy="465.8" r="13" fill="transparent"/><circle class="qdot-shape" cx="887.4" cy="465.8" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="876.4" y="469.8" text-anchor="end">Terminal-RSI (26, Tencent)</text></g><g class="qdot" data-pid="spice" tabindex="0" role="button" aria-label="SPICE (25, Meta)"><circle cx="905.1" cy="499.9" r="13" fill="transparent"/><circle class="qdot-shape" cx="905.1" cy="499.9" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="894.1" y="503.9" text-anchor="end">SPICE (25, Meta)</text></g><g class="qdot" data-pid="azr" tabindex="0" role="button" aria-label="Absolute Zero / AZR (25)"><circle cx="905.1" cy="534.0" r="13" fill="transparent"/><circle class="qdot-shape" cx="905.1" cy="534.0" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="894.1" y="538.0" text-anchor="end">Absolute Zero / AZR (25)</text></g><g class="qdot" data-pid="arsi" tabindex="0" role="button" aria-label="A-RSI (26, Xiaomi 71↑)"><circle cx="887.4" cy="565.2" r="13" fill="transparent"/><circle class="qdot-shape" cx="887.4" cy="565.2" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="876.4" y="569.2" text-anchor="end">A-RSI (26, Xiaomi 71↑)</text></g><g class="qdot" data-pid="selfrew" tabindex="0" role="button" aria-label="Self-Rewarding (24, Meta)"><circle cx="543.5" cy="363.6" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="363.6" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="367.6" text-anchor="start">Self-Rewarding (24, Meta)</text></g><g class="qdot" data-pid="neohorse" tabindex="0" role="button" aria-label="NeoHorse-1 (26, 70↑)"><circle cx="543.5" cy="403.3" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="403.3" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="407.3" text-anchor="start">NeoHorse-1 (26, 70↑)</text></g><g class="qdot" data-pid="selfchal" tabindex="0" role="button" aria-label="Self-Challenging (25)"><circle cx="543.5" cy="443.1" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="443.1" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="447.1" text-anchor="start">Self-Challenging (25)</text></g><g class="qdot" data-pid="rzero" tabindex="0" role="button" aria-label="R-Zero (25)"><circle cx="543.5" cy="482.8" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="482.8" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="486.8" text-anchor="start">R-Zero (25)</text></g><g class="qdot" data-pid="ladder" tabindex="0" role="button" aria-label="LADDER (25, TTRL)"><circle cx="543.5" cy="522.6" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="522.6" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="526.6" text-anchor="start">LADDER (25, TTRL)</text></g><g class="qdot" data-pid="star" tabindex="0" role="button" aria-label="STaR (22)"><circle cx="543.5" cy="562.4" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="562.4" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="566.4" text-anchor="start">STaR (22)</text></g><g class="qdot" data-pid="textgrad" tabindex="0" role="button" aria-label="TextGrad (24)"><circle cx="472.9" cy="377.8" r="13" fill="transparent"/><circle class="qdot-shape" cx="472.9" cy="377.8" r="5.0" fill="var(--card)" stroke="var(--q4-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="462.9" y="381.8" text-anchor="end">TextGrad (24)</text></g><g class="qdot" data-pid="memento3" tabindex="0" role="button" aria-label="Memento 3 (26, UCL 37↑)"><circle cx="472.9" cy="428.9" r="13" fill="transparent"/><circle class="qdot-shape" cx="472.9" cy="428.9" r="5.0" fill="var(--card)" stroke="var(--q4-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="462.9" y="432.9" text-anchor="end">Memento 3 (26, UCL 37↑)</text></g><g class="qdot" data-pid="designer" tabindex="0" role="button" aria-label="Designer-RSI (26, Adobe)"><circle cx="472.9" cy="480.0" r="13" fill="transparent"/><circle class="qdot-shape" cx="472.9" cy="480.0" r="5.0" fill="var(--card)" stroke="var(--q4-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="462.9" y="484.0" text-anchor="end">Designer-RSI (26, Adobe)</text></g><g class="qdot" data-pid="reflex" tabindex="0" role="button" aria-label="Reflexion (23)"><circle cx="472.9" cy="531.1" r="13" fill="transparent"/><circle class="qdot-shape" cx="472.9" cy="531.1" r="5.0" fill="var(--card)" stroke="var(--q4-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="462.9" y="535.1" text-anchor="end">Reflexion (23)</text></g><g class="qdot" data-pid="rsiagent" tabindex="0" role="button" aria-label="RSIAgent (26, 89↑ 包装)"><circle cx="111.3" cy="377.8" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="377.8" r="5.0" fill="var(--card)" stroke="var(--q4-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="381.8" text-anchor="start">RSIAgent (26, 89↑ 包装)</text></g><g class="qdot" data-pid="arex" tabindex="0" role="button" aria-label="AREX (26, 智源 92↑)"><circle cx="111.3" cy="428.9" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="428.9" r="5.0" fill="var(--card)" stroke="var(--q4-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="432.9" text-anchor="start">AREX (26, 智源 92↑)</text></g><g class="qdot" data-pid="sarsi" tabindex="0" role="button" aria-label="SARSI (26, 噱头样本)"><circle cx="111.3" cy="480.0" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="480.0" r="5.0" fill="var(--card)" stroke="var(--q4-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="484.0" text-anchor="start">SARSI (26, 噱头样本)</text></g><g class="qdot" data-pid="selfref" tabindex="0" role="button" aria-label="Self-Refine (23)"><circle cx="111.3" cy="531.1" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="531.1" r="5.0" fill="var(--card)" stroke="var(--q4-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="535.1" text-anchor="start">Self-Refine (23)</text></g>
+</svg></div>
+      <div class="quad-inspector" id="quad-inspector"></div>
+      <figcaption><b>图 4（50 篇 RSI 与自改进代表论文四象限图，悬停或点击节点查看 arXiv 与评语）</b>　实心圆表示更新了权重或底层推理/训练栈，空心圆表示底座权重全程冻结，★/◆ 标出理论上限、评测标尺与审计工作。2026 下半年有两条主线比较明显：一是 Google、NVIDIA 推动的 Q2 脚手架自改大量涌现，但 12 月的 <em>Waiting for Gödel</em> 测出“编辑者并未稳定变强”；二是 BaseRSI、SIA、MemRSI、CoEvo-RSI、Armil 开始进入原本很空的 Q1。</figcaption>
+    </figure>
+
+    <div class="col">
+      <div class="note-box">
+        <p><strong>2026 年 12 月的三项实证对照：</strong></p>
+        <p style="margin-top:6px">① <strong>ZGCM-1.5-27B（中关村学院，<a href="https://arxiv.org/abs/2612.09708" target="_blank" rel="noopener noreferrer">2612.09708</a> · Q3）</strong>：论文把基于公开基准失败案例合成可执行环境与任务、结合教师蒸馏和 Skill 辅助自蒸馏做多轮 SFT（Qwen3.8-27B）的流程称为 <em>Environment–Task RSI</em>，并配合 AI4AI 训练基建实现了 3.23× 加速。第 5 节的团队内部评估很有参考价值：14 位成员按 L1–L5 自主性量表（L5 定义为“跨批次自主更新方法与决策规则的持续自改进”）打分，合成规划仅 <strong>2.21/5</strong>，数据配比与反馈优化 <strong>2.57/5</strong>，8 个维度没有一项达到 L5。论文同时记录了刷高基准分的副作用：FrontierFinance 平均工具调用从 49.4 次涨到 129.7 次，部分任务因长推理耗尽上下文，评测器升级（APEX-Agents v1.0 → v1.1）或换到 TerminalWorld 时指标回落。按机制归类，它属于失败驱动的一阶后训练循环（Q3），还不是二阶 RSI。</p>
+        <p style="margin-top:6px">② <strong>Waiting for Gödel（<a href="https://arxiv.org/abs/2612.06167" target="_blank" rel="noopener noreferrer">2612.06167</a> · Q2 审计）</strong>：把自改进 Agent 拆成编辑者（Editor）和被改者（Target）两个角色，跨 5 个模型、3 个基准测试。演化出的脚手架任务分确实更高，但作为编辑者去改同一目标时，并没有稳定比初始未演化版本改得更好（即便显式加入编辑者优势选择压也一样），稳定的变化主要是每次编辑消耗的 token 更少。这直接说明 Q2 赛道里“任务分上升”不等于“二阶改进能力上升”。</p>
+        <p style="margin-top:6px">③ <strong>RSI-Exam 1.0（UNC，<a href="https://arxiv.org/abs/2612.12838" target="_blank" rel="noopener noreferrer">2612.12838</a> · 84↑）与 RSI-Compass（<a href="https://arxiv.org/abs/2612.18769" target="_blank" rel="noopener noreferrer">2612.18769</a>）</strong>：前者用 80 道 12 小时可执行科研题加隐藏输入盲测检验泛化，表现最好的 <code>GPT-6.2 Astra + Codex</code> 得分 <strong>48.7 / 100</strong>，全部 19 套系统在隐藏输入上都出现掉分；RSI-Compass 也观察到激进演化在强基座上会触发负迁移。</p>
+      </div>
+    </div>
+
+    <div class="audit-wide">
+      <div class="qfilter-bar" role="tablist" aria-label="按象限筛选论文">
+        <button class="qfilter-btn is-on" data-q="ALL" type="button">全部 49 篇实证与标尺</button>
+        <button class="qfilter-btn" data-q="Q1" type="button">Q1 · 深层二阶前哨 (12)</button>
+        <button class="qfilter-btn" data-q="Q2" type="button">Q2 · 脚手架/元代码 RSI (16)</button>
+        <button class="qfilter-btn" data-q="Q3" type="button">Q3 · 权重自举 Loop (13)</button>
+        <button class="qfilter-btn" data-q="Q4" type="button">Q4 · Prompt/记忆/答案环 (8)</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="audit-tbl">
+          <colgroup>
+            <col style="width:20%">
+            <col style="width:11%">
+            <col style="width:31%">
+            <col style="width:13%">
+            <col style="width:25%">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>象限 · 论文 / 系统</th>
+              <th>时间 · arXiv</th>
+              <th>实际改了什么</th>
+              <th>动权重？</th>
+              <th>审稿评级</th>
+            </tr>
+          </thead>
+          <tbody id="rsi-audit-tbody">
+            <tr data-quad="Q1" data-pid="seal"><td><span class="qpill qpill-q1">Q1</span><strong>SEAL (Self-Adapting LMs)</strong><br><span style="color:var(--sl);font-size:12px">Zweiger et al. (MIT)</span></td><td>2025.06<br><a href="https://arxiv.org/abs/2506.10943" target="_blank" rel="noopener noreferrer">2506.10943</a></td><td>模型自产 self-edit（数据 + 更新超参）做 SFT 持久写回权重，外层 RL 奖励更会自编辑的策略</td><td>是（SFT+RL）</td><td><span class="tag tag-close">权重层二阶先驱</span><br><span style="font-size:12.4px">真正把「学会如何改自己权重」纳入 RL 优化目标，但外层 RL 与评估信号仍由人固定、规模较小。</span></td></tr>
+            <tr data-quad="Q1" data-pid="basersi"><td><span class="qpill qpill-q1">Q1</span><strong>BaseRSI</strong><br><span style="color:var(--sl);font-size:12px">Zhang, Dong et al. (CUHK-SZ)</span></td><td>2026.11<br><a href="https://arxiv.org/abs/2611.24578" target="_blank" rel="noopener noreferrer">2611.24578</a></td><td>HF 76↑：模型先改外部脚手架，再用每层激活差 ReGap/ReKey 免训练写回自身权重，逐轮内化脚手架增益</td><td>是（ReGap/ReKey 权重内化）</td><td><span class="tag tag-close">脚手架→权重内化</span><br><span style="font-size:12.4px">直接把 Q2 脚手架增益写回底座权重，打破了外挂上限，但编辑算子本身仍由人固定。</span></td></tr>
+            <tr data-quad="Q1" data-pid="armil"><td><span class="qpill qpill-q1">Q1</span><strong>Armil (Verifiable Infra RSI)</strong><br><span style="color:var(--sl);font-size:12px">Yi, Zhao et al. (INTOSYN AI)</span></td><td>2026.12<br><a href="https://arxiv.org/abs/2612.11567" target="_blank" rel="noopener noreferrer">2612.11567</a></td><td>DeepSeek V4.1 Flash 在自身 8 卡服务栈上运行并经 Aritheia 独立数值校验自主晋级 11 版，吞吐暴涨 10.17×</td><td>自托管推理/训练栈（内核）</td><td><span class="tag tag-close">可验证自托管加速</span><br><span style="font-size:12.4px">把 AlphaEvolve 往前推了一大步：真正在自己跑的栈上闭环提速且用独立验证器防静默数值漂移，但改进的是执行栈而非模型权重。</span></td></tr>
+            <tr data-quad="Q1" data-pid="ptbench"><td><span class="qpill qpill-q1">Q1</span><strong>PostTrainBench</strong><br><span style="color:var(--sl);font-size:12px">Rank, Bethge, Andriushchenko et al.</span></td><td>2026.03<br><a href="https://arxiv.org/abs/2603.08640" target="_blank" rel="noopener noreferrer">2603.08640</a></td><td>ICML'26 / ICLR'26 RSI Oral：考评 CLI Agent 在单卡 H100 上 10 小时能否自主跑通完整 LLM 后训练</td><td>评测标尺（训基座）</td><td><span class="tag tag-close">自动化后训练标尺</span><br><span style="font-size:12.4px">检验「AI 能不能自己训下一代 AI」的硬标尺，直接暴露当前 Agent 在真实训练闭环中的短板。</span></td></tr>
+            <tr data-quad="Q1" data-pid="rsiexam"><td><span class="qpill qpill-q1">Q1</span><strong>RSI-Exam 1.0</strong><br><span style="color:var(--sl);font-size:12px">Ye, Xiong et al. (UNC)</span></td><td>2026.12<br><a href="https://arxiv.org/abs/2612.12838" target="_blank" rel="noopener noreferrer">2612.12838</a></td><td>HF 84↑：6 大领域 80 道可执行研究题（12 小时自改 + 隐藏输入盲测），测改进能否真泛化而非过拟合可见集</td><td>评测标尺（80 科研题）</td><td><span class="tag tag-close">泛化硬标尺（最高 48.7）</span><br><span style="font-size:12.4px">最强系统 GPT-6.2 Astra + Codex 仅得 48.7/100，全部 19 套系统在隐藏输入上都出现掉分。</span></td></tr>
+            <tr data-quad="Q1" data-pid="sia"><td><span class="qpill qpill-q1">Q1</span><strong>SIA (Self-Improving AI)</strong><br><span style="color:var(--sl);font-size:12px">Hebbar et al. (Hexo AI)</span></td><td>2026.05<br><a href="https://arxiv.org/abs/2605.27276" target="_blank" rel="noopener noreferrer">2605.27276</a></td><td>显式打通「改脚手架」与「改权重」两条割裂路线，由 Feedback-Agent 同步迭代工具/搜索流与底层参数</td><td>是（权重 + 脚手架双改）</td><td><span class="tag tag-close">双轨协同先驱</span><br><span style="font-size:12.4px">在法律/GPU 内核/生物降噪三领域均显著优于纯脚手架迭代，证实权重直觉与脚手架搜索必须联动；但 Feedback-Agent 自身仍冻结。</span></td></tr>
+            <tr data-quad="Q1" data-pid="memrsi"><td><span class="qpill qpill-q1">Q1</span><strong>MemRSI</strong><br><span style="color:var(--sl);font-size:12px">Liu, Wei et al. (Meta)</span></td><td>2026.11<br><a href="https://arxiv.org/abs/2611.36706" target="_blank" rel="noopener noreferrer">2611.36706</a></td><td>HF 41↑：递归策略-脚手架协同演化——记忆管理器用 SC-GRPO 训权重，同时诊断失败并改写脚手架，仅在进一步 RL 提分时保留</td><td>是（SFT+SC-GRPO+改流）</td><td><span class="tag tag-close">策略-脚手架协同</span><br><span style="font-size:12.4px">针对策略变强后旧脚手架拖后腿的问题做协同演化，在 4B–27B 均有效并支持零样本迁移；仍限于记忆管理垂类。</span></td></tr>
+            <tr data-quad="Q1" data-pid="coevo"><td><span class="qpill qpill-q1">Q1</span><strong>CoEvo-RSI</strong><br><span style="color:var(--sl);font-size:12px">Su, Zhang et al.</span></td><td>2026.10<br><a href="https://arxiv.org/abs/2610.25078" target="_blank" rel="noopener noreferrer">2610.25078</a></td><td>HF 46↑：解决模型（脑）与脚手架（体）错配——元 Agent 协同调度历史脚手架演化与模型 checkpoint 选择/合并及自采样 SFT</td><td>是（SFT + 权重合并）</td><td><span class="tag tag-mid">脑体协同自举</span><br><span style="font-size:12.4px">让 Qwen3.5-9B 仅靠自采样 SFT 协同演化就在垂类上反超大模型，清晰指出单改脚手架或单改权重的错配问题。</span></td></tr>
+            <tr data-quad="Q1" data-pid="metarew"><td><span class="qpill qpill-q1">Q1</span><strong>Meta-Rewarding LMs</strong><br><span style="color:var(--sl);font-size:12px">Wu et al. (Meta)</span></td><td>2024.07<br><a href="https://arxiv.org/abs/2407.19594" target="_blank" rel="noopener noreferrer">2407.19594</a></td><td>引入 Meta-Judge 评估模型自己的裁判结果，迭代提升「自我打分能力」并回写权重</td><td>是（DPO）</td><td><span class="tag tag-close">权重级元裁判雏形</span><br><span style="font-size:12.4px">比单纯 Self-Rewarding 多走半阶（开始优化「裁判本身」），但仍受限于无外部接地下的自我偏置与饱和。</span></td></tr>
+            <tr data-quad="Q1" data-pid="mass"><td><span class="qpill qpill-q1">Q1</span><strong>MASS</strong><br><span style="color:var(--sl);font-size:12px">Lee, Zaharia et al. (Berkeley/Sakana)</span></td><td>2026.10<br><a href="https://arxiv.org/abs/2610.12176" target="_blank" rel="noopener noreferrer">2610.12176</a></td><td>进化搜索多 Agent 协作工作流 → 筛高质量轨迹做 SFT 更新底座权重 → 下一轮提出更强协作流</td><td>是（SFT）</td><td><span class="tag tag-mid">混合自举（2 轮）</span><br><span style="font-size:12.4px">把 L2 协作流搜索和 L3 权重 SFT 接了起来（Qwen3.6-27B 提效 1.2–1.6×），但仅验 2 轮，长程回音室风险未解。</span></td></tr>
+            <tr data-quad="Q1" data-pid="alphaev"><td><span class="qpill qpill-q1">Q1</span><strong>AlphaEvolve</strong><br><span style="color:var(--sl);font-size:12px">Novikov et al. (DeepMind)</span></td><td>2025.05<br><a href="https://arxiv.org/abs/2506.13131" target="_blank" rel="noopener noreferrer">2506.13131</a></td><td>Gemini 驱动进化搜索发现更快矩阵乘、TPU 与 Gemini 自身训练算子核，反哺下一代训练</td><td>间接加速训练内核</td><td><span class="tag tag-mid">程序进化 + 物理飞轮</span><br><span style="font-size:12.4px">内核仍是进化算法 + 人工写死评估器 + 手工合入生产，但确实形成了「AI 优化下一代 AI 算子」的真实工程闭环。</span></td></tr>
+            <tr data-quad="Q1" data-pid="rsicomp"><td><span class="qpill qpill-q1">Q1</span><strong>RSI-Compass</strong><br><span style="color:var(--sl);font-size:12px">Gu, Liu et al. (Hypervolve AI)</span></td><td>2026.12<br><a href="https://arxiv.org/abs/2612.18769" target="_blank" rel="noopener noreferrer">2612.18769</a></td><td>区分自主科研 / 一阶自改进（SI）/ 递归自改进（RSI）的容器化评测套件，实证暴露激进演化在大模型上会负迁移</td><td>评测框架（防泄漏）</td><td><span class="tag tag-close">SI vs RSI 分级标尺</span><br><span style="font-size:12.4px">明确指出「跨环境增益衰减 + 模型放大后负迁移」两大现实约束，帮行业把 SI 和 RSI 拆开测。</span></td></tr>
+            <tr data-quad="Q2" data-pid="waitgodel"><td><span class="qpill qpill-q2">Q2</span><strong>Waiting for Gödel</strong><br><span style="color:var(--sl);font-size:12px">Surina, Foster, Kirsch, Hughes</span></td><td>2026.12<br><a href="https://arxiv.org/abs/2612.06167" target="_blank" rel="noopener noreferrer">2612.06167</a></td><td>拆开「编辑者 Editor」与「被改者 Target」实测：演化出的脚手架任务分确实高了，但作为编辑者并未稳定改得更好</td><td>实证审计（5 模型 × 3 基准）</td><td><span class="tag tag-close">检验 Q2 二阶增益的实证审计</span><br><span style="font-size:12.4px">实测表明当前 Q2 脚手架自改主要带来任务提分和 token 节省，编辑能力本身并未稳定上升。</span></td></tr>
+            <tr data-quad="Q2" data-pid="hyper"><td><span class="qpill qpill-q2">Q2</span><strong>Hyperagents (DGM-H)</strong><br><span style="color:var(--sl);font-size:12px">Zhang, Zhao, Clune et al.</span></td><td>2026.03<br><a href="https://arxiv.org/abs/2603.19461" target="_blank" rel="noopener noreferrer">2603.19461</a></td><td>HF 51↑：将 Task Agent 与 Meta Agent 合进同一份可编辑程序，连「如何改自己」的元过程都能跨领域演进</td><td>否（冻结）</td><td><span class="tag tag-close">代码层最接近真 RSI</span><br><span style="font-size:12.4px">打破了 DGM 仅限编程域的限制，可将元改写能力迁到审稿、奥数与机器人；主要上限仍是底座权重冻结。</span></td></tr>
+            <tr data-quad="Q2" data-pid="hgm"><td><span class="qpill qpill-q2">Q2</span><strong>Huxley-Gödel Machine (HGM)</strong><br><span style="color:var(--sl);font-size:12px">Wang, Piękos, Schmidhuber et al.</span></td><td>2025.10<br><a href="https://arxiv.org/abs/2510.21614" target="_blank" rel="noopener noreferrer">2510.21614</a></td><td>ICLR'26 Oral：提出谱系元生产力（CMP），按「后代长期改进潜力」而非当前单次分做树搜索自改</td><td>否（冻结）</td><td><span class="tag tag-close">元生产力树搜索标杆</span><br><span style="font-size:12.4px">针对“当前高分个体后代停滞”的问题给出树搜索解法，在冻结基座代码层表现突出。</span></td></tr>
+            <tr data-quad="Q2" data-pid="elite"><td><span class="qpill qpill-q2">Q2</span><strong>ELITE (Eval-Free RSI)</strong><br><span style="color:var(--sl);font-size:12px">Schmidhuber Group</span></td><td>2026.11<br><a href="https://arxiv.org/abs/2611.21056" target="_blank" rel="noopener noreferrer">2611.21056</a></td><td>用 Explore-then-Integrate 彻底去掉进化环内的下游基准打分，仅靠机制互补整合做无评估器自改（比 DGM 快 8.8×）</td><td>否（冻结）</td><td><span class="tag tag-close">去评估器自改突破</span><br><span style="font-size:12.4px">缓解了评估器过拟合与评测开销，在 SWE-bench Lite 上超过 DGM，但底座权重仍冻结。</span></td></tr>
+            <tr data-quad="Q2" data-pid="rrsi"><td><span class="qpill qpill-q2">Q2</span><strong>RRSI (Regularized Harness RSI)</strong><br><span style="color:var(--sl);font-size:12px">Xia, Han et al. (Google)</span></td><td>2026.09<br><a href="https://arxiv.org/abs/2609.24972" target="_blank" rel="noopener noreferrer">2609.24972</a></td><td>HF #1 高赞（164↑）：给脚手架 RSI 加正则（退火编辑预算 + Critic 筛过拟合 + 剪枝器），OOD 提分 +4.7 且省 30% token</td><td>否（冻结）</td><td><span class="tag tag-close">防过拟合脚手架标杆</span><br><span style="font-size:12.4px">Google 实证揭示「无正则脚手架 RSI 会死记训练集、OOD 归零」，工程极扎实，但也明示底座全程冻结。</span></td></tr>
+            <tr data-quad="Q2" data-pid="dreamrsi"><td><span class="qpill qpill-q2">Q2</span><strong>Dream-RSI</strong><br><span style="color:var(--sl);font-size:12px">Zheng, Wu et al. (Google)</span></td><td>2026.09<br><a href="https://arxiv.org/abs/2609.14858" target="_blank" rel="noopener noreferrer">2609.14858</a></td><td>HF 144↑：把历史探索树变成离线重放模拟器做「梦境」策略演化，迭代改进轻量编排层，底层 Coding Agent 不动</td><td>否（冻结）</td><td><span class="tag tag-mid">模拟器加速元探索</span><br><span style="font-size:12.4px">大幅压低探索策略演化的试错成本（算法/数学/GPU 核搜索），本质仍是冻结底座上的外层编排策略进化。</span></td></tr>
+            <tr data-quad="Q2" data-pid="harness2"><td><span class="qpill qpill-q2">Q2</span><strong>Harness²</strong><br><span style="color:var(--sl);font-size:12px">Xu, Chen et al. (Google)</span></td><td>2026.10<br><a href="https://arxiv.org/abs/2610.14224" target="_blank" rel="noopener noreferrer">2610.14224</a></td><td>HF 83↑：双层递归脚手架——任务层无真值验证器对比改写，元层沉淀经验更新「如何造脚手架的脚手架」</td><td>否（冻结）</td><td><span class="tag tag-mid">开放世界双层脚手架</span><br><span style="font-size:12.4px">把脚手架 RSI 推进到无标准答案的开放专业任务（WorkBuddy/JobBench），依然属于冻结基座二阶代码/规则层。</span></td></tr>
+            <tr data-quad="Q2" data-pid="sim_google"><td><span class="qpill qpill-q2">Q2</span><strong>SIM (Self-Improvement Memory)</strong><br><span style="color:var(--sl);font-size:12px">Yu, Xia et al. (Google)</span></td><td>2026.11<br><a href="https://arxiv.org/abs/2611.18856" target="_blank" rel="noopener noreferrer">2611.18856</a></td><td>HF 38↑：给「脚手架优化器」而非解题策略建元记忆库，记录每次改写动机与预期/实测差，支撑跨模型持续 RSI</td><td>否（冻结）</td><td><span class="tag tag-mid">优化器元记忆层</span><br><span style="font-size:12.4px">清晰区分了「解题记忆」与「改进器记忆」，但底座权重与底层搜索算法仍未改写。</span></td></tr>
+            <tr data-quad="Q2" data-pid="mgm"><td><span class="qpill qpill-q2">Q2</span><strong>Mendel Gödel Machine (MGM)</strong><br><span style="color:var(--sl);font-size:12px">Liu, Tresp et al. (LMU)</span></td><td>2026.08<br><a href="https://arxiv.org/abs/2608.07645" target="_blank" rel="noopener noreferrer">2608.07645</a></td><td>引入多任务反应规范变异与跨谱系杂交改写，替代 DGM 的单轨迹克隆变异，加快代码自改收敛</td><td>否（冻结）</td><td><span class="tag tag-mid">进化算子升级版 DGM</span><br><span style="font-size:12.4px">用更强的比较进化算子提升了脚手架自改效率与泛化，但仍落在冻结基座 + 外部评测的 Q2 边界内。</span></td></tr>
+            <tr data-quad="Q2" data-pid="solpi"><td><span class="qpill qpill-q2">Q2</span><strong>SoL-Pi</strong><br><span style="color:var(--sl);font-size:12px">Liu, Ye et al. (NVIDIA)</span></td><td>2026.09<br><a href="https://arxiv.org/abs/2609.20519" target="_blank" rel="noopener noreferrer">2609.20519</a></td><td>HF 89↑：跨多环境规模化自动研究循环发现 4 种高效脚手架机制，在 GPT-5.6/Opus 5 上省 45–49% token</td><td>否（冻结）</td><td><span class="tag tag-mid">生产级脚手架搜优</span><br><span style="font-size:12.4px">工程论文，原文也明确写成 RSI-inspired at the harness layer，节省 token 效果明显，不涉及模型权重更新。</span></td></tr>
+            <tr data-quad="Q2" data-pid="aide2"><td><span class="qpill qpill-q2">Q2</span><strong>AIDE² (Self-Improving Research)</strong><br><span style="color:var(--sl);font-size:12px">Weco AI et al.</span></td><td>2026.09<br><a href="https://arxiv.org/abs/2609.26457" target="_blank" rel="noopener noreferrer">2609.26457</a></td><td>用 AIDE 算法在 8 天内自主迭代修改自身树搜索与研究策略代码 7 轮，性能翻倍并迁移到气象预测</td><td>否（冻结）</td><td><span class="tag tag-close">科研脚手架长程自改</span><br><span style="font-size:12.4px">证明代码层递归改写确实能产出可跨任务迁移的算法改进，但核心推理模型本身全程冻结。</span></td></tr>
+            <tr data-quad="Q2" data-pid="stop"><td><span class="qpill qpill-q2">Q2</span><strong>STOP (Self-Taught Optimizer)</strong><br><span style="color:var(--sl);font-size:12px">Zelikman et al.</span></td><td>2023.10<br><a href="https://arxiv.org/abs/2310.02304" target="_blank" rel="noopener noreferrer">2310.02304</a></td><td>让 LLM 优化器脚手架改写自身源码，自发演化出束搜索、遗传算法与模拟退火等策略</td><td>否（冻结）</td><td><span class="tag tag-mid">诚实的脚手架二阶雏形</span><br><span style="font-size:12.4px">最早实证「优化器改写自己代码」的先驱工作，作者坦诚指出权重冻结决定了能力上限。</span></td></tr>
+            <tr data-quad="Q2" data-pid="dgm"><td><span class="qpill qpill-q2">Q2</span><strong>Darwin Gödel Machine (DGM)</strong><br><span style="color:var(--sl);font-size:12px">Zhang, Lu, Clune et al. (Sakana)</span></td><td>2025.05<br><a href="https://arxiv.org/abs/2505.22954" target="_blank" rel="noopener noreferrer">2505.22954</a></td><td>维护 Agent 进化档案库，反复改写自身 Python 脚手架并用 SWE-bench / Polyglot 实测筛选保留</td><td>否（冻结）</td><td><span class="tag tag-mid">进化式脚手架搜索</span><br><span style="font-size:12.4px">去掉不可行的形式证明、改用经验验证，工程结果亮眼（SWE-bench 20%→50%），本质是进化脚手架搜索。</span></td></tr>
+            <tr data-quad="Q2" data-pid="sica"><td><span class="qpill qpill-q2">Q2</span><strong>SICA (Self-Improving Coding Agent)</strong><br><span style="color:var(--sl);font-size:12px">Robeyns et al.</span></td><td>2025.04<br><a href="https://arxiv.org/abs/2504.15228" target="_blank" rel="noopener noreferrer">2504.15228</a></td><td>取消 Meta Agent 与 Target Agent 分界，同一份代码库直接修改自身工具链与工作流（SWE-bench 17%→53%）</td><td>否（冻结）</td><td><span class="tag tag-mid">单层自改代码先驱</span><br><span style="font-size:12.4px">比 ADAS 更接近代码自指，但演化过程仍由固定基准得分驱动、基座模型不变。</span></td></tr>
+            <tr data-quad="Q2" data-pid="adas"><td><span class="qpill qpill-q2">Q2</span><strong>ADAS (Meta Agent Search)</strong><br><span style="color:var(--sl);font-size:12px">Hu, Lu, Clune</span></td><td>2024.08<br><a href="https://arxiv.org/abs/2408.08435" target="_blank" rel="noopener noreferrer">2408.08435</a></td><td>固定 Meta Agent 在代码空间中自动搜索并存档新的 Target Agent 架构</td><td>否（冻结）</td><td><span class="tag tag-mid">自动化架构搜索</span><br><span style="font-size:12.4px">经典的 Agent 版 AutoML / NAS：Meta Agent 自己并不会改写自己，属于广义自动设计而非自指 RSI。</span></td></tr>
+            <tr data-quad="Q2" data-pid="godel_a"><td><span class="qpill qpill-q2">Q2</span><strong>Gödel Agent</strong><br><span style="color:var(--sl);font-size:12px">Yin et al.</span></td><td>2024.10<br><a href="https://arxiv.org/abs/2410.04444" target="_blank" rel="noopener noreferrer">2410.04444</a></td><td>在运行时用 Python monkey-patch 动态修改冻结 LLM 的 Prompt 与外层控制逻辑</td><td>否（冻结）</td><td><span class="tag tag-hype">命名过载（无证明无动权重）</span><br><span style="font-size:12.4px">借用了哥德尔机的名号，但既无形式效用证明、也没动底层权重，实为自适应运行时脚本。</span></td></tr>
+            <tr data-quad="Q3" data-pid="zgcm15"><td><span class="qpill qpill-q3">Q3</span><strong>ZGCM-1.5-27B (Environment-Task RSI)</strong><br><span style="color:var(--sl);font-size:12px">ZGCM Team (ZGCAGI)</span></td><td>2026.12<br><a href="https://arxiv.org/abs/2612.09708" target="_blank" rel="noopener noreferrer">2612.09708</a></td><td>HF 57↑：按公开基准失败案例合成可执行环境与任务，结合强教师/Skill 辅助自蒸馏多轮 SFT（Qwen3.8-27B）并附 AI4AI 加速</td><td>是（1.08B SFT + 3.23× AI4AI 基建）</td><td><span class="tag tag-mid">失败驱动 SFT 循环（Benchmaxxing）</span><br><span style="font-size:12.4px">团队 14 人自主性盲评把“规划/配比”打在 L2.2–2.6（无一项达 L5 持续自改进），并记录了过度推理与工具调用翻倍代价，属一阶后训练循环。</span></td></tr>
+            <tr data-quad="Q3" data-pid="frontis"><td><span class="qpill qpill-q3">Q3</span><strong>Frontis-MA1 (OpenMLE)</strong><br><span style="color:var(--sl);font-size:12px">Yang, Jiang et al. (Frontis AI)</span></td><td>2026.07<br><a href="https://arxiv.org/abs/2607.28568" target="_blank" rel="noopener noreferrer">2607.28568</a></td><td>HF 147↑：专训 35B AI4AI 模型掌握 Draft/Improve/Debug/Crossover 四大进化算子，再配长程搜索刷 MLE-Bench（71.2%）</td><td>是（35B SFT+RL）</td><td><span class="tag tag-mid">AI4AI 专训底座 + 搜索</span><br><span style="font-size:12.4px">把 AI4AI 能力真正训进 35B 权重并开源全栈，但训练算子本身人写死、尚未形成「模型自己再训下一代 MA2」的闭环。</span></td></tr>
+            <tr data-quad="Q3" data-pid="agent0"><td><span class="qpill qpill-q3">Q3</span><strong>Agent0</strong><br><span style="color:var(--sl);font-size:12px">Xia et al. (UNC / Salesforce)</span></td><td>2025.11<br><a href="https://arxiv.org/abs/2511.16043" target="_blank" rel="noopener noreferrer">2511.16043</a></td><td>ICLR'26 RSI Oral · HF 106↑：零外部数据下由同一底座分出 Curriculum 与 Executor 双智能体协同进化并调用代码解释器</td><td>是（多轮 RL）</td><td><span class="tag tag-mid">零数据双体权重自举</span><br><span style="font-size:12.4px">真动权重、摆脱人类标注的 2026 标杆；但 RL 算法与双体博弈框架固定，仍属一阶权重自举循环。</span></td></tr>
+            <tr data-quad="Q3" data-pid="termrsi"><td><span class="qpill qpill-q3">Q3</span><strong>Terminal-RSI</strong><br><span style="color:var(--sl);font-size:12px">Yang, Li et al. (Tencent)</span></td><td>2026.10<br><a href="https://arxiv.org/abs/2610.22192" target="_blank" rel="noopener noreferrer">2610.22192</a></td><td>HF 31↑：在 Qwen3.8-27B 上交替执行已验证轨迹递归改写（RSR）与继承 Critic 的策略精炼（RPR），Terminal-Bench 2.1 达 86.5%</td><td>是（5 阶段 SFT+RL）</td><td><span class="tag tag-mid">多阶段后训练自举</span><br><span style="font-size:12.4px">非常扎实的工程后训练迭代（TB-GAE + 阶段 Critic 交接），但所有奖励公式与 5 阶段调度由人预先写死。</span></td></tr>
+            <tr data-quad="Q3" data-pid="spice"><td><span class="qpill qpill-q3">Q3</span><strong>SPICE (Self-Play in Corpus)</strong><br><span style="color:var(--sl);font-size:12px">Liu et al. (Meta / NUS)</span></td><td>2025.10<br><a href="https://arxiv.org/abs/2510.24684" target="_blank" rel="noopener noreferrer">2510.24684</a></td><td>单模型兼任出题者与解题者做自博弈 RL，并引入外部语料锚定防止纯封闭自博弈导致的幻觉漂移</td><td>是（RL）</td><td><span class="tag tag-mid">语料锚定权重自博弈</span><br><span style="font-size:12.4px">用外部语料锚定缓解封闭自博弈的幻觉漂移，属于一阶权重自举，未改写学习算法本身。</span></td></tr>
+            <tr data-quad="Q3" data-pid="azr"><td><span class="qpill qpill-q3">Q3</span><strong>Absolute Zero (AZR)</strong><br><span style="color:var(--sl);font-size:12px">Zhao et al. (Tsinghua / BIGAI)</span></td><td>2025.05<br><a href="https://arxiv.org/abs/2505.03335" target="_blank" rel="noopener noreferrer">2505.03335</a></td><td>完全零人工数据：模型自出编程推理题并用 Python 解释器做绝对可验证奖励，持续更新自身权重</td><td>是（RLVR）</td><td><span class="tag tag-mid">零数据代码自博弈</span><br><span style="font-size:12.4px">零数据 RLVR 权重自举范式；验证器（Python 解释器）与 RL 算子全程固定，属于一阶循环。</span></td></tr>
+            <tr data-quad="Q3" data-pid="arsi"><td><span class="qpill qpill-q3">Q3</span><strong>A-RSI (Adaptive Task Refresh)</strong><br><span style="color:var(--sl);font-size:12px">Liu, Li et al. (Xiaomi Research)</span></td><td>2026.10<br><a href="https://arxiv.org/abs/2610.38568" target="_blank" rel="noopener noreferrer">2610.38568</a></td><td>HF 71↑：监控训练日志里的奖励方差与准确率，学习信号衰减时自动刷新程序化生成的多模态可验证题池</td><td>是（零数据多模态 RL）</td><td><span class="tag tag-mid">动态刷题一阶自举</span><br><span style="font-size:12.4px">把「何时换新题」从人工拍脑袋改成训练动力学触发，实用且干净；仍属固定 RL 算子下的一阶权重自举。</span></td></tr>
+            <tr data-quad="Q3" data-pid="selfrew"><td><span class="qpill qpill-q3">Q3</span><strong>Self-Rewarding LMs</strong><br><span style="color:var(--sl);font-size:12px">Yuan et al. (Meta)</span></td><td>2024.01<br><a href="https://arxiv.org/abs/2401.10020" target="_blank" rel="noopener noreferrer">2401.10020</a></td><td>用 LLM-as-a-Judge 给自己的回答打分并迭代跑 DPO 更新权重</td><td>是（迭代 DPO）</td><td><span class="tag tag-mid">自举迭代训练（会饱和）</span><br><span style="font-size:12.4px">开启了大模型自打分后训练浪潮，但跑几轮后极易出现自我迎合与分布坍缩。</span></td></tr>
+            <tr data-quad="Q3" data-pid="neohorse"><td><span class="qpill qpill-q3">Q3</span><strong>NeoHorse-1</strong><br><span style="color:var(--sl);font-size:12px">Cao, Dai et al. (TokenRhythm)</span></td><td>2026.09<br><a href="https://arxiv.org/abs/2609.08183" target="_blank" rel="noopener noreferrer">2609.08183</a></td><td>HF 70↑：用异构路由脚手架记录线上请求难度与能力缺口，转成三阶段课程 SFT 与路由引导的教师在策略蒸馏</td><td>是（三阶段 SFT+在策略蒸馏）</td><td><span class="tag tag-mid">路由数据飞轮（含教师）</span><br><span style="font-size:12.4px">非常贴近真实业务的数据飞轮雏形，但关键依赖异构强教师池蒸馏，属于工程级广义自改进而非独立 RSI。</span></td></tr>
+            <tr data-quad="Q3" data-pid="selfchal"><td><span class="qpill qpill-q3">Q3</span><strong>Self-Challenging Agents</strong><br><span style="color:var(--sl);font-size:12px">Zhou et al. (NeurIPS&#x27;25)</span></td><td>2025.06<br><a href="https://arxiv.org/abs/2506.01716" target="_blank" rel="noopener noreferrer">2506.01716</a></td><td>Agent 自生成「代码即任务（Code-as-Task）」工具环境并自我挑战做 RL（工具任务性能翻倍）</td><td>是（RL）</td><td><span class="tag tag-mid">自造环境一阶 RL</span><br><span style="font-size:12.4px">有效拓展了工具调用域的无标注训练数据，但 RL 更新规则与任务模板格式仍由人预设。</span></td></tr>
+            <tr data-quad="Q3" data-pid="rzero"><td><span class="qpill qpill-q3">Q3</span><strong>R-Zero</strong><br><span style="color:var(--sl);font-size:12px">Huang et al.</span></td><td>2025.08<br><a href="https://arxiv.org/abs/2508.05004" target="_blank" rel="noopener noreferrer">2508.05004</a></td><td>从单个基础模型派生 Challenger 与 Solver，零数据协同演化持续拉升数学推理</td><td>是（GRPO）</td><td><span class="tag tag-mid">零数据双体 GRPO</span><br><span style="font-size:12.4px">展示了零外部题库下靠难度边缘博弈提分的可行性，核心仍是一阶 GRPO 循环。</span></td></tr>
+            <tr data-quad="Q3" data-pid="ladder"><td><span class="qpill qpill-q3">Q3</span><strong>LADDER (Test-Time RL)</strong><br><span style="color:var(--sl);font-size:12px">Simonds et al.</span></td><td>2025.03<br><a href="https://arxiv.org/abs/2503.00735" target="_blank" rel="noopener noreferrer">2503.00735</a></td><td>面对难题先自主拆解成由易到难的变体阶梯，用可验证测试时 RL 一步步爬升并改权重（MIT 积分赛 1%→82%）</td><td>是（测试时 RL）</td><td><span class="tag tag-mid">自拆阶梯测试时 RL</span><br><span style="font-size:12.4px">题目分解很巧、测试时真动权重，但本质仍是围绕固定可验证域的课程学习 Loop。</span></td></tr>
+            <tr data-quad="Q3" data-pid="star"><td><span class="qpill qpill-q3">Q3</span><strong>STaR (Self-Taught Reasoner)</strong><br><span style="color:var(--sl);font-size:12px">Zelikman et al. (Stanford)</span></td><td>2022.03<br><a href="https://arxiv.org/abs/2203.14465" target="_blank" rel="noopener noreferrer">2203.14465</a></td><td>生成思维链 → 按标准答案过滤正确轨迹 → SFT 回训模型权重，重复数轮</td><td>是（迭代 SFT）</td><td><span class="tag tag-mid">经典一阶自举 Loop</span><br><span style="font-size:12.4px">现代推理模型自训练的鼻祖：诚实有效，但全程依赖固定题库与固定 SFT 算子，并非二阶 RSI。</span></td></tr>
+            <tr data-quad="Q4" data-pid="textgrad"><td><span class="qpill qpill-q4">Q4</span><strong>TextGrad</strong><br><span style="color:var(--sl);font-size:12px">Yuksekgonul et al. (Stanford)</span></td><td>2024.06<br><a href="https://arxiv.org/abs/2406.07496" target="_blank" rel="noopener noreferrer">2406.07496</a></td><td>把自然语言批评类比成「文本梯度」沿计算图反向传播，自动优化 Prompt 与代码片段</td><td>否（冻结）</td><td><span class="tag tag-mid">诚实的文本梯度优化</span><br><span style="font-size:12.4px">实用的推理期黑盒优化工具，原作者未自称 RSI，常被外部二手介绍放进 RSI 谱系。</span></td></tr>
+            <tr data-quad="Q4" data-pid="memento3"><td><span class="qpill qpill-q4">Q4</span><strong>Memento 3</strong><br><span style="color:var(--sl);font-size:12px">Zhao, Fang et al. (UCL)</span></td><td>2026.10<br><a href="https://arxiv.org/abs/2610.11794" target="_blank" rel="noopener noreferrer">2610.11794</a></td><td>HF 37↑：冻结 LLM 维护外部自然语言规则书并编译成世界模型代码，凭预测误差循环修规则（通杀 ARC-AGI-3 公开 25 关）</td><td>否（冻结）</td><td><span class="tag tag-mid">外部世界模型记忆环</span><br><span style="font-size:12.4px">ARC-AGI-3 战绩很强，但本质是「冻结底座 + 固定反思编译循环更新外部记忆」，称作模型基外部记忆更准确。</span></td></tr>
+            <tr data-quad="Q4" data-pid="designer"><td><span class="qpill qpill-q4">Q4</span><strong>Designer-RSI</strong><br><span style="color:var(--sl);font-size:12px">Du, Kadav et al. (Adobe)</span></td><td>2026.09<br><a href="https://arxiv.org/abs/2609.22086" target="_blank" rel="noopener noreferrer">2609.22086</a></td><td>HF 29↑：冻结 Claude Sonnet/Opus 操控 230+ 设计工具，从用户工单积累外部自然语言技能库（76→139 条）</td><td>否（冻结）</td><td><span class="tag tag-hype">外部技能库积累（贴 RSI）</span><br><span style="font-size:12.4px">实用的无权重技能记忆工程，但把“冻结模型往外部经验库攒 Skill”标成 RSI 属于标签过宽。</span></td></tr>
+            <tr data-quad="Q4" data-pid="reflex"><td><span class="qpill qpill-q4">Q4</span><strong>Reflexion</strong><br><span style="color:var(--sl);font-size:12px">Shinn et al.</span></td><td>2023.03<br><a href="https://arxiv.org/abs/2303.11366" target="_blank" rel="noopener noreferrer">2303.11366</a></td><td>把失败复盘写成文本放进情景记忆缓冲，下一次重试时拼进上下文避坑</td><td>否（冻结）</td><td><span class="tag tag-mid">经典反思记忆 Loop</span><br><span style="font-size:12.4px">Agent 记忆反思的奠基之作，但本身就是固定流程的上下文纠错，不是 RSI。</span></td></tr>
+            <tr data-quad="Q4" data-pid="rsiagent"><td><span class="qpill qpill-q4">Q4</span><strong>RSIAgent</strong><br><span style="color:var(--sl);font-size:12px">Zhu, Fan et al. (AetherLabs)</span></td><td>2026.09<br><a href="https://arxiv.org/abs/2609.15364" target="_blank" rel="noopener noreferrer">2609.15364</a></td><td>HF 89↑：原文自述「training-free 多 Agent 探索建因果记忆库，建完即冻结供下游复用，不改模型参数」</td><td>否（免训练冻结记忆）</td><td><span class="tag tag-hype">高赞概念通胀样本</span><br><span style="font-size:12.4px">把免训练环境探索与外部记忆构建直接起名 RSIAgent——效果确实不错，但跟递归自我改进毫无结构交集。</span></td></tr>
+            <tr data-quad="Q4" data-pid="arex"><td><span class="qpill qpill-q4">Q4</span><strong>AREX (Deep Research)</strong><br><span style="color:var(--sl);font-size:12px">Lu, Li et al. (BAAI)</span></td><td>2026.07<br><a href="https://arxiv.org/abs/2607.21461" target="_blank" rel="noopener noreferrer">2607.21461</a></td><td>HF 92↑：用常规离线 RL 训 4B/122B 模型在推理期交替「搜证—约束核查—补搜」，循环打磨当前答案</td><td>推理期冻结（单次离线 RL）</td><td><span class="tag tag-hype">混淆「改答案」与「改自己」</span><br><span style="font-size:12.4px">深度研究模型本身很强，但「推理期递归打磨一份答案」≠「递归改进智能体本身」，是极易误导人的概念混用。</span></td></tr>
+            <tr data-quad="Q4" data-pid="sarsi"><td><span class="qpill qpill-q4">Q4</span><strong>SARSI (Personal Singularity)</strong><br><span style="color:var(--sl);font-size:12px">Preprint (arXiv:2607.12254)</span></td><td>2026.07<br><a href="https://arxiv.org/abs/2607.12254" target="_blank" rel="noopener noreferrer">2607.12254</a></td><td>结构化记忆 + 基准门控的 Prompt/工具增量更新，硬贴「Self-Aware」「RSI」「个人奇点」三大热词</td><td>否（冻结）</td><td><span class="tag tag-hype">典型概念包装</span><br><span style="font-size:12.4px">核心仍是外挂记忆与 Prompt 管理，把“自我意识”“RSI”“个人奇点”叠进标题明显过载。</span></td></tr>
+            <tr data-quad="Q4" data-pid="selfref"><td><span class="qpill qpill-q4">Q4</span><strong>Self-Refine</strong><br><span style="color:var(--sl);font-size:12px">Madaan et al.</span></td><td>2023.03<br><a href="https://arxiv.org/abs/2303.17651" target="_blank" rel="noopener noreferrer">2303.17651</a></td><td>推理期同一模型「生成 → 自评 → 修改」循环几轮，权重与流程全程不变</td><td>否（冻结）</td><td><span class="tag tag-mid">经典测试时精修</span><br><span style="font-size:12.4px">标准的测试时精修基线，正好用来对照“多问一遍”和“递归自改”的区别。</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="col">
+      <h3>Q1（右上 · 深层二阶前哨）：2026 下半年开始有人进入，但边界仍然明显</h3>
+      <p>在 2003 年 Gödel Machine 之下，2025 年只有 SEAL（MIT）、Meta-Rewarding（Meta）和间接反哺算子的 AlphaEvolve（DeepMind）少数工作触及 Q1。2026 下半年 HF Daily Papers 上出现了四类新尝试：① 脚手架增益写回权重（<strong>BaseRSI</strong>，每轮把脚手架带来的层间激活差用免训练低秩更新写回底座）；② 策略与脚手架协同演化（<strong>SIA</strong>、<strong>Meta MemRSI</strong>、<strong>CoEvo-RSI</strong>、<strong>MASS</strong>，不再把改代码和训权重拆成两条孤立路线）；③ 可验证的自托管算力栈优化（<strong>Armil</strong> 让 DeepSeek V4.1 Flash 在自身 8 卡服务栈上经独立校验器晋级 11 版、吞吐提升 10.17×）；④ 专门针对自改进泛化的评测基准（<strong>PostTrainBench</strong>、<strong>RSI-Exam 1.0</strong>、<strong>RSI-Compass</strong>）。即便在这些工作里，也还没有系统能自主改写最外层 RL 目标，或在没有外部锚定的条件下跑 10 代以上不退化。</p>
+
+      <h3>Q2（左上 · 脚手架与元代码 RSI）：论文最密集，但天花板锁在冻结基座上</h3>
+      <p>Q2 是 2026 下半年产出最多的象限。在 STOP、ADAS、SICA、DGM、Hyperagents（DGM-H）和 Schmidhuber 团队的 HGM、ELITE 之后，Google 接连发了四篇脚手架优化论文：<strong>RRSI（164↑）</strong>用退火编辑预算和剪枝抑制过拟合，<strong>Dream-RSI（144↑）</strong>拿历史探索树做离线重放模拟器，<strong>Harness²（83↑）</strong>在无真值验证器的开放任务上跑双层递归，<strong>SIM（38↑）</strong>给优化器建元记忆；NVIDIA 的 <strong>SoL-Pi（89↑）</strong>把脚手架自动搜索做成省 45–49% token 的工程工具，LMU 的 <strong>MGM</strong> 加入跨谱系杂交，<strong>AIDE²</strong> 在 8 天运行中完成 7 次有效改写。12 月的 <strong>Waiting for Gödel</strong> 把这一象限的边界测得很清楚：底座权重不动时，单次任务提分并不意味着编辑能力本身也在变强。</p>
+
+      <h3>Q3（右下 · 权重自举与失败驱动后训练 Loop）：目前工业界最稳的提分路线</h3>
+      <p>这一象限分成两条主线。一条是零数据自博弈 RL：STaR、Self-Rewarding、LADDER、AZR、R-Zero、Self-Challenging、SPICE、Agent0（ICLR'26 Oral），以及 2026 年 10 月小米按训练动力学自动刷题的 <strong>A-RSI（71↑）</strong>。另一条是面向 Agent 榜单与真实业务的失败驱动或路由数据飞轮：<strong>ZGCM-1.5-27B（2612.09708）</strong>、<strong>Frontis-MA1（147↑）</strong>、腾讯五阶段交接 Critic 的 <strong>Terminal-RSI</strong> 与 TokenRhythm 的 <strong>NeoHorse-1（70↑）</strong>。它们都实实在在更新了模型权重，也是目前提分最稳定的工程路径，但学习算法、阶段调度和评测信号都由人预设，属于一阶权重自举循环。</p>
+
+      <h3>Q4（左下 · Prompt / 记忆 / 答案循环）：概念通胀最集中的区域</h3>
+      <p>Self-Refine、Reflexion 和 TextGrad 本身定位清楚，原作者并没有拿 RSI 做卖点。2026 年的词义泛化主要来自把三类不同的东西都写进了 RSI 标题：① 免训练的外部记忆或技能库（如 <strong>RSIAgent</strong> 原文写明记忆建完即冻结、不改参数，Adobe 的 <strong>Designer-RSI</strong> 积累外部设计技能，UCL 的 <strong>Memento 3</strong> 让冻结模型修外部规则书）；② 推理期循环改答案（智源的 <strong>AREX</strong> 离线 RL 很扎实，但测试时反复核查补搜是在迭代改进当前答案，不是改进智能体本身）；③ 直接堆叠热词（如 <strong>SARSI</strong> 绑定“个人奇点”，<strong>Gödel Agent</strong> 借用哥德尔机名称）。</p>
+
+      <div class="note-box is-sage">
+        <p><strong>四个快速核对问题：</strong>读一篇标题带 RSI 的新论文时，可以先核对四件事：① 底座权重 $\theta$ 或底层执行栈有没有更新（决定在左半还是右半）；② 改进算子 $F_t$ 本身能否被改写，且拆开 Editor 和 Target 后编辑能力是否真的上升；③ 评估器是否由人写死，在隐藏输入和 10 轮以上迭代里有没有过拟合或退化；④ 规划和数据配比等上层决策的自主性是否达到 L5。这四项问完，它在四象限里的位置基本就清楚了。</p>
+      </div>
+
+      <!-- ref -->
+      <h2 id="s-ref">参考</h2>
+      <ol class="refs">
+        <li><strong>I. J. Good (1965/1966).</strong> <em>Speculations Concerning the First Ultraintelligent Machine. Advances in Computers, Vol. 6, pp. 31–88.</em></li>
+        <li><strong>J. Schmidhuber (1987).</strong> <em>Evolutionary Principles in Self-Referential Learning (Diploma Thesis, TU Munich).</em></li>
+        <li><strong>E. Yudkowsky (1996 / 2001).</strong> <em>Staring into the Singularity (1996); Creating Friendly AI 1.0 (2001, SIAI / MIRI).</em></li>
+        <li><strong>J. Schmidhuber (2003).</strong> <em>Gödel Machines: Self-Referential Universal Problem Solvers Making Provably Optimal Self-Improvements.</em> <span><a href="https://arxiv.org/abs/cs/0309048" target="_blank" rel="noopener noreferrer">arXiv:cs/0309048</a>.</span></li>
+        <li><strong>R. V. Yampolskiy (2015).</strong> <em>From Seed AI to Technological Singularity via Recursively Self-Improving Software.</em> <span><a href="https://arxiv.org/abs/1502.06512" target="_blank" rel="noopener noreferrer">arXiv:1502.06512</a>.</span></li>
+        <li><strong>E. Zelikman et al. (2022).</strong> <em>STaR: Bootstrapping Reasoning With Reasoning.</em> <span><a href="https://arxiv.org/abs/2203.14465" target="_blank" rel="noopener noreferrer">arXiv:2203.14465</a>.</span></li>
+        <li><strong>A. Madaan et al. (2023).</strong> <em>Self-Refine: Iterative Refinement with Self-Feedback.</em> <span><a href="https://arxiv.org/abs/2303.17651" target="_blank" rel="noopener noreferrer">arXiv:2303.17651</a>.</span></li>
+        <li><strong>N. Shinn et al. (2023).</strong> <em>Reflexion: Language Agents with Verbal Reinforcement Learning.</em> <span><a href="https://arxiv.org/abs/2303.11366" target="_blank" rel="noopener noreferrer">arXiv:2303.11366</a>.</span></li>
+        <li><strong>E. Zelikman et al. (2023).</strong> <em>Self-Taught Optimizer (STOP): Recursively Self-Improving Code Generation.</em> <span><a href="https://arxiv.org/abs/2310.02304" target="_blank" rel="noopener noreferrer">arXiv:2310.02304</a>.</span></li>
+        <li><strong>W. Yuan et al. (2024).</strong> <em>Self-Rewarding Language Models.</em> <span><a href="https://arxiv.org/abs/2401.10020" target="_blank" rel="noopener noreferrer">arXiv:2401.10020</a>.</span></li>
+        <li><strong>M. Yuksekgonul et al. (2024).</strong> <em>TextGrad: Automatic &#x27;Differentiation&#x27; via Text.</em> <span><a href="https://arxiv.org/abs/2406.07496" target="_blank" rel="noopener noreferrer">arXiv:2406.07496</a>.</span></li>
+        <li><strong>T. Wu et al. (2024).</strong> <em>Meta-Rewarding Language Models: Self-Improving Alignment with LLM-as-a-Meta-Judge.</em> <span><a href="https://arxiv.org/abs/2407.19594" target="_blank" rel="noopener noreferrer">arXiv:2407.19594</a>.</span></li>
+        <li><strong>S. Hu, C. Lu, J. Clune (2024).</strong> <em>Automated Design of Agentic Systems (ADAS).</em> <span><a href="https://arxiv.org/abs/2408.08435" target="_blank" rel="noopener noreferrer">arXiv:2408.08435</a>.</span></li>
+        <li><strong>X. Yin et al. (2024).</strong> <em>Gödel Agent: A Self-Referential Agent Framework for Recursive Self-Improvement.</em> <span><a href="https://arxiv.org/abs/2410.04444" target="_blank" rel="noopener noreferrer">arXiv:2410.04444</a>.</span></li>
+        <li><strong>T. Simonds et al. (2025).</strong> <em>LADDER: Self-Improving LLMs Through Recursive Problem Decomposition.</em> <span><a href="https://arxiv.org/abs/2503.00735" target="_blank" rel="noopener noreferrer">arXiv:2503.00735</a>.</span></li>
+        <li><strong>M. Robeyns et al. (2025).</strong> <em>A Self-Improving Coding Agent (SICA).</em> <span><a href="https://arxiv.org/abs/2504.15228" target="_blank" rel="noopener noreferrer">arXiv:2504.15228</a>.</span></li>
+        <li><strong>A. Zhao et al. (2025).</strong> <em>Absolute Zero: Reinforced Self-play Reasoning with Zero Data (AZR).</em> <span><a href="https://arxiv.org/abs/2505.03335" target="_blank" rel="noopener noreferrer">arXiv:2505.03335</a>.</span></li>
+        <li><strong>J. Zhang, C. Lu, J. Clune et al. (2025).</strong> <em>Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents.</em> <span><a href="https://arxiv.org/abs/2505.22954" target="_blank" rel="noopener noreferrer">arXiv:2505.22954</a>.</span></li>
+        <li><strong>Y. Zhou et al. (2025).</strong> <em>Self-Challenging Language Model Agents (NeurIPS 2025).</em> <span><a href="https://arxiv.org/abs/2506.01716" target="_blank" rel="noopener noreferrer">arXiv:2506.01716</a>.</span></li>
+        <li><strong>A. Zweiger et al. (MIT, 2025).</strong> <em>Self-Adapting Language Models (SEAL).</em> <span><a href="https://arxiv.org/abs/2506.10943" target="_blank" rel="noopener noreferrer">arXiv:2506.10943</a>.</span></li>
+        <li><strong>A. Novikov et al. (DeepMind, 2025).</strong> <em>AlphaEvolve: A Coding Agent for Scientific and Algorithmic Discovery.</em> <span><a href="https://arxiv.org/abs/2506.13131" target="_blank" rel="noopener noreferrer">arXiv:2506.13131</a>.</span></li>
+        <li><strong>C. Huang et al. (2025).</strong> <em>R-Zero: Self-Evolving Reasoning LLM from Zero Data.</em> <span><a href="https://arxiv.org/abs/2508.05004" target="_blank" rel="noopener noreferrer">arXiv:2508.05004</a>.</span></li>
+        <li><strong>W. Wang, P. Piękos, J. Schmidhuber et al. (2025).</strong> <em>Huxley-Gödel Machine (ICLR 2026 Oral).</em> <span><a href="https://arxiv.org/abs/2510.21614" target="_blank" rel="noopener noreferrer">arXiv:2510.21614</a>.</span></li>
+        <li><strong>B. Liu et al. (Meta / NUS, 2025).</strong> <em>SPICE: Self-Play In Corpus Environments Improves Reasoning.</em> <span><a href="https://arxiv.org/abs/2510.24684" target="_blank" rel="noopener noreferrer">arXiv:2510.24684</a>.</span></li>
+        <li><strong>P. Xia et al. (2025).</strong> <em>Agent0: Unleashing Self-Evolving Agents from Zero Data via Tool-Integrated Reasoning (ICLR 2026 RSI Oral).</em> <span><a href="https://arxiv.org/abs/2511.16043" target="_blank" rel="noopener noreferrer">arXiv:2511.16043</a>.</span></li>
+        <li><strong>B. Rank, M. Bethge, M. Andriushchenko et al. (2026).</strong> <em>PostTrainBench: Can LLM Agents Automate LLM Post-Training? (ICML 2026 / ICLR 2026 RSI Oral).</em> <span><a href="https://arxiv.org/abs/2603.08640" target="_blank" rel="noopener noreferrer">arXiv:2603.08640</a>.</span></li>
+        <li><strong>J. Zhang, J. Clune et al. (2026).</strong> <em>Hyperagents: Self-Referential Self-Improving Agents (DGM-H).</em> <span><a href="https://arxiv.org/abs/2603.19461" target="_blank" rel="noopener noreferrer">arXiv:2603.19461</a>.</span></li>
+        <li><strong>P. Hebbar et al. (Hexo AI, 2026).</strong> <em>SIA: Self Improving AI with Harness &amp; Weight Updates.</em> <span><a href="https://arxiv.org/abs/2605.27276" target="_blank" rel="noopener noreferrer">arXiv:2605.27276</a>.</span></li>
+        <li><strong>Preprint (2026).</strong> <em>SARSI: Self-Aware Recursive Self-Improvement and the Personal Singularity.</em> <span><a href="https://arxiv.org/abs/2607.12254" target="_blank" rel="noopener noreferrer">arXiv:2607.12254</a>.</span></li>
+        <li><strong>S. Lu et al. (BAAI, 2026).</strong> <em>AREX: Towards a Recursively Self-Improving Agent for Deep Research.</em> <span><a href="https://arxiv.org/abs/2607.21461" target="_blank" rel="noopener noreferrer">arXiv:2607.21461</a>.</span></li>
+        <li><strong>J. Yang et al. (Frontis AI, 2026).</strong> <em>Frontis-MA1: Training an AI4AI Model towards Recursive Self-Improvement in Machine Learning Engineering.</em> <span><a href="https://arxiv.org/abs/2607.28568" target="_blank" rel="noopener noreferrer">arXiv:2607.28568</a>.</span></li>
+        <li><strong>C. Liu, V. Tresp et al. (LMU, 2026).</strong> <em>Mendel Gödel Machine: Recursive Self-Improving Coding Agents via Comparative Evolution.</em> <span><a href="https://arxiv.org/abs/2608.07645" target="_blank" rel="noopener noreferrer">arXiv:2608.07645</a>.</span></li>
+        <li><strong>G. Cao et al. (TokenRhythm, 2026).</strong> <em>NeoHorse-1: Towards Recursive Self-Improvement via Agentic Post-Training with Routing Harness.</em> <span><a href="https://arxiv.org/abs/2609.08183" target="_blank" rel="noopener noreferrer">arXiv:2609.08183</a>.</span></li>
+        <li><strong>T. Zheng et al. (Google, 2026).</strong> <em>Dream-RSI: Recursive Self-Improvement through Evolving Worlds.</em> <span><a href="https://arxiv.org/abs/2609.14858" target="_blank" rel="noopener noreferrer">arXiv:2609.14858</a>.</span></li>
+        <li><strong>S. Zhu et al. (AetherLabs, 2026).</strong> <em>RSIAgent: Autonomous Exploration for Recursive Self-Improvement in New Environments.</em> <span><a href="https://arxiv.org/abs/2609.15364" target="_blank" rel="noopener noreferrer">arXiv:2609.15364</a>.</span></li>
+        <li><strong>H. Liu et al. (NVIDIA, 2026).</strong> <em>SoL-Pi: Recursively Scaling Auto-Research Loops for Efficient Agent Harness.</em> <span><a href="https://arxiv.org/abs/2609.20519" target="_blank" rel="noopener noreferrer">arXiv:2609.20519</a>.</span></li>
+        <li><strong>H. Du et al. (Adobe, 2026).</strong> <em>Designer-RSI: Evolving Procedural Memory from User Traffic for Agentic Graphic Design.</em> <span><a href="https://arxiv.org/abs/2609.22086" target="_blank" rel="noopener noreferrer">arXiv:2609.22086</a>.</span></li>
+        <li><strong>P. Xia et al. (Google, 2026).</strong> <em>RRSI: Regularized Recursive Self-Improvement of Agent Harnesses.</em> <span><a href="https://arxiv.org/abs/2609.24972" target="_blank" rel="noopener noreferrer">arXiv:2609.24972</a>.</span></li>
+        <li><strong>Weco AI et al. (2026).</strong> <em>AIDE²: Recursive Self-Improvement of AI Research Agents.</em> <span><a href="https://arxiv.org/abs/2609.26457" target="_blank" rel="noopener noreferrer">arXiv:2609.26457</a>.</span></li>
+        <li><strong>H. Zhao et al. (UCL, 2026).</strong> <em>Memento 3: Model-Based Recursive Self-Improvement through Reflective Rulebooks.</em> <span><a href="https://arxiv.org/abs/2610.11794" target="_blank" rel="noopener noreferrer">arXiv:2610.11794</a>.</span></li>
+        <li><strong>E. Lee, M. Zaharia et al. (2026).</strong> <em>MASS: Recursive Self-Improvement through Multi-Agent Self-Supervision.</em> <span><a href="https://arxiv.org/abs/2610.12176" target="_blank" rel="noopener noreferrer">arXiv:2610.12176</a>.</span></li>
+        <li><strong>R. Xu et al. (Google, 2026).</strong> <em>Harness²: Recursive Agent Harnessing for an Open World.</em> <span><a href="https://arxiv.org/abs/2610.14224" target="_blank" rel="noopener noreferrer">arXiv:2610.14224</a>.</span></li>
+        <li><strong>J. Yang et al. (Tencent, 2026).</strong> <em>Terminal-RSI: Recursive Self-Improving Terminal Agents via Recursive Self-Rewrite and Policy-Refine.</em> <span><a href="https://arxiv.org/abs/2610.22192" target="_blank" rel="noopener noreferrer">arXiv:2610.22192</a>.</span></li>
+        <li><strong>J. Su et al. (2026).</strong> <em>CoEvo-RSI: When Harnesses Evolve, Which Models Should Follow?</em> <span><a href="https://arxiv.org/abs/2610.25078" target="_blank" rel="noopener noreferrer">arXiv:2610.25078</a>.</span></li>
+        <li><strong>Y. Liu et al. (Xiaomi Research, 2026).</strong> <em>A-RSI: Adaptive Task Refresh for Zero-Data Multimodal Self-Improvement.</em> <span><a href="https://arxiv.org/abs/2610.38568" target="_blank" rel="noopener noreferrer">arXiv:2610.38568</a>.</span></li>
+        <li><strong>X. Yu et al. (Google, 2026).</strong> <em>Self-Improvement Memory Enables Continual Recursive Self-Improvement.</em> <span><a href="https://arxiv.org/abs/2611.18856" target="_blank" rel="noopener noreferrer">arXiv:2611.18856</a>.</span></li>
+        <li><strong>Schmidhuber Group (2026).</strong> <em>ELITE: Evaluation-Free Recursive Self-Improvement for Coding Agents.</em> <span><a href="https://arxiv.org/abs/2611.21056" target="_blank" rel="noopener noreferrer">arXiv:2611.21056</a>.</span></li>
+        <li><strong>M. Zhang et al. (CUHK-SZ, 2026).</strong> <em>BaseRSI: Recursive Self-Improvement of a Base Vision-Language Model via Training-Free Harness Internalization.</em> <span><a href="https://arxiv.org/abs/2611.24578" target="_blank" rel="noopener noreferrer">arXiv:2611.24578</a>.</span></li>
+        <li><strong>L. Liu et al. (Meta, 2026).</strong> <em>MemRSI: Learning Self-Improving Memory Agents via Recursive Policy-Harness Evolution.</em> <span><a href="https://arxiv.org/abs/2611.36706" target="_blank" rel="noopener noreferrer">arXiv:2611.36706</a>.</span></li>
+        <li><strong>A. Surina, T. Foster, L. Kirsch, E. Hughes (2026.12).</strong> <em>Waiting for Gödel: Do Self-Improving Agents Improve at Improving?</em> <span><a href="https://arxiv.org/abs/2612.06167" target="_blank" rel="noopener noreferrer">arXiv:2612.06167</a>.</span></li>
+        <li><strong>ZGCM Team (ZGCAGI, 2026.12).</strong> <em>ZGCM-1.5-27B: A Fully Open Study of the Gains and Limits of Benchmaxxing in Post-Training.</em> <span><a href="https://arxiv.org/abs/2612.09708" target="_blank" rel="noopener noreferrer">arXiv:2612.09708</a>.</span></li>
+        <li><strong>X. Yi et al. (INTOSYN AI, 2026.12).</strong> <em>Armil: Verifiable Recursive Self-Improvement of AI Infrastructure.</em> <span><a href="https://arxiv.org/abs/2612.11567" target="_blank" rel="noopener noreferrer">arXiv:2612.11567</a>.</span></li>
+        <li><strong>X. Ye et al. (UNC, 2026.12).</strong> <em>RSI-Exam 1.0: Benchmarking Recursive Self-Improvement through Executable Research.</em> <span><a href="https://arxiv.org/abs/2612.12838" target="_blank" rel="noopener noreferrer">arXiv:2612.12838</a>.</span></li>
+        <li><strong>L. Gu et al. (Hypervolve AI, 2026.12).</strong> <em>RSI-Compass: An Extensible Framework for Evaluating Autonomous Research, Self-Improvement, and Recursive Self-Improvement.</em> <span><a href="https://arxiv.org/abs/2612.18769" target="_blank" rel="noopener noreferrer">arXiv:2612.18769</a>.</span></li>
+      </ol>
+
+      <p class="ft">注：本文基于 1965–2026 年公开文献梳理；图 1–3 为机制概念 3D 示意。审稿评级仅衡量各工作与狭义 RSI 定义的距离，不否定脚手架优化、程序进化或自博弈的工程价值。</p>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" defer></script>
+  <script src="assets/dz-3d.js" defer></script>
+
+  <script>
+    (function () {
+      const embedded = window.self !== window.top;
+      if (embedded) document.documentElement.classList.add("dz-embedded");
+
+      function applyDeskLight(light) {
+        const theme = light === "night" || light === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("btn-standalone-theme");
+        if (btn) btn.textContent = theme === "dark" ? "☾" : "☀";
+      }
+      const urlTheme = new URLSearchParams(location.search).get("theme");
+      const saved = localStorage.getItem("dz_desk_light");
+      applyDeskLight(urlTheme || saved || "day");
+
+      window.addEventListener("message", (e) => {
+        if (e.data && e.data.type === "dz-theme") applyDeskLight(e.data.light);
+      });
+      document.getElementById("btn-standalone-theme")?.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "day" : "night";
+        localStorage.setItem("dz_desk_light", next);
+        applyDeskLight(next);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && embedded) window.parent.postMessage({ type: "dz-close-reader" }, "*");
+      });
+
+      const prog = document.getElementById("read-progress");
+      function onScroll() {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0).toFixed(1) + "%";
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      window.addEventListener("DOMContentLoaded", () => {
+        if (typeof window.renderMathInElement === "function") {
+          window.renderMathInElement(document.body, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+            ],
+            throwOnError: false,
+          });
+        }
+      });
+
+
+      // Interactive 4-quadrant paper inspector + audit table filter
+      const RSI_PAPERS = {"godel_m": {"quad": "Q1", "name": "Gödel Machine", "authors": "J. Schmidhuber", "date": "2003", "arxiv": "cs/0309048", "weights": "全栈（理论）", "verdict": "狭义 RSI 的数学标杆，形式证明在实际中不可行，但给出了自指递归的严格边界。"}, "seal": {"quad": "Q1", "name": "SEAL (Self-Adapting LMs)", "authors": "Zweiger et al. (MIT)", "date": "2025.06", "arxiv": "2506.10943", "weights": "是（SFT+RL）", "verdict": "真正把「学会如何改自己权重」纳入 RL 优化目标，但外层 RL 与评估信号仍由人固定、规模较小。"}, "basersi": {"quad": "Q1", "name": "BaseRSI", "authors": "Zhang, Dong et al. (CUHK-SZ)", "date": "2026.11", "arxiv": "2611.24578", "weights": "是（ReGap/ReKey 权重内化）", "verdict": "直接把 Q2 脚手架增益写回底座权重，打破了外挂上限，但编辑算子本身仍由人固定。"}, "armil": {"quad": "Q1", "name": "Armil (Verifiable Infra RSI)", "authors": "Yi, Zhao et al. (INTOSYN AI)", "date": "2026.12", "arxiv": "2612.11567", "weights": "自托管推理/训练栈（内核）", "verdict": "把 AlphaEvolve 往前推了一大步：真正在自己跑的栈上闭环提速且用独立验证器防静默数值漂移，但改进的是执行栈而非模型权重。"}, "ptbench": {"quad": "Q1", "name": "PostTrainBench", "authors": "Rank, Bethge, Andriushchenko et al.", "date": "2026.03", "arxiv": "2603.08640", "weights": "评测标尺（训基座）", "verdict": "检验「AI 能不能自己训下一代 AI」的硬标尺，直接暴露当前 Agent 在真实训练闭环中的短板。"}, "rsiexam": {"quad": "Q1", "name": "RSI-Exam 1.0", "authors": "Ye, Xiong et al. (UNC)", "date": "2026.12", "arxiv": "2612.12838", "weights": "评测标尺（80 科研题）", "verdict": "最强系统 GPT-6.2 Astra + Codex 仅得 48.7/100，全部 19 套系统在隐藏输入上都出现掉分。"}, "sia": {"quad": "Q1", "name": "SIA (Self-Improving AI)", "authors": "Hebbar et al. (Hexo AI)", "date": "2026.05", "arxiv": "2605.27276", "weights": "是（权重 + 脚手架双改）", "verdict": "在法律/GPU 内核/生物降噪三领域均显著优于纯脚手架迭代，证实权重直觉与脚手架搜索必须联动；但 Feedback-Agent 自身仍冻结。"}, "memrsi": {"quad": "Q1", "name": "MemRSI", "authors": "Liu, Wei et al. (Meta)", "date": "2026.11", "arxiv": "2611.36706", "weights": "是（SFT+SC-GRPO+改流）", "verdict": "针对策略变强后旧脚手架拖后腿的问题做协同演化，在 4B–27B 均有效并支持零样本迁移；仍限于记忆管理垂类。"}, "coevo": {"quad": "Q1", "name": "CoEvo-RSI", "authors": "Su, Zhang et al.", "date": "2026.10", "arxiv": "2610.25078", "weights": "是（SFT + 权重合并）", "verdict": "让 Qwen3.5-9B 仅靠自采样 SFT 协同演化就在垂类上反超大模型，清晰指出单改脚手架或单改权重的错配问题。"}, "metarew": {"quad": "Q1", "name": "Meta-Rewarding LMs", "authors": "Wu et al. (Meta)", "date": "2024.07", "arxiv": "2407.19594", "weights": "是（DPO）", "verdict": "比单纯 Self-Rewarding 多走半阶（开始优化「裁判本身」），但仍受限于无外部接地下的自我偏置与饱和。"}, "mass": {"quad": "Q1", "name": "MASS", "authors": "Lee, Zaharia et al. (Berkeley/Sakana)", "date": "2026.10", "arxiv": "2610.12176", "weights": "是（SFT）", "verdict": "把 L2 协作流搜索和 L3 权重 SFT 接了起来（Qwen3.6-27B 提效 1.2–1.6×），但仅验 2 轮，长程回音室风险未解。"}, "alphaev": {"quad": "Q1", "name": "AlphaEvolve", "authors": "Novikov et al. (DeepMind)", "date": "2025.05", "arxiv": "2506.13131", "weights": "间接加速训练内核", "verdict": "内核仍是进化算法 + 人工写死评估器 + 手工合入生产，但确实形成了「AI 优化下一代 AI 算子」的真实工程闭环。"}, "rsicomp": {"quad": "Q1", "name": "RSI-Compass", "authors": "Gu, Liu et al. (Hypervolve AI)", "date": "2026.12", "arxiv": "2612.18769", "weights": "评测框架（防泄漏）", "verdict": "明确指出「跨环境增益衰减 + 模型放大后负迁移」两大现实约束，帮行业把 SI 和 RSI 拆开测。"}, "waitgodel": {"quad": "Q2", "name": "Waiting for Gödel", "authors": "Surina, Foster, Kirsch, Hughes", "date": "2026.12", "arxiv": "2612.06167", "weights": "实证审计（5 模型 × 3 基准）", "verdict": "实测表明当前 Q2 脚手架自改主要带来任务提分和 token 节省，编辑能力本身并未稳定上升。"}, "hyper": {"quad": "Q2", "name": "Hyperagents (DGM-H)", "authors": "Zhang, Zhao, Clune et al.", "date": "2026.03", "arxiv": "2603.19461", "weights": "否（冻结）", "verdict": "打破了 DGM 仅限编程域的限制，可将元改写能力迁到审稿、奥数与机器人；主要上限仍是底座权重冻结。"}, "hgm": {"quad": "Q2", "name": "Huxley-Gödel Machine (HGM)", "authors": "Wang, Piękos, Schmidhuber et al.", "date": "2025.10", "arxiv": "2510.21614", "weights": "否（冻结）", "verdict": "针对“当前高分个体后代停滞”的问题给出树搜索解法，在冻结基座代码层表现突出。"}, "elite": {"quad": "Q2", "name": "ELITE (Eval-Free RSI)", "authors": "Schmidhuber Group", "date": "2026.11", "arxiv": "2611.21056", "weights": "否（冻结）", "verdict": "缓解了评估器过拟合与评测开销，在 SWE-bench Lite 上超过 DGM，但底座权重仍冻结。"}, "rrsi": {"quad": "Q2", "name": "RRSI (Regularized Harness RSI)", "authors": "Xia, Han et al. (Google)", "date": "2026.09", "arxiv": "2609.24972", "weights": "否（冻结）", "verdict": "Google 实证揭示「无正则脚手架 RSI 会死记训练集、OOD 归零」，工程极扎实，但也明示底座全程冻结。"}, "dreamrsi": {"quad": "Q2", "name": "Dream-RSI", "authors": "Zheng, Wu et al. (Google)", "date": "2026.09", "arxiv": "2609.14858", "weights": "否（冻结）", "verdict": "大幅压低探索策略演化的试错成本（算法/数学/GPU 核搜索），本质仍是冻结底座上的外层编排策略进化。"}, "harness2": {"quad": "Q2", "name": "Harness²", "authors": "Xu, Chen et al. (Google)", "date": "2026.10", "arxiv": "2610.14224", "weights": "否（冻结）", "verdict": "把脚手架 RSI 推进到无标准答案的开放专业任务（WorkBuddy/JobBench），依然属于冻结基座二阶代码/规则层。"}, "sim_google": {"quad": "Q2", "name": "SIM (Self-Improvement Memory)", "authors": "Yu, Xia et al. (Google)", "date": "2026.11", "arxiv": "2611.18856", "weights": "否（冻结）", "verdict": "清晰区分了「解题记忆」与「改进器记忆」，但底座权重与底层搜索算法仍未改写。"}, "mgm": {"quad": "Q2", "name": "Mendel Gödel Machine (MGM)", "authors": "Liu, Tresp et al. (LMU)", "date": "2026.08", "arxiv": "2608.07645", "weights": "否（冻结）", "verdict": "用更强的比较进化算子提升了脚手架自改效率与泛化，但仍落在冻结基座 + 外部评测的 Q2 边界内。"}, "solpi": {"quad": "Q2", "name": "SoL-Pi", "authors": "Liu, Ye et al. (NVIDIA)", "date": "2026.09", "arxiv": "2609.20519", "weights": "否（冻结）", "verdict": "工程论文，原文也明确写成 RSI-inspired at the harness layer，节省 token 效果明显，不涉及模型权重更新。"}, "aide2": {"quad": "Q2", "name": "AIDE² (Self-Improving Research)", "authors": "Weco AI et al.", "date": "2026.09", "arxiv": "2609.26457", "weights": "否（冻结）", "verdict": "证明代码层递归改写确实能产出可跨任务迁移的算法改进，但核心推理模型本身全程冻结。"}, "stop": {"quad": "Q2", "name": "STOP (Self-Taught Optimizer)", "authors": "Zelikman et al.", "date": "2023.10", "arxiv": "2310.02304", "weights": "否（冻结）", "verdict": "最早实证「优化器改写自己代码」的先驱工作，作者坦诚指出权重冻结决定了能力上限。"}, "dgm": {"quad": "Q2", "name": "Darwin Gödel Machine (DGM)", "authors": "Zhang, Lu, Clune et al. (Sakana)", "date": "2025.05", "arxiv": "2505.22954", "weights": "否（冻结）", "verdict": "去掉不可行的形式证明、改用经验验证，工程结果亮眼（SWE-bench 20%→50%），本质是进化脚手架搜索。"}, "sica": {"quad": "Q2", "name": "SICA (Self-Improving Coding Agent)", "authors": "Robeyns et al.", "date": "2025.04", "arxiv": "2504.15228", "weights": "否（冻结）", "verdict": "比 ADAS 更接近代码自指，但演化过程仍由固定基准得分驱动、基座模型不变。"}, "adas": {"quad": "Q2", "name": "ADAS (Meta Agent Search)", "authors": "Hu, Lu, Clune", "date": "2024.08", "arxiv": "2408.08435", "weights": "否（冻结）", "verdict": "经典的 Agent 版 AutoML / NAS：Meta Agent 自己并不会改写自己，属于广义自动设计而非自指 RSI。"}, "godel_a": {"quad": "Q2", "name": "Gödel Agent", "authors": "Yin et al.", "date": "2024.10", "arxiv": "2410.04444", "weights": "否（冻结）", "verdict": "借用了哥德尔机的名号，但既无形式效用证明、也没动底层权重，实为自适应运行时脚本。"}, "zgcm15": {"quad": "Q3", "name": "ZGCM-1.5-27B (Environment-Task RSI)", "authors": "ZGCM Team (ZGCAGI)", "date": "2026.12", "arxiv": "2612.09708", "weights": "是（1.08B SFT + 3.23× AI4AI 基建）", "verdict": "团队 14 人自主性盲评把“规划/配比”打在 L2.2–2.6（无一项达 L5 持续自改进），并记录了过度推理与工具调用翻倍代价，属一阶后训练循环。"}, "frontis": {"quad": "Q3", "name": "Frontis-MA1 (OpenMLE)", "authors": "Yang, Jiang et al. (Frontis AI)", "date": "2026.07", "arxiv": "2607.28568", "weights": "是（35B SFT+RL）", "verdict": "把 AI4AI 能力真正训进 35B 权重并开源全栈，但训练算子本身人写死、尚未形成「模型自己再训下一代 MA2」的闭环。"}, "agent0": {"quad": "Q3", "name": "Agent0", "authors": "Xia et al. (UNC / Salesforce)", "date": "2025.11", "arxiv": "2511.16043", "weights": "是（多轮 RL）", "verdict": "真动权重、摆脱人类标注的 2026 标杆；但 RL 算法与双体博弈框架固定，仍属一阶权重自举循环。"}, "termrsi": {"quad": "Q3", "name": "Terminal-RSI", "authors": "Yang, Li et al. (Tencent)", "date": "2026.10", "arxiv": "2610.22192", "weights": "是（5 阶段 SFT+RL）", "verdict": "非常扎实的工程后训练迭代（TB-GAE + 阶段 Critic 交接），但所有奖励公式与 5 阶段调度由人预先写死。"}, "spice": {"quad": "Q3", "name": "SPICE (Self-Play in Corpus)", "authors": "Liu et al. (Meta / NUS)", "date": "2025.10", "arxiv": "2510.24684", "weights": "是（RL）", "verdict": "用外部语料锚定缓解封闭自博弈的幻觉漂移，属于一阶权重自举，未改写学习算法本身。"}, "azr": {"quad": "Q3", "name": "Absolute Zero (AZR)", "authors": "Zhao et al. (Tsinghua / BIGAI)", "date": "2025.05", "arxiv": "2505.03335", "weights": "是（RLVR）", "verdict": "零数据 RLVR 权重自举范式；验证器（Python 解释器）与 RL 算子全程固定，属于一阶循环。"}, "arsi": {"quad": "Q3", "name": "A-RSI (Adaptive Task Refresh)", "authors": "Liu, Li et al. (Xiaomi Research)", "date": "2026.10", "arxiv": "2610.38568", "weights": "是（零数据多模态 RL）", "verdict": "把「何时换新题」从人工拍脑袋改成训练动力学触发，实用且干净；仍属固定 RL 算子下的一阶权重自举。"}, "selfrew": {"quad": "Q3", "name": "Self-Rewarding LMs", "authors": "Yuan et al. (Meta)", "date": "2024.01", "arxiv": "2401.10020", "weights": "是（迭代 DPO）", "verdict": "开启了大模型自打分后训练浪潮，但跑几轮后极易出现自我迎合与分布坍缩。"}, "neohorse": {"quad": "Q3", "name": "NeoHorse-1", "authors": "Cao, Dai et al. (TokenRhythm)", "date": "2026.09", "arxiv": "2609.08183", "weights": "是（三阶段 SFT+在策略蒸馏）", "verdict": "非常贴近真实业务的数据飞轮雏形，但关键依赖异构强教师池蒸馏，属于工程级广义自改进而非独立 RSI。"}, "selfchal": {"quad": "Q3", "name": "Self-Challenging Agents", "authors": "Zhou et al. (NeurIPS'25)", "date": "2025.06", "arxiv": "2506.01716", "weights": "是（RL）", "verdict": "有效拓展了工具调用域的无标注训练数据，但 RL 更新规则与任务模板格式仍由人预设。"}, "rzero": {"quad": "Q3", "name": "R-Zero", "authors": "Huang et al.", "date": "2025.08", "arxiv": "2508.05004", "weights": "是（GRPO）", "verdict": "展示了零外部题库下靠难度边缘博弈提分的可行性，核心仍是一阶 GRPO 循环。"}, "ladder": {"quad": "Q3", "name": "LADDER (Test-Time RL)", "authors": "Simonds et al.", "date": "2025.03", "arxiv": "2503.00735", "weights": "是（测试时 RL）", "verdict": "题目分解很巧、测试时真动权重，但本质仍是围绕固定可验证域的课程学习 Loop。"}, "star": {"quad": "Q3", "name": "STaR (Self-Taught Reasoner)", "authors": "Zelikman et al. (Stanford)", "date": "2022.03", "arxiv": "2203.14465", "weights": "是（迭代 SFT）", "verdict": "现代推理模型自训练的鼻祖：诚实有效，但全程依赖固定题库与固定 SFT 算子，并非二阶 RSI。"}, "textgrad": {"quad": "Q4", "name": "TextGrad", "authors": "Yuksekgonul et al. (Stanford)", "date": "2024.06", "arxiv": "2406.07496", "weights": "否（冻结）", "verdict": "实用的推理期黑盒优化工具，原作者未自称 RSI，常被外部二手介绍放进 RSI 谱系。"}, "memento3": {"quad": "Q4", "name": "Memento 3", "authors": "Zhao, Fang et al. (UCL)", "date": "2026.10", "arxiv": "2610.11794", "weights": "否（冻结）", "verdict": "ARC-AGI-3 战绩很强，但本质是「冻结底座 + 固定反思编译循环更新外部记忆」，称作模型基外部记忆更准确。"}, "designer": {"quad": "Q4", "name": "Designer-RSI", "authors": "Du, Kadav et al. (Adobe)", "date": "2026.09", "arxiv": "2609.22086", "weights": "否（冻结）", "verdict": "实用的无权重技能记忆工程，但把“冻结模型往外部经验库攒 Skill”标成 RSI 属于标签过宽。"}, "reflex": {"quad": "Q4", "name": "Reflexion", "authors": "Shinn et al.", "date": "2023.03", "arxiv": "2303.11366", "weights": "否（冻结）", "verdict": "Agent 记忆反思的奠基之作，但本身就是固定流程的上下文纠错，不是 RSI。"}, "rsiagent": {"quad": "Q4", "name": "RSIAgent", "authors": "Zhu, Fan et al. (AetherLabs)", "date": "2026.09", "arxiv": "2609.15364", "weights": "否（免训练冻结记忆）", "verdict": "把免训练环境探索与外部记忆构建直接起名 RSIAgent——效果确实不错，但跟递归自我改进毫无结构交集。"}, "arex": {"quad": "Q4", "name": "AREX (Deep Research)", "authors": "Lu, Li et al. (BAAI)", "date": "2026.07", "arxiv": "2607.21461", "weights": "推理期冻结（单次离线 RL）", "verdict": "深度研究模型本身很强，但「推理期递归打磨一份答案」≠「递归改进智能体本身」，是极易误导人的概念混用。"}, "sarsi": {"quad": "Q4", "name": "SARSI (Personal Singularity)", "authors": "Preprint (arXiv:2607.12254)", "date": "2026.07", "arxiv": "2607.12254", "weights": "否（冻结）", "verdict": "核心仍是外挂记忆与 Prompt 管理，把“自我意识”“RSI”“个人奇点”叠进标题明显过载。"}, "selfref": {"quad": "Q4", "name": "Self-Refine", "authors": "Madaan et al.", "date": "2023.03", "arxiv": "2303.17651", "weights": "否（冻结）", "verdict": "标准的测试时精修基线，正好用来对照“多问一遍”和“递归自改”的区别。"}};
+      const insp = document.getElementById("quad-inspector");
+      const dots = Array.from(document.querySelectorAll(".qdot"));
+      function showPaper(pid) {
+        const p = RSI_PAPERS[pid];
+        if (!p || !insp) return;
+        dots.forEach((d) => d.classList.toggle("is-active", d.dataset.pid === pid));
+        insp.innerHTML =
+          `<span class="qpill qpill-${p.quad.toLowerCase()}">${p.quad}</span>` +
+          `<strong>${p.name}</strong> (${p.authors}, ${p.date} · ` +
+          `<a href="https://arxiv.org/abs/${p.arxiv}" target="_blank" rel="noopener noreferrer">arXiv:${p.arxiv}</a> · ${p.weights}) — ` +
+          `${p.verdict}`;
+      }
+      dots.forEach((d) => {
+        d.addEventListener("mouseenter", () => showPaper(d.dataset.pid));
+        d.addEventListener("click", () => showPaper(d.dataset.pid));
+        d.addEventListener("focus", () => showPaper(d.dataset.pid));
+      });
+      showPaper("zgcm15");
+
+      const fBtns = Array.from(document.querySelectorAll(".qfilter-btn"));
+      const tRows = Array.from(document.querySelectorAll("#rsi-audit-tbody tr"));
+      fBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const q = btn.dataset.q;
+          fBtns.forEach((b) => b.classList.toggle("is-on", b === btn));
+          tRows.forEach((r) => { r.hidden = (q !== "ALL" && r.dataset.quad !== q); });
+        });
+      });
+      window.addEventListener("load", () => {
+        if (!window.DZ3D) return;
+        window.DZ3D.mount({
+          // 图 1: 4-tier self-modification stack (L1 Prompt -> L2 Harness -> L3 Weights -> L4 Algo/Hardware)
+          "f-rsi-layers": ({ THREE, M, pill, card, pop, box, pulse, edge, V, ss, ease }) => {
+            const g = new THREE.Group();
+            const plinth = box(11.6, 0.14, 4.2, M.tb); plinth.position.set(0, 0.07, 0.12); g.add(plinth);
+
+            const tiers = [
+              { y: 2.95, w: 4.8, d: 1.40, mat: M.sl,   lbl: "L1 · Prompt / 记忆 / 反思",      who: "SARSI · 普通 Reflexion",     col: null,   side: "bad" },
+              { y: 2.08, w: 5.4, d: 1.58, mat: M.par,  lbl: "L2 · Harness / 元脚手架代码",    who: "STOP · DGM · AIDE² · DGM-H", col: "par",  side: "par" },
+              { y: 1.20, w: 6.0, d: 1.76, mat: M.sage, lbl: "L3 · 模型权重 θ & 自编辑策略",   who: "AZR · SEAL · MASS",          col: "sage", side: "sage" },
+              { y: 0.36, w: 6.6, d: 1.94, mat: M.y,    lbl: "L4 · 学习算法 / 架构 / 算力闭环", who: "哥德尔机理想 · 算子外沿",    col: "key",  side: "key" },
+            ];
+            const slabs = [];
+            const leftTags = [];
+            const rightCards = [];
+            tiers.forEach((tr) => {
+              const s = box(tr.w, 0.42, tr.d, tr.mat);
+              s.position.set(-1.75, tr.y, 0.10);
+              g.add(s); slabs.push(s);
+
+              const lt = pill(tr.lbl, tr.col, null, 0.60);
+              lt.position.set(-1.75, tr.y + 0.38, 0.10 + tr.d * 0.42);
+              g.add(lt); leftTags.push(lt);
+
+              const rc = card(tr.who, tr.side === "key" ? "y" : tr.side === "bad" ? "tok" : tr.side, 2.75, 0.44);
+              rc.position.set(3.85, tr.y + 0.04, 0.10);
+              g.add(rc); rightCards.push(rc);
+              g.add(edge(V(-1.75 + tr.w / 2, tr.y, 0.10), V(2.45, tr.y + 0.04, 0.10), 0.028, tr.mat, 0).mesh);
+            });
+
+            // Vertical depth probe descending from L1 -> L4
+            const rail = edge(V(-5.45, 3.15, 0.10), V(-5.45, 0.36, 0.10), 0.045, M.bad, 0);
+            g.add(rail.mesh);
+            const probe = pulse(0.13, "bad"); g.add(probe);
+            const depthLbl = pill("越往下越接近真 RSI", "bad", null, 0.56);
+            depthLbl.position.set(-5.15, 3.65, 0.10);
+
+            const banner = pill("自我改写的四层栈：从冻结底座（L1–L2）到权重与算力闭环（L3–L4）", null, null, 0.76);
+            banner.position.set(0, 4.48, 0);
+            const foot = pill("只改 L1–L2 = 榨干冻结基座潜能 · 打通 L3–L4 才可能真正抬高智能上界", null, null, 0.66);
+            foot.position.set(0, 0.16, 2.42);
+            [banner, foot, depthLbl].forEach((p) => g.add(p));
+
+            return {
+              g, dur: 9.8, cam: [0, 6.2, 15.6], tgt: [0.2, 1.65, 0.12],
+              up(t) {
+                [banner, foot, depthLbl].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+                slabs.forEach((s, i) => pop(s, ss(0.3 + i * 0.25, 0.7 + i * 0.25, t)));
+                leftTags.forEach((p, i) => pop(p, ss(0.45 + i * 0.25, 0.85 + i * 0.25, t)));
+                rightCards.forEach((c, i) => pop(c, ss(0.6 + i * 0.25, 1.0 + i * 0.25, t)));
+                if (t > 1.2) {
+                  const u = ((t - 1.2) % 3.2) / 3.2;
+                  probe.visible = true;
+                  probe.position.copy(rail.cv.getPoint(ease(u)));
+                } else probe.visible = false;
+              },
+            };
+          },
+
+          // 图 2: Loop vs Evolution vs True RSI (3 side-by-side 3D stages)
+          "f-rsi-triad": ({ THREE, M, tr, pill, pop, box, ball, pulse, edge, tube, V, ss, ease }) => {
+            const g = new THREE.Group();
+            const xs = [-3.85, 0.0, 3.85];
+            xs.forEach((cx) => {
+              const p = box(3.35, 0.14, 3.85, M.tb); p.position.set(cx, 0.07, 0.15); g.add(p);
+            });
+
+            // 1. Left: Fixed-Operator Loop (flat ceiling + closed ring)
+            const ceilL = box(2.65, 0.06, 2.25, tr(0x5c8ab0, 0.28)); ceilL.position.set(xs[0], 2.05, 0.15); ceilL.castShadow = false; g.add(ceilL);
+            const ringPts = [];
+            for (let i = 0; i <= 16; i++) {
+              const a = (i / 16) * Math.PI * 2;
+              ringPts.push(V(xs[0] + Math.cos(a) * 0.92, 1.15 + Math.sin(a * 2) * 0.12, 0.15 + Math.sin(a) * 0.85));
+            }
+            const ringL = tube(ringPts, 0.045, M.par, 40); g.add(ringL.mesh);
+            const fFixed = box(0.92, 0.42, 0.56, M.tok); fFixed.position.set(xs[0], 2.38, 0.15); g.add(fFixed);
+            const orbL = pulse(0.12, "par"); g.add(orbL);
+
+            // 2. Center: Evolution (branching tree + red fixed fitness sieve)
+            const rootE = V(xs[1], 0.42, 0.15);
+            const midE = [V(xs[1] - 0.95, 1.28, -0.45), V(xs[1], 1.28, 0.55), V(xs[1] + 0.95, 1.28, -0.35)];
+            const topE = [V(xs[1] - 0.55, 2.32, 0.25), V(xs[1] + 0.55, 2.32, -0.25)];
+            const sRoot = ball(0.20, M.sl); sRoot.position.copy(rootE); g.add(sRoot);
+            midE.forEach((p, i) => {
+              const s = ball(0.19, i === 2 ? M.bad : M.sage); s.position.copy(p); g.add(s);
+              g.add(edge(rootE, p, 0.032, i === 2 ? M.bad : M.sage, 0.08).mesh);
+            });
+            const sieve = box(2.65, 0.06, 2.25, tr(0xd8402c, 0.28)); sieve.position.set(xs[1], 1.78, 0.15); sieve.castShadow = false; g.add(sieve);
+            topE.forEach((p, i) => {
+              const s = ball(0.22, M.sage); s.position.copy(p); g.add(s);
+              g.add(edge(midE[i], p, 0.036, M.sage, 0.08).mesh);
+            });
+
+            // 3. Right: Strict RSI (ascending spiral piercing old ceiling + growing gold meta-operator F0 -> F1 -> F2!)
+            const ceilR = box(2.55, 0.05, 2.15, tr(0x8a8376, 0.22)); ceilR.position.set(xs[2], 1.72, 0.15); ceilR.castShadow = false; g.add(ceilR);
+            const spPts = [];
+            for (let i = 0; i <= 24; i++) {
+              const u = i / 24;
+              const a = u * Math.PI * 3.4;
+              const rad = 0.88 - u * 0.22;
+              spPts.push(V(xs[2] + Math.cos(a) * rad, 0.36 + u * 2.68, 0.15 + Math.sin(a) * rad * 0.85));
+            }
+            const spR = tube(spPts, 0.048, M.y, 48); g.add(spR.mesh);
+            const fNodes = [
+              { pos: spPts[4],  sz: 0.24 },
+              { pos: spPts[13], sz: 0.34 },
+              { pos: spPts[23], sz: 0.46 },
+            ].map((n) => {
+              const b = box(n.sz, n.sz, n.sz, M.y); b.position.copy(n.pos); g.add(b); return b;
+            });
+            const orbR = pulse(0.13, "y"); g.add(orbR);
+
+            const banner = pill("一阶闭环 vs 进化筛选 vs 狭义二阶 RSI 的机制区别", null, null, 0.78); banner.position.set(0, 4.48, 0);
+            const h1 = pill("普通 Loop（算子 F 固定）", "par", null, 0.64); h1.position.set(xs[0], 3.55, 0);
+            const h2 = pill("进化 Evolution（外部筛选）", "sage", null, 0.64); h2.position.set(xs[1], 3.55, 0);
+            const h3 = pill("狭义 RSI（F_t 自身演进）", "key", null, 0.64); h3.position.set(xs[2], 3.55, 0);
+            const b1 = pill("循环收敛，撞固定上限", null, null, 0.58); b1.position.set(xs[0], 0.18, 2.38);
+            const b2 = pill("变异分叉 + 红色适应度滤网", null, null, 0.58); b2.position.set(xs[1], 0.18, 2.38);
+            const b3 = pill("元算子变大 → 顶破旧天花板", null, null, 0.58); b3.position.set(xs[2], 0.18, 2.38);
+            [banner, h1, h2, h3, b1, b2, b3].forEach((p) => g.add(p));
+
+            return {
+              g, dur: 9.8, cam: [0, 6.4, 15.6], tgt: [0, 1.45, 0.15],
+              up(t) {
+                [banner, h1, h2, h3, b1, b2, b3].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+                fNodes.forEach((b, i) => pop(b, ss(0.4 + i * 0.4, 0.8 + i * 0.4, t)));
+                if (t > 0.8) {
+                  const uL = ((t - 0.8) % 2.8) / 2.8;
+                  const uR = ((t - 0.8) % 3.4) / 3.4;
+                  orbL.visible = orbR.visible = true;
+                  orbL.position.copy(ringL.cv.getPoint(uL));
+                  orbR.position.copy(spR.cv.getPoint(ease(uR)));
+                } else orbL.visible = orbR.visible = false;
+              },
+            };
+          },
+
+          // 图 3: Frozen-base Elicitation Saturation vs Second-Order Compounding
+          "f-rsi-ceiling": ({ THREE, M, tr, pill, pop, box, pulse, tube, V, ss, ease }) => {
+            const g = new THREE.Group();
+            const plinth = box(11.4, 0.14, 4.2, M.tb); plinth.position.set(0, 0.07, 0.12); g.add(plinth);
+
+            // Translucent frozen-base ceiling plane at y = 2.02
+            const ceil = box(9.8, 0.05, 2.8, tr(0xd8402c, 0.20));
+            ceil.position.set(0, 2.02, 0.10); ceil.castShadow = false; g.add(ceil);
+            const ceilTag = pill("冻结基座能力天花板（Elicitation 上界）", "bad", null, 0.62);
+            ceilTag.position.set(-2.35, 2.38, -0.95);
+
+            // Blue curve (front): fast early gain (harness fixes 17% -> 53%), then flattens beneath ceiling!
+            const bluePts = [
+              V(-4.4, 0.45,  0.75),
+              V(-2.6, 1.38,  0.75),
+              V(-0.6, 1.78,  0.75),
+              V( 1.6, 1.90,  0.75),
+              V( 4.2, 1.92,  0.75),
+            ];
+            const blueCv = tube(bluePts, 0.058, M.par, 40); g.add(blueCv.mesh);
+
+            // Red overfitting / reward-hacking warning bar at far right of blue curve
+            const hackBar = box(0.62, 0.82, 0.52, M.bad);
+            hackBar.position.set(4.15, 0.55, 1.28); g.add(hackBar);
+            const hackTag = pill("固定题库过拟合 / Hacking", "bad", null, 0.56);
+            hackTag.position.set(3.85, 1.32, 1.48);
+
+            // Gold curve (back): slower start (modifying weights/meta-algo), then pierces ceiling!
+            const goldPts = [
+              V(-4.4, 0.45, -0.65),
+              V(-2.2, 0.82, -0.65),
+              V( 0.0, 1.48, -0.65),
+              V( 2.1, 2.48, -0.65),
+              V( 4.2, 3.55, -0.65),
+            ];
+            const goldCv = tube(goldPts, 0.062, M.y, 40); g.add(goldCv.mesh);
+
+            const orbB = pulse(0.13, "par"); g.add(orbB);
+            const orbG = pulse(0.14, "y");   g.add(orbG);
+
+            const tBlue = pill("多数「RSI」论文：脚手架榨干曲线", "par", null, 0.62); tBlue.position.set(-1.15, 1.32, 1.48);
+            const tGold = pill("狭义二阶 RSI：打破基座上限（尚无端到端实例）", "key", null, 0.62); tGold.position.set(2.35, 3.68, -0.65);
+
+            const banner = pill("为什么前几轮陡峭上涨 ≠ 智能爆炸？榨干曲线 vs 二阶复利", null, null, 0.78);
+            banner.position.set(0, 4.48, 0);
+            const foot = pill("横轴 = 迭代轮次 · 纵轴 = 开放任务真实泛化能力（非单测刷分）", null, null, 0.66);
+            foot.position.set(0, 0.16, 2.42);
+            [banner, foot, ceilTag, hackTag, tBlue, tGold].forEach((p) => g.add(p));
+
+            return {
+              g, dur: 10.2, cam: [0, 6.2, 15.2], tgt: [0, 1.55, 0.12],
+              up(t) {
+                [banner, foot, ceilTag, tBlue, tGold].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+                pop(hackBar, ss(1.4, 1.9, t));
+                pop(hackTag, ss(1.6, 2.1, t));
+                if (t > 0.8) {
+                  const u = ((t - 0.8) % 3.6) / 3.6;
+                  orbB.visible = orbG.visible = true;
+                  orbB.position.copy(blueCv.cv.getPoint(ease(u)));
+                  orbG.position.copy(goldCv.cv.getPoint(ease(u)));
+                } else orbB.visible = orbG.visible = false;
+              },
+            };
+          },
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

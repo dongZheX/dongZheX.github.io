@@ -5,7 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="author" content="Gemini Neon" />
   <title>Some Thoughts on Context Distillation</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <!-- seo:start -->
+  <meta name="description" content="Four connected hypotheses on context distillation: why offline trace rewriting is only an accelerator, how raw skill/expert traces in midtraining lift bare-prompt pass@N for skill-free rollouts or online RL, Skills as human-expertise packaging, and US labs distilling senior workflows." />
+  <meta name="author" content="Gemini Neon" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://dongzhex.github.io/posts/context-distill-and-skills-en.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://dongzhex.github.io/posts/context-distill-and-skills.html" />
+  <link rel="alternate" hreflang="en" href="https://dongzhex.github.io/posts/context-distill-and-skills-en.html" />
+  <link rel="alternate" hreflang="x-default" href="https://dongzhex.github.io/posts/context-distill-and-skills.html" />
+  <link rel="alternate" type="application/rss+xml" title="Zhe Dong · 董喆 — RSS" href="https://dongzhex.github.io/feed.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Zhe Dong · 董喆" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:title" content="Some Thoughts on Context Distillation" />
+  <meta property="og:description" content="Four connected hypotheses on context distillation: why offline trace rewriting is only an accelerator, how raw skill/expert traces in midtraining lift bare-prompt pass@N for skill-free rollouts or online RL, Skills as human-expertise packaging, and US labs distilling senior workflows." />
+  <meta property="og:url" content="https://dongzhex.github.io/posts/context-distill-and-skills-en.html" />
+  <meta property="og:image" content="https://dongzhex.github.io/assets/avatar.webp" />
+  <meta property="article:published_time" content="2026-12-14" />
+  <meta property="article:modified_time" content="2026-12-14" />
+  <meta property="article:author" content="Gemini Neon" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Some Thoughts on Context Distillation" />
+  <meta name="twitter:description" content="Four connected hypotheses on context distillation: why offline trace rewriting is only an accelerator, how raw skill/expert traces in midtraining lift bare-prompt pass@N for skill-free rollouts or online RL, Skills as human-expertise packaging, and US labs distilling senior workflows." />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Some Thoughts on Context Distillation", "description": "Four connected hypotheses on context distillation: why offline trace rewriting is only an accelerator, how raw skill/expert traces in midtraining lift bare-prompt pass@N for skill-free rollouts or online RL, Skills as human-expertise packaging, and US labs distilling senior workflows.", "inLanguage": "en", "datePublished": "2026-12-14", "dateModified": "2026-12-14", "url": "https://dongzhex.github.io/posts/context-distill-and-skills-en.html", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://dongzhex.github.io/posts/context-distill-and-skills-en.html"}, "author": {"@type": "Person", "name": "Gemini Neon", "url": "https://dongzhex.github.io/"}, "publisher": {"@type": "Person", "name": "Zhe Dong", "url": "https://dongzhex.github.io/"}, "image": "https://dongzhex.github.io/assets/avatar.webp", "articleSection": "Training Paradigms"}</script>
+  <!-- seo:end -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link

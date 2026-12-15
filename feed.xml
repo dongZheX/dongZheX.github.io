@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Zhe Dong · 董喆 — Blog</title>
+    <link>https://dongzhex.github.io/</link>
+    <atom:link href="https://dongzhex.github.io/feed.xml" rel="self" type="application/rss+xml" />
+    <description>Multimodal LLM, Coding Agents, RSI, Post-Training &amp; interactive technical essays.</description>
+    <language>zh-cn</language>
+    <lastBuildDate>Tue, 15 Dec 2026 12:00:00 +0000</lastBuildDate>
+    <item>
+      <title>Agent 开发学习手册：Agent 是怎么跑起来的</title>
+      <link>https://dongzhex.github.io/posts/agent-dev-handbook.html</link>
+      <guid isPermaLink="true">https://dongzhex.github.io/posts/agent-dev-handbook.html</guid>
+      <pubDate>Sun, 13 Dec 2026 12:00:00 +0000</pubDate>
+      <category>Agent 工程</category>
+      <description>20 章交互式原理读本，涵盖 Agent 循环、工具协议、MCP、上下文与缓存工程、多 Agent、评估与生产事件流。</description>
+    </item>
+    <item>
+      <title>递归自我改进（RSI）祛魅：起源、边界与 2024–2026 论文审稿</title>
+      <link>https://dongzhex.github.io/posts/rsi-demystified.html</link>
+      <guid isPermaLink="true">https://dongzhex.github.io/posts/rsi-demystified.html</guid>
+      <pubDate>Tue, 15 Dec 2026 12:00:00 +0000</pubDate>
+      <category>研究综述 · RSI 辨析</category>
+      <description>从 1965 年 I. J. Good 到 Schmidhuber 哥德尔机，拆清狭义/广义 RSI 与普通 Loop、进化的区别，并用交互式四象限全景图实名审阅涵盖 Hugging Face Daily Papers 至 2026.12 的 50 篇代表论文（含 ZGCM-1.5-27B、Waiting for Gödel、BaseRSI、Armil、RRSI、Hyperagents、HGM、SEAL 等）。 (English edition: https://dongzhex.github.io/posts/rsi-demystified-en.html)</description>
+    </item>
+    <item>
+      <title>LLM-DNA：只看黑盒输出，如何给大模型做「行为指纹」？</title>
+      <link>https://dongzhex.github.io/posts/llm-dna-fingerprinting.html</link>
+      <guid isPermaLink="true">https://dongzhex.github.io/posts/llm-dna-fingerprinting.html</guid>
+      <pubDate>Tue, 15 Dec 2026 12:00:00 +0000</pubDate>
+      <category>技术报告 · 模型指纹</category>
+      <description>68 个模型、11.3 万条脱敏记录、16 组探针（含 8 组无 CoT 探针）：拆解思维链谱系漂移、1–355 随机数条形码验真、差分 Tokenizer 探针与渲染 SVG 的 PCA 混杂陷阱。 (English edition: https://dongzhex.github.io/posts/llm-dna-fingerprinting-en.html)</description>
+    </item>
+    <item>
+      <title>Context-Distill 的一些思考</title>
+      <link>https://dongzhex.github.io/posts/context-distill-and-skills.html</link>
+      <guid isPermaLink="true">https://dongzhex.github.io/posts/context-distill-and-skills.html</guid>
+      <pubDate>Mon, 14 Dec 2026 12:00:00 +0000</pubDate>
+      <category>训练范式</category>
+      <description>四个串联起来的猜想：离线去痕改写只是提效手段，更本质的是用 Skill / 专家带跑拿到高质量产物与原始轨迹、进 Midtrain 抬高无 Skill pass@N 后再大规模 rollout 或 Online RL，以及 Skill 与高级 Expert 工作流的蒸馏竞赛。 (English edition: https://dongzhex.github.io/posts/context-distill-and-skills-en.html)</description>
+    </item>
+    <item>
+      <title>思维链能压到多短？</title>
+      <link>https://dongzhex.github.io/posts/cot-compression.html</link>
+      <guid isPermaLink="true">https://dongzhex.github.io/posts/cot-compression.html</guid>
+      <pubDate>Mon, 14 Dec 2026 12:00:00 +0000</pubDate>
+      <category>推理理论</category>
+      <description>聊四个问题：思维链改写为什么和预训练改写不同、小模型的“碎碎念”与权重更新、为什么 RL 更适合实时调整思维链风格，以及小模型把思维链写长是不是在变相堆算力。 (English edition: https://dongzhex.github.io/posts/cot-compression-en.html)</description>
+    </item>
+    <item>
+      <title>Know Jev: A System One Model</title>
+      <link>https://dongzhex.github.io/posts/know-jev.html</link>
+      <guid isPermaLink="true">https://dongzhex.github.io/posts/know-jev.html</guid>
+      <pubDate>Sun, 20 Sep 2026 12:00:00 +0000</pubDate>
+      <category>技术解读 · 模型剖析</category>
+      <description>拆解 TypeSafe AI 的 System One 模型 Jev：起源与演示、NanoJev / Laya / Qwen-RLCD 架构、Browse-use 实战、RLCD 校准与社区正反讨论。</description>
+    </item>
+    <item>
+      <title>BPB 真的跨 Tokenizer 不变吗？</title>
+      <link>https://dongzhex.github.io/posts/bpb-tokenizer-invariance.html</link>
+      <guid isPermaLink="true">https://dongzhex.github.io/posts/bpb-tokenizer-invariance.html</guid>
+      <pubDate>Mon, 22 Jun 2026 12:00:00 +0000</pubDate>
+      <category>评估与信息论</category>
+      <description>辨析 BPB 的双因子分解、完美模型不变性前提、粒度与容量的 U 形甜点区、one-best vs marginal Gap，并用 3D 图拆解滑窗、条件打分以及长文（LongPPL）与 Agent 轨迹（HE-SNR）计算方案。 (English edition: https://dongzhex.github.io/posts/bpb-tokenizer-invariance-en.html)</description>
+    </item>
+    <item>
+      <title>Vibe Reading：Coder 考古</title>
+      <link>https://dongzhex.github.io/posts/coder-archaeology.html</link>
+      <guid isPermaLink="true">https://dongzhex.github.io/posts/coder-archaeology.html</guid>
+      <pubDate>Tue, 19 May 2026 12:00:00 +0000</pubDate>
+      <category>论文综述 · 代码考古</category>
+      <description>2026-05 原稿复盘 Coding LLM 五年三段演进（单文件 → 多文件 → Agent 级，含 63 图解与 14 交互展板），2026-12 补充 Context Distillation（OPCD / SDPO / SWE-OPD）与 Harness 工程前沿。</description>
+    </item>
+    <item>
+      <title>DeepEyes-v2 - Thinking with Images</title>
+      <link>https://dongzhex.github.io/posts/deepeyes-v2.html</link>
+      <guid isPermaLink="true">https://dongzhex.github.io/posts/deepeyes-v2.html</guid>
+      <pubDate>Tue, 18 Nov 2025 12:00:00 +0000</pubDate>
+      <category>论文精读 · 视觉推理</category>
+      <description>从 OpenAI o3/o4-mini 的 Thinking with Images 切入，精读 DeepEyes (v1)、MMSearch-R1 与 DeepEyesV2（Code-Execution + 搜索工具冷启动、DAPO 与 RealX-Bench）。</description>
+    </item>
+    <item>
+      <title>Learning Dynamics of LLM Finetuning</title>
+      <link>https://dongzhex.github.io/posts/learning-dynamics.html</link>
+      <guid isPermaLink="true">https://dongzhex.github.io/posts/learning-dynamics.html</guid>
+      <pubDate>Tue, 13 May 2025 12:00:00 +0000</pubDate>
+      <category>论文精读 · 微调理论</category>
+      <description>精读 ICLR 2025 Outstanding Paper：用单步影响分解（A · K · G / NTK）解释 SFT 上拉幻觉与 DPO 负梯度挤压效应（Squeezing Effect）及完整推导。</description>
+    </item>
+    <item>
+      <title>Transformer &amp; GNN</title>
+      <link>https://dongzhex.github.io/posts/transformer-gnn.html</link>
+      <guid isPermaLink="true">https://dongzhex.github.io/posts/transformer-gnn.html</guid>
+      <pubDate>Fri, 08 Jul 2022 12:00:00 +0000</pubDate>
+      <category>论文综述 · 图网络</category>
+      <description>梳理 Transformer 与 GNN 的内在联系：Transformer in Aggregator、Transformer GNN、Transformer in Pooling，以及 ViT 与 ViG 在视觉问题上的对照。</description>
+    </item>
+    <item>
+      <title>Convolutional Networks on Graphs for Learning Molecular Fingerprints</title>
+      <link>https://dongzhex.github.io/posts/neural-fingerprints.html</link>
+      <guid isPermaLink="true">https://dongzhex.github.io/posts/neural-fingerprints.html</guid>
+      <pubDate>Thu, 25 Nov 2021 12:00:00 +0000</pubDate>
+      <category>论文精读 · 分子图</category>
+      <description>精读经典图卷积分子指纹论文：对比传统哈希分子指纹与可微 Neural Fingerprint 的编码流程、平滑哈希与实验分析。</description>
+    </item>
+    <item>
+      <title>目前看的 GNN 论文的一些总结</title>
+      <link>https://dongzhex.github.io/posts/gnn-papers-summary.html</link>
+      <guid isPermaLink="true">https://dongzhex.github.io/posts/gnn-papers-summary.html</guid>
+      <pubDate>Mon, 13 Apr 2020 12:00:00 +0000</pubDate>
+      <category>论文综述 · GNN</category>
+      <description>组会整理的图神经网络脉络笔记：发展历史、Basic Model、理论分析、效率优化、图池化 Pooling、实验与开放问题。</description>
+    </item>
+    <item>
+      <title>iSQRT-COV 中的矩阵反向传播</title>
+      <link>https://dongzhex.github.io/posts/isqrt-cov-backprop.html</link>
+      <guid isPermaLink="true">https://dongzhex.github.io/posts/isqrt-cov-backprop.html</guid>
+      <pubDate>Wed, 25 Mar 2020 12:00:00 +0000</pubDate>
+      <category>论文推导 · 矩阵反传</category>
+      <description>总结矩阵反向传播方法，并逐步推导协方差池化经典工作 iSQRT-COV（Newton-Schulz 迭代平方根）中的完整梯度公式。</description>
+    </item>
+  </channel>
+</rss>

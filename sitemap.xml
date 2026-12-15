@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://dongzhex.github.io/</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://dongzhex.github.io/posts/agent-dev-handbook.html</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://dongzhex.github.io/posts/rsi-demystified.html</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dongzhex.github.io/posts/rsi-demystified.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://dongzhex.github.io/posts/rsi-demystified-en.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dongzhex.github.io/posts/rsi-demystified.html" />
+  </url>
+  <url>
+    <loc>https://dongzhex.github.io/posts/rsi-demystified-en.html</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dongzhex.github.io/posts/rsi-demystified.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://dongzhex.github.io/posts/rsi-demystified-en.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dongzhex.github.io/posts/rsi-demystified.html" />
+  </url>
+  <url>
+    <loc>https://dongzhex.github.io/posts/llm-dna-fingerprinting.html</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dongzhex.github.io/posts/llm-dna-fingerprinting.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://dongzhex.github.io/posts/llm-dna-fingerprinting-en.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dongzhex.github.io/posts/llm-dna-fingerprinting.html" />
+  </url>
+  <url>
+    <loc>https://dongzhex.github.io/posts/llm-dna-fingerprinting-en.html</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dongzhex.github.io/posts/llm-dna-fingerprinting.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://dongzhex.github.io/posts/llm-dna-fingerprinting-en.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dongzhex.github.io/posts/llm-dna-fingerprinting.html" />
+  </url>
+  <url>
+    <loc>https://dongzhex.github.io/posts/context-distill-and-skills.html</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dongzhex.github.io/posts/context-distill-and-skills.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://dongzhex.github.io/posts/context-distill-and-skills-en.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dongzhex.github.io/posts/context-distill-and-skills.html" />
+  </url>
+  <url>
+    <loc>https://dongzhex.github.io/posts/context-distill-and-skills-en.html</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dongzhex.github.io/posts/context-distill-and-skills.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://dongzhex.github.io/posts/context-distill-and-skills-en.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dongzhex.github.io/posts/context-distill-and-skills.html" />
+  </url>
+  <url>
+    <loc>https://dongzhex.github.io/posts/cot-compression.html</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dongzhex.github.io/posts/cot-compression.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://dongzhex.github.io/posts/cot-compression-en.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dongzhex.github.io/posts/cot-compression.html" />
+  </url>
+  <url>
+    <loc>https://dongzhex.github.io/posts/cot-compression-en.html</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dongzhex.github.io/posts/cot-compression.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://dongzhex.github.io/posts/cot-compression-en.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dongzhex.github.io/posts/cot-compression.html" />
+  </url>
+  <url>
+    <loc>https://dongzhex.github.io/posts/know-jev.html</loc>
+    <lastmod>2026-09-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://dongzhex.github.io/posts/bpb-tokenizer-invariance.html</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dongzhex.github.io/posts/bpb-tokenizer-invariance.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://dongzhex.github.io/posts/bpb-tokenizer-invariance-en.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dongzhex.github.io/posts/bpb-tokenizer-invariance.html" />
+  </url>
+  <url>
+    <loc>https://dongzhex.github.io/posts/bpb-tokenizer-invariance-en.html</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dongzhex.github.io/posts/bpb-tokenizer-invariance.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://dongzhex.github.io/posts/bpb-tokenizer-invariance-en.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dongzhex.github.io/posts/bpb-tokenizer-invariance.html" />
+  </url>
+  <url>
+    <loc>https://dongzhex.github.io/posts/coder-archaeology.html</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://dongzhex.github.io/posts/deepeyes-v2.html</loc>
+    <lastmod>2025-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://dongzhex.github.io/posts/learning-dynamics.html</loc>
+    <lastmod>2025-05-13</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://dongzhex.github.io/posts/transformer-gnn.html</loc>
+    <lastmod>2022-07-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://dongzhex.github.io/posts/neural-fingerprints.html</loc>
+    <lastmod>2021-11-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://dongzhex.github.io/posts/gnn-papers-summary.html</loc>
+    <lastmod>2021-08-06</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://dongzhex.github.io/posts/isqrt-cov-backprop.html</loc>
+    <lastmod>2020-05-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+</urlset>

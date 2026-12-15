@@ -212,7 +212,10 @@
 /* Anthropic-Style Blog Cover Card standing upright on the Shelf */
 .blog-entry {
   width: 100%;
+  box-sizing: border-box;
   text-align: left;
+  text-decoration: none;
+  color: inherit;
   padding: 7px 8px 8px;
   border-radius: 6px;
   background: var(--paper);

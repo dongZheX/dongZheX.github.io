@@ -28,6 +28,29 @@ window.BLOG_POSTS = [
     file: "posts/agent-dev-handbook.html",
   },
   {
+    slug: "rsi-demystified",
+    date: "2026-12-15",
+    type: "html",
+    category: { zh: "研究综述 · RSI 辨析", en: "Research Essay · RSI" },
+    lang: "zh",
+    readTime: 10,
+    featured: false,
+    tone: "slate",
+    art: "rsi-spiral",
+    title: {
+      zh: "递归自我改进（RSI）祛魅：起源、边界与 2024–2026 论文审稿",
+      en: "Demystifying Recursive Self-Improvement (RSI): Origins, Boundaries & a 2024–2026 Paper Audit",
+    },
+    excerpt: {
+      zh: "从 1965 年 I. J. Good 到 Schmidhuber 哥德尔机，拆清狭义/广义 RSI 与普通 Loop、进化的区别，并用交互式四象限全景图实名审阅涵盖 Hugging Face Daily Papers 至 2026.12 的 50 篇代表论文（含 ZGCM-1.5-27B、Waiting for Gödel、BaseRSI、Armil、RRSI、Hyperagents、HGM、SEAL 等）。",
+      en: "From I. J. Good (1965) and Schmidhuber's Gödel Machine to an interactive 4-quadrant audit of 50 landmark & Hugging Face Daily Papers through Dec 2026 (ZGCM-1.5-27B, Waiting for Gödel, BaseRSI, Armil, RRSI, Hyperagents, HGM, SEAL).",
+    },
+    file: {
+      zh: "posts/rsi-demystified.html",
+      en: "posts/rsi-demystified-en.html",
+    },
+  },
+  {
     slug: "llm-dna-fingerprinting",
     date: "2026-12-15",
     type: "html",

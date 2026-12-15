@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="Zhe Dong" />
+  <title>Demystifying Recursive Self-Improvement (RSI): Origins, Boundaries &amp; a 2024–2026 Paper Audit</title>
+  <!-- seo:start -->
+  <meta name="description" content="From I. J. Good (1965) and Schmidhuber&#x27;s Gödel Machine to an interactive 4-quadrant audit of 50 landmark &amp; Hugging Face Daily Papers through Dec 2026 (ZGCM-1.5-27B, Waiting for Gödel, BaseRSI, Armil, RRSI, Hyperagents, HGM, SEAL)." />
+  <meta name="author" content="Zhe Dong" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://dongzhex.github.io/posts/rsi-demystified-en.html" />
+  <link rel="alternate" hreflang="zh-CN" href="https://dongzhex.github.io/posts/rsi-demystified.html" />
+  <link rel="alternate" hreflang="en" href="https://dongzhex.github.io/posts/rsi-demystified-en.html" />
+  <link rel="alternate" hreflang="x-default" href="https://dongzhex.github.io/posts/rsi-demystified.html" />
+  <link rel="alternate" type="application/rss+xml" title="Zhe Dong · 董喆 — RSS" href="https://dongzhex.github.io/feed.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Zhe Dong · 董喆" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:title" content="Demystifying Recursive Self-Improvement (RSI): Origins, Boundaries &amp; a 2024–2026 Paper Audit" />
+  <meta property="og:description" content="From I. J. Good (1965) and Schmidhuber&#x27;s Gödel Machine to an interactive 4-quadrant audit of 50 landmark &amp; Hugging Face Daily Papers through Dec 2026 (ZGCM-1.5-27B, Waiting for Gödel, BaseRSI, Armil, RRSI, Hyperagents, HGM, SEAL)." />
+  <meta property="og:url" content="https://dongzhex.github.io/posts/rsi-demystified-en.html" />
+  <meta property="og:image" content="https://dongzhex.github.io/assets/avatar.webp" />
+  <meta property="article:published_time" content="2026-12-15" />
+  <meta property="article:modified_time" content="2026-12-15" />
+  <meta property="article:author" content="Zhe Dong" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Demystifying Recursive Self-Improvement (RSI): Origins, Boundaries &amp; a 2024–2026 Paper Audit" />
+  <meta name="twitter:description" content="From I. J. Good (1965) and Schmidhuber&#x27;s Gödel Machine to an interactive 4-quadrant audit of 50 landmark &amp; Hugging Face Daily Papers through Dec 2026 (ZGCM-1.5-27B, Waiting for Gödel, BaseRSI, Armil, RRSI, Hyperagents, HGM, SEAL)." />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Demystifying Recursive Self-Improvement (RSI): Origins, Boundaries & a 2024–2026 Paper Audit", "description": "From I. J. Good (1965) and Schmidhuber's Gödel Machine to an interactive 4-quadrant audit of 50 landmark & Hugging Face Daily Papers through Dec 2026 (ZGCM-1.5-27B, Waiting for Gödel, BaseRSI, Armil, RRSI, Hyperagents, HGM, SEAL).", "inLanguage": "en", "datePublished": "2026-12-15", "dateModified": "2026-12-15", "url": "https://dongzhex.github.io/posts/rsi-demystified-en.html", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://dongzhex.github.io/posts/rsi-demystified-en.html"}, "author": {"@type": "Person", "name": "Zhe Dong", "url": "https://dongzhex.github.io/"}, "publisher": {"@type": "Person", "name": "Zhe Dong", "url": "https://dongzhex.github.io/"}, "image": "https://dongzhex.github.io/assets/avatar.webp", "articleSection": "Research Essay · RSI"}</script>
+  <!-- seo:end -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <link
+    href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" />
+  </noscript>
+  <style>
+    :root {
+      --bg: #faf7f0;
+      --pn: #f2ece0;
+      --surface: #f2ece0;
+      --card: #fcfaf5;
+      --ink: #1e1d1a;
+      --ink-soft: #4a463f;
+      --ink-muted: #7c7569;
+      --sl: #7c7569;
+      --ln: rgba(45, 39, 31, 0.14);
+      --line: rgba(45, 39, 31, 0.14);
+      --accent: #b84a2c;
+      --accent-soft: rgba(184, 74, 44, 0.09);
+      --sage: #3f6a4e;
+      --sage-soft: rgba(63, 106, 78, 0.1);
+      --y: #ffd84a;
+      --serif: "Cormorant Garamond", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    :root[data-theme="dark"] {
+      --bg: #161513;
+      --pn: #1f1d1a;
+      --surface: #1f1d1a;
+      --card: #24211e;
+      --ink: #eee9df;
+      --ink-soft: #bab3a6;
+      --ink-muted: #8a8376;
+      --sl: #8a8376;
+      --ln: rgba(240, 232, 218, 0.14);
+      --line: rgba(240, 232, 218, 0.14);
+      --accent: #df7451;
+      --accent-soft: rgba(223, 116, 81, 0.14);
+      --sage: #7fb892;
+      --sage-soft: rgba(127, 184, 146, 0.13);
+      --y: #ffd84a;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; min-width: 0; }
+    html { scroll-padding-top: 72px; overflow-x: clip; }
+    html.dz-embedded { scroll-padding-top: 24px; }
+    h2[id], h3[id], section[id] { scroll-margin-top: 72px; }
+    html.dz-embedded h2[id], html.dz-embedded h3[id], html.dz-embedded section[id] { scroll-margin-top: 24px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16.5px/1.8 var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+      transition: background-color 0.25s ease, color 0.2s ease;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: rgba(184, 74, 44, 0.35);
+      text-underline-offset: 3px;
+    }
+    a:hover { text-decoration-color: var(--accent); }
+    strong, b { font-weight: 600; color: var(--ink); }
+
+    .read-progress {
+      position: fixed; top: 0; left: 0; height: 2.5px; width: 0%;
+      background: var(--accent); z-index: 40; pointer-events: none;
+    }
+    .standalone-bar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 22px;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--ln);
+    }
+    html.dz-embedded .standalone-bar { display: none; }
+    .bar-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 30px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink-soft);
+      font: 500 11.5px/1 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .bar-pill:hover { color: var(--accent); border-color: var(--accent); }
+
+    .col {
+      max-width: 760px;
+      margin: 0 auto;
+      padding-left: max(20px, env(safe-area-inset-left, 0px));
+      padding-right: max(20px, env(safe-area-inset-right, 0px));
+    }
+
+    .masthead {
+      padding-top: clamp(32px, 5vw, 54px);
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--ln);
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-family: var(--serif);
+      font-size: clamp(32px, 4.8vw, 48px);
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: -0.015em;
+    }
+    .meta-strip {
+      display: flex; flex-wrap: wrap; gap: 6px 10px;
+      font: 400 13px/1.5 var(--mono); color: var(--sl);
+    }
+
+    .toc {
+      display: flex; flex-wrap: wrap; gap: 4px 6px;
+      margin: 16px 0 0; padding: 0;
+    }
+    .toc a {
+      flex: none; text-decoration: none;
+      font: 500 13px/1.2 var(--sans);
+      color: var(--sl);
+      padding: 5px 8px; border-radius: 5px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .toc a:hover { background: var(--pn); color: var(--ink); border-color: var(--ln); }
+
+    main { padding-top: 26px; }
+    h2 {
+      font-family: var(--serif);
+      font-size: clamp(24px, 3vw, 31px);
+      font-weight: 700;
+      line-height: 1.24;
+      margin: 54px 0 18px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--ln);
+    }
+    h3 {
+      font-family: var(--serif);
+      font-size: 21px;
+      font-weight: 700;
+      line-height: 1.32;
+      margin: 34px 0 12px;
+    }
+    p { margin: 0 0 1.12em; color: var(--ink); }
+    ul, ol { margin: 0 0 1.18em; padding-left: 1.35em; }
+    li { margin-bottom: 0.55em; color: var(--ink); }
+    code:not(pre code) {
+      font-family: var(--mono); font-size: 0.85em;
+      padding: 1.5px 6px; border-radius: 4px;
+      background: var(--pn); border: 1px solid var(--ln); color: var(--accent);
+    }
+
+    .math-block {
+      position: relative;
+      margin: 18px 0 22px;
+      padding: 14px 18px;
+      border-radius: 8px;
+      background: var(--pn);
+      border: 1px solid var(--ln);
+      overflow-x: auto;
+      text-align: center;
+    }
+    .katex { position: relative; }
+    .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 2px 0; margin: 0 !important; }
+
+    .note-box {
+      margin: 20px 0 24px;
+      padding: 14px 17px;
+      border-radius: 7px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-left: 3.5px solid var(--accent);
+      font-size: 14.8px;
+      line-height: 1.72;
+      color: var(--ink-soft);
+    }
+    .note-box.is-sage { border-left-color: var(--sage); background: var(--sage-soft); color: var(--ink); }
+    .note-box p:last-child { margin-bottom: 0; }
+
+    .timeline {
+      margin: 20px 0 26px;
+      padding-left: 18px;
+      border-left: 2px solid var(--ln);
+    }
+    .tl-item { position: relative; padding: 0 0 16px 14px; }
+    .tl-item:last-child { padding-bottom: 0; }
+    .tl-item::before {
+      content: ""; position: absolute; left: -24px; top: 8px;
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--card); border: 2px solid var(--accent);
+    }
+    .tl-year { font: 600 12.5px/1.3 var(--mono); color: var(--accent); margin-bottom: 3px; }
+    .tl-body { font-size: 14.8px; line-height: 1.68; color: var(--ink-soft); }
+    .tl-body strong { color: var(--ink); }
+
+    .table-wrap {
+      margin: 20px 0 24px;
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid var(--ln);
+      background: var(--card);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.4px; line-height: 1.54; font-variant-numeric: tabular-nums; }
+    th {
+      text-align: left; font-family: var(--mono); font-size: 11.2px;
+      background: var(--pn); padding: 10px 11px; border-bottom: 1px solid var(--ln);
+      color: var(--ink); white-space: nowrap;
+    }
+    td { padding: 9px 11px; border-bottom: 1px solid var(--ln); color: var(--ink-soft); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    .tag {
+      display: inline-block; padding: 2px 7px; border-radius: 4px;
+      font: 600 11px/1.35 var(--mono); white-space: nowrap;
+    }
+    .tag-close { background: var(--sage-soft); color: var(--sage); border: 1px solid color-mix(in srgb, var(--sage) 28%, transparent); }
+    .tag-mid { background: color-mix(in srgb, var(--y) 26%, transparent); color: var(--ink); border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); }
+    .tag-hype { background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); }
+
+    figure.dz3d-fig {
+      max-width: min(720px, calc(100% - 40px));
+      margin: 24px auto 28px !important;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    figure.dz3d-fig .cvw {
+      position: relative; width: 100%; aspect-ratio: 16 / 9.4;
+      background: var(--pn); border-bottom: 1px solid var(--ln);
+    }
+    @media (max-width: 640px) { figure.dz3d-fig .cvw { aspect-ratio: 4 / 3; } }
+    figure.dz3d-fig .cvw canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: block; touch-action: pan-y; cursor: grab;
+    }
+    figure.dz3d-fig .rp {
+      position: absolute; right: 10px; top: 10px; z-index: 4;
+      height: 28px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink);
+      font: 600 11.5px/1 var(--mono); cursor: pointer;
+    }
+    figure.dz3d-fig .rp:hover { border-color: var(--accent); color: var(--accent); }
+    figure.dz3d-fig figcaption {
+      margin: 0; padding: 12px 16px 14px;
+      font-size: 13.2px; line-height: 1.66; color: var(--sl);
+    }
+    figure.dz3d-fig figcaption b { color: var(--ink); }
+
+    .refs { padding-left: 1.35em; font-size: 14px; line-height: 1.68; }
+    .refs li { margin-bottom: 0.6em; color: var(--ink-soft); }
+    .refs span { color: var(--sl); display: inline; }
+    .ft {
+      color: var(--sl); font-size: 13.5px; line-height: 1.65;
+      border-top: 1px solid var(--ln); padding-top: 16px; margin: 44px 0 80px;
+    }
+
+
+    /* 4-Quadrant Strategic Landscape SVG & Filter */
+    :root {
+      --q1-dot: #3f6a4e;
+      --q2-dot: #3c6d96;
+      --q3-dot: #6b7b3e;
+      --q4-dot: #b84a2c;
+    }
+    :root[data-theme="dark"] {
+      --q1-dot: #7fb892;
+      --q2-dot: #7db4de;
+      --q3-dot: #b6c87a;
+      --q4-dot: #df7451;
+    }
+    figure.quad-fig {
+      max-width: min(940px, calc(100% - 24px));
+      margin: 26px auto 30px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .quad-stage {
+      padding: 12px 14px 6px;
+      background: var(--card);
+      border-bottom: 1px solid var(--ln);
+    }
+    .quad-svg { display: block; width: 100%; height: auto; }
+    .qf-q1 { fill: color-mix(in srgb, var(--sage) 10%, var(--bg)); }
+    .qf-q2 { fill: color-mix(in srgb, #4e7ea6 9%, var(--bg)); }
+    .qf-q3 { fill: color-mix(in srgb, #8c9a45 8%, var(--bg)); }
+    .qf-q4 { fill: color-mix(in srgb, var(--accent) 8%, var(--bg)); }
+    .qh-title { font: 700 12.5px/1.2 var(--sans); }
+    .qh-sub { font: 400 10.6px/1.2 var(--sans); fill: var(--sl); }
+    .qa-axis { font: 600 11.4px/1.2 var(--sans); fill: var(--ink-soft); }
+    .ql-txt { font: 500 11.2px/1.2 var(--sans); fill: var(--ink-soft); }
+    .qdot { cursor: pointer; outline: none; }
+    .qdot:focus { outline: none; }
+    .qdot:focus-visible .qdot-lbl { text-decoration: underline; }
+    .qdot-lbl { font: 500 10.6px/1.2 var(--sans); fill: var(--ink); transition: fill 0.12s ease; }
+    .qdot:hover .qdot-lbl, .qdot.is-active .qdot-lbl { font-weight: 700; fill: var(--accent); }
+    .qdot:hover .qdot-shape, .qdot.is-active .qdot-shape { transform-box: fill-box; transform-origin: center; transform: scale(1.32); }
+    .quad-inspector {
+      padding: 11px 16px;
+      background: var(--pn);
+      border-bottom: 1px solid var(--ln);
+      font: 400 13.4px/1.6 var(--sans);
+      color: var(--ink-soft);
+      min-height: 58px;
+    }
+    .quad-inspector strong { color: var(--ink); }
+    figure.quad-fig figcaption {
+      margin: 0; padding: 12px 16px 14px;
+      font-size: 13.2px; line-height: 1.66; color: var(--sl);
+    }
+    figure.quad-fig figcaption b { color: var(--ink); }
+
+    .audit-wide { max-width: min(940px, calc(100% - 24px)); margin: 22px auto 28px; }
+    .audit-tbl { min-width: 780px; table-layout: fixed; }
+    .audit-tbl td { overflow-wrap: anywhere; }
+    .qfilter-bar {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      margin: 18px 0 12px;
+    }
+    .qfilter-btn {
+      padding: 5px 11px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink-soft);
+      font: 500 12.2px/1.2 var(--sans); cursor: pointer;
+    }
+    .qfilter-btn:hover { border-color: var(--accent); color: var(--ink); }
+    .qfilter-btn.is-on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+    .qpill {
+      display: inline-block; padding: 1px 5px; border-radius: 3px;
+      font: 700 10.5px/1.3 var(--mono); margin-right: 4px; vertical-align: 1px;
+    }
+    .qpill-q1 { background: color-mix(in srgb, var(--q1-dot) 16%, transparent); color: var(--q1-dot); }
+    .qpill-q2 { background: color-mix(in srgb, var(--q2-dot) 16%, transparent); color: var(--q2-dot); }
+    .qpill-q3 { background: color-mix(in srgb, var(--q3-dot) 18%, transparent); color: var(--q3-dot); }
+    .qpill-q4 { background: color-mix(in srgb, var(--q4-dot) 16%, transparent); color: var(--q4-dot); }
+
+    @media (max-width: 740px) {
+      body { font-size: 15.5px; }
+      .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; display: inline-block; vertical-align: middle; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="read-progress" id="read-progress" aria-hidden="true"></div>
+
+  <div class="standalone-bar">
+    <a class="bar-pill" href="../">← Back to Desk</a>
+    <div style="display:flex;gap:8px;align-items:center">
+      <a class="bar-pill" href="rsi-demystified.html" title="阅读中文版">中文</a>
+      <button class="bar-pill" id="btn-standalone-theme" type="button" title="Toggle theme">☀</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="col">
+      <div class="masthead">
+        <h1>Demystifying Recursive Self-Improvement (RSI): Origins, Boundaries &amp; a 2024–2026 Paper Audit</h1>
+        <div class="meta-strip">
+          <span>2026-12-15</span>
+          <span>·</span>
+          <span>Conceptual Archaeology · Loop vs. Evolution · 50-Paper 4-Quadrant Audit (incl. HF Daily Papers through Dec 2026)</span>
+        </div>
+        <nav class="toc" aria-label="Contents">
+          <a href="#s-origin">Origins</a>
+          <a href="#s-def">Strict vs. Broad RSI</a>
+          <a href="#s-diff">vs. Loops &amp; Evolution</a>
+          <a href="#s-hype">Why the Hype</a>
+          <a href="#s-audit">50-Paper Audit</a>
+          <a href="#s-ref">References</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="col">
+      <p>Over the past two years, <strong>Recursive Self-Improvement (RSI)</strong> has become one of the most heavily inflated terms in AI papers and pitch decks. The ICLR 2026 RSI Workshop drew over a hundred submissions, and preprints sporting "Recursive Self-Improvement" in the title drop on arXiv every week. Yet open the methodology section and many of these systems amount to a frozen LLM rewriting a few lines of its prompt, adding a tool, or running two rounds of self-distillation against a fixed benchmark.</p>
+
+      <div class="note-box">
+        <p><strong>Bottom line:</strong> strict RSI requires a system to modify <strong>the improvement mechanism itself</strong> ($F_t \to F_{t+1}$) so that improvement efficiency compounds at second order. Measured against that bar, most 2024–2026 "RSI" agent papers perform <strong>harness elicitation on top of frozen weights</strong> or <strong>evolutionary program search under fixed evaluators</strong>. Several are genuinely impressive engineering results, yet they remain separated from I. J. Good's 1965 "intelligence explosion" by three hard walls: weight updates, verifier ceilings, and physical compute.</p>
+      </div>
+
+      <!-- 1 -->
+      <h2 id="s-origin">1. Where Did RSI Actually Come From?</h2>
+      <p>The underlying logic and the exact phrase arrived nearly thirty-five years apart:</p>
+
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-year">1965 · Conceptual Origin: I. J. Good</div>
+          <div class="tl-body">British mathematician <strong>I. J. Good</strong> (Alan Turing's colleague at Bletchley Park) published <em>Speculations Concerning the First Ultraintelligent Machine</em> (1965/1966). He never used the exact phrase "recursive self-improvement," but framed the logic cleanly: since designing machines is itself an intellectual activity, an ultraintelligent machine could design even better machines, triggering an <strong>"intelligence explosion."</strong></div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-year">1987 &amp; 2003 · Algorithmic Formalization: Jürgen Schmidhuber</div>
+          <div class="tl-body">Schmidhuber turned the idea into formal computer science: his 1987 diploma thesis (<em>Evolutionary Principles in Self-Referential Learning</em>) introduced the meta-meta-meta-learning hook, culminating in the 2003 <strong>Gödel Machine</strong> (<code>arXiv:cs/0309048</code>)—a self-referential solver permitted to rewrite any part of its own code <strong>only after its proof searcher formally proves</strong> the rewrite increases expected utility.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-year">1996 &amp; 2001 · Term Popularization: Eliezer Yudkowsky</div>
+          <div class="tl-body">The explicit terms <strong>"Recursive Self-Improvement (RSI)"</strong> and <strong>"Seed AI"</strong> were cemented by Eliezer Yudkowsky—first in his 1996 essay <em>Staring into the Singularity</em>, and formally in <em>Creating Friendly AI 1.0</em> (2001), which cast RSI as a Seed AI rewriting its own cognitive source code to trigger fast takeoff and highlighted the resulting alignment problem.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-year">2015 · Software Taxonomy: Roman Yampolskiy</div>
+          <div class="tl-body">In <em>From Seed AI to Technological Singularity via Recursively Self-Improving Software</em> (<code>arXiv:1502.06512</code>), Yampolskiy formalized a taxonomy separating hyperparameter self-tuning, source-code rewriting, and autogenous intelligence while cataloging halting, complexity, and control limits.</div>
+        </div>
+      </div>
+
+      <!-- 2 -->
+      <h2 id="s-def">2. Strict vs. Broad RSI: Where Is the Real Line?</h2>
+      <ul>
+        <li><strong>Strict (Second-Order) RSI:</strong> system $M_t$ does not merely improve task outputs or local memory; it rewrites <strong>the improvement operator $F_t$ itself</strong> (learning algorithm, weight-update rule, architecture, or meta-optimizer) so that $(M_{t+1}, F_{t+1})$ becomes strictly better at generating future improvements without human engineers stepping in to swap architectures, write new benchmarks, or hand-craft new rewards.</li>
+        <li><strong>Broad (Weak) RSI:</strong> any closed loop that feeds model-generated artifacts (trajectories, code, prompts, workflows) back into the system to lift benchmark scores across iterations.</li>
+      </ul>
+
+      <div class="math-block">
+        $$\text{First-order loop: } M_{t+1} = F_{\text{fixed}}(M_t) \qquad \text{vs.} \qquad \text{Strict RSI: } (M_{t+1},\, F_{t+1}) = F_t(M_t,\, F_t)$$
+      </div>
+
+      <p>Four concrete acid tests separate genuine RSI from relabeled iteration: (1) <strong>Modification depth</strong> (prompt vs. Python harness vs. meta-improver vs. weights &amp; training algorithm); (2) <strong>Second-order gain</strong> (does $M_{t+1}$ actually invent better improvements than $M_t$?); (3) <strong>Verifier anchoring</strong> (is the evaluator a fixed human test suite prone to overfitting/hacking?); and (4) <strong>Ceiling behavior</strong> (saturating beneath a frozen base model vs. lifting the capability frontier).</p>
+    </div>
+
+    <figure class="dz3d-fig" id="f-rsi-layers">
+      <div class="cvw"><canvas aria-label="Four-layer self-modification stack in 3D: L1 Prompt/Memory, L2 Harness/Meta-Code, L3 Weights/Self-Edits, L4 Learning Algorithms & Hardware"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Fig 1 (Four Depths of Self-Modification, interactive 3D)</b> — Most frozen-base "RSI" agent papers operate in L1–L2 without touching model weights. Expanding the capability ceiling requires reaching L3 (persistent weight updates) and L4 (learning algorithms, architecture, and physical compute). (Drag to orbit)</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 3 -->
+      <h2 id="s-diff">3. How RSI Differs from Ordinary Loops and Evolution</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>Ordinary Loop (Self-Play / Self-Distill)</th>
+              <th>Evolution (Genetic / Archive Search)</th>
+              <th>Strict RSI (Self-Referential 2nd-Order)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Examples</strong></td>
+              <td>AlphaZero, STaR, Iterative DPO, Absolute Zero (AZR)</td>
+              <td>FunSearch, AlphaEvolve, Darwin Gödel Machine (DGM)</td>
+              <td>Gödel Machine (theory), Hyperagents (code-layer step)</td>
+            </tr>
+            <tr>
+              <td><strong>Operator $F$</strong></td>
+              <td><strong>Fixed</strong> (MCTS / RLVR / reflection template)</td>
+              <td><strong>Semi-fixed</strong> (mutation &amp; external fitness selection)</td>
+              <td><strong>Self-modifiable</strong> ($F_t$ itself is inside the edit scope)</td>
+            </tr>
+            <tr>
+              <td><strong>Mechanism</strong></td>
+              <td>Converges under a fixed update rule</td>
+              <td>Population diversity + trial mutations + <strong>external sieve</strong></td>
+              <td><strong>Goal-directed redesign</strong> via self-diagnosis or proof</td>
+            </tr>
+            <tr>
+              <td><strong>Trajectory</strong></td>
+              <td>Diminishing returns approaching a fixed optimum</td>
+              <td>Escapes local optima via archives; bounded by evaluator</td>
+              <td>Breaks prior operator ceiling until hitting physical limits</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><strong>Why AlphaZero and Absolute Zero (<code>2505.03335</code>) aren't strict RSI:</strong> AZR is a remarkable zero-data RLVR self-play loop that proposes its own reasoning problems, verifies them in a code sandbox, and updates its own weights. Yet its RL algorithm, architecture, and verification sandbox remain fixed human-written operators. It masters a fixed arena rather than rewriting the training algorithm itself.</p>
+      <p><strong>Why Evolution isn't strict RSI:</strong> Darwinian evolution relies on blind or heuristic mutations filtered by an external fitness landscape. Genomes do not inspect their own source code to intentionally redesign their replication engine. Even Sakana AI's <strong>Darwin Gödel Machine (DGM)</strong> explicitly acknowledges this in its name—substituting an evolutionary archive for the intractable formal proofs of Schmidhuber's Gödel Machine.</p>
+    </div>
+
+    <figure class="dz3d-fig" id="f-rsi-triad">
+      <div class="cvw"><canvas aria-label="3D geometric comparison of Ordinary Loop vs Evolution vs Strict Second-Order RSI"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Fig 2 (Loop vs. Evolution vs. Strict RSI, interactive 3D)</b> — Left: fixed-operator loops converge beneath a static ceiling. Center: evolution branches candidates through a fixed crimson fitness sieve. Right: strict RSI scales the gold meta-operator itself ($F_0 \to F_1 \to F_2$), piercing the prior boundary.</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 4 -->
+      <h2 id="s-hype">4. Why Everything Gets Packaged as "RSI"</h2>
+      <p>Three forces drive the buzzword inflation: (1) <strong>narrative premium</strong> ("Recursive Self-Improvement" attracts orders of magnitude more attention than "automated harness search"); (2) <strong>visual illusion of coding agents</strong> (watching an LLM emit a git diff to its own <code>agent.py</code> looks like self-rewriting AI, even when every parameter of the underlying model stays untouched); and (3) <strong>confusing elicitation with emergence</strong> (fixing a crude initial harness jumps SWE-bench scores from 17% to 53%, mimicking takeoff while merely unlocking latent capacity already sitting in the frozen model).</p>
+      <p>Leading researchers highlight complementary walls: <strong>François Chollet</strong> calls current loops <em>bounded self-refinement</em> against static evaluators rather than generalized skill-acquisition efficiency; <strong>Yann LeCun</strong> argues autoregressive loops without causal world models form a textual echo chamber; <strong>Jürgen Schmidhuber</strong> emphasizes that software-only loops hit physical silicon and energy walls unless machines can redesign their own hardware; and <strong>Roman Yampolskiy</strong> warns of the industry's double standard—hyping imminent RSI for valuation while claiming light guardrails can safely contain genuine recursive self-modification.</p>
+    </div>
+
+    <figure class="dz3d-fig" id="f-rsi-ceiling">
+      <div class="cvw"><canvas aria-label="3D comparison of frozen-base elicitation saturation curve with overfitting risk vs hypothetical second-order RSI curve"></canvas><button class="rp" type="button">Replay</button></div>
+      <figcaption><b>Fig 3 (Elicitation Saturation vs. Second-Order Compounding, interactive 3D)</b> — Blue: most "RSI" papers gain rapidly in early rounds by fixing harness flaws, then flatten beneath the frozen-model ceiling while risking benchmark overfitting / reward hacking (red bar). Gold: true second-order compounding breaks past the base ceiling—still unrealized end-to-end.</figcaption>
+    </figure>
+
+    <div class="col">
+      <!-- 5 -->
+      <h2 id="s-audit">5. Four-Quadrant Landscape &amp; 50-Paper Audit (Through Dec 2026)</h2>
+      <p>By December 2026, over 100 papers on Hugging Face Daily Papers carried "RSI," "Recursive Self-Improvement," or "Gödel" in their titles, most published between July and December 2026. Plotting 50 representative works (classic anchors, ICLR 2026 RSI Orals, and high-signal HF Daily Papers) by <strong>Modification Depth (X: frozen prompts/code → weights &amp; execution kernels)</strong> against <strong>Order of Recursion (Y: fixed 1st-order loop → 2nd-order rewriting the improver)</strong> shows where the field actually sits:</p>
+    </div>
+
+    <figure class="quad-fig" id="f-rsi-quadrant">
+      <div class="quad-stage"><svg viewBox="0 0 980 680" class="quad-svg" role="img" aria-label="RSI 50-Paper 4-Quadrant Map">
+  <rect x="76" y="54" width="441.0" height="284.0" class="qf-q2"/>
+  <rect x="517.0" y="54" width="441.0" height="284.0" class="qf-q1"/>
+  <rect x="76" y="338.0" width="441.0" height="284.0" class="qf-q4"/>
+  <rect x="517.0" y="338.0" width="441.0" height="284.0" class="qf-q3"/>
+  <rect x="76" y="54" width="882" height="568" rx="6" fill="none" stroke="var(--ln)" stroke-width="1.2"/>
+  <line x1="517.0" y1="54" x2="517.0" y2="622" stroke="var(--ink-muted)" stroke-opacity="0.42" stroke-width="1.2" stroke-dasharray="5 5"/>
+  <line x1="76" y1="338.0" x2="958" y2="338.0" stroke="var(--ink-muted)" stroke-opacity="0.42" stroke-width="1.2" stroke-dasharray="5 5"/>
+
+  <text x="90" y="74" class="qh-title" fill="var(--q2-dot)">Q2 · Harness / Meta-Code RSI (16 · Paper Boom)</text>
+  <text x="90" y="89" class="qh-sub">Rewrites own code/meta-agent, base weights frozen</text>
+  <text x="944" y="74" class="qh-title" fill="var(--q1-dot)" text-anchor="end">Q1 · Strict RSI Frontier (13 · Sparsest)</text>
+  <text x="944" y="89" class="qh-sub" text-anchor="end">Updates weights/stack + rewrites how it improves</text>
+  <text x="90" y="598" class="qh-title" fill="var(--q4-dot)">Q4 · Prompt / Memory / Answer Loops (8 · Hype)</text>
+  <text x="90" y="612" class="qh-sub">Frozen weights or test-time answer refinement</text>
+  <text x="944" y="598" class="qh-title" fill="var(--q3-dot)" text-anchor="end">Q3 · Weight Self-Training Loops (13 · Industrial)</text>
+  <text x="944" y="612" class="qh-sub" text-anchor="end">Real weight updates (often 0 human data), fixed RL/SFT</text>
+
+  <text x="517.0" y="654" text-anchor="middle" class="qa-axis">Modification Depth → (Left: Frozen Base Prompts/Code | Right: Weights & Execution Kernels)</text>
+  <text x="26" y="338.0" text-anchor="middle" class="qa-axis" transform="rotate(-90 26 338.0)">Order of Recursion → (Bottom: 1st-Order Fixed Loop | Top: 2nd-Order Rewrites Improver)</text>
+
+  <g transform="translate(76, 27)">
+    <circle cx="8" cy="0" r="5" fill="var(--sage)" stroke="var(--card)" stroke-width="1.4"/>
+    <text x="19" y="4" class="ql-txt">Updates weights/stack</text>
+    <circle cx="188" cy="0" r="4.8" fill="var(--card)" stroke="#4e7ea6" stroke-width="2.1"/>
+    <text x="199" y="4" class="ql-txt">Frozen base weights</text>
+    <polygon points="386,-6 392,0 386,6 380,0" fill="var(--card)" stroke="var(--sage)" stroke-width="2"/>
+    <text x="398" y="4" class="ql-txt">Theory / Eval / Audit Anchor</text>
+  </g>
+
+  <g class="qdot" data-pid="godel_m" tabindex="0" role="button" aria-label="Gödel Machine (03, Theory)"><circle cx="905.1" cy="116.5" r="13" fill="transparent"/><polygon class="qdot-shape" points="905.1,108.9 907.4,114.2 912.7,116.5 907.4,118.8 905.1,124.1 902.8,118.8 897.5,116.5 902.8,114.2" fill="#e6b800" stroke="var(--ink)" stroke-width="1.35"/><text class="qdot-lbl" x="891.1" y="120.5" text-anchor="end">Gödel Machine (03, Theory)</text></g><g class="qdot" data-pid="seal" tabindex="0" role="button" aria-label="SEAL (25, MIT)"><circle cx="878.6" cy="149.4" r="13" fill="transparent"/><circle class="qdot-shape" cx="878.6" cy="149.4" r="5.2" fill="var(--q1-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="867.6" y="153.4" text-anchor="end">SEAL (25, MIT)</text></g><g class="qdot" data-pid="basersi" tabindex="0" role="button" aria-label="BaseRSI (26, CUHK-SZ)"><circle cx="905.1" cy="182.4" r="13" fill="transparent"/><circle class="qdot-shape" cx="905.1" cy="182.4" r="5.2" fill="var(--q1-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="894.1" y="186.4" text-anchor="end">BaseRSI (26, CUHK-SZ)</text></g><g class="qdot" data-pid="armil" tabindex="0" role="button" aria-label="Armil (26, Infra VRSI)"><circle cx="913.9" cy="215.3" r="13" fill="transparent"/><circle class="qdot-shape" cx="913.9" cy="215.3" r="5.2" fill="var(--q1-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="902.9" y="219.3" text-anchor="end">Armil (26, Infra VRSI)</text></g><g class="qdot" data-pid="ptbench" tabindex="0" role="button" aria-label="PostTrainBench (26, Eval)"><circle cx="887.4" cy="248.3" r="13" fill="transparent"/><polygon class="qdot-shape" points="887.4,241.8 893.9,248.3 887.4,254.8 880.9,248.3" fill="var(--card)" stroke="var(--q1-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="873.4" y="252.3" text-anchor="end">PostTrainBench (26, Eval)</text></g><g class="qdot" data-pid="rsiexam" tabindex="0" role="button" aria-label="RSI-Exam 1.0 (26, Eval)"><circle cx="905.1" cy="281.2" r="13" fill="transparent"/><polygon class="qdot-shape" points="905.1,274.7 911.6,281.2 905.1,287.7 898.6,281.2" fill="var(--card)" stroke="var(--q1-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="891.1" y="285.2" text-anchor="end">RSI-Exam 1.0 (26, Eval)</text></g><g class="qdot" data-pid="sia" tabindex="0" role="button" aria-label="SIA (26, Harness+Weights)"><circle cx="543.5" cy="139.2" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="139.2" r="5.2" fill="var(--q1-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="143.2" text-anchor="start">SIA (26, Harness+Weights)</text></g><g class="qdot" data-pid="memrsi" tabindex="0" role="button" aria-label="MemRSI (26, Meta)"><circle cx="543.5" cy="176.1" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="176.1" r="5.2" fill="var(--q1-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="180.1" text-anchor="start">MemRSI (26, Meta)</text></g><g class="qdot" data-pid="coevo" tabindex="0" role="button" aria-label="CoEvo-RSI (26, Co-Evo)"><circle cx="543.5" cy="213.0" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="213.0" r="5.2" fill="var(--q1-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="217.0" text-anchor="start">CoEvo-RSI (26, Co-Evo)</text></g><g class="qdot" data-pid="metarew" tabindex="0" role="button" aria-label="Meta-Rewarding (24, Meta)"><circle cx="543.5" cy="250.0" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="250.0" r="5.2" fill="var(--q1-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="254.0" text-anchor="start">Meta-Rewarding (24, Meta)</text></g><g class="qdot" data-pid="mass" tabindex="0" role="button" aria-label="MASS (26, Berkeley/Sakana)"><circle cx="543.5" cy="286.9" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="286.9" r="5.2" fill="var(--q1-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="290.9" text-anchor="start">MASS (26, Berkeley/Sakana)</text></g><g class="qdot" data-pid="alphaev" tabindex="0" role="button" aria-label="AlphaEvolve (25, Indirect)"><circle cx="543.5" cy="321.0" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="321.0" r="5.2" fill="var(--q1-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="325.0" text-anchor="start">AlphaEvolve (25, Indirect)</text></g><g class="qdot" data-pid="rsicomp" tabindex="0" role="button" aria-label="RSI-Compass (26, Eval)"><circle cx="887.4" cy="314.1" r="13" fill="transparent"/><polygon class="qdot-shape" points="887.4,307.6 893.9,314.1 887.4,320.6 880.9,314.1" fill="var(--card)" stroke="var(--q1-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="873.4" y="318.1" text-anchor="end">RSI-Compass (26, Eval)</text></g><g class="qdot" data-pid="waitgodel" tabindex="0" role="button" aria-label="Waiting for Gödel (26, Audit)"><circle cx="490.5" cy="114.2" r="13" fill="transparent"/><polygon class="qdot-shape" points="490.5,107.7 497.0,114.2 490.5,120.7 484.0,114.2" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="476.5" y="118.2" text-anchor="end">Waiting for Gödel (26, Audit)</text></g><g class="qdot" data-pid="hyper" tabindex="0" role="button" aria-label="Hyperagents / DGM-H (26)"><circle cx="481.7" cy="143.7" r="13" fill="transparent"/><circle class="qdot-shape" cx="481.7" cy="143.7" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="471.7" y="147.7" text-anchor="end">Hyperagents / DGM-H (26)</text></g><g class="qdot" data-pid="hgm" tabindex="0" role="button" aria-label="HGM (25, Schmidhuber)"><circle cx="472.9" cy="173.3" r="13" fill="transparent"/><circle class="qdot-shape" cx="472.9" cy="173.3" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="462.9" y="177.3" text-anchor="end">HGM (25, Schmidhuber)</text></g><g class="qdot" data-pid="elite" tabindex="0" role="button" aria-label="ELITE (26, Schmidhuber)"><circle cx="464.1" cy="202.8" r="13" fill="transparent"/><circle class="qdot-shape" cx="464.1" cy="202.8" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="454.1" y="206.8" text-anchor="end">ELITE (26, Schmidhuber)</text></g><g class="qdot" data-pid="rrsi" tabindex="0" role="button" aria-label="RRSI (26, Google 164↑)"><circle cx="481.7" cy="232.4" r="13" fill="transparent"/><circle class="qdot-shape" cx="481.7" cy="232.4" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="471.7" y="236.4" text-anchor="end">RRSI (26, Google 164↑)</text></g><g class="qdot" data-pid="dreamrsi" tabindex="0" role="button" aria-label="Dream-RSI (26, Google)"><circle cx="472.9" cy="261.9" r="13" fill="transparent"/><circle class="qdot-shape" cx="472.9" cy="261.9" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="462.9" y="265.9" text-anchor="end">Dream-RSI (26, Google)</text></g><g class="qdot" data-pid="harness2" tabindex="0" role="button" aria-label="Harness² (26, Google)"><circle cx="464.1" cy="291.4" r="13" fill="transparent"/><circle class="qdot-shape" cx="464.1" cy="291.4" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="454.1" y="295.4" text-anchor="end">Harness² (26, Google)</text></g><g class="qdot" data-pid="sim_google" tabindex="0" role="button" aria-label="SIM (26, Google)"><circle cx="455.3" cy="321.0" r="13" fill="transparent"/><circle class="qdot-shape" cx="455.3" cy="321.0" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="445.3" y="325.0" text-anchor="end">SIM (26, Google)</text></g><g class="qdot" data-pid="mgm" tabindex="0" role="button" aria-label="MGM (26, Mendel Gödel)"><circle cx="111.3" cy="114.2" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="114.2" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="118.2" text-anchor="start">MGM (26, Mendel Gödel)</text></g><g class="qdot" data-pid="solpi" tabindex="0" role="button" aria-label="SoL-Pi (26, NVIDIA 89↑)"><circle cx="111.3" cy="143.7" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="143.7" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="147.7" text-anchor="start">SoL-Pi (26, NVIDIA 89↑)</text></g><g class="qdot" data-pid="aide2" tabindex="0" role="button" aria-label="AIDE² (26, Weco)"><circle cx="111.3" cy="173.3" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="173.3" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="177.3" text-anchor="start">AIDE² (26, Weco)</text></g><g class="qdot" data-pid="stop" tabindex="0" role="button" aria-label="STOP (23)"><circle cx="111.3" cy="202.8" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="202.8" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="206.8" text-anchor="start">STOP (23)</text></g><g class="qdot" data-pid="dgm" tabindex="0" role="button" aria-label="DGM (25, Sakana)"><circle cx="111.3" cy="232.4" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="232.4" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="236.4" text-anchor="start">DGM (25, Sakana)</text></g><g class="qdot" data-pid="sica" tabindex="0" role="button" aria-label="SICA (25)"><circle cx="111.3" cy="261.9" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="261.9" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="265.9" text-anchor="start">SICA (25)</text></g><g class="qdot" data-pid="adas" tabindex="0" role="button" aria-label="ADAS (24)"><circle cx="111.3" cy="291.4" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="291.4" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="295.4" text-anchor="start">ADAS (24)</text></g><g class="qdot" data-pid="godel_a" tabindex="0" role="button" aria-label="Gödel Agent (24)"><circle cx="111.3" cy="321.0" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="321.0" r="5.0" fill="var(--card)" stroke="var(--q2-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="325.0" text-anchor="start">Gödel Agent (24)</text></g><g class="qdot" data-pid="zgcm15" tabindex="0" role="button" aria-label="ZGCM-1.5-27B (26, 57↑)"><circle cx="905.1" cy="363.6" r="13" fill="transparent"/><circle class="qdot-shape" cx="905.1" cy="363.6" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="894.1" y="367.6" text-anchor="end">ZGCM-1.5-27B (26, 57↑)</text></g><g class="qdot" data-pid="frontis" tabindex="0" role="button" aria-label="Frontis-MA1 (26, 147↑)"><circle cx="887.4" cy="397.6" r="13" fill="transparent"/><circle class="qdot-shape" cx="887.4" cy="397.6" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="876.4" y="401.6" text-anchor="end">Frontis-MA1 (26, 147↑)</text></g><g class="qdot" data-pid="agent0" tabindex="0" role="button" aria-label="Agent0 (25, ICLR26 Oral)"><circle cx="905.1" cy="431.7" r="13" fill="transparent"/><circle class="qdot-shape" cx="905.1" cy="431.7" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="894.1" y="435.7" text-anchor="end">Agent0 (25, ICLR26 Oral)</text></g><g class="qdot" data-pid="termrsi" tabindex="0" role="button" aria-label="Terminal-RSI (26, Tencent)"><circle cx="887.4" cy="465.8" r="13" fill="transparent"/><circle class="qdot-shape" cx="887.4" cy="465.8" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="876.4" y="469.8" text-anchor="end">Terminal-RSI (26, Tencent)</text></g><g class="qdot" data-pid="spice" tabindex="0" role="button" aria-label="SPICE (25, Meta)"><circle cx="905.1" cy="499.9" r="13" fill="transparent"/><circle class="qdot-shape" cx="905.1" cy="499.9" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="894.1" y="503.9" text-anchor="end">SPICE (25, Meta)</text></g><g class="qdot" data-pid="azr" tabindex="0" role="button" aria-label="Absolute Zero / AZR (25)"><circle cx="905.1" cy="534.0" r="13" fill="transparent"/><circle class="qdot-shape" cx="905.1" cy="534.0" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="894.1" y="538.0" text-anchor="end">Absolute Zero / AZR (25)</text></g><g class="qdot" data-pid="arsi" tabindex="0" role="button" aria-label="A-RSI (26, Xiaomi 71↑)"><circle cx="887.4" cy="565.2" r="13" fill="transparent"/><circle class="qdot-shape" cx="887.4" cy="565.2" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="876.4" y="569.2" text-anchor="end">A-RSI (26, Xiaomi 71↑)</text></g><g class="qdot" data-pid="selfrew" tabindex="0" role="button" aria-label="Self-Rewarding (24, Meta)"><circle cx="543.5" cy="363.6" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="363.6" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="367.6" text-anchor="start">Self-Rewarding (24, Meta)</text></g><g class="qdot" data-pid="neohorse" tabindex="0" role="button" aria-label="NeoHorse-1 (26, 70↑)"><circle cx="543.5" cy="403.3" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="403.3" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="407.3" text-anchor="start">NeoHorse-1 (26, 70↑)</text></g><g class="qdot" data-pid="selfchal" tabindex="0" role="button" aria-label="Self-Challenging (25)"><circle cx="543.5" cy="443.1" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="443.1" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="447.1" text-anchor="start">Self-Challenging (25)</text></g><g class="qdot" data-pid="rzero" tabindex="0" role="button" aria-label="R-Zero (25)"><circle cx="543.5" cy="482.8" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="482.8" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="486.8" text-anchor="start">R-Zero (25)</text></g><g class="qdot" data-pid="ladder" tabindex="0" role="button" aria-label="LADDER (25, TTRL)"><circle cx="543.5" cy="522.6" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="522.6" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="526.6" text-anchor="start">LADDER (25, TTRL)</text></g><g class="qdot" data-pid="star" tabindex="0" role="button" aria-label="STaR (22)"><circle cx="543.5" cy="562.4" r="13" fill="transparent"/><circle class="qdot-shape" cx="543.5" cy="562.4" r="5.2" fill="var(--q3-dot)" stroke="var(--card)" stroke-width="1.5"/><text class="qdot-lbl" x="553.5" y="566.4" text-anchor="start">STaR (22)</text></g><g class="qdot" data-pid="textgrad" tabindex="0" role="button" aria-label="TextGrad (24)"><circle cx="472.9" cy="377.8" r="13" fill="transparent"/><circle class="qdot-shape" cx="472.9" cy="377.8" r="5.0" fill="var(--card)" stroke="var(--q4-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="462.9" y="381.8" text-anchor="end">TextGrad (24)</text></g><g class="qdot" data-pid="memento3" tabindex="0" role="button" aria-label="Memento 3 (26, UCL 37↑)"><circle cx="472.9" cy="428.9" r="13" fill="transparent"/><circle class="qdot-shape" cx="472.9" cy="428.9" r="5.0" fill="var(--card)" stroke="var(--q4-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="462.9" y="432.9" text-anchor="end">Memento 3 (26, UCL 37↑)</text></g><g class="qdot" data-pid="designer" tabindex="0" role="button" aria-label="Designer-RSI (26, Adobe)"><circle cx="472.9" cy="480.0" r="13" fill="transparent"/><circle class="qdot-shape" cx="472.9" cy="480.0" r="5.0" fill="var(--card)" stroke="var(--q4-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="462.9" y="484.0" text-anchor="end">Designer-RSI (26, Adobe)</text></g><g class="qdot" data-pid="reflex" tabindex="0" role="button" aria-label="Reflexion (23)"><circle cx="472.9" cy="531.1" r="13" fill="transparent"/><circle class="qdot-shape" cx="472.9" cy="531.1" r="5.0" fill="var(--card)" stroke="var(--q4-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="462.9" y="535.1" text-anchor="end">Reflexion (23)</text></g><g class="qdot" data-pid="rsiagent" tabindex="0" role="button" aria-label="RSIAgent (26, 89↑ Hype)"><circle cx="111.3" cy="377.8" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="377.8" r="5.0" fill="var(--card)" stroke="var(--q4-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="381.8" text-anchor="start">RSIAgent (26, 89↑ Hype)</text></g><g class="qdot" data-pid="arex" tabindex="0" role="button" aria-label="AREX (26, BAAI 92↑)"><circle cx="111.3" cy="428.9" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="428.9" r="5.0" fill="var(--card)" stroke="var(--q4-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="432.9" text-anchor="start">AREX (26, BAAI 92↑)</text></g><g class="qdot" data-pid="sarsi" tabindex="0" role="button" aria-label="SARSI (26, Hype Case)"><circle cx="111.3" cy="480.0" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="480.0" r="5.0" fill="var(--card)" stroke="var(--q4-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="484.0" text-anchor="start">SARSI (26, Hype Case)</text></g><g class="qdot" data-pid="selfref" tabindex="0" role="button" aria-label="Self-Refine (23)"><circle cx="111.3" cy="531.1" r="13" fill="transparent"/><circle class="qdot-shape" cx="111.3" cy="531.1" r="5.0" fill="var(--card)" stroke="var(--q4-dot)" stroke-width="2.1"/><text class="qdot-lbl" x="121.3" y="535.1" text-anchor="start">Self-Refine (23)</text></g>
+</svg></div>
+      <div class="quad-inspector" id="quad-inspector"></div>
+      <figcaption><b>Fig 4 (Four-Quadrant Map of 50 RSI &amp; Self-Improvement Papers through Dec 2026 — hover or click any dot to inspect)</b> — Solid dots update weights or execution stacks; hollow rings keep base weights frozen; ★/◆ mark theoretical limits, benchmarks, and audits. Two H2 2026 trends stand out: heavy growth in Google/NVIDIA-led Q2 harness RSI (checked in Dec 2026 by <em>Waiting for Gödel</em>) and the first wave of works entering Q1 via BaseRSI, SIA, MemRSI, CoEvo-RSI, and Armil.</figcaption>
+    </figure>
+
+    <div class="col">
+      <div class="note-box">
+        <p><strong>Three Dec 2026 Empirical Checks:</strong></p>
+        <p style="margin-top:6px">① <strong>ZGCM-1.5-27B (ZGCAGI, <a href="https://arxiv.org/abs/2612.09708" target="_blank" rel="noopener noreferrer">2612.09708</a> · Q3):</strong> Its <em>Environment–Task RSI</em> converts public benchmark failures into decontaminated executable tasks for multi-round SFT (teacher distillation + skill-assisted self-distillation on Qwen3.8-27B), paired with 3.23× AI4AI training-infra speedups. Section 5 provides direct internal data: across 14 team raters using an L1–L5 rubric where L5 = continual self-improvement, synthesis planning scores <strong>2.21/5</strong>, data mixture &amp; feedback <strong>2.57/5</strong>, and <strong>zero of eight dimensions reach L5</strong>. The paper also reports 2.6× more tool calls (FrontierFinance 49→130), context exhaustion, and regressions when evaluators shift (APEX-Agents v1.0→v1.1) or move to TerminalWorld—fitting a 1st-order Q3 benchmaxxing loop rather than 2nd-order RSI.</p>
+        <p style="margin-top:6px">② <strong>Waiting for Gödel (<a href="https://arxiv.org/abs/2612.06167" target="_blank" rel="noopener noreferrer">2612.06167</a> · Q2 Audit):</strong> Separates <em>Editor</em> from <em>Target</em> across 5 models and 3 benchmarks. Evolved harnesses raise validation task scores, yet <strong>evolved editors do not consistently produce better edits than the initial base agent</strong>, even under explicit selection for editor advantage; the consistent change is fewer tokens per edit.</p>
+        <p style="margin-top:6px">③ <strong>RSI-Exam 1.0 (UNC, <a href="https://arxiv.org/abs/2612.12838" target="_blank" rel="noopener noreferrer">2612.12838</a> · 84↑) &amp; RSI-Compass (<a href="https://arxiv.org/abs/2612.18769" target="_blank" rel="noopener noreferrer">2612.18769</a>):</strong> Across 80 executable 12-hour research tasks with hidden verifiers, the top system (<code>GPT-6.2 Astra + Codex</code>) scores <strong>48.7 / 100</strong>, and all 19 evaluated systems drop on hidden inputs; RSI-Compass likewise documents negative transfer when aggressive evolution is applied to stronger models.</p>
+      </div>
+    </div>
+
+    <div class="audit-wide">
+      <div class="qfilter-bar" role="tablist" aria-label="Filter papers by quadrant">
+        <button class="qfilter-btn is-on" data-q="ALL" type="button">All 49 Empirical &amp; Eval Works</button>
+        <button class="qfilter-btn" data-q="Q1" type="button">Q1 · Deep 2nd-Order (12)</button>
+        <button class="qfilter-btn" data-q="Q2" type="button">Q2 · Harness RSI (16)</button>
+        <button class="qfilter-btn" data-q="Q3" type="button">Q3 · Weight Loops (13)</button>
+        <button class="qfilter-btn" data-q="Q4" type="button">Q4 · Prompt/Memory/Answer (8)</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="audit-tbl">
+          <colgroup>
+            <col style="width:20%">
+            <col style="width:11%">
+            <col style="width:31%">
+            <col style="width:13%">
+            <col style="width:25%">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Quad · Paper / System</th>
+              <th>Date · arXiv</th>
+              <th>What Actually Changes</th>
+              <th>Weights?</th>
+              <th>Audit Verdict</th>
+            </tr>
+          </thead>
+          <tbody id="rsi-audit-tbody">
+            <tr data-quad="Q1" data-pid="seal"><td><span class="qpill qpill-q1">Q1</span><strong>SEAL (Self-Adapting LMs)</strong><br><span style="color:var(--sl);font-size:12px">Zweiger et al. (MIT)</span></td><td>2025.06<br><a href="https://arxiv.org/abs/2506.10943" target="_blank" rel="noopener noreferrer">2506.10943</a></td><td>Model generates self-edits (data + update hyperparams) applied via SFT; outer RL trains better self-editing</td><td>Yes (SFT+RL)</td><td><span class="tag tag-close">Weight-Layer 2nd-Order</span><br><span style="font-size:12.4px">Genuinely optimizes how a model edits its own weights, though outer RL & evaluators remain human-fixed.</span></td></tr>
+            <tr data-quad="Q1" data-pid="basersi"><td><span class="qpill qpill-q1">Q1</span><strong>BaseRSI</strong><br><span style="color:var(--sl);font-size:12px">Zhang, Dong et al. (CUHK-SZ)</span></td><td>2026.11<br><a href="https://arxiv.org/abs/2611.24578" target="_blank" rel="noopener noreferrer">2611.24578</a></td><td>HF 76↑: Recursive Harness Internalization—improves harness, then writes per-block activation deltas into VLM weights via ReGap/ReKey</td><td>Yes (ReGap/ReKey edits)</td><td><span class="tag tag-close">Harness-to-Weight RSI</span><br><span style="font-size:12.4px">Directly internalizes harness gains into base weights, overcoming the external-wrapper cap, though the edit rule itself stays fixed.</span></td></tr>
+            <tr data-quad="Q1" data-pid="armil"><td><span class="qpill qpill-q1">Q1</span><strong>Armil (Verifiable Infra RSI)</strong><br><span style="color:var(--sl);font-size:12px">Yi, Zhao et al. (INTOSYN AI)</span></td><td>2026.12<br><a href="https://arxiv.org/abs/2612.11567" target="_blank" rel="noopener noreferrer">2612.11567</a></td><td>DeepSeek V4.1 Flash autonomously optimizes its own 8-GPU serving stack across 11 formally-verified promotions (10.17× throughput)</td><td>Self-hosted stack/kernels</td><td><span class="tag tag-close">Verifiable Self-Hosted RSI</span><br><span style="font-size:12.4px">Real self-hosted closed-loop speed compounding with formal drift gating—accelerates execution infrastructure rather than reasoning weights.</span></td></tr>
+            <tr data-quad="Q1" data-pid="ptbench"><td><span class="qpill qpill-q1">Q1</span><strong>PostTrainBench</strong><br><span style="color:var(--sl);font-size:12px">Rank, Bethge, Andriushchenko et al.</span></td><td>2026.03<br><a href="https://arxiv.org/abs/2603.08640" target="_blank" rel="noopener noreferrer">2603.08640</a></td><td>ICML'26 / ICLR'26 RSI Oral: tests whether CLI agents can autonomously post-train base LLMs on 1×H100 in 10h</td><td>Benchmark (trains base)</td><td><span class="tag tag-close">Post-Training Eval Bar</span><br><span style="font-size:12.4px">The sharpest empirical litmus test for whether agents can actually run end-to-end post-training of next-gen LLMs.</span></td></tr>
+            <tr data-quad="Q1" data-pid="rsiexam"><td><span class="qpill qpill-q1">Q1</span><strong>RSI-Exam 1.0</strong><br><span style="color:var(--sl);font-size:12px">Ye, Xiong et al. (UNC)</span></td><td>2026.12<br><a href="https://arxiv.org/abs/2612.12838" target="_blank" rel="noopener noreferrer">2612.12838</a></td><td>HF 84↑: 80 executable research tasks across 6 domains (12h budget + hidden verifier); GPT-6.2 Astra + Codex scores only 48.7/100</td><td>Eval (80 research tasks)</td><td><span class="tag tag-close">Generalization Bar (48.7)</span><br><span style="font-size:12.4px">Even GPT-6.2 Astra + Codex scores only 48.7/100, and all 19 evaluated systems drop on hidden inputs.</span></td></tr>
+            <tr data-quad="Q1" data-pid="sia"><td><span class="qpill qpill-q1">Q1</span><strong>SIA (Self-Improving AI)</strong><br><span style="color:var(--sl);font-size:12px">Hebbar et al. (Hexo AI)</span></td><td>2026.05<br><a href="https://arxiv.org/abs/2605.27276" target="_blank" rel="noopener noreferrer">2605.27276</a></td><td>Explicitly bridges harness-update and weight-RL silos: a Feedback-Agent jointly updates both scaffold and model weights</td><td>Yes (weights + harness)</td><td><span class="tag tag-close">Dual-Lever Pioneer</span><br><span style="font-size:12.4px">Outperforms scaffold-only iteration on legal, GPU kernels & RNA denoising—though the outer Feedback-Agent itself stays frozen.</span></td></tr>
+            <tr data-quad="Q1" data-pid="memrsi"><td><span class="qpill qpill-q1">Q1</span><strong>MemRSI</strong><br><span style="color:var(--sl);font-size:12px">Liu, Wei et al. (Meta)</span></td><td>2026.11<br><a href="https://arxiv.org/abs/2611.36706" target="_blank" rel="noopener noreferrer">2611.36706</a></td><td>HF 41↑: Recursive Policy-Harness Evolution—memory manager trains via SC-GRPO and edits its harness, keeping edits only if further RL improves utility</td><td>Yes (SC-GRPO + harness)</td><td><span class="tag tag-close">Policy-Harness Co-Evo</span><br><span style="font-size:12.4px">Directly solves fixed-harness bottlenecks as RL policies improve across 4B–27B models; still scoped to memory management.</span></td></tr>
+            <tr data-quad="Q1" data-pid="coevo"><td><span class="qpill qpill-q1">Q1</span><strong>CoEvo-RSI</strong><br><span style="color:var(--sl);font-size:12px">Su, Zhang et al.</span></td><td>2026.10<br><a href="https://arxiv.org/abs/2610.25078" target="_blank" rel="noopener noreferrer">2610.25078</a></td><td>HF 46↑: Tackles brain-body mismatch via bidirectional historical inheritance coordinating harness evolution with checkpoint selection/merging & SFT</td><td>Yes (SFT + ckpt merge)</td><td><span class="tag tag-mid">Brain-Body Co-Evo</span><br><span style="font-size:12.4px">Makes Qwen3.5-9B beat larger baselines via joint harness + checkpoint co-evolution, exposing the brain-body mismatch.</span></td></tr>
+            <tr data-quad="Q1" data-pid="metarew"><td><span class="qpill qpill-q1">Q1</span><strong>Meta-Rewarding LMs</strong><br><span style="color:var(--sl);font-size:12px">Wu et al. (Meta)</span></td><td>2024.07<br><a href="https://arxiv.org/abs/2407.19594" target="_blank" rel="noopener noreferrer">2407.19594</a></td><td>Introduces a meta-judge to grade its own judgments, iteratively upgrading both actor and evaluator weights</td><td>Yes (DPO)</td><td><span class="tag tag-close">Weight-Level Meta-Judge</span><br><span style="font-size:12.4px">Steps up to optimizing the judge itself in weights, yet remains bounded by ungrounded self-bias.</span></td></tr>
+            <tr data-quad="Q1" data-pid="mass"><td><span class="qpill qpill-q1">Q1</span><strong>MASS</strong><br><span style="color:var(--sl);font-size:12px">Lee, Zaharia et al. (Berkeley/Sakana)</span></td><td>2026.10<br><a href="https://arxiv.org/abs/2610.12176" target="_blank" rel="noopener noreferrer">2610.12176</a></td><td>Evolves multi-agent workflows → SFTs base model on best traces → proposes stronger workflows next cycle</td><td>Yes (SFT)</td><td><span class="tag tag-mid">Hybrid Bootstrap (2 Cycles)</span><br><span style="font-size:12.4px">Bridges L2 workflow search with L3 SFT weight updates, but only verified across 2 cycles; long-run drift remains open.</span></td></tr>
+            <tr data-quad="Q1" data-pid="alphaev"><td><span class="qpill qpill-q1">Q1</span><strong>AlphaEvolve</strong><br><span style="color:var(--sl);font-size:12px">Novikov et al. (DeepMind)</span></td><td>2025.05<br><a href="https://arxiv.org/abs/2506.13131" target="_blank" rel="noopener noreferrer">2506.13131</a></td><td>Gemini-powered evolutionary coding agent optimizing matmul, TPUs & Gemini's own training kernels</td><td>Indirect (training kernels)</td><td><span class="tag tag-mid">Evolution + Kernel Flywheel</span><br><span style="font-size:12.4px">Evolutionary search with human-written verifiers & manual deployment, yet creates a real kernel-level flywheel.</span></td></tr>
+            <tr data-quad="Q1" data-pid="rsicomp"><td><span class="qpill qpill-q1">Q1</span><strong>RSI-Compass</strong><br><span style="color:var(--sl);font-size:12px">Gu, Liu et al. (Hypervolve AI)</span></td><td>2026.12<br><a href="https://arxiv.org/abs/2612.18769" target="_blank" rel="noopener noreferrer">2612.18769</a></td><td>Distinguishes Autonomous Research vs. SI vs. RSI under leakage-free containers; reveals naive evolution triggers negative transfer on stronger models</td><td>Leakage-free Eval Suite</td><td><span class="tag tag-close">SI vs. RSI Eval Suite</span><br><span style="font-size:12.4px">Cleanly separates SI from RSI empirically and documents cross-environment attenuation and negative transfer at scale.</span></td></tr>
+            <tr data-quad="Q2" data-pid="waitgodel"><td><span class="qpill qpill-q2">Q2</span><strong>Waiting for Gödel</strong><br><span style="color:var(--sl);font-size:12px">Surina, Foster, Kirsch, Hughes</span></td><td>2026.12<br><a href="https://arxiv.org/abs/2612.06167" target="_blank" rel="noopener noreferrer">2612.06167</a></td><td>Separates Editor vs. Target across 5 models & 3 benchmarks: evolved harnesses lift task scores, yet evolved editors do NOT reliably make better edits</td><td>Empirical Audit (5 models)</td><td><span class="tag tag-close">Empirical Audit of Q2 Claims</span><br><span style="font-size:12.4px">Shows current Q2 harness self-modification improves task scores and token thrift, not editing ability itself.</span></td></tr>
+            <tr data-quad="Q2" data-pid="hyper"><td><span class="qpill qpill-q2">Q2</span><strong>Hyperagents (DGM-H)</strong><br><span style="color:var(--sl);font-size:12px">Zhang, Zhao, Clune et al.</span></td><td>2026.03<br><a href="https://arxiv.org/abs/2603.19461" target="_blank" rel="noopener noreferrer">2603.19461</a></td><td>HF 51↑: Unifies task agent & meta-agent in one editable program so the self-modification procedure itself evolves cross-domain</td><td>Frozen</td><td><span class="tag tag-close">Closest at Code Layer</span><br><span style="font-size:12.4px">Moves beyond DGM's coding-only scope with cross-domain metacognitive edits; still capped by frozen base weights.</span></td></tr>
+            <tr data-quad="Q2" data-pid="hgm"><td><span class="qpill qpill-q2">Q2</span><strong>Huxley-Gödel Machine (HGM)</strong><br><span style="color:var(--sl);font-size:12px">Wang, Piękos, Schmidhuber et al.</span></td><td>2025.10<br><a href="https://arxiv.org/abs/2510.21614" target="_blank" rel="noopener noreferrer">2510.21614</a></td><td>ICLR'26 Oral: introduces Clade-Metaproductivity (CMP) to select self-edits by descendant potential, not short-term score</td><td>Frozen</td><td><span class="tag tag-close">Metaproductivity Tree RSI</span><br><span style="font-size:12.4px">Addresses the short-term score vs. long-term descendant potential gap; still operates over frozen weights.</span></td></tr>
+            <tr data-quad="Q2" data-pid="elite"><td><span class="qpill qpill-q2">Q2</span><strong>ELITE (Eval-Free RSI)</strong><br><span style="color:var(--sl);font-size:12px">Schmidhuber Group</span></td><td>2026.11<br><a href="https://arxiv.org/abs/2611.21056" target="_blank" rel="noopener noreferrer">2611.21056</a></td><td>Explore-then-Integrate drops benchmark evals inside the evolution loop entirely, running 8.8× faster than DGM with less overfitting</td><td>Frozen</td><td><span class="tag tag-close">Eval-Free Harness RSI</span><br><span style="font-size:12.4px">Mitigates evaluator overfitting and compute cost while outperforming DGM on SWE-bench Lite; base weights stay frozen.</span></td></tr>
+            <tr data-quad="Q2" data-pid="rrsi"><td><span class="qpill qpill-q2">Q2</span><strong>RRSI (Regularized Harness RSI)</strong><br><span style="color:var(--sl);font-size:12px">Xia, Han et al. (Google)</span></td><td>2026.09<br><a href="https://arxiv.org/abs/2609.24972" target="_blank" rel="noopener noreferrer">2609.24972</a></td><td>HF #1 upvoted (164↑): regularizes harness RSI via annealed edit budgets, critic & pruner (+4.7 OOD, −30% tokens)</td><td>Frozen</td><td><span class="tag tag-close">Regularized Harness Bar</span><br><span style="font-size:12.4px">Google proves unregularized harness RSI memorizes training splits; strong engineering while explicitly keeping base weights frozen.</span></td></tr>
+            <tr data-quad="Q2" data-pid="dreamrsi"><td><span class="qpill qpill-q2">Q2</span><strong>Dream-RSI</strong><br><span style="color:var(--sl);font-size:12px">Zheng, Wu et al. (Google)</span></td><td>2026.09<br><a href="https://arxiv.org/abs/2609.14858" target="_blank" rel="noopener noreferrer">2609.14858</a></td><td>HF 144↑: turns discovery history trees into a replay simulator to evolve exploration orchestration while leaving the coding agent unchanged</td><td>Frozen</td><td><span class="tag tag-mid">World-Replay Meta-Search</span><br><span style="font-size:12.4px">Dramatically cuts search-policy optimization cost across kernels & algorithms, yet leaves the underlying coding model frozen.</span></td></tr>
+            <tr data-quad="Q2" data-pid="harness2"><td><span class="qpill qpill-q2">Q2</span><strong>Harness²</strong><br><span style="color:var(--sl);font-size:12px">Xu, Chen et al. (Google)</span></td><td>2026.10<br><a href="https://arxiv.org/abs/2610.14224" target="_blank" rel="noopener noreferrer">2610.14224</a></td><td>HF 83↑: two-level open-world recursive harnessing (verifier-free task edits + meta-level update of the harnessing procedure)</td><td>Frozen</td><td><span class="tag tag-mid">2-Level Open-World Harness</span><br><span style="font-size:12.4px">Extends harness RSI to verifier-free open-world tasks with a second-level harnessing loop, still over frozen weights.</span></td></tr>
+            <tr data-quad="Q2" data-pid="sim_google"><td><span class="qpill qpill-q2">Q2</span><strong>SIM (Self-Improvement Memory)</strong><br><span style="color:var(--sl);font-size:12px">Yu, Xia et al. (Google)</span></td><td>2026.11<br><a href="https://arxiv.org/abs/2611.18856" target="_blank" rel="noopener noreferrer">2611.18856</a></td><td>HF 38↑: builds Self-Improvement Memory for the harness optimizer itself (rationales & deltas) to continue RSI across shifting benchmarks/models</td><td>Frozen</td><td><span class="tag tag-mid">Optimizer Meta-Memory</span><br><span style="font-size:12.4px">Cleanly separates task memory from optimizer memory for continual harness transfer, with frozen base models.</span></td></tr>
+            <tr data-quad="Q2" data-pid="mgm"><td><span class="qpill qpill-q2">Q2</span><strong>Mendel Gödel Machine (MGM)</strong><br><span style="color:var(--sl);font-size:12px">Liu, Tresp et al. (LMU)</span></td><td>2026.08<br><a href="https://arxiv.org/abs/2608.07645" target="_blank" rel="noopener noreferrer">2608.07645</a></td><td>Adds multi-task reaction-norm mutation and cross-lineage hybridization over DGM's single-trajectory edits for faster convergence</td><td>Frozen</td><td><span class="tag tag-mid">Hybridized DGM Variant</span><br><span style="font-size:12.4px">Upgrades DGM's mutation operator with comparative cross-lineage edits; remains squarely in frozen-base Q2.</span></td></tr>
+            <tr data-quad="Q2" data-pid="solpi"><td><span class="qpill qpill-q2">Q2</span><strong>SoL-Pi</strong><br><span style="color:var(--sl);font-size:12px">Liu, Ye et al. (NVIDIA)</span></td><td>2026.09<br><a href="https://arxiv.org/abs/2609.20519" target="_blank" rel="noopener noreferrer">2609.20519</a></td><td>HF 89↑: scales harness auto-research loops across diverse environments, cutting token traffic 45–49% on GPT-5.6 & Opus 5</td><td>Frozen</td><td><span class="tag tag-mid">Production Harness Search</span><br><span style="font-size:12.4px">Explicitly framed as 'RSI-inspired at the harness layer'—large token savings, no weight or meta-learner updates.</span></td></tr>
+            <tr data-quad="Q2" data-pid="aide2"><td><span class="qpill qpill-q2">Q2</span><strong>AIDE² (Self-Improving Research)</strong><br><span style="color:var(--sl);font-size:12px">Weco AI et al.</span></td><td>2026.09<br><a href="https://arxiv.org/abs/2609.26457" target="_blank" rel="noopener noreferrer">2609.26457</a></td><td>Autonomously modifies its own research-agent code across 7 retained edits over 8 days, generalizing OOD to weather forecasting</td><td>Frozen</td><td><span class="tag tag-close">Long-Run Scaffold RSI</span><br><span style="font-size:12.4px">Demonstrates genuine OOD-transferable algorithm rewrites over 8 days, though underlying LLMs stay frozen.</span></td></tr>
+            <tr data-quad="Q2" data-pid="stop"><td><span class="qpill qpill-q2">Q2</span><strong>STOP (Self-Taught Optimizer)</strong><br><span style="color:var(--sl);font-size:12px">Zelikman et al.</span></td><td>2023.10<br><a href="https://arxiv.org/abs/2310.02304" target="_blank" rel="noopener noreferrer">2310.02304</a></td><td>LLM-infused optimizer scaffold rewrites its own code, discovering beam search, genetic & annealing strategies</td><td>Frozen</td><td><span class="tag tag-mid">Honest Scaffold Pioneer</span><br><span style="font-size:12.4px">Pioneered self-rewriting optimizer scaffolds while transparently noting the frozen-weight ceiling.</span></td></tr>
+            <tr data-quad="Q2" data-pid="dgm"><td><span class="qpill qpill-q2">Q2</span><strong>Darwin Gödel Machine (DGM)</strong><br><span style="color:var(--sl);font-size:12px">Zhang, Lu, Clune et al. (Sakana)</span></td><td>2025.05<br><a href="https://arxiv.org/abs/2505.22954" target="_blank" rel="noopener noreferrer">2505.22954</a></td><td>Maintains an evolutionary archive of self-rewriting coding agents filtered empirically on SWE-bench & Polyglot</td><td>Frozen</td><td><span class="tag tag-mid">Evolutionary Harness Search</span><br><span style="font-size:12.4px">Replaces formal proofs with empirical SWE-bench selection (20%→50%)—landmark evolutionary scaffold search.</span></td></tr>
+            <tr data-quad="Q2" data-pid="sica"><td><span class="qpill qpill-q2">Q2</span><strong>SICA (Self-Improving Coding Agent)</strong><br><span style="color:var(--sl);font-size:12px">Robeyns et al.</span></td><td>2025.04<br><a href="https://arxiv.org/abs/2504.15228" target="_blank" rel="noopener noreferrer">2504.15228</a></td><td>Removes meta/target split so one unified coding agent directly edits its own codebase (SWE-bench 17%→53%)</td><td>Frozen</td><td><span class="tag tag-mid">Unified Code Self-Edits</span><br><span style="font-size:12.4px">Closer to self-reference than ADAS, yet still driven by fixed benchmark scores on top of frozen LLMs.</span></td></tr>
+            <tr data-quad="Q2" data-pid="adas"><td><span class="qpill qpill-q2">Q2</span><strong>ADAS (Meta Agent Search)</strong><br><span style="color:var(--sl);font-size:12px">Hu, Lu, Clune</span></td><td>2024.08<br><a href="https://arxiv.org/abs/2408.08435" target="_blank" rel="noopener noreferrer">2408.08435</a></td><td>Fixed meta-agent automatically searches Python code space to discover and archive stronger target agents</td><td>Frozen</td><td><span class="tag tag-mid">Automated Agent Search</span><br><span style="font-size:12.4px">Classic NAS for agents: the meta-agent does not rewrite itself—automated design rather than self-referential RSI.</span></td></tr>
+            <tr data-quad="Q2" data-pid="godel_a"><td><span class="qpill qpill-q2">Q2</span><strong>Gödel Agent</strong><br><span style="color:var(--sl);font-size:12px">Yin et al.</span></td><td>2024.10<br><a href="https://arxiv.org/abs/2410.04444" target="_blank" rel="noopener noreferrer">2410.04444</a></td><td>Dynamically monkey-patches a frozen LLM's prompt and Python control logic at runtime without formal proofs</td><td>Frozen</td><td><span class="tag tag-hype">Over-Named (No Proof/Weights)</span><br><span style="font-size:12.4px">Borrows the Gödel Machine brand without formal proofs or weight updates—really an adaptive runtime script.</span></td></tr>
+            <tr data-quad="Q3" data-pid="zgcm15"><td><span class="qpill qpill-q3">Q3</span><strong>ZGCM-1.5-27B (Environment-Task RSI)</strong><br><span style="color:var(--sl);font-size:12px">ZGCM Team (ZGCAGI)</span></td><td>2026.12<br><a href="https://arxiv.org/abs/2612.09708" target="_blank" rel="noopener noreferrer">2612.09708</a></td><td>HF 57↑: Environment-Task RSI—turns benchmark failures into decontaminated envs + teacher/skill-assisted self-distillation SFT + 3.23× AI4AI infra</td><td>Yes (1.08B SFT + AI4AI infra)</td><td><span class="tag tag-mid">Q3 Failure-Driven SFT Loop</span><br><span style="font-size:12.4px">Its own 14-rater rubric scores planning/data-mix at L2.2–2.6 (zero L5) and documents over-reasoning trade-offs—a 1st-order post-training loop, not 2nd-order RSI.</span></td></tr>
+            <tr data-quad="Q3" data-pid="frontis"><td><span class="qpill qpill-q3">Q3</span><strong>Frontis-MA1 (OpenMLE)</strong><br><span style="color:var(--sl);font-size:12px">Yang, Jiang et al. (Frontis AI)</span></td><td>2026.07<br><a href="https://arxiv.org/abs/2607.28568" target="_blank" rel="noopener noreferrer">2607.28568</a></td><td>HF 147↑: post-trains a 35B AI4AI model via SFT+RL on 4 atomic evolution operators coupled with OpenMLE-Evo search</td><td>Yes (35B SFT+RL)</td><td><span class="tag tag-mid">AI4AI-Trained Model + Evo</span><br><span style="font-size:12.4px">Impressive open AI4AI training stack putting MLE evolution into 35B weights, though training rules stay fixed without an autonomous MA2 loop.</span></td></tr>
+            <tr data-quad="Q3" data-pid="agent0"><td><span class="qpill qpill-q3">Q3</span><strong>Agent0</strong><br><span style="color:var(--sl);font-size:12px">Xia et al. (UNC / Salesforce)</span></td><td>2025.11<br><a href="https://arxiv.org/abs/2511.16043" target="_blank" rel="noopener noreferrer">2511.16043</a></td><td>ICLR'26 RSI Oral · HF 106↑: zero-data co-evolution of Curriculum & Executor agents from one base LLM with code-tool RL</td><td>Yes (Multi-round RL)</td><td><span class="tag tag-mid">Zero-Data Weight Loop</span><br><span style="font-size:12.4px">Flagship zero-data weight-update loop, yet its RL update rule and curriculum protocol remain fixed (1st-order).</span></td></tr>
+            <tr data-quad="Q3" data-pid="termrsi"><td><span class="qpill qpill-q3">Q3</span><strong>Terminal-RSI</strong><br><span style="color:var(--sl);font-size:12px">Yang, Li et al. (Tencent)</span></td><td>2026.10<br><a href="https://arxiv.org/abs/2610.22192" target="_blank" rel="noopener noreferrer">2610.22192</a></td><td>HF 31↑: alternates verified trajectory self-rewrite (RSR) with critic-inheriting RL (RPR) over 5 stages on Qwen3.8-27B</td><td>Yes (5-stage SFT+RL)</td><td><span class="tag tag-mid">Staged Post-Train Loop</span><br><span style="font-size:12.4px">Strong multi-stage agentic RL engineering (TB-GAE + critic handoff), with human-fixed rewards and 5-stage schedule.</span></td></tr>
+            <tr data-quad="Q3" data-pid="spice"><td><span class="qpill qpill-q3">Q3</span><strong>SPICE (Self-Play in Corpus)</strong><br><span style="color:var(--sl);font-size:12px">Liu et al. (Meta / NUS)</span></td><td>2025.10<br><a href="https://arxiv.org/abs/2510.24684" target="_blank" rel="noopener noreferrer">2510.24684</a></td><td>Single model plays Challenger & Reasoner grounded in external corpora to defeat hallucination drift</td><td>Yes (RL)</td><td><span class="tag tag-mid">Corpus-Grounded Self-Play</span><br><span style="font-size:12.4px">Uses corpus grounding to reduce closed-loop hallucination drift; 1st-order self-play without meta-edits.</span></td></tr>
+            <tr data-quad="Q3" data-pid="azr"><td><span class="qpill qpill-q3">Q3</span><strong>Absolute Zero (AZR)</strong><br><span style="color:var(--sl);font-size:12px">Zhao et al. (Tsinghua / BIGAI)</span></td><td>2025.05<br><a href="https://arxiv.org/abs/2505.03335" target="_blank" rel="noopener noreferrer">2505.03335</a></td><td>Zero human data: model proposes coding tasks verified by a Python executor to update its own weights via RLVR</td><td>Yes (RLVR)</td><td><span class="tag tag-mid">Zero-Data RLVR Self-Play</span><br><span style="font-size:12.4px">Zero-data RLVR weight loop; executor verifier and RL update rule remain fixed (1st-order).</span></td></tr>
+            <tr data-quad="Q3" data-pid="arsi"><td><span class="qpill qpill-q3">Q3</span><strong>A-RSI (Adaptive Task Refresh)</strong><br><span style="color:var(--sl);font-size:12px">Liu, Li et al. (Xiaomi Research)</span></td><td>2026.10<br><a href="https://arxiv.org/abs/2610.38568" target="_blank" rel="noopener noreferrer">2610.38568</a></td><td>HF 71↑: monitors training reward variance/accuracy to adaptively refresh a verifiable programmatic multimodal task pool with zero human labels</td><td>Yes (Zero-data MM RL)</td><td><span class="tag tag-mid">Adaptive-Refresh Weight Loop</span><br><span style="font-size:12.4px">Automates 'when to refresh tasks' from training dynamics cleanly; still a 1st-order weight loop under fixed RL.</span></td></tr>
+            <tr data-quad="Q3" data-pid="selfrew"><td><span class="qpill qpill-q3">Q3</span><strong>Self-Rewarding LMs</strong><br><span style="color:var(--sl);font-size:12px">Yuan et al. (Meta)</span></td><td>2024.01<br><a href="https://arxiv.org/abs/2401.10020" target="_blank" rel="noopener noreferrer">2401.10020</a></td><td>Uses LLM-as-a-Judge to score its own outputs and run iterative DPO weight updates</td><td>Yes (Iterative DPO)</td><td><span class="tag tag-mid">Iterative Self-Training</span><br><span style="font-size:12.4px">Launched LLM self-judging post-training, but saturates and drifts after a few ungrounded iterations.</span></td></tr>
+            <tr data-quad="Q3" data-pid="neohorse"><td><span class="qpill qpill-q3">Q3</span><strong>NeoHorse-1</strong><br><span style="color:var(--sl);font-size:12px">Cao, Dai et al. (TokenRhythm)</span></td><td>2026.09<br><a href="https://arxiv.org/abs/2609.08183" target="_blank" rel="noopener noreferrer">2609.08183</a></td><td>HF 70↑: heterogeneous routing harness converts traffic & capability demand into 3-stage SFT and teacher-supervised on-policy distillation</td><td>Yes (SFT + on-policy distill)</td><td><span class="tag tag-mid">Routing Data Flywheel</span><br><span style="font-size:12.4px">Pragmatic production data flywheel, yet relies on stronger teachers in the routing pool—broad iterative post-training.</span></td></tr>
+            <tr data-quad="Q3" data-pid="selfchal"><td><span class="qpill qpill-q3">Q3</span><strong>Self-Challenging Agents</strong><br><span style="color:var(--sl);font-size:12px">Zhou et al. (NeurIPS&#x27;25)</span></td><td>2025.06<br><a href="https://arxiv.org/abs/2506.01716" target="_blank" rel="noopener noreferrer">2506.01716</a></td><td>Agent self-generates executable Code-as-Task tool environments and trains itself via RL (2× gain)</td><td>Yes (RL)</td><td><span class="tag tag-mid">Self-Task RL Loop</span><br><span style="font-size:12.4px">Expands tool-use training autonomously, yet the RL algorithm and Code-as-Task schema are human-fixed.</span></td></tr>
+            <tr data-quad="Q3" data-pid="rzero"><td><span class="qpill qpill-q3">Q3</span><strong>R-Zero</strong><br><span style="color:var(--sl);font-size:12px">Huang et al.</span></td><td>2025.08<br><a href="https://arxiv.org/abs/2508.05004" target="_blank" rel="noopener noreferrer">2508.05004</a></td><td>Spawns Challenger & Solver from one base LLM to co-evolve via GRPO from zero pre-existing tasks</td><td>Yes (GRPO)</td><td><span class="tag tag-mid">Zero-Data GRPO Loop</span><br><span style="font-size:12.4px">Demonstrates zero-dataset curriculum RL at the frontier of difficulty; strictly a 1st-order GRPO loop.</span></td></tr>
+            <tr data-quad="Q3" data-pid="ladder"><td><span class="qpill qpill-q3">Q3</span><strong>LADDER (Test-Time RL)</strong><br><span style="color:var(--sl);font-size:12px">Simonds et al.</span></td><td>2025.03<br><a href="https://arxiv.org/abs/2503.00735" target="_blank" rel="noopener noreferrer">2503.00735</a></td><td>Recursively decomposes hard problems into easier verified variants for test-time RL weight updates (1%→82%)</td><td>Yes (Test-time RL)</td><td><span class="tag tag-mid">Self-Curriculum TTRL</span><br><span style="font-size:12.4px">Clever recursive problem decomposition with real weight updates—still a 1st-order curriculum RL loop.</span></td></tr>
+            <tr data-quad="Q3" data-pid="star"><td><span class="qpill qpill-q3">Q3</span><strong>STaR (Self-Taught Reasoner)</strong><br><span style="color:var(--sl);font-size:12px">Zelikman et al. (Stanford)</span></td><td>2022.03<br><a href="https://arxiv.org/abs/2203.14465" target="_blank" rel="noopener noreferrer">2203.14465</a></td><td>Generate rationales → filter by ground-truth answers → SFT weights → repeat</td><td>Yes (Iterative SFT)</td><td><span class="tag tag-mid">Classic 1st-Order Loop</span><br><span style="font-size:12.4px">Ancestor of modern reasoning self-training: honest & effective, yet strictly a fixed-operator 1st-order loop.</span></td></tr>
+            <tr data-quad="Q4" data-pid="textgrad"><td><span class="qpill qpill-q4">Q4</span><strong>TextGrad</strong><br><span style="color:var(--sl);font-size:12px">Yuksekgonul et al. (Stanford)</span></td><td>2024.06<br><a href="https://arxiv.org/abs/2406.07496" target="_blank" rel="noopener noreferrer">2406.07496</a></td><td>Backpropagates natural-language critiques as 'textual gradients' to optimize prompts & code</td><td>Frozen</td><td><span class="tag tag-mid">Honest Prompt Optimizer</span><br><span style="font-size:12.4px">Useful black-box prompt optimizer that never claimed RSI—often misclassified by secondary summaries.</span></td></tr>
+            <tr data-quad="Q4" data-pid="memento3"><td><span class="qpill qpill-q4">Q4</span><strong>Memento 3</strong><br><span style="color:var(--sl);font-size:12px">Zhao, Fang et al. (UCL)</span></td><td>2026.10<br><a href="https://arxiv.org/abs/2610.11794" target="_blank" rel="noopener noreferrer">2610.11794</a></td><td>HF 37↑: frozen LLM revises an external natural-language rulebook compiled to world-model code (clears all 25 ARC-AGI-3 public games)</td><td>Frozen</td><td><span class="tag tag-mid">External World-Model Loop</span><br><span style="font-size:12.4px">Impressive ARC-AGI-3 engineering, yet base weights are completely frozen and the reflect-compile loop is fixed.</span></td></tr>
+            <tr data-quad="Q4" data-pid="designer"><td><span class="qpill qpill-q4">Q4</span><strong>Designer-RSI</strong><br><span style="color:var(--sl);font-size:12px">Du, Kadav et al. (Adobe)</span></td><td>2026.09<br><a href="https://arxiv.org/abs/2609.22086" target="_blank" rel="noopener noreferrer">2609.22086</a></td><td>HF 29↑: frozen Claude Sonnet/Opus accumulates external natural-language design skills (76→139) from user briefs with zero weight updates</td><td>Frozen</td><td><span class="tag tag-hype">Skill Bank Accumulation</span><br><span style="font-size:12.4px">Practical procedural skill-bank engineering, though calling frozen-model skill accumulation 'RSI' stretches the term.</span></td></tr>
+            <tr data-quad="Q4" data-pid="reflex"><td><span class="qpill qpill-q4">Q4</span><strong>Reflexion</strong><br><span style="color:var(--sl);font-size:12px">Shinn et al.</span></td><td>2023.03<br><a href="https://arxiv.org/abs/2303.11366" target="_blank" rel="noopener noreferrer">2303.11366</a></td><td>Stores verbal failure reflections in episodic memory buffer to guide subsequent retries</td><td>Frozen</td><td><span class="tag tag-mid">Classic Memory Loop</span><br><span style="font-size:12.4px">Foundational verbal memory loop—explicitly not weight-changing or 2nd-order RSI.</span></td></tr>
+            <tr data-quad="Q4" data-pid="rsiagent"><td><span class="qpill qpill-q4">Q4</span><strong>RSIAgent</strong><br><span style="color:var(--sl);font-size:12px">Zhu, Fan et al. (AetherLabs)</span></td><td>2026.09<br><a href="https://arxiv.org/abs/2609.15364" target="_blank" rel="noopener noreferrer">2609.15364</a></td><td>HF 89↑: explicitly 'training-free multi-agent framework... resulting memory is frozen and reused without updating parameters'</td><td>Frozen (training-free)</td><td><span class="tag tag-hype">High-Upvote Label Inflation</span><br><span style="font-size:12.4px">Effective training-free memory construction for OSWorld, yet naming a frozen-memory builder 'RSIAgent' is pure label drift.</span></td></tr>
+            <tr data-quad="Q4" data-pid="arex"><td><span class="qpill qpill-q4">Q4</span><strong>AREX (Deep Research)</strong><br><span style="color:var(--sl);font-size:12px">Lu, Li et al. (BAAI)</span></td><td>2026.07<br><a href="https://arxiv.org/abs/2607.21461" target="_blank" rel="noopener noreferrer">2607.21461</a></td><td>HF 92↑: standard offline RL trains 4B/122B agents to iteratively verify & refine their current answer at test time</td><td>Frozen in loop (1-shot RL)</td><td><span class="tag tag-hype">Answer Loop ≠ Self-RSI</span><br><span style="font-size:12.4px">Strong deep-research agent, but recursively refining an answer at test time is NOT recursively improving the agent itself.</span></td></tr>
+            <tr data-quad="Q4" data-pid="sarsi"><td><span class="qpill qpill-q4">Q4</span><strong>SARSI (Personal Singularity)</strong><br><span style="color:var(--sl);font-size:12px">Preprint (arXiv:2607.12254)</span></td><td>2026.07<br><a href="https://arxiv.org/abs/2607.12254" target="_blank" rel="noopener noreferrer">2607.12254</a></td><td>Structured memory + benchmark-gated prompt/tool updates branded as 'Self-Aware RSI' & 'Personal Singularity'</td><td>Frozen</td><td><span class="tag tag-hype">Textbook Buzzword Packaging</span><br><span style="font-size:12.4px">External memory and prompt management packaged with 'Self-Aware,' 'RSI,' and 'Personal Singularity' labels.</span></td></tr>
+            <tr data-quad="Q4" data-pid="selfref"><td><span class="qpill qpill-q4">Q4</span><strong>Self-Refine</strong><br><span style="color:var(--sl);font-size:12px">Madaan et al.</span></td><td>2023.03<br><a href="https://arxiv.org/abs/2303.17651" target="_blank" rel="noopener noreferrer">2303.17651</a></td><td>Test-time generate → critique → revise loop with zero weight or code changes</td><td>Frozen</td><td><span class="tag tag-mid">Test-Time Refinement</span><br><span style="font-size:12.4px">Honest test-time refinement baseline—the clearest foil against calling multi-turn critique 'RSI.'</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="col">
+      <p><strong>Q1 (Top-Right · The Sparse Frontier):</strong> Beneath Gödel Machine (2003), H2 2026 added four directions alongside SEAL, Meta-Rewarding, and AlphaEvolve: (1) harness-to-weight internalization (<strong>BaseRSI</strong> writing per-block activation deltas into VLM weights); (2) joint policy–harness co-evolution (<strong>SIA</strong>, <strong>Meta MemRSI</strong>, <strong>CoEvo-RSI</strong>, <strong>MASS</strong>); (3) verifiable self-hosted infrastructure optimization (<strong>Armil</strong> accelerating DeepSeek V4.1 Flash's own 8-GPU stack 10.17× across 11 verified promotions); and (4) generalization benchmarks (<strong>PostTrainBench</strong>, <strong>RSI-Exam 1.0</strong>, <strong>RSI-Compass</strong>). None yet rewrites its outer RL objective or compounds without human-defined verifiers.</p>
+      <p><strong>Q2 (Top-Left · The 2026 Harness RSI Wave):</strong> Following STOP, ADAS, SICA, DGM, Hyperagents, and Schmidhuber's HGM and ELITE, H2 2026 brought Google's four harness papers—<strong>RRSI (164↑)</strong> regularizing overfitting, <strong>Dream-RSI (144↑)</strong> evolving search via replay simulators, <strong>Harness² (83↑)</strong> adding verifier-free two-level recursion, and <strong>SIM (38↑)</strong> giving the optimizer meta-memory—plus NVIDIA's <strong>SoL-Pi (89↑)</strong>, LMU's <strong>MGM</strong>, and Weco's <strong>AIDE²</strong>. December's <strong>Waiting for Gödel</strong> shows the shared limit: higher task scores over frozen weights have not consistently translated into stronger editors.</p>
+      <p><strong>Q3 (Bottom-Right · Weight Bootstrapping &amp; Failure Flywheels):</strong> Splits into zero-data RL self-play (STaR, Self-Rewarding, LADDER, AZR, R-Zero, Self-Challenging, SPICE, Agent0, Xiaomi's <strong>A-RSI</strong>) and failure-driven or routing post-training loops (<strong>ZGCM-1.5-27B</strong>, <strong>Frontis-MA1</strong>, Tencent's <strong>Terminal-RSI</strong>, TokenRhythm's <strong>NeoHorse-1</strong>). All update model weights reliably, yet rely on fixed human-written update operators and schedules.</p>
+      <p><strong>Q4 (Bottom-Left · Prompt, Memory &amp; Answer Loops):</strong> Beyond honest baselines (Self-Refine, Reflexion, TextGrad), 2026 HF Daily Papers reveals three sources of label inflation: training-free external memory or skill banks (<strong>RSIAgent</strong> 89↑, Adobe <strong>Designer-RSI</strong>, UCL <strong>Memento 3</strong>), test-time answer-refinement loops conflated with agent self-improvement (BAAI <strong>AREX</strong> 92↑), and buzzword stacking (<strong>SARSI</strong>, <strong>Gödel Agent</strong>).</p>
+
+      <div class="note-box is-sage">
+        <p><strong>Four quick checks:</strong> (1) Do weights $\theta$ or execution kernels change (left vs. right)? (2) Can the improvement operator $F_t$ be rewritten, and when splitting Editor vs. Target, did editing ability actually rise? (3) Does progress hold on hidden verifiers over 10+ cycles without overfitting? (4) Do planning and data-mix autonomy reach L5? Answering these four locates any paper clearly in the quadrant.</p>
+      </div>
+
+      <!-- ref -->
+      <h2 id="s-ref">References</h2>
+      <ol class="refs">
+        <li><strong>I. J. Good (1965/1966).</strong> <em>Speculations Concerning the First Ultraintelligent Machine. Advances in Computers, Vol. 6, pp. 31–88.</em></li>
+        <li><strong>J. Schmidhuber (1987).</strong> <em>Evolutionary Principles in Self-Referential Learning (Diploma Thesis, TU Munich).</em></li>
+        <li><strong>E. Yudkowsky (1996 / 2001).</strong> <em>Staring into the Singularity (1996); Creating Friendly AI 1.0 (2001, SIAI / MIRI).</em></li>
+        <li><strong>J. Schmidhuber (2003).</strong> <em>Gödel Machines: Self-Referential Universal Problem Solvers Making Provably Optimal Self-Improvements.</em> <span><a href="https://arxiv.org/abs/cs/0309048" target="_blank" rel="noopener noreferrer">arXiv:cs/0309048</a>.</span></li>
+        <li><strong>R. V. Yampolskiy (2015).</strong> <em>From Seed AI to Technological Singularity via Recursively Self-Improving Software.</em> <span><a href="https://arxiv.org/abs/1502.06512" target="_blank" rel="noopener noreferrer">arXiv:1502.06512</a>.</span></li>
+        <li><strong>E. Zelikman et al. (2022).</strong> <em>STaR: Bootstrapping Reasoning With Reasoning.</em> <span><a href="https://arxiv.org/abs/2203.14465" target="_blank" rel="noopener noreferrer">arXiv:2203.14465</a>.</span></li>
+        <li><strong>A. Madaan et al. (2023).</strong> <em>Self-Refine: Iterative Refinement with Self-Feedback.</em> <span><a href="https://arxiv.org/abs/2303.17651" target="_blank" rel="noopener noreferrer">arXiv:2303.17651</a>.</span></li>
+        <li><strong>N. Shinn et al. (2023).</strong> <em>Reflexion: Language Agents with Verbal Reinforcement Learning.</em> <span><a href="https://arxiv.org/abs/2303.11366" target="_blank" rel="noopener noreferrer">arXiv:2303.11366</a>.</span></li>
+        <li><strong>E. Zelikman et al. (2023).</strong> <em>Self-Taught Optimizer (STOP): Recursively Self-Improving Code Generation.</em> <span><a href="https://arxiv.org/abs/2310.02304" target="_blank" rel="noopener noreferrer">arXiv:2310.02304</a>.</span></li>
+        <li><strong>W. Yuan et al. (2024).</strong> <em>Self-Rewarding Language Models.</em> <span><a href="https://arxiv.org/abs/2401.10020" target="_blank" rel="noopener noreferrer">arXiv:2401.10020</a>.</span></li>
+        <li><strong>M. Yuksekgonul et al. (2024).</strong> <em>TextGrad: Automatic &#x27;Differentiation&#x27; via Text.</em> <span><a href="https://arxiv.org/abs/2406.07496" target="_blank" rel="noopener noreferrer">arXiv:2406.07496</a>.</span></li>
+        <li><strong>T. Wu et al. (2024).</strong> <em>Meta-Rewarding Language Models: Self-Improving Alignment with LLM-as-a-Meta-Judge.</em> <span><a href="https://arxiv.org/abs/2407.19594" target="_blank" rel="noopener noreferrer">arXiv:2407.19594</a>.</span></li>
+        <li><strong>S. Hu, C. Lu, J. Clune (2024).</strong> <em>Automated Design of Agentic Systems (ADAS).</em> <span><a href="https://arxiv.org/abs/2408.08435" target="_blank" rel="noopener noreferrer">arXiv:2408.08435</a>.</span></li>
+        <li><strong>X. Yin et al. (2024).</strong> <em>Gödel Agent: A Self-Referential Agent Framework for Recursive Self-Improvement.</em> <span><a href="https://arxiv.org/abs/2410.04444" target="_blank" rel="noopener noreferrer">arXiv:2410.04444</a>.</span></li>
+        <li><strong>T. Simonds et al. (2025).</strong> <em>LADDER: Self-Improving LLMs Through Recursive Problem Decomposition.</em> <span><a href="https://arxiv.org/abs/2503.00735" target="_blank" rel="noopener noreferrer">arXiv:2503.00735</a>.</span></li>
+        <li><strong>M. Robeyns et al. (2025).</strong> <em>A Self-Improving Coding Agent (SICA).</em> <span><a href="https://arxiv.org/abs/2504.15228" target="_blank" rel="noopener noreferrer">arXiv:2504.15228</a>.</span></li>
+        <li><strong>A. Zhao et al. (2025).</strong> <em>Absolute Zero: Reinforced Self-play Reasoning with Zero Data (AZR).</em> <span><a href="https://arxiv.org/abs/2505.03335" target="_blank" rel="noopener noreferrer">arXiv:2505.03335</a>.</span></li>
+        <li><strong>J. Zhang, C. Lu, J. Clune et al. (2025).</strong> <em>Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents.</em> <span><a href="https://arxiv.org/abs/2505.22954" target="_blank" rel="noopener noreferrer">arXiv:2505.22954</a>.</span></li>
+        <li><strong>Y. Zhou et al. (2025).</strong> <em>Self-Challenging Language Model Agents (NeurIPS 2025).</em> <span><a href="https://arxiv.org/abs/2506.01716" target="_blank" rel="noopener noreferrer">arXiv:2506.01716</a>.</span></li>
+        <li><strong>A. Zweiger et al. (MIT, 2025).</strong> <em>Self-Adapting Language Models (SEAL).</em> <span><a href="https://arxiv.org/abs/2506.10943" target="_blank" rel="noopener noreferrer">arXiv:2506.10943</a>.</span></li>
+        <li><strong>A. Novikov et al. (DeepMind, 2025).</strong> <em>AlphaEvolve: A Coding Agent for Scientific and Algorithmic Discovery.</em> <span><a href="https://arxiv.org/abs/2506.13131" target="_blank" rel="noopener noreferrer">arXiv:2506.13131</a>.</span></li>
+        <li><strong>C. Huang et al. (2025).</strong> <em>R-Zero: Self-Evolving Reasoning LLM from Zero Data.</em> <span><a href="https://arxiv.org/abs/2508.05004" target="_blank" rel="noopener noreferrer">arXiv:2508.05004</a>.</span></li>
+        <li><strong>W. Wang, P. Piękos, J. Schmidhuber et al. (2025).</strong> <em>Huxley-Gödel Machine (ICLR 2026 Oral).</em> <span><a href="https://arxiv.org/abs/2510.21614" target="_blank" rel="noopener noreferrer">arXiv:2510.21614</a>.</span></li>
+        <li><strong>B. Liu et al. (Meta / NUS, 2025).</strong> <em>SPICE: Self-Play In Corpus Environments Improves Reasoning.</em> <span><a href="https://arxiv.org/abs/2510.24684" target="_blank" rel="noopener noreferrer">arXiv:2510.24684</a>.</span></li>
+        <li><strong>P. Xia et al. (2025).</strong> <em>Agent0: Unleashing Self-Evolving Agents from Zero Data via Tool-Integrated Reasoning (ICLR 2026 RSI Oral).</em> <span><a href="https://arxiv.org/abs/2511.16043" target="_blank" rel="noopener noreferrer">arXiv:2511.16043</a>.</span></li>
+        <li><strong>B. Rank, M. Bethge, M. Andriushchenko et al. (2026).</strong> <em>PostTrainBench: Can LLM Agents Automate LLM Post-Training? (ICML 2026 / ICLR 2026 RSI Oral).</em> <span><a href="https://arxiv.org/abs/2603.08640" target="_blank" rel="noopener noreferrer">arXiv:2603.08640</a>.</span></li>
+        <li><strong>J. Zhang, J. Clune et al. (2026).</strong> <em>Hyperagents: Self-Referential Self-Improving Agents (DGM-H).</em> <span><a href="https://arxiv.org/abs/2603.19461" target="_blank" rel="noopener noreferrer">arXiv:2603.19461</a>.</span></li>
+        <li><strong>P. Hebbar et al. (Hexo AI, 2026).</strong> <em>SIA: Self Improving AI with Harness &amp; Weight Updates.</em> <span><a href="https://arxiv.org/abs/2605.27276" target="_blank" rel="noopener noreferrer">arXiv:2605.27276</a>.</span></li>
+        <li><strong>Preprint (2026).</strong> <em>SARSI: Self-Aware Recursive Self-Improvement and the Personal Singularity.</em> <span><a href="https://arxiv.org/abs/2607.12254" target="_blank" rel="noopener noreferrer">arXiv:2607.12254</a>.</span></li>
+        <li><strong>S. Lu et al. (BAAI, 2026).</strong> <em>AREX: Towards a Recursively Self-Improving Agent for Deep Research.</em> <span><a href="https://arxiv.org/abs/2607.21461" target="_blank" rel="noopener noreferrer">arXiv:2607.21461</a>.</span></li>
+        <li><strong>J. Yang et al. (Frontis AI, 2026).</strong> <em>Frontis-MA1: Training an AI4AI Model towards Recursive Self-Improvement in Machine Learning Engineering.</em> <span><a href="https://arxiv.org/abs/2607.28568" target="_blank" rel="noopener noreferrer">arXiv:2607.28568</a>.</span></li>
+        <li><strong>C. Liu, V. Tresp et al. (LMU, 2026).</strong> <em>Mendel Gödel Machine: Recursive Self-Improving Coding Agents via Comparative Evolution.</em> <span><a href="https://arxiv.org/abs/2608.07645" target="_blank" rel="noopener noreferrer">arXiv:2608.07645</a>.</span></li>
+        <li><strong>G. Cao et al. (TokenRhythm, 2026).</strong> <em>NeoHorse-1: Towards Recursive Self-Improvement via Agentic Post-Training with Routing Harness.</em> <span><a href="https://arxiv.org/abs/2609.08183" target="_blank" rel="noopener noreferrer">arXiv:2609.08183</a>.</span></li>
+        <li><strong>T. Zheng et al. (Google, 2026).</strong> <em>Dream-RSI: Recursive Self-Improvement through Evolving Worlds.</em> <span><a href="https://arxiv.org/abs/2609.14858" target="_blank" rel="noopener noreferrer">arXiv:2609.14858</a>.</span></li>
+        <li><strong>S. Zhu et al. (AetherLabs, 2026).</strong> <em>RSIAgent: Autonomous Exploration for Recursive Self-Improvement in New Environments.</em> <span><a href="https://arxiv.org/abs/2609.15364" target="_blank" rel="noopener noreferrer">arXiv:2609.15364</a>.</span></li>
+        <li><strong>H. Liu et al. (NVIDIA, 2026).</strong> <em>SoL-Pi: Recursively Scaling Auto-Research Loops for Efficient Agent Harness.</em> <span><a href="https://arxiv.org/abs/2609.20519" target="_blank" rel="noopener noreferrer">arXiv:2609.20519</a>.</span></li>
+        <li><strong>H. Du et al. (Adobe, 2026).</strong> <em>Designer-RSI: Evolving Procedural Memory from User Traffic for Agentic Graphic Design.</em> <span><a href="https://arxiv.org/abs/2609.22086" target="_blank" rel="noopener noreferrer">arXiv:2609.22086</a>.</span></li>
+        <li><strong>P. Xia et al. (Google, 2026).</strong> <em>RRSI: Regularized Recursive Self-Improvement of Agent Harnesses.</em> <span><a href="https://arxiv.org/abs/2609.24972" target="_blank" rel="noopener noreferrer">arXiv:2609.24972</a>.</span></li>
+        <li><strong>Weco AI et al. (2026).</strong> <em>AIDE²: Recursive Self-Improvement of AI Research Agents.</em> <span><a href="https://arxiv.org/abs/2609.26457" target="_blank" rel="noopener noreferrer">arXiv:2609.26457</a>.</span></li>
+        <li><strong>H. Zhao et al. (UCL, 2026).</strong> <em>Memento 3: Model-Based Recursive Self-Improvement through Reflective Rulebooks.</em> <span><a href="https://arxiv.org/abs/2610.11794" target="_blank" rel="noopener noreferrer">arXiv:2610.11794</a>.</span></li>
+        <li><strong>E. Lee, M. Zaharia et al. (2026).</strong> <em>MASS: Recursive Self-Improvement through Multi-Agent Self-Supervision.</em> <span><a href="https://arxiv.org/abs/2610.12176" target="_blank" rel="noopener noreferrer">arXiv:2610.12176</a>.</span></li>
+        <li><strong>R. Xu et al. (Google, 2026).</strong> <em>Harness²: Recursive Agent Harnessing for an Open World.</em> <span><a href="https://arxiv.org/abs/2610.14224" target="_blank" rel="noopener noreferrer">arXiv:2610.14224</a>.</span></li>
+        <li><strong>J. Yang et al. (Tencent, 2026).</strong> <em>Terminal-RSI: Recursive Self-Improving Terminal Agents via Recursive Self-Rewrite and Policy-Refine.</em> <span><a href="https://arxiv.org/abs/2610.22192" target="_blank" rel="noopener noreferrer">arXiv:2610.22192</a>.</span></li>
+        <li><strong>J. Su et al. (2026).</strong> <em>CoEvo-RSI: When Harnesses Evolve, Which Models Should Follow?</em> <span><a href="https://arxiv.org/abs/2610.25078" target="_blank" rel="noopener noreferrer">arXiv:2610.25078</a>.</span></li>
+        <li><strong>Y. Liu et al. (Xiaomi Research, 2026).</strong> <em>A-RSI: Adaptive Task Refresh for Zero-Data Multimodal Self-Improvement.</em> <span><a href="https://arxiv.org/abs/2610.38568" target="_blank" rel="noopener noreferrer">arXiv:2610.38568</a>.</span></li>
+        <li><strong>X. Yu et al. (Google, 2026).</strong> <em>Self-Improvement Memory Enables Continual Recursive Self-Improvement.</em> <span><a href="https://arxiv.org/abs/2611.18856" target="_blank" rel="noopener noreferrer">arXiv:2611.18856</a>.</span></li>
+        <li><strong>Schmidhuber Group (2026).</strong> <em>ELITE: Evaluation-Free Recursive Self-Improvement for Coding Agents.</em> <span><a href="https://arxiv.org/abs/2611.21056" target="_blank" rel="noopener noreferrer">arXiv:2611.21056</a>.</span></li>
+        <li><strong>M. Zhang et al. (CUHK-SZ, 2026).</strong> <em>BaseRSI: Recursive Self-Improvement of a Base Vision-Language Model via Training-Free Harness Internalization.</em> <span><a href="https://arxiv.org/abs/2611.24578" target="_blank" rel="noopener noreferrer">arXiv:2611.24578</a>.</span></li>
+        <li><strong>L. Liu et al. (Meta, 2026).</strong> <em>MemRSI: Learning Self-Improving Memory Agents via Recursive Policy-Harness Evolution.</em> <span><a href="https://arxiv.org/abs/2611.36706" target="_blank" rel="noopener noreferrer">arXiv:2611.36706</a>.</span></li>
+        <li><strong>A. Surina, T. Foster, L. Kirsch, E. Hughes (2026.12).</strong> <em>Waiting for Gödel: Do Self-Improving Agents Improve at Improving?</em> <span><a href="https://arxiv.org/abs/2612.06167" target="_blank" rel="noopener noreferrer">arXiv:2612.06167</a>.</span></li>
+        <li><strong>ZGCM Team (ZGCAGI, 2026.12).</strong> <em>ZGCM-1.5-27B: A Fully Open Study of the Gains and Limits of Benchmaxxing in Post-Training.</em> <span><a href="https://arxiv.org/abs/2612.09708" target="_blank" rel="noopener noreferrer">arXiv:2612.09708</a>.</span></li>
+        <li><strong>X. Yi et al. (INTOSYN AI, 2026.12).</strong> <em>Armil: Verifiable Recursive Self-Improvement of AI Infrastructure.</em> <span><a href="https://arxiv.org/abs/2612.11567" target="_blank" rel="noopener noreferrer">arXiv:2612.11567</a>.</span></li>
+        <li><strong>X. Ye et al. (UNC, 2026.12).</strong> <em>RSI-Exam 1.0: Benchmarking Recursive Self-Improvement through Executable Research.</em> <span><a href="https://arxiv.org/abs/2612.12838" target="_blank" rel="noopener noreferrer">arXiv:2612.12838</a>.</span></li>
+        <li><strong>L. Gu et al. (Hypervolve AI, 2026.12).</strong> <em>RSI-Compass: An Extensible Framework for Evaluating Autonomous Research, Self-Improvement, and Recursive Self-Improvement.</em> <span><a href="https://arxiv.org/abs/2612.18769" target="_blank" rel="noopener noreferrer">arXiv:2612.18769</a>.</span></li>
+      </ol>
+
+      <p class="ft">Note: Figs. 1–3 are interactive 3D conceptual schematics. Audit verdicts measure proximity to strict second-order RSI, not practical engineering merit—many Q2/Q3 systems (such as DGM, AIDE², AlphaEvolve, and ZGCM-1.5-27B) are strong engineering results regardless of terminology.</p>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" defer></script>
+  <script src="assets/dz-3d.js" defer></script>
+
+  <script>
+    (function () {
+      const embedded = window.self !== window.top;
+      if (embedded) document.documentElement.classList.add("dz-embedded");
+
+      function applyDeskLight(light) {
+        const theme = light === "night" || light === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("btn-standalone-theme");
+        if (btn) btn.textContent = theme === "dark" ? "☾" : "☀";
+      }
+      const urlTheme = new URLSearchParams(location.search).get("theme");
+      const saved = localStorage.getItem("dz_desk_light");
+      applyDeskLight(urlTheme || saved || "day");
+
+      window.addEventListener("message", (e) => {
+        if (e.data && e.data.type === "dz-theme") applyDeskLight(e.data.light);
+      });
+      document.getElementById("btn-standalone-theme")?.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "day" : "night";
+        localStorage.setItem("dz_desk_light", next);
+        applyDeskLight(next);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && embedded) window.parent.postMessage({ type: "dz-close-reader" }, "*");
+      });
+
+      const prog = document.getElementById("read-progress");
+      function onScroll() {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0).toFixed(1) + "%";
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      window.addEventListener("DOMContentLoaded", () => {
+        if (typeof window.renderMathInElement === "function") {
+          window.renderMathInElement(document.body, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+            ],
+            throwOnError: false,
+          });
+        }
+      });
+
+
+      // Interactive 4-quadrant paper inspector + audit table filter
+      const RSI_PAPERS = {"godel_m": {"quad": "Q1", "name": "Gödel Machine", "authors": "J. Schmidhuber", "date": "2003", "arxiv": "cs/0309048", "weights": "Full stack (theory)", "verdict": "The mathematical benchmark of strict RSI; proof search is intractable in practice, yet it defines the exact bar."}, "seal": {"quad": "Q1", "name": "SEAL (Self-Adapting LMs)", "authors": "Zweiger et al. (MIT)", "date": "2025.06", "arxiv": "2506.10943", "weights": "Yes (SFT+RL)", "verdict": "Genuinely optimizes how a model edits its own weights, though outer RL & evaluators remain human-fixed."}, "basersi": {"quad": "Q1", "name": "BaseRSI", "authors": "Zhang, Dong et al. (CUHK-SZ)", "date": "2026.11", "arxiv": "2611.24578", "weights": "Yes (ReGap/ReKey edits)", "verdict": "Directly internalizes harness gains into base weights, overcoming the external-wrapper cap, though the edit rule itself stays fixed."}, "armil": {"quad": "Q1", "name": "Armil (Verifiable Infra RSI)", "authors": "Yi, Zhao et al. (INTOSYN AI)", "date": "2026.12", "arxiv": "2612.11567", "weights": "Self-hosted stack/kernels", "verdict": "Real self-hosted closed-loop speed compounding with formal drift gating—accelerates execution infrastructure rather than reasoning weights."}, "ptbench": {"quad": "Q1", "name": "PostTrainBench", "authors": "Rank, Bethge, Andriushchenko et al.", "date": "2026.03", "arxiv": "2603.08640", "weights": "Benchmark (trains base)", "verdict": "The sharpest empirical litmus test for whether agents can actually run end-to-end post-training of next-gen LLMs."}, "rsiexam": {"quad": "Q1", "name": "RSI-Exam 1.0", "authors": "Ye, Xiong et al. (UNC)", "date": "2026.12", "arxiv": "2612.12838", "weights": "Eval (80 research tasks)", "verdict": "Even GPT-6.2 Astra + Codex scores only 48.7/100, and all 19 evaluated systems drop on hidden inputs."}, "sia": {"quad": "Q1", "name": "SIA (Self-Improving AI)", "authors": "Hebbar et al. (Hexo AI)", "date": "2026.05", "arxiv": "2605.27276", "weights": "Yes (weights + harness)", "verdict": "Outperforms scaffold-only iteration on legal, GPU kernels & RNA denoising—though the outer Feedback-Agent itself stays frozen."}, "memrsi": {"quad": "Q1", "name": "MemRSI", "authors": "Liu, Wei et al. (Meta)", "date": "2026.11", "arxiv": "2611.36706", "weights": "Yes (SC-GRPO + harness)", "verdict": "Directly solves fixed-harness bottlenecks as RL policies improve across 4B–27B models; still scoped to memory management."}, "coevo": {"quad": "Q1", "name": "CoEvo-RSI", "authors": "Su, Zhang et al.", "date": "2026.10", "arxiv": "2610.25078", "weights": "Yes (SFT + ckpt merge)", "verdict": "Makes Qwen3.5-9B beat larger baselines via joint harness + checkpoint co-evolution, exposing the brain-body mismatch."}, "metarew": {"quad": "Q1", "name": "Meta-Rewarding LMs", "authors": "Wu et al. (Meta)", "date": "2024.07", "arxiv": "2407.19594", "weights": "Yes (DPO)", "verdict": "Steps up to optimizing the judge itself in weights, yet remains bounded by ungrounded self-bias."}, "mass": {"quad": "Q1", "name": "MASS", "authors": "Lee, Zaharia et al. (Berkeley/Sakana)", "date": "2026.10", "arxiv": "2610.12176", "weights": "Yes (SFT)", "verdict": "Bridges L2 workflow search with L3 SFT weight updates, but only verified across 2 cycles; long-run drift remains open."}, "alphaev": {"quad": "Q1", "name": "AlphaEvolve", "authors": "Novikov et al. (DeepMind)", "date": "2025.05", "arxiv": "2506.13131", "weights": "Indirect (training kernels)", "verdict": "Evolutionary search with human-written verifiers & manual deployment, yet creates a real kernel-level flywheel."}, "rsicomp": {"quad": "Q1", "name": "RSI-Compass", "authors": "Gu, Liu et al. (Hypervolve AI)", "date": "2026.12", "arxiv": "2612.18769", "weights": "Leakage-free Eval Suite", "verdict": "Cleanly separates SI from RSI empirically and documents cross-environment attenuation and negative transfer at scale."}, "waitgodel": {"quad": "Q2", "name": "Waiting for Gödel", "authors": "Surina, Foster, Kirsch, Hughes", "date": "2026.12", "arxiv": "2612.06167", "weights": "Empirical Audit (5 models)", "verdict": "Shows current Q2 harness self-modification improves task scores and token thrift, not editing ability itself."}, "hyper": {"quad": "Q2", "name": "Hyperagents (DGM-H)", "authors": "Zhang, Zhao, Clune et al.", "date": "2026.03", "arxiv": "2603.19461", "weights": "Frozen", "verdict": "Moves beyond DGM's coding-only scope with cross-domain metacognitive edits; still capped by frozen base weights."}, "hgm": {"quad": "Q2", "name": "Huxley-Gödel Machine (HGM)", "authors": "Wang, Piękos, Schmidhuber et al.", "date": "2025.10", "arxiv": "2510.21614", "weights": "Frozen", "verdict": "Addresses the short-term score vs. long-term descendant potential gap; still operates over frozen weights."}, "elite": {"quad": "Q2", "name": "ELITE (Eval-Free RSI)", "authors": "Schmidhuber Group", "date": "2026.11", "arxiv": "2611.21056", "weights": "Frozen", "verdict": "Mitigates evaluator overfitting and compute cost while outperforming DGM on SWE-bench Lite; base weights stay frozen."}, "rrsi": {"quad": "Q2", "name": "RRSI (Regularized Harness RSI)", "authors": "Xia, Han et al. (Google)", "date": "2026.09", "arxiv": "2609.24972", "weights": "Frozen", "verdict": "Google proves unregularized harness RSI memorizes training splits; strong engineering while explicitly keeping base weights frozen."}, "dreamrsi": {"quad": "Q2", "name": "Dream-RSI", "authors": "Zheng, Wu et al. (Google)", "date": "2026.09", "arxiv": "2609.14858", "weights": "Frozen", "verdict": "Dramatically cuts search-policy optimization cost across kernels & algorithms, yet leaves the underlying coding model frozen."}, "harness2": {"quad": "Q2", "name": "Harness²", "authors": "Xu, Chen et al. (Google)", "date": "2026.10", "arxiv": "2610.14224", "weights": "Frozen", "verdict": "Extends harness RSI to verifier-free open-world tasks with a second-level harnessing loop, still over frozen weights."}, "sim_google": {"quad": "Q2", "name": "SIM (Self-Improvement Memory)", "authors": "Yu, Xia et al. (Google)", "date": "2026.11", "arxiv": "2611.18856", "weights": "Frozen", "verdict": "Cleanly separates task memory from optimizer memory for continual harness transfer, with frozen base models."}, "mgm": {"quad": "Q2", "name": "Mendel Gödel Machine (MGM)", "authors": "Liu, Tresp et al. (LMU)", "date": "2026.08", "arxiv": "2608.07645", "weights": "Frozen", "verdict": "Upgrades DGM's mutation operator with comparative cross-lineage edits; remains squarely in frozen-base Q2."}, "solpi": {"quad": "Q2", "name": "SoL-Pi", "authors": "Liu, Ye et al. (NVIDIA)", "date": "2026.09", "arxiv": "2609.20519", "weights": "Frozen", "verdict": "Explicitly framed as 'RSI-inspired at the harness layer'—large token savings, no weight or meta-learner updates."}, "aide2": {"quad": "Q2", "name": "AIDE² (Self-Improving Research)", "authors": "Weco AI et al.", "date": "2026.09", "arxiv": "2609.26457", "weights": "Frozen", "verdict": "Demonstrates genuine OOD-transferable algorithm rewrites over 8 days, though underlying LLMs stay frozen."}, "stop": {"quad": "Q2", "name": "STOP (Self-Taught Optimizer)", "authors": "Zelikman et al.", "date": "2023.10", "arxiv": "2310.02304", "weights": "Frozen", "verdict": "Pioneered self-rewriting optimizer scaffolds while transparently noting the frozen-weight ceiling."}, "dgm": {"quad": "Q2", "name": "Darwin Gödel Machine (DGM)", "authors": "Zhang, Lu, Clune et al. (Sakana)", "date": "2025.05", "arxiv": "2505.22954", "weights": "Frozen", "verdict": "Replaces formal proofs with empirical SWE-bench selection (20%→50%)—landmark evolutionary scaffold search."}, "sica": {"quad": "Q2", "name": "SICA (Self-Improving Coding Agent)", "authors": "Robeyns et al.", "date": "2025.04", "arxiv": "2504.15228", "weights": "Frozen", "verdict": "Closer to self-reference than ADAS, yet still driven by fixed benchmark scores on top of frozen LLMs."}, "adas": {"quad": "Q2", "name": "ADAS (Meta Agent Search)", "authors": "Hu, Lu, Clune", "date": "2024.08", "arxiv": "2408.08435", "weights": "Frozen", "verdict": "Classic NAS for agents: the meta-agent does not rewrite itself—automated design rather than self-referential RSI."}, "godel_a": {"quad": "Q2", "name": "Gödel Agent", "authors": "Yin et al.", "date": "2024.10", "arxiv": "2410.04444", "weights": "Frozen", "verdict": "Borrows the Gödel Machine brand without formal proofs or weight updates—really an adaptive runtime script."}, "zgcm15": {"quad": "Q3", "name": "ZGCM-1.5-27B (Environment-Task RSI)", "authors": "ZGCM Team (ZGCAGI)", "date": "2026.12", "arxiv": "2612.09708", "weights": "Yes (1.08B SFT + AI4AI infra)", "verdict": "Its own 14-rater rubric scores planning/data-mix at L2.2–2.6 (zero L5) and documents over-reasoning trade-offs—a 1st-order post-training loop, not 2nd-order RSI."}, "frontis": {"quad": "Q3", "name": "Frontis-MA1 (OpenMLE)", "authors": "Yang, Jiang et al. (Frontis AI)", "date": "2026.07", "arxiv": "2607.28568", "weights": "Yes (35B SFT+RL)", "verdict": "Impressive open AI4AI training stack putting MLE evolution into 35B weights, though training rules stay fixed without an autonomous MA2 loop."}, "agent0": {"quad": "Q3", "name": "Agent0", "authors": "Xia et al. (UNC / Salesforce)", "date": "2025.11", "arxiv": "2511.16043", "weights": "Yes (Multi-round RL)", "verdict": "Flagship zero-data weight-update loop, yet its RL update rule and curriculum protocol remain fixed (1st-order)."}, "termrsi": {"quad": "Q3", "name": "Terminal-RSI", "authors": "Yang, Li et al. (Tencent)", "date": "2026.10", "arxiv": "2610.22192", "weights": "Yes (5-stage SFT+RL)", "verdict": "Strong multi-stage agentic RL engineering (TB-GAE + critic handoff), with human-fixed rewards and 5-stage schedule."}, "spice": {"quad": "Q3", "name": "SPICE (Self-Play in Corpus)", "authors": "Liu et al. (Meta / NUS)", "date": "2025.10", "arxiv": "2510.24684", "weights": "Yes (RL)", "verdict": "Uses corpus grounding to reduce closed-loop hallucination drift; 1st-order self-play without meta-edits."}, "azr": {"quad": "Q3", "name": "Absolute Zero (AZR)", "authors": "Zhao et al. (Tsinghua / BIGAI)", "date": "2025.05", "arxiv": "2505.03335", "weights": "Yes (RLVR)", "verdict": "Zero-data RLVR weight loop; executor verifier and RL update rule remain fixed (1st-order)."}, "arsi": {"quad": "Q3", "name": "A-RSI (Adaptive Task Refresh)", "authors": "Liu, Li et al. (Xiaomi Research)", "date": "2026.10", "arxiv": "2610.38568", "weights": "Yes (Zero-data MM RL)", "verdict": "Automates 'when to refresh tasks' from training dynamics cleanly; still a 1st-order weight loop under fixed RL."}, "selfrew": {"quad": "Q3", "name": "Self-Rewarding LMs", "authors": "Yuan et al. (Meta)", "date": "2024.01", "arxiv": "2401.10020", "weights": "Yes (Iterative DPO)", "verdict": "Launched LLM self-judging post-training, but saturates and drifts after a few ungrounded iterations."}, "neohorse": {"quad": "Q3", "name": "NeoHorse-1", "authors": "Cao, Dai et al. (TokenRhythm)", "date": "2026.09", "arxiv": "2609.08183", "weights": "Yes (SFT + on-policy distill)", "verdict": "Pragmatic production data flywheel, yet relies on stronger teachers in the routing pool—broad iterative post-training."}, "selfchal": {"quad": "Q3", "name": "Self-Challenging Agents", "authors": "Zhou et al. (NeurIPS'25)", "date": "2025.06", "arxiv": "2506.01716", "weights": "Yes (RL)", "verdict": "Expands tool-use training autonomously, yet the RL algorithm and Code-as-Task schema are human-fixed."}, "rzero": {"quad": "Q3", "name": "R-Zero", "authors": "Huang et al.", "date": "2025.08", "arxiv": "2508.05004", "weights": "Yes (GRPO)", "verdict": "Demonstrates zero-dataset curriculum RL at the frontier of difficulty; strictly a 1st-order GRPO loop."}, "ladder": {"quad": "Q3", "name": "LADDER (Test-Time RL)", "authors": "Simonds et al.", "date": "2025.03", "arxiv": "2503.00735", "weights": "Yes (Test-time RL)", "verdict": "Clever recursive problem decomposition with real weight updates—still a 1st-order curriculum RL loop."}, "star": {"quad": "Q3", "name": "STaR (Self-Taught Reasoner)", "authors": "Zelikman et al. (Stanford)", "date": "2022.03", "arxiv": "2203.14465", "weights": "Yes (Iterative SFT)", "verdict": "Ancestor of modern reasoning self-training: honest & effective, yet strictly a fixed-operator 1st-order loop."}, "textgrad": {"quad": "Q4", "name": "TextGrad", "authors": "Yuksekgonul et al. (Stanford)", "date": "2024.06", "arxiv": "2406.07496", "weights": "Frozen", "verdict": "Useful black-box prompt optimizer that never claimed RSI—often misclassified by secondary summaries."}, "memento3": {"quad": "Q4", "name": "Memento 3", "authors": "Zhao, Fang et al. (UCL)", "date": "2026.10", "arxiv": "2610.11794", "weights": "Frozen", "verdict": "Impressive ARC-AGI-3 engineering, yet base weights are completely frozen and the reflect-compile loop is fixed."}, "designer": {"quad": "Q4", "name": "Designer-RSI", "authors": "Du, Kadav et al. (Adobe)", "date": "2026.09", "arxiv": "2609.22086", "weights": "Frozen", "verdict": "Practical procedural skill-bank engineering, though calling frozen-model skill accumulation 'RSI' stretches the term."}, "reflex": {"quad": "Q4", "name": "Reflexion", "authors": "Shinn et al.", "date": "2023.03", "arxiv": "2303.11366", "weights": "Frozen", "verdict": "Foundational verbal memory loop—explicitly not weight-changing or 2nd-order RSI."}, "rsiagent": {"quad": "Q4", "name": "RSIAgent", "authors": "Zhu, Fan et al. (AetherLabs)", "date": "2026.09", "arxiv": "2609.15364", "weights": "Frozen (training-free)", "verdict": "Effective training-free memory construction for OSWorld, yet naming a frozen-memory builder 'RSIAgent' is pure label drift."}, "arex": {"quad": "Q4", "name": "AREX (Deep Research)", "authors": "Lu, Li et al. (BAAI)", "date": "2026.07", "arxiv": "2607.21461", "weights": "Frozen in loop (1-shot RL)", "verdict": "Strong deep-research agent, but recursively refining an answer at test time is NOT recursively improving the agent itself."}, "sarsi": {"quad": "Q4", "name": "SARSI (Personal Singularity)", "authors": "Preprint (arXiv:2607.12254)", "date": "2026.07", "arxiv": "2607.12254", "weights": "Frozen", "verdict": "External memory and prompt management packaged with 'Self-Aware,' 'RSI,' and 'Personal Singularity' labels."}, "selfref": {"quad": "Q4", "name": "Self-Refine", "authors": "Madaan et al.", "date": "2023.03", "arxiv": "2303.17651", "weights": "Frozen", "verdict": "Honest test-time refinement baseline—the clearest foil against calling multi-turn critique 'RSI.'"}};
+      const insp = document.getElementById("quad-inspector");
+      const dots = Array.from(document.querySelectorAll(".qdot"));
+      function showPaper(pid) {
+        const p = RSI_PAPERS[pid];
+        if (!p || !insp) return;
+        dots.forEach((d) => d.classList.toggle("is-active", d.dataset.pid === pid));
+        insp.innerHTML =
+          `<span class="qpill qpill-${p.quad.toLowerCase()}">${p.quad}</span>` +
+          `<strong>${p.name}</strong> (${p.authors}, ${p.date} · ` +
+          `<a href="https://arxiv.org/abs/${p.arxiv}" target="_blank" rel="noopener noreferrer">arXiv:${p.arxiv}</a> · ${p.weights}) — ` +
+          `${p.verdict}`;
+      }
+      dots.forEach((d) => {
+        d.addEventListener("mouseenter", () => showPaper(d.dataset.pid));
+        d.addEventListener("click", () => showPaper(d.dataset.pid));
+        d.addEventListener("focus", () => showPaper(d.dataset.pid));
+      });
+      showPaper("zgcm15");
+
+      const fBtns = Array.from(document.querySelectorAll(".qfilter-btn"));
+      const tRows = Array.from(document.querySelectorAll("#rsi-audit-tbody tr"));
+      fBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const q = btn.dataset.q;
+          fBtns.forEach((b) => b.classList.toggle("is-on", b === btn));
+          tRows.forEach((r) => { r.hidden = (q !== "ALL" && r.dataset.quad !== q); });
+        });
+      });
+      window.addEventListener("load", () => {
+        if (!window.DZ3D) return;
+        window.DZ3D.mount({
+          "f-rsi-layers": ({ THREE, M, pill, card, pop, box, pulse, edge, V, ss, ease }) => {
+            const g = new THREE.Group();
+            const plinth = box(11.6, 0.14, 4.2, M.tb); plinth.position.set(0, 0.07, 0.12); g.add(plinth);
+
+            const tiers = [
+              { y: 2.95, w: 4.8, d: 1.40, mat: M.sl,   lbl: "L1 · Prompts / Memory / Reflection", who: "SARSI · Basic Reflexion",   col: null,   side: "bad" },
+              { y: 2.08, w: 5.4, d: 1.58, mat: M.par,  lbl: "L2 · Harness / Meta-Scaffold Code",  who: "STOP · DGM · AIDE² · DGM-H", col: "par",  side: "par" },
+              { y: 1.20, w: 6.0, d: 1.76, mat: M.sage, lbl: "L3 · Model Weights θ & Self-Edits",  who: "AZR · SEAL · MASS",          col: "sage", side: "sage" },
+              { y: 0.36, w: 6.6, d: 1.94, mat: M.y,    lbl: "L4 · Learning Algo / Arch / Compute",who: "Gödel Machine · Kernels",    col: "key",  side: "key" },
+            ];
+            const slabs = [], leftTags = [], rightCards = [];
+            tiers.forEach((tr) => {
+              const s = box(tr.w, 0.42, tr.d, tr.mat); s.position.set(-1.75, tr.y, 0.10); g.add(s); slabs.push(s);
+              const lt = pill(tr.lbl, tr.col, null, 0.58); lt.position.set(-1.75, tr.y + 0.38, 0.10 + tr.d * 0.42); g.add(lt); leftTags.push(lt);
+              const rc = card(tr.who, tr.side === "key" ? "y" : tr.side === "bad" ? "tok" : tr.side, 2.75, 0.44);
+              rc.position.set(3.85, tr.y + 0.04, 0.10); g.add(rc); rightCards.push(rc);
+              g.add(edge(V(-1.75 + tr.w / 2, tr.y, 0.10), V(2.45, tr.y + 0.04, 0.10), 0.028, tr.mat, 0).mesh);
+            });
+
+            const rail = edge(V(-5.45, 3.15, 0.10), V(-5.45, 0.36, 0.10), 0.045, M.bad, 0); g.add(rail.mesh);
+            const probe = pulse(0.13, "bad"); g.add(probe);
+            const depthLbl = pill("Deeper = Closer to Strict RSI", "bad", null, 0.54); depthLbl.position.set(-5.05, 3.65, 0.10);
+
+            const banner = pill("Four-Layer Self-Modification Stack: Frozen Base (L1–L2) vs. Weights & Compute (L3–L4)", null, null, 0.74);
+            banner.position.set(0, 4.48, 0);
+            const foot = pill("L1–L2 = Harness elicitation · Breaking ceilings requires L3–L4 weight & algorithm loops", null, null, 0.64);
+            foot.position.set(0, 0.16, 2.42);
+            [banner, foot, depthLbl].forEach((p) => g.add(p));
+
+            return {
+              g, dur: 9.8, cam: [0, 6.2, 15.6], tgt: [0.2, 1.65, 0.12],
+              up(t) {
+                [banner, foot, depthLbl].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+                slabs.forEach((s, i) => pop(s, ss(0.3 + i * 0.25, 0.7 + i * 0.25, t)));
+                leftTags.forEach((p, i) => pop(p, ss(0.45 + i * 0.25, 0.85 + i * 0.25, t)));
+                rightCards.forEach((c, i) => pop(c, ss(0.6 + i * 0.25, 1.0 + i * 0.25, t)));
+                if (t > 1.2) {
+                  const u = ((t - 1.2) % 3.2) / 3.2;
+                  probe.visible = true; probe.position.copy(rail.cv.getPoint(ease(u)));
+                } else probe.visible = false;
+              },
+            };
+          },
+
+          "f-rsi-triad": ({ THREE, M, tr, pill, pop, box, ball, pulse, edge, tube, V, ss, ease }) => {
+            const g = new THREE.Group();
+            const xs = [-3.85, 0.0, 3.85];
+            xs.forEach((cx) => { const p = box(3.35, 0.14, 3.85, M.tb); p.position.set(cx, 0.07, 0.15); g.add(p); });
+
+            const ceilL = box(2.65, 0.06, 2.25, tr(0x5c8ab0, 0.28)); ceilL.position.set(xs[0], 2.05, 0.15); ceilL.castShadow = false; g.add(ceilL);
+            const ringPts = [];
+            for (let i = 0; i <= 16; i++) {
+              const a = (i / 16) * Math.PI * 2;
+              ringPts.push(V(xs[0] + Math.cos(a) * 0.92, 1.15 + Math.sin(a * 2) * 0.12, 0.15 + Math.sin(a) * 0.85));
+            }
+            const ringL = tube(ringPts, 0.045, M.par, 40); g.add(ringL.mesh);
+            const fFixed = box(0.92, 0.42, 0.56, M.tok); fFixed.position.set(xs[0], 2.38, 0.15); g.add(fFixed);
+            const orbL = pulse(0.12, "par"); g.add(orbL);
+
+            const rootE = V(xs[1], 0.42, 0.15);
+            const midE = [V(xs[1] - 0.95, 1.28, -0.45), V(xs[1], 1.28, 0.55), V(xs[1] + 0.95, 1.28, -0.35)];
+            const topE = [V(xs[1] - 0.55, 2.32, 0.25), V(xs[1] + 0.55, 2.32, -0.25)];
+            const sRoot = ball(0.20, M.sl); sRoot.position.copy(rootE); g.add(sRoot);
+            midE.forEach((p, i) => {
+              const s = ball(0.19, i === 2 ? M.bad : M.sage); s.position.copy(p); g.add(s);
+              g.add(edge(rootE, p, 0.032, i === 2 ? M.bad : M.sage, 0.08).mesh);
+            });
+            const sieve = box(2.65, 0.06, 2.25, tr(0xd8402c, 0.28)); sieve.position.set(xs[1], 1.78, 0.15); sieve.castShadow = false; g.add(sieve);
+            topE.forEach((p, i) => {
+              const s = ball(0.22, M.sage); s.position.copy(p); g.add(s);
+              g.add(edge(midE[i], p, 0.036, M.sage, 0.08).mesh);
+            });
+
+            const ceilR = box(2.55, 0.05, 2.15, tr(0x8a8376, 0.22)); ceilR.position.set(xs[2], 1.72, 0.15); ceilR.castShadow = false; g.add(ceilR);
+            const spPts = [];
+            for (let i = 0; i <= 24; i++) {
+              const u = i / 24, a = u * Math.PI * 3.4, rad = 0.88 - u * 0.22;
+              spPts.push(V(xs[2] + Math.cos(a) * rad, 0.36 + u * 2.68, 0.15 + Math.sin(a) * rad * 0.85));
+            }
+            const spR = tube(spPts, 0.048, M.y, 48); g.add(spR.mesh);
+            const fNodes = [{ pos: spPts[4], sz: 0.24 }, { pos: spPts[13], sz: 0.34 }, { pos: spPts[23], sz: 0.46 }].map((n) => {
+              const b = box(n.sz, n.sz, n.sz, M.y); b.position.copy(n.pos); g.add(b); return b;
+            });
+            const orbR = pulse(0.13, "y"); g.add(orbR);
+
+            const banner = pill("First-Order Loop vs. Evolutionary Selection vs. Strict Second-Order RSI", null, null, 0.76); banner.position.set(0, 4.48, 0);
+            const h1 = pill("Loop (Fixed F)", "par", null, 0.64); h1.position.set(xs[0], 3.55, 0);
+            const h2 = pill("Evolution (External Sieve)", "sage", null, 0.64); h2.position.set(xs[1], 3.55, 0);
+            const h3 = pill("Strict RSI (F_t Evolves)", "key", null, 0.64); h3.position.set(xs[2], 3.55, 0);
+            const b1 = pill("Converges to static ceiling", null, null, 0.56); b1.position.set(xs[0], 0.18, 2.38);
+            const b2 = pill("Branching + fixed fitness filter", null, null, 0.56); b2.position.set(xs[1], 0.18, 2.38);
+            const b3 = pill("Growing meta-op pierces ceiling", null, null, 0.56); b3.position.set(xs[2], 0.18, 2.38);
+            [banner, h1, h2, h3, b1, b2, b3].forEach((p) => g.add(p));
+
+            return {
+              g, dur: 9.8, cam: [0, 6.4, 15.6], tgt: [0, 1.45, 0.15],
+              up(t) {
+                [banner, h1, h2, h3, b1, b2, b3].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+                fNodes.forEach((b, i) => pop(b, ss(0.4 + i * 0.4, 0.8 + i * 0.4, t)));
+                if (t > 0.8) {
+                  orbL.visible = orbR.visible = true;
+                  orbL.position.copy(ringL.cv.getPoint(((t - 0.8) % 2.8) / 2.8));
+                  orbR.position.copy(spR.cv.getPoint(ease(((t - 0.8) % 3.4) / 3.4)));
+                } else orbL.visible = orbR.visible = false;
+              },
+            };
+          },
+
+          "f-rsi-ceiling": ({ THREE, M, tr, pill, pop, box, pulse, tube, V, ss, ease }) => {
+            const g = new THREE.Group();
+            const plinth = box(11.4, 0.14, 4.2, M.tb); plinth.position.set(0, 0.07, 0.12); g.add(plinth);
+
+            const ceil = box(9.8, 0.05, 2.8, tr(0xd8402c, 0.20)); ceil.position.set(0, 2.02, 0.10); ceil.castShadow = false; g.add(ceil);
+            const ceilTag = pill("Frozen-Base Capability Ceiling (Elicitation Bound)", "bad", null, 0.60); ceilTag.position.set(-2.25, 2.38, -0.95);
+
+            const blueCv = tube([V(-4.4,0.45,0.75), V(-2.6,1.38,0.75), V(-0.6,1.78,0.75), V(1.6,1.90,0.75), V(4.2,1.92,0.75)], 0.058, M.par, 40); g.add(blueCv.mesh);
+            const hackBar = box(0.62, 0.82, 0.52, M.bad); hackBar.position.set(4.15, 0.55, 1.28); g.add(hackBar);
+            const hackTag = pill("Overfitting / Hacking", "bad", null, 0.56); hackTag.position.set(3.85, 1.32, 1.48);
+
+            const goldCv = tube([V(-4.4,0.45,-0.65), V(-2.2,0.82,-0.65), V(0.0,1.48,-0.65), V(2.1,2.48,-0.65), V(4.2,3.55,-0.65)], 0.062, M.y, 40); g.add(goldCv.mesh);
+            const orbB = pulse(0.13, "par"); g.add(orbB);
+            const orbG = pulse(0.14, "y");   g.add(orbG);
+
+            const tBlue = pill("Most 'RSI' Papers: Harness Elicitation Curve", "par", null, 0.60); tBlue.position.set(-1.15, 1.32, 1.48);
+            const tGold = pill("Strict 2nd-Order RSI (Not Yet Realized End-to-End)", "key", null, 0.60); tGold.position.set(2.35, 3.68, -0.65);
+
+            const banner = pill("Why Steep Early Gains ≠ Intelligence Explosion: Elicitation vs. Compounding", null, null, 0.74); banner.position.set(0, 4.48, 0);
+            const foot = pill("X = Iterations · Y = True Open-Ended Generalization (Not Static Test Hacking)", null, null, 0.64); foot.position.set(0, 0.16, 2.42);
+            [banner, foot, ceilTag, hackTag, tBlue, tGold].forEach((p) => g.add(p));
+
+            return {
+              g, dur: 10.2, cam: [0, 6.2, 15.2], tgt: [0, 1.55, 0.12],
+              up(t) {
+                [banner, foot, ceilTag, tBlue, tGold].forEach((p) => pop(p, ss(0.15, 0.45, t)));
+                pop(hackBar, ss(1.4, 1.9, t));
+                pop(hackTag, ss(1.6, 2.1, t));
+                if (t > 0.8) {
+                  const u = ((t - 0.8) % 3.6) / 3.6;
+                  orbB.visible = orbG.visible = true;
+                  orbB.position.copy(blueCv.cv.getPoint(ease(u)));
+                  orbG.position.copy(goldCv.cv.getPoint(ease(u)));
+                } else orbB.visible = orbG.visible = false;
+              },
+            };
+          },
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

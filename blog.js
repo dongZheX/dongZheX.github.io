@@ -523,6 +523,35 @@
           <path d="M 450 266 L 450 274 L 442 274"/>
         </g>
       `;
+    } else if (art === "rsi-spiral") {
+      // Modernist editorial illustration for Recursive Self-Improvement (RSI):
+      // A closed loop bounded by a dashed ceiling vs. a nested self-modifying spiral breaking upward
+      artwork = `
+        <!-- Dashed ceiling line -->
+        <line x1="72" y1="126" x2="408" y2="126" stroke="${cream}" stroke-width="2.2" stroke-dasharray="7 6"/>
+
+        <!-- Left: bounded flat loop below ceiling -->
+        <ellipse cx="144" cy="186" rx="54" ry="34" fill="none" stroke="${ink}" stroke-width="2.6"/>
+        <ellipse cx="144" cy="186" rx="34" ry="20" fill="none" stroke="${cream}" stroke-width="2" stroke-dasharray="4 4"/>
+        <circle cx="198" cy="186" r="6" fill="${ink}"/>
+
+        <!-- Divider -->
+        <line x1="234" y1="68" x2="234" y2="232" stroke="${ink}" stroke-opacity="0.3" stroke-width="1.6"/>
+
+        <!-- Right: ascending recursive spiral piercing ceiling with growing meta-nodes -->
+        <path d="M 284 222 C 362 222, 374 176, 316 172 C 266 168, 272 130, 336 124 C 384 118, 378 76, 334 68"
+              fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>
+        <rect x="276" y="214" width="16" height="16" rx="3" fill="${cream}" stroke="${ink}" stroke-width="2.2"/>
+        <rect x="306" y="160" width="22" height="22" rx="4" fill="${cream}" stroke="${ink}" stroke-width="2.4"/>
+        <rect x="320" y="54" width="28" height="28" rx="5" fill="${accent}" stroke="${ink}" stroke-width="2.6"/>
+        <path d="M 334 60 L 336.5 65.5 L 342 68 L 336.5 70.5 L 334 76 L 331.5 70.5 L 326 68 L 331.5 65.5 Z" fill="${cream}"/>
+
+        <!-- Registration corner marks -->
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
     } else if (art === "dna-fingerprint") {
       // Modernist editorial illustration for LLM-DNA Behavioral Fingerprinting:
       // Double-helix behavioral strands + biometric attractor barcode bars
@@ -662,9 +691,10 @@
         : String(p.date || "").slice(0, 7);
       const authorStr = p.author ? loc(p.author) : "";
       const metaParts = [loc(p.category), authorStr, dateStr].filter(Boolean);
+      const postHref = typeof p.file === "string" ? p.file : (p.file[lang()] || p.file.zh || p.file.en || "#");
       return `
         <div class="shelf-bay" role="listitem">
-          <button class="blog-entry" type="button" data-open-post="${escHtml(p.slug)}">
+          <a class="blog-entry" href="${escHtml(postHref)}" data-open-post="${escHtml(p.slug)}">
             <div class="blog-cover">${buildAnthropicCoverHtml(p)}</div>
             <div class="blog-entry-body">
               <div class="blog-entry-meta mono">
@@ -674,7 +704,7 @@
               <h3 class="blog-entry-title">${escHtml(loc(p.title))}</h3>
               ${p.excerpt ? `<p class="blog-entry-excerpt">${escHtml(loc(p.excerpt))}</p>` : ""}
             </div>
-          </button>
+          </a>
           <div class="shelf-ledge" aria-hidden="true"></div>
         </div>
       `;
@@ -700,6 +730,8 @@
 
     $$("[data-open-post]", listEl).forEach((btn) => {
       btn.addEventListener("click", (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
         e.stopPropagation();
         openPost(btn.dataset.openPost);
       });
