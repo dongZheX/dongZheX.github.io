@@ -16,6 +16,14 @@
       <description>20 章交互式原理读本，涵盖 Agent 循环、工具协议、MCP、上下文与缓存工程、多 Agent、评估与生产事件流。</description>
     </item>
     <item>
+      <title>精读《语言本能》：十三章里的思维秘密、无语言思考与 2026 大模型</title>
+      <link>https://dongzhex.github.io/posts/language-instinct-brain-llm.html</link>
+      <guid isPermaLink="true">https://dongzhex.github.io/posts/language-instinct-brain-llm.html</guid>
+      <pubDate>Tue, 15 Dec 2026 12:00:00 +0000</pubDate>
+      <category>书籍精读 · 认知与 LLM</category>
+      <description>从三岁小孩讲条件从句、早高峰变道、手机输入法联想、Walkmans 与棒球解说词聊起，顺着《语言本能》十三章拆开无语言思维和语言机制，再对照 2024–2026 脑科学与大模型复盘。 (English edition: https://dongzhex.github.io/posts/language-instinct-brain-llm-en.html)</description>
+    </item>
+    <item>
       <title>OpenAI Skydive 原理拆解：实时流 CUA、AGY 与混合 Agent 范式对比</title>
       <link>https://dongzhex.github.io/posts/openai-skydive-paradigm.html</link>
       <guid isPermaLink="true">https://dongzhex.github.io/posts/openai-skydive-paradigm.html</guid>

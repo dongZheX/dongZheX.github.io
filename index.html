@@ -61,7 +61,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
   </noscript>
   <link rel="stylesheet" href="styles.css?v=34" />
-  <link rel="stylesheet" href="blog.css?v=14" />
+  <link rel="stylesheet" href="blog.css?v=15" />
   <script type="importmap">
     {
       "imports": {
@@ -317,6 +317,25 @@
           <span class="folio-inspect-mark mono" id="folio-inspect-mark" aria-hidden="true">◎</span>
           <span class="folio-rivet" aria-hidden="true"></span>
         </button>
+
+        <!-- Tucked Archival Books Slipcase Spine -->
+        <button
+          class="shelf-folio-spine is-books"
+          id="btn-book-folio"
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="paper-inspect-overlay"
+          title="取出书籍检视"
+        >
+          <span class="folio-rivet" aria-hidden="true"></span>
+          <span class="folio-spine-core">
+            <span class="folio-spine-dot" aria-hidden="true"></span>
+            <span class="folio-spine-label mono" id="book-spine-label">书籍 · 1</span>
+          </span>
+          <span class="folio-inspect-mark mono" aria-hidden="true">◎</span>
+          <span class="folio-rivet" aria-hidden="true"></span>
+        </button>
       </aside>
 
       <!-- 10. LIVE DESK PLATFORMER CLIMBER OVERLAY (rides 1:1 with desk pan/zoom, pointer-events:none!) -->
@@ -430,7 +449,8 @@
           <div class="inspect-toolbar">
             <div class="inspect-scope-group mono" role="tablist" aria-label="Archive scope">
               <button class="inspect-scope-btn active" id="btn-scope-papers" type="button" data-scope="papers" role="tab" aria-selected="true">论文匣 · 8</button>
-              <button class="inspect-scope-btn" id="btn-scope-all" type="button" data-scope="all" role="tab" aria-selected="false">全部 · 15</button>
+              <button class="inspect-scope-btn" id="btn-scope-books" type="button" data-scope="books" role="tab" aria-selected="false">书籍 · 1</button>
+              <button class="inspect-scope-btn" id="btn-scope-all" type="button" data-scope="all" role="tab" aria-selected="false">全部 · 16</button>
             </div>
 
             <div class="inspect-search-wrap">
@@ -529,15 +549,17 @@
   <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
 
   <script src="data.js?v=35" defer></script>
-  <script src="posts/manifest.js?v=19" defer></script>
+  <script src="posts/manifest.js?v=21" defer></script>
   <script src="app.js?v=38" defer></script>
-  <script src="blog.js?v=23" defer></script>
+  <script src="blog.js?v=24" defer></script>
   <!-- seo-noscript:start -->
   <noscript>
     <nav aria-label="Blog Archive" style="max-width:760px;margin:2rem auto;padding:1rem;font-family:sans-serif;line-height:1.6">
       <h2>Blog Articles · 博客文章目录</h2>
       <ul>
         <li><a href="posts/agent-dev-handbook.html">Agent 开发学习手册：Agent 是怎么跑起来的</a> (2026-12-13) — 20 章交互式原理读本，涵盖 Agent 循环、工具协议、MCP、上下文与缓存工程、多 Agent、评估与生产事件流。</li>
+        <li><a href="posts/language-instinct-brain-llm.html">精读《语言本能》：十三章里的思维秘密、无语言思考与 2026 大模型</a> (2026-12-15) — 从三岁小孩讲条件从句、早高峰变道、手机输入法联想、Walkmans 与棒球解说词聊起，顺着《语言本能》十三章拆开无语言思维和语言机制，再对照 2024–2026 脑科学与大模型复盘。</li>
+        <li><a href="posts/language-instinct-brain-llm-en.html">Reading The Language Instinct: 13 Chapters on Thought Without Language &amp; 2026 LLMs</a> (2026-12-15) — A chapter-by-chapter walk through Steven Pinker&#x27;s The Language Instinct—using everyday examples from rush-hour lane changes to Walkmans and garden-path sentences—audited against 2026 neuroscience, A Thousand Brains, and LLMs.</li>
         <li><a href="posts/openai-skydive-paradigm.html">OpenAI Skydive 原理拆解：实时流 CUA、AGY 与混合 Agent 范式对比</a> (2026-12-15) — 拆解 OpenAI Skydive 背后的连续音视频流、屏幕叠层与双层同步激活探针安全栈，正面对比 Google Antigravity（AGY）的异步结构化编排，并梳理持久化桌面代码内核、批量动作、帧指纹与延迟工具加载等六项依然成立的 CUA 工程范式。</li>
         <li><a href="posts/openai-skydive-paradigm-en.html">Inside OpenAI Skydive: Real-Time Stream CUA vs. Antigravity &amp; Hybrid Agent Harnesses</a> (2026-12-15) — Breaking down OpenAI Skydive&#x27;s continuous video/audio streaming, on-screen overlays, and two-tier activation-probe safety stack—contrasted with Google Antigravity (AGY) and six durable discrete/hybrid CUA harness patterns.</li>
         <li><a href="posts/rsi-demystified.html">递归自我改进（RSI）祛魅：起源、边界与 2024–2026 论文审稿</a> (2026-12-15) — 从 1965 年 I. J. Good 到 Schmidhuber 哥德尔机，拆清狭义/广义 RSI 与普通 Loop、进化的区别，并用交互式四象限全景图实名审阅涵盖 Hugging Face Daily Papers 至 2026.12 的 50 篇代表论文（含 ZGCM-1.5-27B、Waiting for Gödel、BaseRSI、Armil、RRSI、Hyperagents、HGM、SEAL 等）。</li>

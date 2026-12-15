@@ -28,6 +28,30 @@ window.BLOG_POSTS = [
     file: "posts/agent-dev-handbook.html",
   },
   {
+    slug: "language-instinct-brain-llm",
+    shelf: "books",
+    date: "2026-12-15",
+    type: "html",
+    category: { zh: "书籍精读 · 认知与 LLM", en: "Book Read · Mind & LLM" },
+    lang: "zh",
+    readTime: 18,
+    featured: false,
+    tone: "ochre",
+    art: "mind-lattice",
+    title: {
+      zh: "精读《语言本能》：十三章里的思维秘密、无语言思考与 2026 大模型",
+      en: "Reading The Language Instinct: 13 Chapters on Thought Without Language & 2026 LLMs",
+    },
+    excerpt: {
+      zh: "从三岁小孩讲条件从句、早高峰变道、手机输入法联想、Walkmans 与棒球解说词聊起，顺着《语言本能》十三章拆开无语言思维和语言机制，再对照 2024–2026 脑科学与大模型复盘。",
+      en: "A chapter-by-chapter walk through Steven Pinker's The Language Instinct—using everyday examples from rush-hour lane changes to Walkmans and garden-path sentences—audited against 2026 neuroscience, A Thousand Brains, and LLMs.",
+    },
+    file: {
+      zh: "posts/language-instinct-brain-llm.html",
+      en: "posts/language-instinct-brain-llm-en.html",
+    },
+  },
+  {
     slug: "openai-skydive-paradigm",
     date: "2026-12-15",
     type: "html",

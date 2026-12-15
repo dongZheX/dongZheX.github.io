@@ -801,12 +801,13 @@
      ======================================================================== */
   const inspectState = {
     open: false,
-    scope: "papers", // "papers" | "all"
+    scope: "papers", // "papers" | "books" | "all"
     query: "",
     index: 0,
-    lastPaperSlug: null,
+    lastSlugByScope: { papers: null, books: null },
     allPosts: [],
     paperPosts: [],
+    bookPosts: [],
     filteredPosts: [],
     cardMap: new Map(), // slug -> <a> element (pre-rendered once, zero SVG re-parse on search)
     triggerEl: null,
@@ -891,7 +892,13 @@
                 ${p.excerpt ? `<p class="inspect-card-excerpt">${escHtml(loc(p.excerpt))}</p>` : ""}
                 <div class="inspect-card-foot mono">
                   <span class="inspect-card-slug">FILE · ${escHtml(p.slug)}</span>
-                  <span class="inspect-card-cta">${isZh ? "拆阅全文" : "Read Paper"} ↗</span>
+                  <span class="inspect-card-cta">${
+                    p.shelf === "books"
+                      ? isZh ? "拆阅笔记" : "Read Book Note"
+                      : p.shelf === "papers"
+                        ? isZh ? "拆阅全文" : "Read Paper"
+                        : isZh ? "拆阅全文" : "Read Essay"
+                  } ↗</span>
                 </div>
               </div>
             </div>
@@ -930,17 +937,23 @@
 
   function applyInspectFilter({ preserveSlug = true } = {}) {
     const prevActive = inspectState.filteredPosts[inspectState.index]?.slug || null;
-    const pool = inspectState.scope === "papers" ? inspectState.paperPosts : inspectState.allPosts;
+    const pool =
+      inspectState.scope === "papers"
+        ? inspectState.paperPosts
+        : inspectState.scope === "books"
+          ? inspectState.bookPosts
+          : inspectState.allPosts;
     const filtered = filterPostsByQuery(pool, inspectState.query);
     inspectState.filteredPosts = filtered;
 
+    const rememberedSlug = inspectState.lastSlugByScope[inspectState.scope] || null;
     if (!filtered.length) {
       inspectState.index = 0;
     } else if (preserveSlug && prevActive) {
       const kept = filtered.findIndex((p) => p.slug === prevActive);
       inspectState.index = kept >= 0 ? kept : 0;
-    } else if (inspectState.scope === "papers" && !inspectState.query && inspectState.lastPaperSlug) {
-      const remembered = filtered.findIndex((p) => p.slug === inspectState.lastPaperSlug);
+    } else if (!inspectState.query && rememberedSlug) {
+      const remembered = filtered.findIndex((p) => p.slug === rememberedSlug);
       inspectState.index = remembered >= 0 ? remembered : 0;
     } else {
       inspectState.index = Math.max(0, Math.min(filtered.length - 1, inspectState.index));
@@ -1001,6 +1014,8 @@
     // Update scope pills
     $("#btn-scope-papers")?.classList.toggle("active", inspectState.scope === "papers");
     $("#btn-scope-papers")?.setAttribute("aria-selected", inspectState.scope === "papers" ? "true" : "false");
+    $("#btn-scope-books")?.classList.toggle("active", inspectState.scope === "books");
+    $("#btn-scope-books")?.setAttribute("aria-selected", inspectState.scope === "books" ? "true" : "false");
     $("#btn-scope-all")?.classList.toggle("active", inspectState.scope === "all");
     $("#btn-scope-all")?.setAttribute("aria-selected", inspectState.scope === "all" ? "true" : "false");
 
@@ -1014,13 +1029,17 @@
         const qClean = inspectState.query.trim();
         const msgEl = $("#inspect-empty-msg");
         if (msgEl) {
+          const scopeNounZh =
+            inspectState.scope === "papers" ? "论文" : inspectState.scope === "books" ? "书籍笔记" : "文章";
+          const scopeNounEn =
+            inspectState.scope === "papers" ? "papers" : inspectState.scope === "books" ? "book notes" : "essays";
           msgEl.textContent = isZh
-            ? `未找到匹配「${qClean}」的${inspectState.scope === "papers" ? "论文" : "文章"}`
-            : `No ${inspectState.scope === "papers" ? "papers" : "essays"} matching "${qClean}"`;
+            ? `未找到匹配「${qClean}」的${scopeNounZh}`
+            : `No ${scopeNounEn} matching "${qClean}"`;
         }
         const switchBtn = $("#btn-inspect-switch-all");
         if (switchBtn) {
-          const allHits = inspectState.scope === "papers" ? filterPostsByQuery(inspectState.allPosts, qClean).length : 0;
+          const allHits = inspectState.scope !== "all" ? filterPostsByQuery(inspectState.allPosts, qClean).length : 0;
           switchBtn.hidden = allHits === 0;
           if (allHits > 0) {
             switchBtn.textContent = isZh
@@ -1119,8 +1138,8 @@
     });
 
     const activePost = filtered[active];
-    if (activePost && inspectState.scope === "papers" && !inspectState.query) {
-      inspectState.lastPaperSlug = activePost.slug;
+    if (activePost && (inspectState.scope === "papers" || inspectState.scope === "books") && !inspectState.query) {
+      inspectState.lastSlugByScope[inspectState.scope] = activePost.slug;
     }
     if (counterEl) {
       counterEl.textContent = `${String(active + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
@@ -1145,11 +1164,11 @@
   }
 
   function setInspectScope(nextScope) {
-    if (nextScope !== "papers" && nextScope !== "all") return;
+    if (nextScope !== "papers" && nextScope !== "books" && nextScope !== "all") return;
     if (inspectState.scope === nextScope) return;
     inspectState.scope = nextScope;
     applyInspectFilter({ preserveSlug: true });
-    bridge().playClick(nextScope === "all" ? 720 : 640);
+    bridge().playClick(nextScope === "all" ? 720 : nextScope === "books" ? 680 : 640);
   }
 
   function setInspectQuery(nextQuery) {
@@ -1162,15 +1181,19 @@
   function openInspect({ scope = "papers", focusSearch = false, triggerEl = null } = {}) {
     const overlay = $("#paper-inspect-overlay");
     const box = $("#inspect-box");
-    const spineBtn = $("#btn-paper-folio");
+    const paperSpineBtn = $("#btn-paper-folio");
+    const bookSpineBtn = $("#btn-book-folio");
     const cardBlog = $("#card-blog");
     if (!overlay || !box || !inspectState.allPosts.length) return;
+
+    const validScope = scope === "all" || scope === "books" ? scope : "papers";
+    const defaultTrigger = validScope === "books" ? bookSpineBtn : paperSpineBtn;
 
     inspectState.token += 1;
     inspectState.open = true;
     inspectState.lastFocus = document.activeElement;
-    inspectState.triggerEl = triggerEl || spineBtn;
-    inspectState.scope = scope === "all" ? "all" : "papers";
+    inspectState.triggerEl = triggerEl || defaultTrigger;
+    inspectState.scope = validScope;
     inspectState.query = "";
     const input = $("#inspect-search-input");
     if (input) input.value = "";
@@ -1180,7 +1203,8 @@
     // Pause background WebGL / canvas loops BEFORE laying out and animating FLIP
     document.body.classList.add("inspect-open");
     cardBlog?.classList.add("is-inspecting");
-    spineBtn?.setAttribute("aria-expanded", "true");
+    paperSpineBtn?.setAttribute("aria-expanded", validScope === "papers" ? "true" : "false");
+    bookSpineBtn?.setAttribute("aria-expanded", validScope === "books" ? "true" : "false");
     overlay.hidden = false;
 
     box.style.transition = "none";
@@ -1219,6 +1243,7 @@
     const overlay = $("#paper-inspect-overlay");
     const box = $("#inspect-box");
     const spineBtn = $("#btn-paper-folio");
+    const bookSpineBtn = $("#btn-book-folio");
     const cardBlog = $("#card-blog");
     if (!overlay || !box || !inspectState.open) return;
 
@@ -1228,6 +1253,7 @@
     document.body.classList.remove("inspect-open");
     cardBlog?.classList.remove("is-inspecting");
     spineBtn?.setAttribute("aria-expanded", "false");
+    bookSpineBtn?.setAttribute("aria-expanded", "false");
     overlay.classList.remove("open");
 
     if (immediate || prefersReducedMotion()) {
@@ -1272,6 +1298,7 @@
   function syncInspectLabels() {
     const isZh = lang() === "zh";
     const paperCount = inspectState.paperPosts.length;
+    const bookCount = inspectState.bookPosts.length;
     const allCount = inspectState.allPosts.length;
     const spineBtn = $("#btn-paper-folio");
     const spineLabel = $("#folio-spine-label");
@@ -1282,6 +1309,15 @@
       spineBtn.hidden = paperCount === 0;
       spineBtn.title = isZh ? "取出论文匣检视" : "Inspect Paper Archive";
     }
+    const bookSpineBtn = $("#btn-book-folio");
+    const bookSpineLabel = $("#book-spine-label");
+    if (bookSpineLabel) {
+      bookSpineLabel.textContent = `${isZh ? "书籍" : "BOOKS"} · ${bookCount}`;
+    }
+    if (bookSpineBtn) {
+      bookSpineBtn.hidden = bookCount === 0;
+      bookSpineBtn.title = isZh ? "取出书籍检视" : "Inspect Books";
+    }
     const shelfSearchBtn = $("#btn-shelf-search");
     if (shelfSearchBtn) {
       shelfSearchBtn.title = isZh ? "搜索全部文章 ( / )" : "Search all posts ( / )";
@@ -1290,13 +1326,19 @@
       $("#inspect-hud-title").textContent =
         inspectState.scope === "papers"
           ? isZh ? "检视 · 论文匣" : "INSPECT · PAPER ARCHIVE"
-          : isZh ? "检视 · 全部文章" : "INSPECT · ALL ESSAYS";
+          : inspectState.scope === "books"
+            ? isZh ? "检视 · 书籍" : "INSPECT · BOOKS"
+            : isZh ? "检视 · 全部文章" : "INSPECT · ALL ESSAYS";
     }
     if ($("#inspect-close-label")) {
       $("#inspect-close-label").textContent = isZh ? "放回书架" : "Return";
     }
     if ($("#btn-scope-papers")) {
       $("#btn-scope-papers").textContent = `${isZh ? "论文匣" : "Papers"} · ${paperCount}`;
+    }
+    if ($("#btn-scope-books")) {
+      $("#btn-scope-books").hidden = bookCount === 0;
+      $("#btn-scope-books").textContent = `${isZh ? "书籍" : "Books"} · ${bookCount}`;
     }
     if ($("#btn-scope-all")) {
       $("#btn-scope-all").textContent = `${isZh ? "全部" : "All"} · ${allCount}`;
@@ -1320,8 +1362,9 @@
 
   function renderBlogList() {
     const posts = getPosts().map((p) => ({ ...p, _haystack: buildSearchHaystack(p) }));
-    const mainPosts = posts.filter((p) => p.shelf !== "papers");
+    const mainPosts = posts.filter((p) => p.shelf !== "papers" && p.shelf !== "books");
     const paperPosts = posts.filter((p) => p.shelf === "papers");
+    const bookPosts = posts.filter((p) => p.shelf === "books");
     const listEl = $("#blog-list");
     const labelEl = $("#label-blog");
     if (!listEl) return;
@@ -1336,6 +1379,7 @@
 
     inspectState.allPosts = posts;
     inspectState.paperPosts = paperPosts;
+    inspectState.bookPosts = bookPosts;
     syncInspectLabels();
     renderInspectCardsPool();
 
@@ -1836,10 +1880,14 @@
       bridge().playClick(700);
     });
 
-    // Paper Folio Inspect Mode triggers, search & interactions
+    // Paper & Books Folio Inspect Mode triggers, search & interactions
     $("#btn-paper-folio")?.addEventListener("click", (e) => {
       e.stopPropagation();
       openInspect({ scope: "papers", focusSearch: false, triggerEl: e.currentTarget });
+    });
+    $("#btn-book-folio")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openInspect({ scope: "books", focusSearch: false, triggerEl: e.currentTarget });
     });
     $("#btn-shelf-search")?.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -1856,6 +1904,7 @@
       selectInspectIndex(inspectState.index + 1);
     });
     $("#btn-scope-papers")?.addEventListener("click", () => setInspectScope("papers"));
+    $("#btn-scope-books")?.addEventListener("click", () => setInspectScope("books"));
     $("#btn-scope-all")?.addEventListener("click", () => setInspectScope("all"));
 
     const searchInput = $("#inspect-search-input");
