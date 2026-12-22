@@ -64,6 +64,7 @@ window.DESK_DATA = {
     releaseHint: { zh: "松手装入卡带", en: "Release to insert" },
     eject: { zh: "弹出", en: "Eject" },
     openRepo: { zh: "打开 GitHub", en: "Open GitHub" },
+    openHomepage: { zh: "项目主页", en: "Homepage" },
     copiedEmail: { zh: "已复制邮箱", en: "Email copied" },
     copiedBib: { zh: "已复制 BibTeX", en: "BibTeX copied" },
     papersLabel: { zh: "论文", en: "Papers" },
@@ -252,6 +253,7 @@ window.DESK_DATA = {
       lang: { zh: "Rust · macOS", en: "Rust · macOS" },
       color: "#3f5568",
       url: "https://github.com/dongZheX/Orrery",
+      homepage: "https://dongzhex.github.io/Orrery/",
       stars: 1,
       specs: {
         zh: ["18 套 3D VRM 桌宠", "内置浏览器 + Computer Use", "100% 本地记忆"],
@@ -290,6 +292,7 @@ window.DESK_DATA = {
       lang: { zh: "JavaScript", en: "JavaScript" },
       color: "#9a763f",
       url: "https://github.com/dongZheX/zotero-ai-reader",
+      homepage: "https://dongzhex.github.io/zotero-ai-reader/",
       stars: 12,
       specs: {
         zh: ["Zotero 7–11 · 块坐标溯源", "一键通读批注 Agent", "8 种精读技能 + 识图"],
@@ -328,6 +331,7 @@ window.DESK_DATA = {
       lang: { zh: "TS · Rust PTY", en: "TS · Rust PTY" },
       color: "#4d4c49",
       url: "https://github.com/dongZheX/OrbitTerm",
+      homepage: "https://dongzhex.github.io/OrbitTerm/",
       stars: 1,
       specs: {
         zh: ["还是敲 jupyter lab", "WS 帧数降 58 倍", "重启不断连 · ⌥⌘A 跳转"],

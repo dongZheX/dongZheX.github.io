@@ -428,6 +428,7 @@
     }
     $("#eject-label").textContent = t(DATA.ui.eject);
     $("#screen-open-label").textContent = t(DATA.ui.openRepo);
+    if ($("#screen-homepage-label")) $("#screen-homepage-label").textContent = t(DATA.ui.openHomepage);
     $("#slot-hint").textContent = t(DATA.ui.dropHint);
     $("#now-title").textContent = t(p.nowTitle);
 
@@ -598,6 +599,7 @@
     const cart = DATA.cartridges.find((c) => c.id === state.loadedCartId);
     const led = $("#monitor-led");
     const openLink = $("#screen-open-link");
+    const homeLink = $("#screen-homepage-link");
     const breakoutBtn = $("#btn-breakout");
     const ejectBtn = $("#btn-eject");
     const loadCuBtn = $("#btn-load-cu");
@@ -616,6 +618,7 @@
       $("#screen-desc").textContent = t(DATA.ui.dropHint);
       hintEl.textContent = "";
       openLink.hidden = true;
+      if (homeLink) homeLink.hidden = true;
       breakoutBtn.hidden = true;
       ejectBtn.hidden = true;
       if (loadCuBtn) loadCuBtn.hidden = false;
@@ -640,6 +643,14 @@
       openLink.hidden = false;
     } else {
       openLink.hidden = true;
+    }
+    if (homeLink) {
+      if (cart.homepage) {
+        homeLink.href = cart.homepage;
+        homeLink.hidden = false;
+      } else {
+        homeLink.hidden = true;
+      }
     }
     breakoutBtn.hidden = cart.id !== "keep-climbing";
     ejectBtn.hidden = false;
