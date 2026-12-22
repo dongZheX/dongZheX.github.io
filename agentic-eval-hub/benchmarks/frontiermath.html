@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FrontierMath (Tiers 1–4 &amp; Erdős) · Agentic Eval Atlas</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark">AE</span>
+        <span>Agentic Eval Atlas</span>
+      </a>
+      <nav class="nav-links">
+        <a href="../index.html">总览与工作台</a>
+        <a href="../benchmarks.html" class="active">44 大基准</a>
+        <a href="../harbor.html">Harbor 框架</a>
+        <a href="../observability.html">观测协议</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="breadcrumb"><a href="../index.html">总览</a> / <a href="../benchmarks.html">44 大基准</a> / <span>frontiermath</span><select class="bm-jump" aria-label="快速切换基准" onchange="if(this.value)location.href=this.value"><option value="swe-bench.html">01. SWE-bench (Full / Lite / Multilingual / Multimodal)</option><option value="swe-bench-verified.html">02. SWE-bench Verified</option><option value="swe-bench-pro.html">03. SWE-bench Pro</option><option value="swe-lancer.html">04. SWE-Lancer</option><option value="aider-polyglot.html">05. Aider Polyglot</option><option value="terminal-bench.html">06. Terminal-Bench 4.1</option><option value="frontiercode-aa.html">07. FrontierCode-AA 2.0</option><option value="osworld.html">08. OSWorld / OSWorld 2.0</option><option value="tau2-bench.html">09. τ²-bench (Tau2-bench)</option><option value="browsecomp.html">10. BrowseComp</option><option value="mle-bench.html">11. MLE-bench</option><option value="paperbench.html">12. PaperBench</option><option value="gpqa-diamond.html">13. GPQA Diamond</option><option value="hle-diamond.html">14. HLE-Diamond</option><option value="frontiermath.html" selected>15. FrontierMath (Tiers 1–4 &amp; Erdős)</option><option value="aa-omniscience.html">16. AA-Omniscience v1.1</option><option value="terminal-bench-science.html">17. Terminal-Bench-Science 0.1</option><option value="frontierphysics.html">18. FrontierPhysics</option><option value="aa-briefcase.html">19. AA-Briefcase v1.1</option><option value="automationbench-aa.html">20. AutomationBench-AA v1.5</option><option value="gdp-pdf.html">21. GDP.pdf v1.1</option><option value="gdpval-gdpx.html">22. GDPval &amp; GDPx</option><option value="sec-bench-pro.html">23. SEC-Bench Pro</option><option value="exploitbench.html">24. ExploitBench V8 / PLUS</option><option value="kernelgen-nanogpt.html">25. KernelGen 1P &amp; NanoGPT Speedrun</option><option value="sandbox-bench.html">26. Sandbox-bench v2</option><option value="mirrorcode.html">27. MirrorCode</option><option value="oeci-virology.html">28. OECI v1.3 &amp; Multi-select Virology Eval</option><option value="arc-agi.html">29. ARC-AGI-2 &amp; ARC-AGI-3</option><option value="metr-horizon.html">30. METR Time Horizon (TH1.1 / TH2 / HCAST)</option><option value="deepswe.html">31. DeepSWE v1.1 (Datacurve)</option><option value="cybergym.html">32. CyberGym / ExploitGym / CWE-bench v2</option><option value="multi-swe-rebench.html">33. Multi-SWE-bench &amp; SWE-rebench</option><option value="livecodebench-bigcodebench.html">34. LiveCodeBench v6 &amp; BigCodeBench-Hard</option><option value="bfcl.html">35. BFCL v4 (Berkeley Function Calling Leaderboard)</option><option value="gaia.html">36. GAIA (General AI Assistants)</option><option value="livebench-webarena.html">37. LiveBench Browser Use &amp; WebArena-Pro</option><option value="androidworld.html">38. AndroidWorld</option><option value="theagentcompany.html">39. TheAgentCompany (TAC)</option><option value="vending-bench.html">40. Vending-Bench (v2 / v3)</option><option value="factorio-balrog.html">41. FactorioBench &amp; BALROG</option><option value="apex-agents.html">42. APEX-Agents (Mercor)</option><option value="vals-deepfinance.html">43. Vals Index v2.3 &amp; DeepFinance</option><option value="graphwalks-healthbench-riemann.html">44. GraphWalks / HealthBench Hard / RiemannBench</option></select></div>
+
+    <section class="hero hero-forest">
+      <div>
+        <div class="eyebrow forest">Epoch AI · 2024.11 → 2026 · GPT-Ada T4 100%</div>
+        <h1>FrontierMath (Tiers 1–4 &amp; Erdős)</h1>
+        <p class="lead">Epoch AI 联合顶尖数学家原创的<strong>未发表研究级数学难题</strong>，覆盖代数几何、数论、范畴论、实分析与 Erdős 开放/未解风格问题。每道题往往需要人类数学研究者花上数小时乃至数天才能解决，且强制在 Python 工具环境中通过 <code>answer()</code> 提交可自动验证的精确对象（如 SymPy/整数）。</p>
+        <div class="chips">
+          <span class="chip forest">科学 / 数学 / 知识</span>
+          <span class="chip crimson">私有防污染</span>
+          <span class="chip amber">示意推演轨迹</span>
+          <span class="chip indigo">已收录 15 个模型/基线</span>
+          <span class="chip">2024-11 → 2026</span>
+          <a class="chip cobalt" href="https://epoch.ai/frontiermath" target="_blank" rel="noopener">官方主页 / 仓库 ↗</a>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="k">Task Scale</div><div class="v" style="font-size:17px">Tier 1–3</div><div class="sub">Tier 1–3 · Tier 4 · Erdős 68 题（私有防污染）</div></div>
+        <div class="stat-card"><div class="k">Models Tracked</div><div class="v">15</div><div class="sub">支持按机构/开源/排序筛选</div></div>
+        <div class="stat-card"><div class="k">Tag / Role</div><div class="v" style="font-size:16px">经典/专项</div><div class="sub">全球顶级前沿数学推理基准</div></div>
+        <div class="stat-card"><div class="k">Page Index</div><div class="v">15 / 44</div><div class="sub"><code>私有（Epoch AI 托管）</code></div></div>
+      </div>
+    </section>
+
+    <div class="doc-grid">
+      <aside class="toc-rail">
+        <h4>本页目录</h4>
+        <a href="#what">01 到底是干什么的</a>
+        <a href="#pipeline">02 评测流程架构图</a>
+        <a href="#progress">03 多模型榜单 (15)</a>
+        <a href="#tasks">04 分栏题目详情面板</a>
+        <a href="#trace">05 Agent 执行轨迹示意</a>
+        <div class="toc-sep"></div>
+        <a href="../index.html#workbench">→ 主页轨迹工作台</a>
+        <a href="../index.html#heatmap">→ 全模型对比热力图</a>
+        <a href="../benchmarks.html">← 全部 44 个基准</a>
+      </aside>
+
+      <div>
+        <section class="sec" id="what">
+          <h2><span class="num">01</span> 这个 Benchmark 到底是干什么的？</h2>
+          <div class="split-2">
+            <div class="panel pros">
+              <h4>核心定位与设计亮点</h4>
+              <ul><li><strong>彻底防泄漏</strong>：全部题目均为首次创作、未在互联网发表，且题库闭源保管，杜绝死记硬背。</li>
+<li><strong>2024→2026 的惊人跨越</strong>：2024 年底刚发布时顶级模型得分不到 <strong>2%</strong>；而 2026 年 12 月 <strong>GPT-Ada</strong> 在 Tier 1–3 达 78.6%、Tier 4 v2 达 <strong>100%</strong>，甚至在极具挑战的 Erdős 68 题子集上拿下 <strong>37%（约 25/68）</strong>。</li></ul>
+            </div>
+            <div class="panel cons">
+              <h4>局限、痛点与注意事项</h4>
+              <ul><li>自动化验证仅支持能化简为明确数值/符号对象的问题，难以直接评估开放式纯理论长证明（需 Lean/Coq 形式化补充）。</li>
+<li>题库私有，外部社区仅能查阅 Epoch 公开的少量样题。</li></ul>
+            </div>
+          </div>
+          <div class="callout indigo" style="margin-top:14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px">
+      <div style="flex:1;min-width:260px">
+        <div style="font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#3730A3;margin-bottom:4px">Standard Harness / 标准评测脚手架</div>
+        <div style="font-size:14.5px;font-weight:700;color:var(--ink);margin-bottom:5px">Python + SymPy / Lean / Sandboxed CAS Harness</div>
+        <div style="font-size:12.8px;color:var(--ink-2);line-height:1.58">Epoch AI 官方允许（或按赛道禁用）沙箱化 Python/SymPy/MATLAB 代码执行工具，输出严格通过符号/数值校验脚本判定。</div>
+      </div>
+      <a class="chip indigo" href="https://epoch.ai/frontiermath" target="_blank" rel="noopener" style="align-self:center;white-space:nowrap">Harness 仓库 / 主页 ↗</a>
+    </div>
+        </section>
+
+        <section class="sec" id="pipeline">
+          <h2><span class="num">02</span> 评测流程架构图</h2>
+          <div class="svg-wrap">
+            <svg viewBox="0 0 920 128" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+      <defs><marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L10,5 L0,9 z" fill="#166534"/></marker></defs>
+      <rect x="10" y="24" width="158" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="89" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 1 · INPUT</text>
+      <text x="89" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">Dockerfile 沙箱环境</text>
+      <line x1="168" y1="60" x2="192" y2="60" stroke="#166534" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="196" y="24" width="158" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="275" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 2 · SPEC</text>
+      <text x="275" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">instruction.md</text>
+      <line x1="354" y1="60" x2="378" y2="60" stroke="#166534" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="382" y="24" width="166" height="72" rx="7" fill="#FAF9F5" stroke="#166534" stroke-width="2"/>
+      <text x="465" y="54" text-anchor="middle" fill="#166534" font-size="10" font-family="monospace" font-weight="700">STEP 3 · AGENT</text>
+      <text x="465" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">Agent 自由操作 CLI</text>
+      <line x1="548" y1="60" x2="572" y2="60" stroke="#166534" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="576" y="24" width="166" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="659" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 4 · VERIFY</text>
+      <text x="659" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">隔离 Verifier 脚本</text>
+      <line x1="742" y1="60" x2="766" y2="60" stroke="#166534" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="770" y="24" width="140" height="72" rx="7" fill="#166534"/>
+      <text x="840" y="54" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-size="10" font-family="monospace">STEP 5 · SCORE</text>
+      <text x="840" y="75" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">reward.json</text>
+    </svg>
+            <div class="caption">图 1 · FrontierMath (Tiers 1–4 &amp; Erdős) 端到端评测流水线</div>
+          </div>
+        </section>
+
+        <section class="sec" id="progress">
+          <h2><span class="num">03</span> 多模型榜单与进展（截至 2026.12 公开口径 · 15 项）</h2>
+          <div id="bm-lb"></div>
+          <div class="callout amber" style="font-size:12.5px"><strong>数据口径备注：</strong>来源：Epoch AI / BenchLeader 2026.12 FrontierMath Tier 4 (v2) 榜单（上方默认柱图）及 Erdős 68 题子集（GPT-Ada 37% / GPT-6.3 Astra 30.9% / GPT-6.2 Sol 11.8% / Astra 10.3% / Gemini 4 Neon 7.3%）。</div>
+        </section>
+
+        <section class="sec" id="tasks">
+          <h2><span class="num">04</span> 公开样例 / 官方维度拆解（英中对照分栏面板）</h2>
+          <div class="callout amber">Epoch AI 私有防污染基准，绝不伪造题目；下方展示官方公开说明的 Tier 1–4 结构与评测协议样例。 点击分布条可快速筛选，点击左侧任意题目在右侧面板阅读渲染后的 Markdown <strong>英中对照详情（优先显示英文原文）</strong>，支持 <code>⤢ 全屏</code> 与一键复制 ID。</div>
+          <div id="task-explorer"></div>
+        </section>
+
+        <section class="sec" id="trace">
+          <h2><span class="num">05</span> Agent 执行轨迹示意</h2>
+          <div class="callout amber" style="font-size:12.6px"><strong>轨迹说明（示意推演）：</strong>该基准当前暂无轻量公开原始逐步日志；下方步骤按官方评测规范推演展示，请勿视作原始日志。官方提示框架示意轨迹（非私有原题）</div>
+          <p>默认以密集<strong>日志表（Log Table）</strong>展示，点击任意行展开完整推理/参数/输出；支持<strong>缩进</strong>、按 <code>type</code> 筛选，以及切换<strong>完整轨迹</strong>与 <code>Raw JSON</code>。</p>
+          <div id="bm-traj"></div>
+        </section>
+
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 2px;font-family:var(--font-mono);font-size:13px">
+          <a href="hle-diamond.html">← HLE-Diamond</a>
+          <a href="aa-omniscience.html">AA-Omniscience v1.1 →</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>Agentic Eval Atlas v3 · FrontierMath (Tiers 1–4 &amp; Erdős)</span>
+    <span>2026-12-22 快照 · 数据来自公开官方榜与 HF/GitHub/arXiv</span>
+  </footer>
+
+  <script src="../assets/app.js"></script>
+  <script src="../data/frontiermath.js"></script>
+  <script>
+    mountLeaderboard("bm-lb", {"scores": [{"name": "GPT-Ada (Tier 4 v2)", "lab": "OpenAI", "val": 100.0, "display": "100.0%", "sub": "Erdős 37% · T1-3 78.6%", "open": false, "isRef": false}, {"name": "Claude Fable 5.2 (max)", "lab": "Anthropic", "val": 100.0, "display": "100.0%", "sub": "Tier 4 v2 并列 #1", "open": false, "isRef": false}, {"name": "GPT-6.2 Astra (max)", "lab": "OpenAI", "val": 100.0, "display": "100.0%", "sub": "Erdős 10.3%", "open": false, "isRef": false}, {"name": "GPT-6.1 Sol (max)", "lab": "OpenAI", "val": 100.0, "display": "100.0%", "sub": "Erdős 4.4%", "open": false, "isRef": false}, {"name": "GPT-6 Astra", "lab": "OpenAI", "val": 97.6, "display": "97.6%", "sub": "Tier 4 v2", "open": false, "isRef": false}, {"name": "Gemini 4 Neon (xhigh)", "lab": "Google", "val": 97.6, "display": "97.6%", "sub": "Erdős 7.3%", "open": false, "isRef": false}, {"name": "Gemini 4 Carbon", "lab": "Google", "val": 95.1, "display": "95.1%", "sub": "Tier 4 v2", "open": false, "isRef": false}, {"name": "GPT-6.2 Sol", "lab": "OpenAI", "val": 95.1, "display": "95.1%", "sub": "Erdős 11.8%", "open": false, "isRef": false}, {"name": "Claude Opus 5.5 (max)", "lab": "Anthropic", "val": 95.0, "display": "95.0%", "sub": "Tier 4 v2", "open": false, "isRef": false}, {"name": "GPT-6.1 Terra", "lab": "OpenAI", "val": 92.7, "display": "92.7%", "sub": "Tier 4 v2", "open": false, "isRef": false}, {"name": "Claude Fable 5", "lab": "Anthropic", "val": 90.2, "display": "90.2%", "sub": "Tier 4 v2", "open": false, "isRef": false}, {"name": "Gemini 4 Hydrogen", "lab": "Google", "val": 87.8, "display": "87.8%", "sub": "Tier 4 v2", "open": false, "isRef": false}, {"name": "Gemini 4 Argon", "lab": "Google", "val": 78.0, "display": "78.0%", "sub": "Tier 4 v2", "open": false, "isRef": false}, {"name": "Claude Opus 5", "lab": "Anthropic", "val": 73.2, "display": "73.2%", "sub": "Tier 4 v2", "open": false, "isRef": false}, {"name": "2024.11 首发模型均值", "lab": "Baseline", "val": 2.0, "display": "<2%", "sub": "历史起点", "open": false, "isRef": true}], "maxScale": 100, "minScale": 0});
+    mountTaskExplorer({ containerId: "task-explorer", slug: "frontiermath", pageSize: 25 });
+    mountTrajectory("bm-traj", {"title": "FrontierMath Python 验证循环（示意）", "label": "探索→猜想→符号校验", "model": "gpt-ada", "harness": "Python Tool + answer()", "reward": "SymPy Exact Match", "provenance": "官方提示框架示意轨迹（非私有原题）", "steps": [{"step_id": 1, "source": "system", "badge_type": "system", "title": "Epoch 官方工具协议", "message": "Think out loud and explore the problem; use the python tool to execute arbitrary Python code; submit your final answer using `answer()`."}, {"step_id": 2, "source": "agent", "badge_type": "agent", "title": "小规模数值实验发现规律", "latency": "6.4s", "action_name": "script.exec", "action": "Enumerate n=1..12 with sympy/sage heuristics to conjecture closed form.", "observation": "Conjecture holds for all n <= 12; derive algebraic proof step."}, {"step_id": 3, "source": "verifier", "badge_type": "pass", "title": "answer() 符号等价判定", "observation": "sympy.simplify(submitted - truth) == 0 -> PASS."}]});
+  </script>
+</body>
+</html>

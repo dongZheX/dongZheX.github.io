@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BFCL v4 (Berkeley Function Calling Leaderboard) · Agentic Eval Atlas</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark">AE</span>
+        <span>Agentic Eval Atlas</span>
+      </a>
+      <nav class="nav-links">
+        <a href="../index.html">总览与工作台</a>
+        <a href="../benchmarks.html" class="active">44 大基准</a>
+        <a href="../harbor.html">Harbor 框架</a>
+        <a href="../observability.html">观测协议</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="breadcrumb"><a href="../index.html">总览</a> / <a href="../benchmarks.html">44 大基准</a> / <span>bfcl</span><select class="bm-jump" aria-label="快速切换基准" onchange="if(this.value)location.href=this.value"><option value="swe-bench.html">01. SWE-bench (Full / Lite / Multilingual / Multimodal)</option><option value="swe-bench-verified.html">02. SWE-bench Verified</option><option value="swe-bench-pro.html">03. SWE-bench Pro</option><option value="swe-lancer.html">04. SWE-Lancer</option><option value="aider-polyglot.html">05. Aider Polyglot</option><option value="terminal-bench.html">06. Terminal-Bench 4.1</option><option value="frontiercode-aa.html">07. FrontierCode-AA 2.0</option><option value="osworld.html">08. OSWorld / OSWorld 2.0</option><option value="tau2-bench.html">09. τ²-bench (Tau2-bench)</option><option value="browsecomp.html">10. BrowseComp</option><option value="mle-bench.html">11. MLE-bench</option><option value="paperbench.html">12. PaperBench</option><option value="gpqa-diamond.html">13. GPQA Diamond</option><option value="hle-diamond.html">14. HLE-Diamond</option><option value="frontiermath.html">15. FrontierMath (Tiers 1–4 &amp; Erdős)</option><option value="aa-omniscience.html">16. AA-Omniscience v1.1</option><option value="terminal-bench-science.html">17. Terminal-Bench-Science 0.1</option><option value="frontierphysics.html">18. FrontierPhysics</option><option value="aa-briefcase.html">19. AA-Briefcase v1.1</option><option value="automationbench-aa.html">20. AutomationBench-AA v1.5</option><option value="gdp-pdf.html">21. GDP.pdf v1.1</option><option value="gdpval-gdpx.html">22. GDPval &amp; GDPx</option><option value="sec-bench-pro.html">23. SEC-Bench Pro</option><option value="exploitbench.html">24. ExploitBench V8 / PLUS</option><option value="kernelgen-nanogpt.html">25. KernelGen 1P &amp; NanoGPT Speedrun</option><option value="sandbox-bench.html">26. Sandbox-bench v2</option><option value="mirrorcode.html">27. MirrorCode</option><option value="oeci-virology.html">28. OECI v1.3 &amp; Multi-select Virology Eval</option><option value="arc-agi.html">29. ARC-AGI-2 &amp; ARC-AGI-3</option><option value="metr-horizon.html">30. METR Time Horizon (TH1.1 / TH2 / HCAST)</option><option value="deepswe.html">31. DeepSWE v1.1 (Datacurve)</option><option value="cybergym.html">32. CyberGym / ExploitGym / CWE-bench v2</option><option value="multi-swe-rebench.html">33. Multi-SWE-bench &amp; SWE-rebench</option><option value="livecodebench-bigcodebench.html">34. LiveCodeBench v6 &amp; BigCodeBench-Hard</option><option value="bfcl.html" selected>35. BFCL v4 (Berkeley Function Calling Leaderboard)</option><option value="gaia.html">36. GAIA (General AI Assistants)</option><option value="livebench-webarena.html">37. LiveBench Browser Use &amp; WebArena-Pro</option><option value="androidworld.html">38. AndroidWorld</option><option value="theagentcompany.html">39. TheAgentCompany (TAC)</option><option value="vending-bench.html">40. Vending-Bench (v2 / v3)</option><option value="factorio-balrog.html">41. FactorioBench &amp; BALROG</option><option value="apex-agents.html">42. APEX-Agents (Mercor)</option><option value="vals-deepfinance.html">43. Vals Index v2.3 &amp; DeepFinance</option><option value="graphwalks-healthbench-riemann.html">44. GraphWalks / HealthBench Hard / RiemannBench</option></select></div>
+
+    <section class="hero hero-cobalt">
+      <div>
+        <div class="eyebrow cobalt">UC Berkeley Gorilla Lab · Tool Use &amp; Function Calling</div>
+        <h1>BFCL v4 (Berkeley Function Calling Leaderboard)</h1>
+        <p class="lead">UC Berkeley Gorilla 团队打造的 <strong>Function Calling 权威总榜（v4）</strong>。从 AST 语法校验一路演进到多轮状态维护（Multi-Turn）、缺失参数追问、不可调用时的拒答（Irrelevance Detection），以及真实 Web Search / Memory Agentic 环节。</p>
+        <div class="chips">
+          <span class="chip cobalt">工具调用与 MCP</span>
+          <span class="chip forest">150 道真实 BFCL 任务 (6 子类)</span>
+          <span class="chip amber">示意推演轨迹</span>
+          <span class="chip indigo">已收录 4 个模型/基线</span>
+          <span class="chip">2024.02 → 2026</span>
+          <a class="chip cobalt" href="https://gorilla.cs.berkeley.edu/leaderboard.html" target="_blank" rel="noopener">官方主页 / 仓库 ↗</a>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="k">Task Scale</div><div class="v" style="font-size:17px">单轮/多轮/多步/拒答/Agentic 全栈工具调用</div><div class="sub">单轮/多轮/多步/拒答/Agentic 全栈工具调用</div></div>
+        <div class="stat-card"><div class="k">Models Tracked</div><div class="v">4</div><div class="sub">支持按机构/开源/排序筛选</div></div>
+        <div class="stat-card"><div class="k">Tag / Role</div><div class="v" style="font-size:16px">经典/专项</div><div class="sub">Function Calling / MCP 接口可靠性行业基准</div></div>
+        <div class="stat-card"><div class="k">Page Index</div><div class="v">35 / 44</div><div class="sub"><code>gorilla-llm/Berkeley-Function-Calling-Leaderboard</code></div></div>
+      </div>
+    </section>
+
+    <div class="doc-grid">
+      <aside class="toc-rail">
+        <h4>本页目录</h4>
+        <a href="#what">01 到底是干什么的</a>
+        <a href="#pipeline">02 评测流程架构图</a>
+        <a href="#progress">03 多模型榜单 (4)</a>
+        <a href="#tasks">04 分栏题目详情面板</a>
+        <a href="#trace">05 Agent 执行轨迹示意</a>
+        <div class="toc-sep"></div>
+        <a href="../index.html#workbench">→ 主页轨迹工作台</a>
+        <a href="../index.html#heatmap">→ 全模型对比热力图</a>
+        <a href="../benchmarks.html">← 全部 44 个基准</a>
+      </aside>
+
+      <div>
+        <section class="sec" id="what">
+          <h2><span class="num">01</span> 这个 Benchmark 到底是干什么的？</h2>
+          <div class="split-2">
+            <div class="panel pros">
+              <h4>核心定位与设计亮点</h4>
+              <ul><li><strong>工业落地刚需</strong>：几乎所有 MCP Server、Copilot 与企业自动化工作流都直接受限于 Schema 参数准确度与多轮状态一致性。</li>
+<li><strong>细粒度错误归因</strong>：将错误精确拆解为 AST 格式错、参数枚举错、漏调、多调与幻觉函数调用。</li>
+<li><strong>强拒答检验</strong>：Irrelevance 类别专门测试“没有任何工具能完成用户请求时，模型是否老实拒答而不是乱调 API”。</li></ul>
+            </div>
+            <div class="panel cons">
+              <h4>局限、痛点与注意事项</h4>
+              <ul><li>HF 上 <code>gorilla-llm/Berkeley-Function-Calling-Leaderboard</code> 未在 <code>datasets-server</code> 建索引（HTTP 501），本页精选 3 个官方代表性调用场景与中文解析。</li>
+<li>部分厂商原生 tool_call 与 prompt-based FC 模式分差明显，读榜须区分 FC vs Prompted。</li></ul>
+            </div>
+          </div>
+          <div class="callout indigo" style="margin-top:14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px">
+      <div style="flex:1;min-width:260px">
+        <div style="font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#3730A3;margin-bottom:4px">Standard Harness / 标准评测脚手架</div>
+        <div style="font-size:14.5px;font-weight:700;color:var(--ink);margin-bottom:5px">Gorilla BFCL AST + Multi-Turn State Evaluator</div>
+        <div style="font-size:12.8px;color:var(--ink-2);line-height:1.58">官方评测脚手架区分原生 Function Calling (<code>FC</code>) 与 Prompted 模式，结合 AST 校验器与虚拟 API 状态后端（文件/邮件/交易/航旅/车辆控制）判定多轮一致性。</div>
+      </div>
+      <a class="chip indigo" href="https://github.com/ShishirPatil/gorilla" target="_blank" rel="noopener" style="align-self:center;white-space:nowrap">Harness 仓库 / 主页 ↗</a>
+    </div>
+        </section>
+
+        <section class="sec" id="pipeline">
+          <h2><span class="num">02</span> 评测流程架构图</h2>
+          <div class="svg-wrap">
+            <svg viewBox="0 0 920 128" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+      <defs><marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L10,5 L0,9 z" fill="#1D4ED8"/></marker></defs>
+      <rect x="10" y="24" width="158" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="89" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 1 · INPUT</text>
+      <text x="89" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">领域策略 Policy + DB</text>
+      <line x1="168" y1="60" x2="192" y2="60" stroke="#1D4ED8" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="196" y="24" width="158" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="275" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 2 · SPEC</text>
+      <text x="275" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">LLM 用户模拟器 / 搜索</text>
+      <line x1="354" y1="60" x2="378" y2="60" stroke="#1D4ED8" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="382" y="24" width="166" height="72" rx="7" fill="#FAF9F5" stroke="#1D4ED8" stroke-width="2"/>
+      <text x="465" y="54" text-anchor="middle" fill="#1D4ED8" font-size="10" font-family="monospace" font-weight="700">STEP 3 · AGENT</text>
+      <text x="465" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">多轮工具调用 + 护栏</text>
+      <line x1="548" y1="60" x2="572" y2="60" stroke="#1D4ED8" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="576" y="24" width="166" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="659" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 4 · VERIFY</text>
+      <text x="659" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">DB Hash / 答案核验</text>
+      <line x1="742" y1="60" x2="766" y2="60" stroke="#1D4ED8" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="770" y="24" width="140" height="72" rx="7" fill="#1D4ED8"/>
+      <text x="840" y="54" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-size="10" font-family="monospace">STEP 5 · SCORE</text>
+      <text x="840" y="75" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">pass^k 一致性</text>
+    </svg>
+            <div class="caption">图 1 · BFCL v4 (Berkeley Function Calling Leaderboard) 端到端评测流水线</div>
+          </div>
+        </section>
+
+        <section class="sec" id="progress">
+          <h2><span class="num">03</span> 多模型榜单与进展（截至 2026.12 公开口径 · 4 项）</h2>
+          <div id="bm-lb"></div>
+          <div class="callout amber" style="font-size:12.5px"><strong>数据口径备注：</strong>汇总自 BFCL v4 公开榜快照与厂商模型卡片披露口径（建议前往 gorilla.cs.berkeley.edu 查看最新全量分项表）。</div>
+        </section>
+
+        <section class="sec" id="tasks">
+          <h2><span class="num">04</span> 题目预览（左侧列表 + 右侧 Markdown 英中对照详情面板，优先英文）</h2>
+          <div class="callout teal">已从公开仓库 <code>gorilla-llm/Berkeley-Function-Calling-Leaderboard</code>（<code>gated=False</code>）载入 <strong>150 道真实工具调用题</strong>（Live Simple / Live Multiple / Multi-Turn Base / Miss-Func / Irrelevance / SQL，100% 汉化 + 函数 Schema）。 点击分布条可快速筛选，点击左侧任意题目在右侧面板阅读渲染后的 Markdown <strong>英中对照详情（优先显示英文原文）</strong>，支持 <code>⤢ 全屏</code> 与一键复制 ID。</div>
+          <div id="task-explorer"></div>
+        </section>
+
+        <section class="sec" id="trace">
+          <h2><span class="num">05</span> Agent 执行轨迹示意</h2>
+          <div class="callout amber" style="font-size:12.6px"><strong>轨迹说明（示意推演）：</strong>该基准当前暂无轻量公开原始逐步日志；下方步骤按官方评测规范推演展示，请勿视作原始日志。示意推演（基于官方任务规范重构）：<a href="https://gorilla.cs.berkeley.edu/leaderboard.html" target="_blank" rel="noopener" style="text-decoration:underline;word-break:break-all">https://gorilla.cs.berkeley.edu/leaderboard.html</a></div>
+          <p>默认以密集<strong>日志表（Log Table）</strong>展示，点击任意行展开完整推理/参数/输出；支持<strong>缩进</strong>、按 <code>type</code> 筛选，以及切换<strong>完整轨迹</strong>与 <code>Raw JSON</code>。</p>
+          <div id="bm-traj"></div>
+        </section>
+
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 2px;font-family:var(--font-mono);font-size:13px">
+          <a href="livecodebench-bigcodebench.html">← LiveCodeBench v6 &amp; BigCodeBench-Hard</a>
+          <a href="gaia.html">GAIA (General AI Assistants) →</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>Agentic Eval Atlas v3 · BFCL v4 (Berkeley Function Calling Leaderboard)</span>
+    <span>2026-12-22 快照 · 数据来自公开官方榜与 HF/GitHub/arXiv</span>
+  </footer>
+
+  <script src="../assets/app.js"></script>
+  <script src="../data/bfcl.js"></script>
+  <script>
+    mountLeaderboard("bm-lb", {"scores": [{"name": "Claude Opus 4.5 (FC)", "lab": "Anthropic", "val": 77.5, "display": "77.5%", "sub": "BFCL v4 Overall（原生 Function Calling 模式）", "open": false}, {"name": "Claude Sonnet 4.5 (FC)", "lab": "Anthropic", "val": 70.9, "display": "70.9%", "sub": "BFCL v4 Overall 公开榜快照", "open": false}, {"name": "Gemini 2.5 Pro (FC)", "lab": "Google", "val": 72.5, "display": "~72.5%", "sub": "BFCL v4 Multi-Turn + Live 综合参考", "open": false}, {"name": "GPT-5 / o3 系列 (FC)", "lab": "OpenAI", "val": 71.0, "display": "~71.0%", "sub": "BFCL v4 公开榜参考区间", "open": false}], "maxScale": 100, "minScale": 0});
+    mountTaskExplorer({ containerId: "task-explorer", slug: "bfcl", pageSize: 25 });
+    mountTrajectory("bm-traj", {"title": "BFCL v4 多轮工具调用与状态校验示意", "label": "示意推演轨迹（未公开完整原始轨迹）", "model": "Claude Opus 4.5", "harness": "BFCL AST + State Evaluator", "reward": "PASS", "provenance": "示意推演（基于官方任务规范重构）：https://gorilla.cs.berkeley.edu/leaderboard.html", "steps": [{"step_id": 1, "source": "user", "badge_type": "user", "title": "Task Specification", "message": "用户要求在虚拟文件系统中归档日志并校验权限；若缺少目标路径或工具不支持需先澄清/拒答。", "note": "当前基准暂无轻量公开逐步执行日志；本段按官方评测协议示意展示流程。"}, {"step_id": 2, "source": "agent", "badge_type": "agent", "title": "Agent Planning & Tool Call", "reasoning": "先检查可用 tool schema，确认必需参数齐全后发起有序工具调用，并校验返回状态再继续下一步。", "action_name": "mv_file", "action": "{\"source\": \"logs/app.log\", \"destination\": \"archive/2026/app.log\"}", "observation": "{\"status\": \"ok\", \"moved\": true}"}, {"step_id": 3, "source": "verifier", "badge_type": "pass", "title": "Evaluator Verification", "message": "AST & State Verifier: PASS（工具名、参数类型、最终环境状态完全匹配）。", "note": "正式公开得分口径见上方第 03 节榜单。"}]});
+  </script>
+</body>
+</html>

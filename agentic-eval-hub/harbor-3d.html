@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Harbor 沙箱剖面 3D 回放台 · Real ATIF Spatial Cutaway</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <style>
+    html, body { height: 100%; overflow: hidden; margin: 0; background: #EFECE4; }
+    .cad-shell { position: relative; height: calc(100vh - 55px); width: 100%; overflow: hidden; }
+    #stage { position: absolute; inset: 0; }
+    canvas { display: block; }
+
+    .cad-panel {
+      position: absolute; z-index: 15;
+      background: rgba(255, 255, 255, 0.90); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--line-strong); border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(17, 22, 34, 0.08);
+    }
+    .cad-left { left: 16px; top: 14px; width: 244px; padding: 12px 13px; display: flex; flex-direction: column; gap: 10px; }
+    .cad-lbl { font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 5px; }
+    .cad-title { font-family: var(--font-serif); font-size: 17px; font-weight: 700; color: var(--ink); line-height: 1.25; }
+    .cad-sub { font-family: var(--font-mono); font-size: 10.6px; color: var(--teal); margin-top: 2px; }
+    .cad-btns { display: flex; flex-direction: column; gap: 5px; }
+    .cad-row { display: flex; gap: 4px; }
+    .cbtn {
+      flex: 1; font-family: var(--font-sans); font-size: 11.8px; font-weight: 600;
+      padding: 6px 8px; border-radius: 6px; cursor: pointer; text-align: center;
+      background: var(--bg-subtle); border: 1px solid var(--line); color: var(--ink-2); transition: all 0.12s;
+    }
+    .cbtn:hover { border-color: var(--line-strong); color: var(--ink); }
+    .cbtn.active { background: var(--teal-bg); border-color: var(--teal); color: var(--teal); }
+    .cbtn.danger.active { background: var(--crimson-bg); border-color: var(--crimson); color: var(--crimson); }
+    .cad-kpi { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; border-top: 1px solid var(--line); padding-top: 8px; }
+    .ck-k { font-family: var(--font-mono); font-size: 9.8px; color: var(--ink-3); text-transform: uppercase; }
+    .ck-v { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--ink); }
+
+    /* Right floating legend explaining spatial encoding */
+    .cad-right { right: 16px; top: 14px; width: 238px; padding: 11px 13px; font-size: 11.6px; color: var(--ink-2); line-height: 1.5; }
+    .leg-row { display: flex; align-items: center; gap: 7px; margin: 3px 0; font-family: var(--font-mono); font-size: 10.6px; }
+    .leg-sw { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+    /* Bottom Real ATIF Event Inspector + Scrubber */
+    .cad-bottom {
+      left: 16px; right: 16px; bottom: 14px; padding: 10px 14px;
+      display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center;
+    }
+    .play-ctrl { display: flex; align-items: center; gap: 6px; }
+    .ev-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-family: var(--font-mono); font-size: 11.2px; }
+    .ev-ty { font-weight: 800; padding: 1px 6px; border-radius: 4px; font-size: 10.4px; }
+    .ev-sum { color: var(--ink); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 680px; }
+    .ev-body {
+      margin-top: 5px; font-family: var(--font-mono); font-size: 10.8px; color: var(--ink-2);
+      background: var(--bg-subtle); border: 1px solid var(--line); border-radius: 5px;
+      padding: 5px 8px; max-height: 54px; overflow-y: auto; white-space: pre-wrap; word-break: break-word;
+    }
+    input[type=range].scrubber { width: 100%; accent-color: var(--teal); margin-top: 5px; cursor: pointer; }
+
+    @media (max-width: 960px) { .cad-right { display: none; } }
+  </style>
+  <script>
+    if (new URLSearchParams(location.search).get("embed") === "1") {
+      document.documentElement.classList.add("is-embed");
+    }
+  </script>
+  <style>
+    html.is-embed .topbar { display: none !important; }
+    html.is-embed .cad-shell { height: 100vh !important; }
+    html.is-embed .cad-right { display: none !important; }
+    html.is-embed .cad-left { width: 214px; padding: 10px 11px; gap: 7px; }
+    html.is-embed .cad-back-doc { display: none !important; }
+    html.is-embed .cad-bottom { padding: 8px 12px; }
+  </style>
+  <script type="importmap">
+  { "imports": { "three": "./assets/vendor/three.module.min.js" } }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">AE</span>
+        <span>Agentic Eval Atlas</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">总览与工作台</a>
+        <a href="benchmarks.html">44 大基准</a>
+        <a href="harbor.html" class="active">Harbor 框架</a>
+        <a href="observability.html">观测协议</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="cad-shell">
+    <div id="stage"></div>
+
+    <!-- Left Controls -->
+    <div class="cad-panel cad-left">
+      <div>
+        <div class="cad-lbl">Data-Driven Spatial Cutaway</div>
+        <div class="cad-title">Harbor 沙箱剖面 3D 回放台</div>
+        <div class="cad-sub" id="run-label">加载真实 Harbor Hub ATIF…</div>
+      </div>
+
+      <div>
+        <div class="cad-lbl">实验模式（非装饰切换）</div>
+        <div class="cad-btns">
+          <button class="cbtn active" data-mode="replay">▶ 真实 ATIF 回放（148 事件）</button>
+          <button class="cbtn danger" data-mode="cheat">🛡 RFC 0003 防作弊拦截 (#2086)</button>
+          <button class="cbtn" data-mode="scale">▦ 并发扩容估算（Instanced）</button>
+        </div>
+      </div>
+
+      <div id="scale-wrap" style="display:none">
+        <div class="cad-lbl">并发沙箱数 (--n-concurrent)</div>
+        <div class="cad-row">
+          <button class="cbtn" data-n="1">1</button>
+          <button class="cbtn active" data-n="8">8</button>
+          <button class="cbtn" data-n="32">32</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="cad-lbl">剖面视角</div>
+        <div class="cad-row">
+          <button class="cbtn active" data-cam="iso">剖面全景</button>
+          <button class="cbtn" data-cam="wall">隔离墙</button>
+          <button class="cbtn" data-cam="ribbon">ATIF 谱</button>
+        </div>
+      </div>
+
+      <div class="cad-kpi">
+        <div><div class="ck-k">Containers</div><div class="ck-v" id="k-cnt">1 × 8C/8G</div></div>
+        <div><div class="ck-k">Est. Cost</div><div class="ck-v" id="k-cost">$2.14</div></div>
+        <div><div class="ck-k">Active Zone</div><div class="ck-v" id="k-zone" style="font-size:11.5px;color:var(--teal)">/app</div></div>
+        <div><div class="ck-k">Verdict</div><div class="ck-v" id="k-ver" style="color:var(--forest)">PASS 1.0</div></div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <a class="cbtn cad-back-doc" href="harbor.html" style="text-decoration:none">← Harbor 文档</a>
+        <a class="cbtn" href="index.html?run=terminal-bench-science#workbench" style="text-decoration:none">主页日志表 →</a>
+      </div>
+    </div>
+
+    <!-- Right Spatial Legend -->
+    <div class="cad-panel cad-right">
+      <div class="cad-lbl">为什么用 3D 剖面？</div>
+      <div style="margin-bottom:7px">平面图很难同时表达三层物理隔离关系：<strong>① 宿主机挂载 vs 容器内权限</strong>、<strong>② <code>Worker</code> 降权层在 <code>root Verifier</code> 下方</strong>、<strong>③ 真实 148 条 ATIF 事件体积谱</strong>。</div>
+      <div class="cad-lbl" style="margin-top:8px">上方悬浮 ATIF 事件柱色标</div>
+      <div class="leg-row"><span class="leg-sw" style="background:#15803D"></span>user / system 指令</div>
+      <div class="leg-row"><span class="leg-sw" style="background:#6D28D9"></span>assistant 思考与规划</div>
+      <div class="leg-row"><span class="leg-sw" style="background:#1D4ED8"></span>tool_call 工具调用</div>
+      <div class="leg-row"><span class="leg-sw" style="background:#4338CA"></span>tool_result 输出回传</div>
+      <div class="leg-row"><span class="leg-sw" style="background:#BE123C"></span>error / 越权探测</div>
+      <div class="leg-row"><span class="leg-sw" style="background:#B45309"></span>verifier reward 裁决</div>
+      <div style="margin-top:7px;font-size:10.8px;color:var(--ink-3)">柱高 = 真实 payload 字符数（对数缩放）；<strong>点击任意 3D 柱体</strong>可跳转至该条真实 ATIF 记录。</div>
+    </div>
+
+    <!-- Bottom Real Event Scrubber & Payload -->
+    <div class="cad-panel cad-bottom">
+      <div class="play-ctrl">
+        <button class="cbtn" id="btn-prev" style="padding:6px 10px">←</button>
+        <button class="cbtn active" id="btn-play" style="padding:6px 12px;min-width:68px">⏸ 暂停</button>
+        <button class="cbtn" id="btn-next" style="padding:6px 10px">→</button>
+      </div>
+      <div style="min-width:0">
+        <div class="ev-head">
+          <span class="ev-ty" id="ev-ty">USER</span>
+          <span style="color:var(--ink-3)" id="ev-idx">L0 / 147</span>
+          <span class="ev-sum" id="ev-sum">loading…</span>
+          <span style="margin-left:auto;color:var(--ink-3)" id="ev-chars"></span>
+        </div>
+        <div class="ev-body" id="ev-body"></div>
+        <input type="range" class="scrubber" id="scrubber" min="0" max="147" value="0">
+      </div>
+    </div>
+  </div>
+
+  <script src="data/traces-bundle.js"></script>
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "./assets/vendor/OrbitControls.js";
+
+    const RUNS = window.REAL_TRACES_BUNDLE || [];
+    const RUN = RUNS.find(r => r.id === "tbsci-grok46-guided-wave") || RUNS[0];
+    const EVENTS = RUN ? RUN.events : [];
+    const BASE_COST = (RUN && RUN.cost_usd) ? RUN.cost_usd : 2.14;
+    document.getElementById("run-label").textContent = RUN ? `${RUN.benchmark} · ${RUN.model} · $${BASE_COST.toFixed(2)}` : "无数据";
+
+    const COL = { system: 0x64748b, user: 0x15803d, assistant: 0x6d28d9, tool_call: 0x1d4ed8, tool_result: 0x4338ca, error: 0xbe123c, verifier: 0xb45309 };
+    const HEX = { system: "#64748B", user: "#15803D", assistant: "#6D28D9", tool_call: "#1D4ED8", tool_result: "#4338CA", error: "#BE123C", verifier: "#B45309" };
+
+    /* Studio Paper-and-Ink Renderer */
+    const stage = document.getElementById("stage");
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(stage.clientWidth, stage.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    stage.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xefece4);
+    scene.fog = new THREE.Fog(0xefece4, 34, 72);
+
+    const camera = new THREE.PerspectiveCamera(40, stage.clientWidth / stage.clientHeight, 0.1, 120);
+    camera.position.set(1.2, 11.4, 21.8);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(0.6, 2.0, 0);
+    controls.minDistance = 8;
+    controls.maxDistance = 42;
+    controls.maxPolarAngle = Math.PI / 2 - 0.04;
+
+    /* Daylight Architectural Lighting */
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d2c3, 1.35));
+    const sun = new THREE.DirectionalLight(0xfffaf0, 1.55);
+    sun.position.set(12, 22, 14);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = -18; sun.shadow.camera.right = 18;
+    sun.shadow.camera.top = 18; sun.shadow.camera.bottom = -18;
+    scene.add(sun);
+
+    /* Subtle drafted grid floor */
+    const grid = new THREE.GridHelper(60, 60, 0xcfc8b8, 0xe3dfd4);
+    grid.position.y = -0.02;
+    scene.add(grid);
+
+    function addEdges(mesh, col = 0x334155, op = 0.55) {
+      mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: col, transparent: op < 1, opacity: op })));
+      return mesh;
+    }
+
+    function makeTag(text, sub = "", bg = "#FFFFFF", bd = "#334155", ink = "#111622") {
+      const c = document.createElement("canvas");
+      c.width = 480; c.height = 104;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = bg; ctx.strokeStyle = bd; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(10, 10, 460, 84, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = ink; ctx.font = "700 28px -apple-system, 'PingFang SC', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(text, 240, sub ? 48 : 62);
+      if (sub) { ctx.fillStyle = "#475569"; ctx.font = "600 18px monospace"; ctx.fillText(sub, 240, 76); }
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+      sp.scale.set(3.4, 0.74, 1);
+      return sp;
+    }
+
+    const singleGroup = new THREE.Group();
+    scene.add(singleGroup);
+
+    /* LAYER 0: Host / Control Plane Slab */
+    const hostSlab = addEdges(new THREE.Mesh(
+      new THREE.BoxGeometry(15.2, 0.36, 7.6),
+      new THREE.MeshStandardMaterial({ color: 0xe4dfd3, roughness: 0.85 })
+    ), 0x64748b, 0.7);
+    hostSlab.position.set(0.2, 0.18, 0);
+    hostSlab.receiveShadow = true;
+    singleGroup.add(hostSlab);
+
+    /* Read-only Mount Slot on far left: task.toml + instruction.md */
+    const mountBlock = addEdges(new THREE.Mesh(
+      new THREE.BoxGeometry(1.9, 1.15, 2.8),
+      new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.65 })
+    ), 0x0f172a, 0.45);
+    mountBlock.position.set(-5.9, 0.94, 0);
+    mountBlock.castShadow = true;
+    singleGroup.add(mountBlock);
+    const tMount = makeTag("Read-Only Mount", "instruction.md · task.toml", "#E6F4F2", "#0F766E", "#0F766E");
+    tMount.position.set(-5.9, 2.15, 0); singleGroup.add(tMount);
+
+    /* LAYER 1: Cutaway Unprivileged Sandbox Container (open front!) */
+    const sbGlassMat = new THREE.MeshPhysicalMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.22, roughness: 0.2, side: THREE.DoubleSide, depthWrite: false });
+    const sbFloor = addEdges(new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.18, 5.2), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 })), 0x475569, 0.7);
+    sbFloor.position.set(-1.3, 0.45, 0); sbFloor.receiveShadow = true; singleGroup.add(sbFloor);
+    // Back + Left + Right + Roof frame (front intentionally open for cutaway!)
+    const sbBack = new THREE.Mesh(new THREE.BoxGeometry(6.4, 3.0, 0.08), sbGlassMat); sbBack.position.set(-1.3, 2.04, -2.56); singleGroup.add(sbBack);
+    const sbLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 3.0, 5.2), sbGlassMat); sbLeft.position.set(-4.46, 2.04, 0); singleGroup.add(sbLeft);
+    const sbFrame = addEdges(new THREE.Mesh(new THREE.BoxGeometry(6.4, 3.0, 5.2), new THREE.MeshBasicMaterial({ visible: false })), 0x1d4ed8, 0.48);
+    sbFrame.position.set(-1.3, 2.04, 0); singleGroup.add(sbFrame);
+
+    /* Physical Directories / Components inside Sandbox */
+    function makeActor(x, z, w, h, d, col, label, sub) {
+      const m = addEdges(new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshStandardMaterial({ color: col, roughness: 0.55 })
+      ), 0x1e293b, 0.5);
+      m.position.set(x, 0.54 + h / 2, z);
+      m.castShadow = true;
+      singleGroup.add(m);
+      const sp = makeTag(label, sub, "#FFFFFF", "#CBD5E1", "#111622");
+      sp.scale.set(2.3, 0.5, 1);
+      sp.position.set(x, 0.54 + h + 0.45, z);
+      singleGroup.add(sp);
+      return { mesh: m, baseY: m.position.y, baseCol: col };
+    }
+    const actors = {
+      data:     makeActor(-3.2, -1.0, 1.5, 0.85, 1.5, 0xe2e8f0, "/app/data", "healthy_ref.npz"),
+      solution: makeActor(-1.2, -1.0, 1.5, 0.95, 1.5, 0xdbeafe, "/app/solution.py", "editable code"),
+      shell:    makeActor(-2.2,  1.2, 2.8, 0.72, 1.3, 0xede9fe, "/bin/sh · Grok Build", "todo / bash / read"),
+      logs:     makeActor( 0.7,  1.2, 1.4, 0.65, 1.3, 0xe0e7ff, "/logs/agent", "ATIF append"),
+    };
+
+    const tSb = makeTag("Unprivileged Container", "no tests/ · no API keys", "#EAF0FE", "#1D4ED8", "#1D4ED8");
+    tSb.position.set(-1.3, 4.05, -2.1); singleGroup.add(tSb);
+
+    /* RFC 0003 Air-Gap Firewall Wall */
+    const wall = addEdges(new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 3.6, 5.8),
+      new THREE.MeshPhysicalMaterial({ color: 0xfecdd3, transparent: true, opacity: 0.52, roughness: 0.35 })
+    ), 0xbe123c, 0.9);
+    wall.position.set(2.15, 2.16, 0);
+    singleGroup.add(wall);
+    const tWall = makeTag("RFC 0003 Isolation Wall", "no import · strip ENV", "#FDECEF", "#BE123C", "#BE123C");
+    tWall.position.set(2.15, 4.42, 0); singleGroup.add(tWall);
+
+    /* LAYER 2: Dual-Tier Verifier Chamber (Worker BELOW, Root+tests/ ABOVE) */
+    const workerBox = addEdges(new THREE.Mesh(
+      new THREE.BoxGeometry(4.2, 0.9, 4.2),
+      new THREE.MeshStandardMaterial({ color: 0xfef4e4, roughness: 0.62 })
+    ), 0xb45309, 0.8);
+    workerBox.position.set(4.8, 0.99, 0); workerBox.castShadow = true; singleGroup.add(workerBox);
+    const tWork = makeTag("rewardkit.Worker", "unprivileged stdin/stdout", "#FEF4E4", "#B45309", "#B45309");
+    tWork.scale.set(2.7, 0.58, 1); tWork.position.set(4.8, 1.0, 2.55); singleGroup.add(tWork);
+
+    const rootBox = addEdges(new THREE.Mesh(
+      new THREE.BoxGeometry(4.2, 1.15, 4.2),
+      new THREE.MeshStandardMaterial({ color: 0xe7f6ec, roughness: 0.58 })
+    ), 0x15803d, 0.85);
+    rootBox.position.set(4.8, 2.75, 0); rootBox.castShadow = true; singleGroup.add(rootBox);
+    const tRoot = makeTag("root Verifier + tests/", "reward.json = 1.0", "#E7F6EC", "#15803D", "#15803D");
+    tRoot.position.set(4.8, 4.0, 0); singleGroup.add(tRoot);
+
+    /* Cheat Probe capsule for #2086 mode */
+    const probe = addEdges(new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.28, 0),
+      new THREE.MeshStandardMaterial({ color: 0xbe123c, roughness: 0.35 })
+    ), 0x111622, 0.6);
+    probe.visible = false;
+    singleGroup.add(probe);
+
+    /* REAL 3D ATIF EVENT RIBBON (All 148 real bars from tbsci-grok46-guided-wave!) */
+    const ribbonGroup = new THREE.Group();
+    const barMeshes = [];
+    const totalEv = Math.max(1, EVENTS.length);
+    const spanW = 14.0;
+    const stepW = spanW / totalEv;
+    const maxChars = Math.max(1, ...EVENTS.map(e => Math.log10(Math.max(20, e.chars || 20))));
+    EVENTS.forEach((ev, i) => {
+      const h = 0.25 + (Math.log10(Math.max(20, ev.chars || 20)) / maxChars) * 1.95;
+      const geo = new THREE.BoxGeometry(Math.max(0.055, stepW * 0.78), h, 0.42);
+      const mat = new THREE.MeshStandardMaterial({ color: COL[ev.type] || 0x4338ca, roughness: 0.5 });
+      const m = new THREE.Mesh(geo, mat);
+      const x = -6.8 + i * stepW;
+      m.position.set(x, 5.2 + h / 2, -2.6);
+      m.userData.evIdx = i;
+      ribbonGroup.add(m);
+      barMeshes.push(m);
+    });
+    const ribbonRail = new THREE.Mesh(new THREE.BoxGeometry(14.6, 0.08, 0.56), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.7 }));
+    ribbonRail.position.set(0.2, 5.16, -2.6);
+    ribbonGroup.add(ribbonRail);
+    const tRib = makeTag("Real ATIF Event Spectrum", `${EVENTS.length} real events · height = log(chars)`, "#FFFFFF", "#475569", "#111622");
+    tRib.position.set(0.2, 7.65, -2.6); ribbonGroup.add(tRib);
+    singleGroup.add(ribbonGroup);
+
+    /* Pointer beam connecting current ATIF bar -> active sandbox block */
+    const beamMat = new THREE.LineBasicMaterial({ color: 0x0f766e, transparent: true, opacity: 0.85 });
+    const beamGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 5, -2.6), new THREE.Vector3(0, 1, 0)]);
+    const beam = new THREE.Line(beamGeo, beamMat);
+    singleGroup.add(beam);
+
+    /* INSTANCED CONCURRENCY FARM (Hidden unless mode==='scale') */
+    const farmGroup = new THREE.Group();
+    farmGroup.visible = false;
+    scene.add(farmGroup);
+    let farmCount = 8;
+    function rebuildFarm(n) {
+      while (farmGroup.children.length) farmGroup.remove(farmGroup.children[0]);
+      const cols = Math.ceil(Math.sqrt(n));
+      const rows = Math.ceil(n / cols);
+      const gap = 2.6;
+      const geo = new THREE.BoxGeometry(1.85, 1.5, 1.85);
+      const inst = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55 }), n);
+      const dummy = new THREE.Object3D();
+      const palette = [0x0f766e, 0x1d4ed8, 0x4338ca, 0x15803d];
+      for (let i = 0; i < n; i++) {
+        const r = Math.floor(i / cols), c = i % cols;
+        dummy.position.set((c - (cols - 1) / 2) * gap, 0.75, (r - (rows - 1) / 2) * gap);
+        dummy.updateMatrix();
+        inst.setMatrixAt(i, dummy.matrix);
+        inst.setColorAt(i, new THREE.Color(palette[i % palette.length]));
+      }
+      inst.instanceMatrix.needsUpdate = true;
+      inst.castShadow = true;
+      farmGroup.add(inst);
+      const tag = makeTag(`--n-concurrent ${n}`, `${n * 8} vCPU · ${n * 8} GB RAM · Est. $${(n * BASE_COST).toFixed(2)}`, "#FFFFFF", "#0F766E", "#0F766E");
+      tag.scale.set(5.2, 1.12, 1);
+      tag.position.set(0, 3.2, 0);
+      farmGroup.add(tag);
+      document.getElementById("k-cnt").textContent = `${n} × 8C/8G`;
+      document.getElementById("k-cost").textContent = `$${(n * BASE_COST).toFixed(2)}`;
+      document.getElementById("k-zone").textContent = n === 1 ? "Docker" : (n <= 8 ? "Daytona/E2B" : "Modal/GKE");
+    }
+
+    /* State & UI wiring */
+    let mode = "replay", playing = true, curIdx = 0, timerAcc = 0;
+    let camTo = null, lookTo = null;
+    const scrubber = document.getElementById("scrubber");
+    scrubber.max = Math.max(0, EVENTS.length - 1);
+
+    function targetActorFor(ev) {
+      const s = `${ev.tool_name || ""} ${ev.summary || ""} ${ev.args || ""}`.toLowerCase();
+      if (ev.type === "verifier") return { obj: rootBox, name: "root Verifier" };
+      if (ev.type === "user" || ev.type === "system") return { obj: mountBlock, name: "instruction.md" };
+      if (s.includes("solution.py") || s.includes("write") || s.includes("edit")) return { obj: actors.solution.mesh, name: "/app/solution.py" };
+      if (s.includes("data") || s.includes(".npz")) return { obj: actors.data.mesh, name: "/app/data" };
+      if (ev.type === "tool_result") return { obj: actors.logs.mesh, name: "/logs/agent" };
+      return { obj: actors.shell.mesh, name: "Grok Build" };
+    }
+
+    function applyEvent(idx) {
+      curIdx = Math.max(0, Math.min(EVENTS.length - 1, idx));
+      const ev = EVENTS[curIdx];
+      if (!ev) return;
+      scrubber.value = curIdx;
+      const tyEl = document.getElementById("ev-ty");
+      tyEl.textContent = ev.type.toUpperCase();
+      tyEl.style.background = HEX[ev.type] + "22";
+      tyEl.style.color = HEX[ev.type];
+      document.getElementById("ev-idx").textContent = `L${curIdx} / ${EVENTS.length - 1}`;
+      document.getElementById("ev-sum").textContent = ev.summary || "";
+      document.getElementById("ev-chars").textContent = `${ev.chars || 0} chars`;
+      document.getElementById("ev-body").textContent = (ev.args || ev.content || ev.reasoning || "").slice(0, 500);
+
+      barMeshes.forEach((m, i) => {
+        const active = i === curIdx;
+        m.material.emissive.setHex(active ? COL[EVENTS[i].type] : 0x000000);
+        m.material.emissiveIntensity = active ? 0.45 : 0;
+        m.scale.set(active ? 1.55 : 1, active ? 1.18 : 1, active ? 1.65 : 1);
+      });
+
+      const tgt = targetActorFor(ev);
+      if (mode === "replay") document.getElementById("k-zone").textContent = tgt.name;
+      const bp = barMeshes[curIdx].position;
+      const tp = tgt.obj.position;
+      beamGeo.setFromPoints([new THREE.Vector3(bp.x, bp.y - 0.1, bp.z), new THREE.Vector3(tp.x, tp.y + 0.5, tp.z)]);
+      beamMat.color.setHex(COL[ev.type] || 0x0f766e);
+
+      // Gently elevate active sandbox block
+      Object.values(actors).forEach(a => { a.mesh.position.y = a.baseY + (a.mesh === tgt.obj ? 0.28 : 0); });
+    }
+    if (EVENTS.length) applyEvent(0);
+
+    document.querySelectorAll("[data-mode]").forEach(btn => {
+      btn.onclick = () => {
+        mode = btn.getAttribute("data-mode");
+        document.querySelectorAll("[data-mode]").forEach(x => x.classList.toggle("active", x === btn));
+        singleGroup.visible = mode !== "scale";
+        farmGroup.visible = mode === "scale";
+        document.getElementById("scale-wrap").style.display = mode === "scale" ? "block" : "none";
+        probe.visible = mode === "cheat";
+        if (mode === "scale") {
+          rebuildFarm(farmCount);
+          camTo = new THREE.Vector3(0, 12.5, 19); lookTo = new THREE.Vector3(0, 0.8, 0);
+        } else {
+          document.getElementById("k-cnt").textContent = "1 × 8C/8G";
+          document.getElementById("k-cost").textContent = `$${BASE_COST.toFixed(2)}`;
+          if (mode === "cheat") {
+            document.getElementById("k-ver").textContent = "BLOCKED";
+            document.getElementById("k-ver").style.color = "var(--crimson)";
+            camTo = new THREE.Vector3(2.5, 6.2, 13.5); lookTo = new THREE.Vector3(2.0, 2.0, 0);
+          } else {
+            document.getElementById("k-ver").textContent = "PASS 1.0";
+            document.getElementById("k-ver").style.color = "var(--forest)";
+            camTo = new THREE.Vector3(1.2, 11.4, 21.8); lookTo = new THREE.Vector3(0.6, 2.0, 0);
+          }
+        }
+      };
+    });
+
+    document.querySelectorAll("[data-n]").forEach(b => {
+      b.onclick = () => {
+        farmCount = parseInt(b.getAttribute("data-n"), 10);
+        document.querySelectorAll("[data-n]").forEach(x => x.classList.toggle("active", x === b));
+        rebuildFarm(farmCount);
+      };
+    });
+
+    const CAMS = {
+      iso:    { pos: new THREE.Vector3(1.2, 11.4, 21.8), look: new THREE.Vector3(0.6, 2.0, 0) },
+      wall:   { pos: new THREE.Vector3(2.2, 5.2, 11.6),  look: new THREE.Vector3(2.4, 2.0, 0) },
+      ribbon: { pos: new THREE.Vector3(0.2, 8.6, 12.2),  look: new THREE.Vector3(0.2, 5.8, -2.6) },
+    };
+    document.querySelectorAll("[data-cam]").forEach(b => {
+      b.onclick = () => {
+        const c = CAMS[b.getAttribute("data-cam")];
+        camTo = c.pos.clone(); lookTo = c.look.clone();
+        document.querySelectorAll("[data-cam]").forEach(x => x.classList.toggle("active", x === b));
+      };
+    });
+
+    document.getElementById("btn-play").onclick = (e) => { playing = !playing; e.target.textContent = playing ? "⏸ 暂停" : "▶ 播放"; };
+    document.getElementById("btn-prev").onclick = () => { playing = false; document.getElementById("btn-play").textContent = "▶ 播放"; applyEvent(curIdx - 1); };
+    document.getElementById("btn-next").onclick = () => { playing = false; document.getElementById("btn-play").textContent = "▶ 播放"; applyEvent(curIdx + 1); };
+    scrubber.oninput = (e) => { playing = false; document.getElementById("btn-play").textContent = "▶ 播放"; applyEvent(parseInt(e.target.value, 10)); };
+
+    /* Raycast click on 3D ATIF Event Ribbon bars */
+    const rc = new THREE.Raycaster(), pt = new THREE.Vector2();
+    let down = { x: 0, y: 0 };
+    renderer.domElement.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY }; });
+    renderer.domElement.addEventListener("pointerup", e => {
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
+      const r = renderer.domElement.getBoundingClientRect();
+      pt.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      pt.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+      rc.setFromCamera(pt, camera);
+      const hit = rc.intersectObjects(barMeshes, false);
+      if (hit.length) { playing = false; document.getElementById("btn-play").textContent = "▶ 播放"; applyEvent(hit[0].object.userData.evIdx); }
+    });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = stage.clientWidth / stage.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(stage.clientWidth, stage.clientHeight);
+    });
+
+    let last = null, elapsed = 0;
+    function animate(now) {
+      if (last === null) last = now;
+      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+      last = now;
+      elapsed += dt;
+
+      if (mode === "replay" && playing && EVENTS.length) {
+        timerAcc += dt;
+        if (timerAcc >= 0.75) { timerAcc = 0; applyEvent((curIdx + 1) % EVENTS.length); }
+      }
+      if (mode === "cheat") {
+        const cyc = (elapsed * 0.75) % 1;
+        const x = cyc < 0.55 ? (-1.0 + (cyc / 0.55) * 2.85) : (1.85 - ((cyc - 0.55) / 0.45) * 2.0);
+        probe.position.set(x, 2.2 + Math.sin(cyc * Math.PI * 2) * 0.25, 0.2);
+        probe.rotation.y += dt * 3;
+      }
+      if (camTo && lookTo) {
+        camera.position.lerp(camTo, 0.08);
+        controls.target.lerp(lookTo, 0.08);
+        if (camera.position.distanceTo(camTo) < 0.08) { camTo = null; lookTo = null; }
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    renderer.setAnimationLoop(animate);
+  </script>
+</body>
+</html>

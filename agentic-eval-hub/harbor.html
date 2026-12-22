@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Harbor 框架深度解析 · 容器化 Agent 评测与 RL Rollout 基础设施</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">AE</span>
+        <span>Agentic Eval Atlas</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">总览与工作台</a>
+        <a href="benchmarks.html">44 大基准</a>
+        <a href="harbor.html" class="active">Harbor 框架</a>
+        <a href="observability.html">观测协议</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="breadcrumb"><a href="index.html">首页</a> / <span>Harbor 框架深度解析</span></div>
+
+    <section class="hero hero-teal">
+      <div>
+        <div class="eyebrow">harbor-framework/harbor · 开源评测与优化框架</div>
+        <h1>Harbor：AI Agent 的标准化<br>沙箱评测与 RL Rollout 底座</h1>
+        <p class="lead">
+          由 <strong>Terminal-Bench</strong> 原班团队联合 <strong>Laude Institute</strong> 打造的开源框架。
+          它把“任务定义（Task）、容器隔离（Sandbox）、任意 Agent 外壳（Harness）、防作弊验证器（Verifier）与统一轨迹格式（ATIF v2.0）”彻底解耦，
+          让你能用一条 CLI 命令在本地 Docker 或云端数千个并发沙箱里跑任意基准并产出 SFT/RL 训练轨迹。
+        </p>
+        <div class="chips">
+          <span class="chip teal">8,307★ GitHub</span>
+          <span class="chip teal">50+ 沙箱后端</span>
+          <span class="chip cobalt">40+ 内置 Agent</span>
+          <span class="chip indigo">88 基准适配器</span>
+          <span class="chip crimson">RFC 0003 防作弊</span>
+          <span class="chip amber">RFC 0004 ATIF v2.0</span>
+        </div>
+        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+          <a href="#cutaway-3d" class="chip teal" style="font-size:12.6px;padding:7px 14px;background:var(--teal);color:#FFF;border-color:var(--teal)">↓ 直接看下方 3D 沙箱剖面回放</a>
+          <a href="index.html#workbench" class="chip" style="font-size:12.6px;padding:7px 14px;background:#FFF;color:var(--ink);border-color:var(--line-strong)">返回主页轨迹工作台（真实 ATIF 日志表）→</a>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="k">Install</div><div class="v" style="font-size:18px;font-family:var(--font-mono)">uv tool install harbor</div><div class="sub">或 pip install harbor</div></div>
+        <div class="stat-card"><div class="k">Adapters</div><div class="v">88</div><div class="sub">SWE-bench / Aider / BFCL 等</div></div>
+        <div class="stat-card"><div class="k">Environments</div><div class="v">50+</div><div class="sub">Docker / Modal / Daytona / Kata…</div></div>
+        <div class="stat-card"><div class="k">Trajectory Std</div><div class="v">ATIF v2</div><div class="sub">双 NDJSON · 流式 + DAG</div></div>
+      </div>
+    </section>
+
+    <div class="doc-grid">
+      <aside class="toc-rail">
+        <h4>本页目录</h4>
+        <a href="#cutaway-3d">00 3D 沙箱剖面回放</a>
+        <a href="#why">01 为什么需要 Harbor</a>
+        <a href="#arch">02 端到端架构图</a>
+        <a href="#task">03 Task 五件套规范</a>
+        <a href="#ecosystem">04 Agent / 沙箱 / 适配器生态</a>
+        <a href="#cli">05 CLI 并发执行与服务化</a>
+        <a href="#rewardkit">06 防作弊：RewardKit Worker</a>
+        <a href="#atif">07 ATIF v1 → v2.0 规范</a>
+        <a href="#player">08 交互式 ATIF 轨迹演示</a>
+        <div class="toc-sep"></div>
+        <a href="index.html#workbench">→ 主页轨迹工作台</a>
+        <a href="harbor-3d.html">→ 3D 沙箱剖面回放</a>
+        <a href="observability.html">→ 下一步：轨迹观测方案</a>
+        <a href="benchmarks/terminal-bench.html">→ Terminal-Bench 4.1 题库</a>
+      </aside>
+
+      <div>
+        <section class="sec" id="cutaway-3d">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px">
+            <h2 style="margin:0"><span class="num">00</span> Harbor 沙箱剖面 3D 回放台（驱动真实 148 事件）</h2>
+            <a class="chip" href="harbor-3d.html" target="_blank" rel="noopener" style="font-size:11.8px">全屏打开 ↗</a>
+          </div>
+          <p style="margin-top:0">无需跳转——直接拖拽旋转、点击上方 <strong>148 条真实 Harbor Hub ATIF 事件柱</strong>（<code>Grok 4.6 · $2.14 · reward=1.0</code>）、切换 <code>RFC 0003 防作弊拦截</code> 或 <code>并发扩容估算</code>。</p>
+          <div style="border:1px solid var(--line-strong);border-radius:12px;overflow:hidden;background:#EFECE4;box-shadow:var(--shadow-sm)">
+            <iframe src="harbor-3d.html?embed=1" title="Harbor 3D 沙箱剖面回放台" style="width:100%;height:650px;border:0;display:block" loading="eager"></iframe>
+          </div>
+        </section>
+
+        <section class="sec" id="why">
+          <h2><span class="num">01</span> 为什么需要 Harbor？解决评测工程的四大碎片化</h2>
+          <p>
+            在 Harbor 之前，每出现一个新基准（SWE-bench、OSWorld、Aider、Terminal-Bench），研究团队都要重写一套 Docker 编排、Agent 驱动胶水代码、日志解析器和验证脚本。
+            Harbor 把这四层抽象成可组合的标准协议：
+          </p>
+          <div class="split-2">
+            <div class="panel pros">
+              <h4>Harbor 带来的标准化能力</h4>
+              <ul>
+                <li><strong>基准与 Harness 解耦</strong>：同一套 <code>terminal-bench@4.1</code> 可以零改动切换 <code>claude-code</code>、<code>codex</code>、<code>openhands</code>、<code>antigravity-cli</code> 等 40+ 工具。</li>
+                <li><strong>执行环境一键切换</strong>：本地调试用 Docker / Apple Container / Podman，大规模并发评测/RL 采样直接切换 Daytona、Modal、E2B、GKE、ACK。</li>
+                <li><strong>内置 Oracle 校验</strong>：每道题自带 <code>solution/solve.sh</code> 参考解，入库前必须证明环境与测试本身可通（reward=1.0）。</li>
+                <li><strong>评测即数据飞轮</strong>：所有 Harness 的执行日志统一收敛到 <strong>ATIF</strong>，直接喂给调试 UI、SFT 清洗或在线 RL（如 SkyRL、NeMo）。</li>
+              </ul>
+            </div>
+            <div class="panel cons">
+              <h4>过去常见痛点</h4>
+              <ul>
+                <li>模型分和 Harness 分混为一谈：换一个 Bash 包装器或上下文压缩策略，得分上下波动 10%+。</li>
+                <li>环境不可复现：宿主依赖漂移、apt/pip 源变化导致 CI 隔天失败。</li>
+                <li>Agent 与 Verifier 同权运行：提交的代码直接被 root 导入执行，引发严重 Reward Hacking（详见第 06 节）。</li>
+                <li>每个 Agent 吐一种私有 JSONL：跨框架分析失败模式、Token 效率与工具报错率需要写几十套解析器。</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="sec" id="arch">
+          <h2><span class="num">02</span> Harbor 端到端执行架构</h2>
+          <div class="svg-wrap">
+            <svg viewBox="0 0 920 330" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+              <defs>
+                <marker id="harr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0,1 L10,5 L0,9 z" fill="#0F766E"/>
+                </marker>
+                <marker id="harr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0,1 L10,5 L0,9 z" fill="#3730A3"/>
+                </marker>
+              </defs>
+              <!-- Layer 1: Registry & Task -->
+              <rect x="18" y="28" width="165" height="190" rx="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="2"/>
+              <rect x="18" y="28" width="165" height="30" rx="8" fill="#0F766E"/>
+              <rect x="18" y="46" width="165" height="12" fill="#0F766E"/>
+              <text x="100" y="48" text-anchor="middle" fill="#FFF" font-size="12" font-weight="700">1. Dataset / Task</text>
+              <text x="30" y="78" fill="#151820" font-size="11.5" font-family="monospace">instruction.md</text>
+              <text x="30" y="98" fill="#151820" font-size="11.5" font-family="monospace">task.toml</text>
+              <text x="30" y="118" fill="#151820" font-size="11.5" font-family="monospace">environment/</text>
+              <text x="40" y="135" fill="#444B5A" font-size="10.5" font-family="monospace">Dockerfile / compose</text>
+              <text x="30" y="158" fill="#151820" font-size="11.5" font-family="monospace">solution/solve.sh</text>
+              <text x="30" y="178" fill="#151820" font-size="11.5" font-family="monospace">tests/test.sh</text>
+              <text x="30" y="204" fill="#6C7484" font-size="10.5">Harbor Hub · HF · Git</text>
+
+              <line x1="183" y1="120" x2="215" y2="120" stroke="#0F766E" stroke-width="2" marker-end="url(#harr)"/>
+
+              <!-- Layer 2: Sandbox Orchestrator -->
+              <rect x="219" y="28" width="235" height="190" rx="8" fill="#E6F4F2" stroke="#0F766E" stroke-width="2"/>
+              <text x="336" y="50" text-anchor="middle" fill="#0F766E" font-size="12.5" font-weight="700">2. Isolated Sandbox Trial</text>
+              <text x="336" y="67" text-anchor="middle" fill="#444B5A" font-size="9.5" font-family="monospace">Docker · Modal · Daytona · E2B · Kata</text>
+
+              <!-- Agent inside sandbox -->
+              <rect x="235" y="82" width="203" height="60" rx="6" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+              <text x="336" y="102" text-anchor="middle" fill="#1D4ED8" font-size="12" font-weight="700">Agent Harness Phase</text>
+              <text x="336" y="120" text-anchor="middle" fill="#444B5A" font-size="10.5" font-family="monospace">claude-code | codex | openhands</text>
+              <text x="336" y="134" text-anchor="middle" fill="#6C7484" font-size="10">不可访问 tests/ · 仅见工作区与指令</text>
+
+              <!-- Separate workspace artifacts -->
+              <rect x="235" y="154" width="203" height="48" rx="6" fill="#FAF9F5" stroke="#C9C2B3" stroke-dasharray="4 3"/>
+              <text x="336" y="174" text-anchor="middle" fill="#151820" font-size="11.5" font-weight="600">Trial Logs &amp; Artifacts</text>
+              <text x="336" y="191" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">jobs/&lt;name&gt;/ · workspace snapshot</text>
+
+              <line x1="454" y1="120" x2="486" y2="120" stroke="#0F766E" stroke-width="2" marker-end="url(#harr)"/>
+
+              <!-- Layer 3: Hardened Verifier -->
+              <rect x="490" y="28" width="200" height="190" rx="8" fill="#FFFFFF" stroke="#BE123C" stroke-width="2"/>
+              <rect x="490" y="28" width="200" height="30" rx="8" fill="#BE123C"/>
+              <rect x="490" y="46" width="200" height="12" fill="#BE123C"/>
+              <text x="590" y="48" text-anchor="middle" fill="#FFF" font-size="12" font-weight="700">3. Verifier 隔离评分</text>
+              <rect x="505" y="72" width="170" height="46" rx="5" fill="#FDECEF" stroke="#F3B2C1"/>
+              <text x="590" y="92" text-anchor="middle" fill="#BE123C" font-size="11" font-weight="700">root: tests/ + assertions</text>
+              <text x="590" y="108" text-anchor="middle" fill="#444B5A" font-size="10">持有标准答案与 reward 目录</text>
+              <rect x="505" y="128" width="170" height="42" rx="5" fill="#FAF9F5" stroke="#C9C2B3"/>
+              <text x="590" y="146" text-anchor="middle" fill="#151820" font-size="11" font-weight="600">rewardkit.Worker (降权)</text>
+              <text x="590" y="162" text-anchor="middle" fill="#6C7484" font-size="9.8">仅返回 stdout/exitcode · 杀残留进程</text>
+              <text x="590" y="196" text-anchor="middle" fill="#0F766E" font-size="9.6" font-family="monospace">/logs/verifier/reward.{txt,json}</text>
+
+              <line x1="690" y1="120" x2="722" y2="120" stroke="#3730A3" stroke-width="2" marker-end="url(#harr2)"/>
+
+              <!-- Layer 4: ATIF & Outputs -->
+              <rect x="726" y="28" width="176" height="190" rx="8" fill="#EDEEFC" stroke="#3730A3" stroke-width="2"/>
+              <text x="814" y="50" text-anchor="middle" fill="#3730A3" font-size="12.5" font-weight="700">4. ATIF v2.0 产出</text>
+              <rect x="740" y="68" width="148" height="36" rx="5" fill="#FFFFFF" stroke="#C4C6F3"/>
+              <text x="814" y="85" text-anchor="middle" fill="#151820" font-size="10.5" font-family="monospace">.atif-e.jsonl (流事件)</text>
+              <text x="814" y="99" text-anchor="middle" fill="#6C7484" font-size="9.5">Crash-safe 追加写</text>
+              <rect x="740" y="112" width="148" height="36" rx="5" fill="#FFFFFF" stroke="#C4C6F3"/>
+              <text x="814" y="129" text-anchor="middle" fill="#151820" font-size="10.5" font-family="monospace">.atif.jsonl (归并轨)</text>
+              <text x="814" y="143" text-anchor="middle" fill="#6C7484" font-size="9.5">含分支/压缩/canonical</text>
+              <rect x="740" y="156" width="148" height="44" rx="5" fill="#FFFFFF" stroke="#C4C6F3"/>
+              <text x="814" y="175" text-anchor="middle" fill="#3730A3" font-size="10.8" font-weight="700">下游消费闭环</text>
+              <text x="814" y="191" text-anchor="middle" fill="#444B5A" font-size="9.6">harbor view · Phoenix · RL</text>
+
+              <!-- Feedback loop -->
+              <path d="M814,218 L814,280 L336,280 L336,222" fill="none" stroke="#3730A3" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#harr2)"/>
+              <rect x="442" y="266" width="262" height="26" rx="4" fill="#FAF9F5" stroke="#C4C6F3"/>
+              <text x="573" y="283" text-anchor="middle" fill="#3730A3" font-size="11" font-weight="600">SFT 数据清洗 · 在线 RL Rollout (SkyRL / NeMo)</text>
+            </svg>
+            <div class="caption">图 1 · Harbor 端到端沙箱评测、安全验证与 ATIF v2.0 轨迹闭环</div>
+          </div>
+        </section>
+
+        <section class="sec" id="task">
+          <h2><span class="num">03</span> Task 五件套标准目录规范</h2>
+          <p>每一个 Harbor 任务都是一个完全自包含、可 Git 版本控制的目录包：</p>
+<pre><code>my-task/
+├── instruction.md          # 暴露给 Agent 的任务 Prompt（无答案、无验证逻辑）
+├── task.toml               # 超时、CPU/GPU/内存、网络策略、难度、tags、author 元数据
+├── environment/
+│   └── Dockerfile          # 固定版本依赖的容器环境（也支持 docker-compose.yaml 多服务编排）
+├── solution/
+│   └── solve.sh            # 参考解（仅供 --agent oracle 校验任务本身可解、无环境 bug）
+└── tests/
+    └── test.sh             # 独立验证器，向 /logs/verifier/reward.txt 或 reward.json 输出分数</code></pre>
+          <div class="callout teal">
+            <strong>为什么推荐双模式输出 <code>reward.json</code>？</strong> <code>reward.txt</code> 适合传统二元 0/1 通过率；<code>reward.json</code> 则支持连续指标与多维分项评分（例如 Terminal-Bench-Science 的误差精度、FrontierPhysics 的数值 + rubric 双层得分、量化回测的 Sharpe / 回撤等多指标）。
+          </div>
+        </section>
+
+        <section class="sec" id="ecosystem">
+          <h2><span class="num">04</span> 生态全景：40+ Agent · 50+ 沙箱后端 · 88 适配器</h2>
+          <p>以下清单直接提取自 <code>harbor-framework/harbor</code> 主干源码（<code>src/harbor/agents/installed/</code>、<code>src/harbor/environments/</code> 与 <code>adapters/</code>）：</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>分层</th><th>代表集成（源码实测存在）</th><th>适用场景</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><strong>Agent Harnesses</strong><br><span class="chip cobalt">40+ 内置实现</span></td>
+                  <td><code>claude_code</code>, <code>codex</code>, <code>antigravity_cli/sdk</code>, <code>openhands/sdk</code>, <code>swe_agent</code>, <code>mini_swe_agent</code>, <code>aider</code>, <code>gemini_cli</code>, <code>kimi_cli/code</code>, <code>qwen_code</code>, <code>cursor_cli</code>, <code>copilot_cli/sdk</code>, <code>devin</code>, <code>trae_agent</code>, <code>deepseek_harness</code>, <code>opencode/v2</code>, <code>langgraph</code>, <code>hermes</code>, <code>openclaw</code>, <code>goose</code>, <code>cline</code>, <code>acp</code></td>
+                  <td>横向对比不同模型 × 不同 Harness 组合的真实工具调用上限与 Token 效率</td>
+                </tr>
+                <tr>
+                  <td><strong>Sandbox Backends</strong><br><span class="chip teal">50+ 运行时</span></td>
+                  <td><strong>本地隔离</strong>：<code>docker</code>, <code>podman</code>, <code>apple_container</code>, <code>kata</code>, <code>singularity</code>, <code>opensandbox</code><br>
+                      <strong>云端弹性</strong>：<code>daytona</code>, <code>modal</code>, <code>e2b</code>, <code>langsmith</code>, <code>blaxel</code>, <code>novita</code>, <code>tensorlake</code>, <code>thunder</code>, <code>runloop</code>, <code>vercel</code>, <code>use_computer</code><br>
+                      <strong>集群/企业</strong>：<code>gke</code>, <code>ack</code>, <code>ec2</code>, <code>openshift</code>, <code>skypilot</code>, <code>ssh</code></td>
+                  <td>开发机调试 → 千级并发云端评测 → 私有 K8s/Kata 强隔离内网部署</td>
+                </tr>
+                <tr>
+                  <td><strong>Benchmark Adapters</strong><br><span class="chip indigo">88 适配器</span></td>
+                  <td><code>terminal-bench</code>, <code>swe-bench</code>, <code>aider_polyglot</code>, <code>aime</code>, <code>arc_agi_2</code>, <code>bfcl</code>, <code>bigcodebench_hard</code>, <code>bird_bench</code>, <code>bixbench</code>, <code>cybergym</code>, <code>dabstep</code>, <code>devopsgym</code>, <code>ds1000</code>, <code>codepde</code>, <code>compilebench</code>, <code>algotune</code>, <code>crustbench</code>, <code>crmarena</code>…</td>
+                  <td>将社区存量基准一键转换为标准 Harbor Task 并在统一沙箱内重跑</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="sec" id="cli">
+          <h2><span class="num">05</span> CLI 实战与常用命令</h2>
+<pre><code># 1. 安装 Harbor
+uv tool install harbor
+
+# 2. 查看内置数据集列表
+harbor datasets list
+
+# 3. 本地 Docker 跑 Terminal-Bench 4.1（4 并发）
+harbor run -d terminal-bench/terminal-bench@4.1.0 \
+  --agent claude-code \
+  --model anthropic/claude-opus-5-6 \
+  --n-concurrent 4
+
+# 4. 切换 Daytona 云沙箱并发 100 跑完整评测 / RL 采样
+harbor run --repo https://huggingface.co/datasets/harborframework/terminal-bench-science@v0.1.0 \
+  --agent codex --model openai/gpt-6.3-astra \
+  --env daytona --n-concurrent 100
+
+# 5. Oracle 验证任务包本身是否 100% 可解
+harbor run --path ./my-task --agent oracle
+
+# 6. 启动本地 Web UI 查看 Trial 结果与 ATIF 轨迹
+harbor view jobs</code></pre>
+        </section>
+
+        <section class="sec" id="rewardkit">
+          <h2><span class="num">06</span> 反 Reward Hacking：RFC 0003 <code>rewardkit.Worker</code></h2>
+          <p>
+            在 Terminal-Bench Issue #2086 的安全盘点中，社区发现了一个极其隐蔽的漏洞：
+            即使 Harbor 在独立验证阶段（Separate Verifier Mode）阻止 Agent 在执行期触碰 <code>tests/</code>，
+            <strong>攻击会随着提交产物一起“迁移”进验证容器</strong>——因为大多数验证器以 <code>root</code> 身份直接 <code>import</code> 或运行 Agent 提交的代码！
+            提交代码可以篡改断言、伪造 <code>/logs/verifier/reward.txt</code>、偷读标准答案，甚至留驻后台 sleeper 进程在评分结束后改写结果。
+          </p>
+          <p>
+            Harbor 提出的 <strong><code>rewardkit.Worker</code></strong>（RFC 0003）把降权隔离做成标准库：root 保留测试集与裁决权，独立非特权用户运行提交代码并仅回传受限的 stdout/exitcode，评分前强制清杀该用户全部残留进程：
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>作弊攻击向量 (#2086)</th><th><code>rewardkit.Worker</code> 阻断方式</th></tr></thead>
+              <tbody>
+                <tr><td><strong>文件系统篡改</strong></td><td>Worker 用户无权写入测试脚本、reward 目录与评分依赖，且无法提权；读输出前杀死全部 sleeper 子进程。</td></tr>
+                <tr><td><strong>内存猴子补丁</strong></td><td>Grader 永不 <code>import</code> 提交代码；子进程即使伪造打印 “PASS” 也只是普通 stdout 文本。</td></tr>
+                <tr><td><strong>标准答案窃取</strong></td><td>预期输出仅保存在 root 可读内存/文件内，Worker 沙箱中只挂载待测脚本与公开测试输入。</td></tr>
+                <tr><td><strong>环境变量/凭证泄露</strong></td><td>Worker 启动时剥离敏感 env，避免 Agent 读取评测机 API Key 或裁判模型凭证。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="font-size:13px">PR 2114 率先在单题上实现了这一模式，成功抵御 PR 2097 列出的全部 <strong>21 种作弊手段</strong>，随后被抽象进 RewardKit 供所有任务复用。</p>
+        </section>
+
+        <section class="sec" id="atif">
+          <h2><span class="num">07</span> ATIF v1.x → ATIF v2.0（RFC 0004, 2026.11）核心演进</h2>
+          <p>
+            <strong>ATIF (Agent Trajectory Interchange Format)</strong> 是 Harbor 主导的跨框架轨迹交换标准，已被 NVIDIA NeMo、Arize Phoenix、Letta、SkyRL 等生态广泛采纳。
+            2026 年 11 月发布的 <strong>RFC 0004 (ATIF-v2.0)</strong> 用双 NDJSON 格式彻底解决了 v1.x 在流式采集、非线性执行和异构工具归一化上的五大瓶颈：
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>维度</th><th>ATIF v1.x (v1.0–v1.8)</th><th>ATIF v2.0 (RFC 0004 · 2026.11)</th></tr></thead>
+              <tbody>
+                <tr><td><strong>文件结构</strong></td><td>单个大 JSON 文件 <code>trajectory.json</code>；每步重写整文件，容器崩溃易丢数据</td><td>统一 <strong>NDJSON</strong> 双文档：流式追加写 <code>.atif-e.jsonl</code> (events) + 归并后 <code>.atif.jsonl</code> / <code>.atif.tar.zst</code> (trajectories)</td></tr>
+                <tr><td><strong>非线性 DAG</strong></td><td>线性 <code>steps[1..N]</code>；回退/重试会破坏数组，压缩只能外链多文件</td><td><code>TrajectoryEvent.branch</code> 显式记录 rewind/retry/fork；兄弟轨迹共存；原位 <code>Step.compaction</code>；后台任务用 <code>Action.task_id</code> 关联</td></tr>
+                <tr><td><strong>调用与观察</strong></td><td><code>Step.tool_calls</code> 与 <code>Step.observation.results</code> 分离，需按 ID Join</td><td>合并进同一条 <code>Step.actions[]</code>，自带单次耗时、结构化/多模态输出、错误码与审批状态</td></tr>
+                <tr><td><strong>异构工具归一化</strong></td><td>各家工具名混乱（<code>Bash</code> vs <code>exec_command</code> vs <code>run_terminal_cmd</code>）</td><td>新增可选强类型 <strong><code>Action.canonical</code></strong> 语义层 + 工具来源溯源（built-in / MCP server / Skill）</td></tr>
+                <tr><td><strong>分析与数仓友好</strong></td><td>单 JSON 难以按行分页或直接 SQL 查询</td><td>原生支持按行分页、附带 Protobuf Schema 与 Warehouse SQL 投影（RFC 0004-D）</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="dim">ATIF v2.0 流式归并流水线（Stream Consolidation Algorithm）
+原生 Harness 事件流 (Claude Code / Codex / OpenHands / Cursor JSONL)
+  ──▶ .atif-e.jsonl   (1:1 无状态追加写 · Crash-safe · 支撑在线 RL rollout)
+  ──▶ 确定性归并算法 (处理 branch 回退 / compaction / task_id 关联 / Action.canonical)
+  ──▶ .atif.jsonl     (线性 winning path + 兄弟轨迹 · 直接喂给 harbor view / Phoenix / SQL)</div>
+        </section>
+
+        <section class="sec" id="player">
+          <h2><span class="num">08</span> 交互式 ATIF 轨迹演示</h2>
+          <p>下面以 Terminal-Bench 4.1 中的真实任务 <code>fin-saccr-rwa</code>（金融监管 SA-CCR 风险加权资产计算）为背景，展示一条符合 ATIF v2.0 核心结构的轨迹回放。<strong>注：此轨迹为基于真实任务背景构建的示例推演轨迹（非官方原始评测日志）。</strong></p>
+          <div id="harbor-traj"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>Agentic Eval Atlas · Harbor 框架专题</span>
+    <span><a href="index.html">← 返回总览</a> · <a href="observability.html">轨迹观测方案 →</a></span>
+  </footer>
+
+  <script src="assets/app.js"></script>
+  <script>
+    mountTrajectory("harbor-traj", {
+      title: "fin-saccr-rwa (ATIF v2.0 示意)",
+      label: "Exemplar Trace",
+      model: "claude-opus-5-6",
+      harness: "harbor / claude-code",
+      reward: "1.00 (All Assertions Passed)",
+      provenance: "示例推演轨迹（非官方日志）",
+      steps: [
+        {
+          step_id: 1, source: "system", badge_type: "system", title: "Sandbox boot & policy", latency: "0.4s",
+          message: "Harbor initialized Docker sandbox (isolated verifier mode). Working dir: /app. Network: disabled. Verifier tests/ is NOT mounted in agent phase.",
+          note: "关键设计：执行期隔离 tests/ 与标准答案，防止 Agent 读取测试断言或提前篡改 reward。"
+        },
+        {
+          step_id: 2, source: "user", badge_type: "user", title: "instruction.md: Compute SA-CCR RWA", latency: "0.0s",
+          message: "Read the Basel III SA-CCR netting set portfolio files in /app/data, implement the EAD and RWA calculator (RC, PFE, multiplier, supervisory factors, hedging sets), and output /app/output/rwa_report.json.",
+          note: "来源：Terminal-Bench 4.1 真实存在的金融风控任务 fin-saccr-rwa。"
+        },
+        {
+          step_id: 3, source: "agent", badge_type: "agent", title: "Inspect /app/data & schema", latency: "1.8s", tokens: 642,
+          reasoning: "First inspect directory contents and portfolio schemas to understand trade asset classes (IR, FX, Credit, Equity, Commodity) and collateral/margin agreements.",
+          action_name: "canonical: shell.exec (Bash)",
+          action: "ls -la /app/data && head -n 20 /app/data/trades.csv",
+          observation: "trades.csv (412 trades), collateral.json, netting_sets.json, supervisory_factors.csv\nasset_class: IR, FX, CREDIT, EQ, COMM...",
+          note: "ATIF v2.0 将工具调用与 stdout 合并进同一条 Step.actions[]，并通过 Action.canonical 统一跨 Harness 的 Bash/exec_command。"
+        },
+        {
+          step_id: 4, source: "agent", badge_type: "agent", title: "Implement SA-CCR engine", latency: "9.4s", tokens: 3210,
+          reasoning: "Carefully handle maturity factor MF_i (margined vs unmargined), delta adjustment, IR time-bucket correlations (rho = 0.7/0.5/0.3), and the 0.05 floor in the PFE multiplier formula.",
+          action_name: "canonical: file.write",
+          action: "write /app/compute_saccr.py  # implements RC, AddOnAggregate, multiplier, EAD=1.4*(RC+PFE)",
+          observation: "File written (248 lines). Syntax check OK.",
+          note: "长推理步骤单独记录 reasoning token 与成本，避免事后排查时无法区分“思考贵”还是“工具输出太长”。"
+        },
+        {
+          step_id: 5, source: "agent", badge_type: "agent", title: "Run & self-check edge cases", latency: "2.3s", tokens: 890,
+          reasoning: "Execute calculator and verify zero-division guards for zero AddOn, negative net-to-gross replacement cost, and sold option delta bounds.",
+          action_name: "canonical: shell.exec",
+          action: "python3 /app/compute_saccr.py --verify-invariants",
+          observation: "Processed 18 netting sets. Wrote /app/output/rwa_report.json.\nWARNING: NS-07 unmargined MF exceeded 1.0 before cap -> fixed with min(1.0, sqrt(min(M,1))).",
+          note: "在 ATIF v2.0 中，如果 Agent 触发了重做分支，会由 TrajectoryEvent.branch 记录，保留完整试错历史供 RL 负样本利用。"
+        },
+        {
+          step_id: 6, source: "verifier", badge_type: "pass", title: "rewardkit.Worker grading", latency: "1.1s",
+          message: "Phase transition: agent container halted. Harbor mounts tests/ in root-owned verifier; submitted script is NOT imported as root. Only /app/output/rwa_report.json is validated against Basel III reference tolerances (1e-4).",
+          observation: "test_rc_values: PASS\ntest_pfe_hedging_sets: PASS\ntest_multiplier_floor: PASS\ntest_total_rwa: PASS (rel_err=2.1e-6)\n\nWrote /logs/verifier/reward.json => {\"reward\": 1.0}",
+          note: "RFC 0003 安全闭环：只验证受限产物 / 在降权 Worker 中运行提交代码，彻底封堵伪造 reward 与文件篡改。"
+        }
+      ]
+    });
+  </script>
+</body>
+</html>

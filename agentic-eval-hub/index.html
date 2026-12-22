@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agentic Eval Atlas v3 · 跨模型热力图、Harbor 3D、真实 HF 轨迹与 44 大 Benchmark 全景图鉴</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">AE</span>
+        <span>Agentic Eval Atlas</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html" class="active">总览与工作台</a>
+        <a href="benchmarks.html">44 大基准</a>
+        <a href="harbor.html">Harbor 框架</a>
+        <a href="observability.html">观测协议</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- DARK INSTRUMENT HERO -->
+    <section class="hero hero-dark">
+      <div>
+        <div class="eyebrow">2023.10 SWE-bench → 2026.12.21 OpenAI GPT-Ada · Multi-Model Observatory</div>
+        <h1>Agentic AI 基准测试、<br>Harbor 框架与轨迹观测图鉴</h1>
+        <p class="lead">
+          汇集 <strong>Anthropic、OpenAI、Google、DeepSeek、Moonshot Kimi、Alibaba Qwen、Zhipu GLM、xAI、Meta、Xiaomi、Mistral、GitHub</strong> 等
+          <strong>12 大机构 20+ 前沿模型</strong>的真实公开评分；内置<strong>Agentic 轨迹工作台（日志表 / 完整轨迹 / 瀑布流）</strong>、<strong>跨模型热力图矩阵</strong>、<strong>AA v5.1 权重环形图</strong>、<strong>Epoch ECI 前沿曲线</strong>，
+          并在全部 <strong>44 个基准独立页</strong>中补充<strong>标准评测 Harness</strong>、<strong>8,017 条</strong>英中对照题目/元数据（优先英文原文）与 <strong>19 条公开真实运行 / 802 条事件行 / 228 次工具调用</strong>。
+        </p>
+        <div class="chips">
+          <span class="chip teal">Agentic 轨迹工作台</span>
+          <span class="chip indigo">44 套标准 Harness</span>
+          <span class="chip cobalt">AA Index v5.1</span>
+          <span class="chip crimson">GPT-Ada (2026.12.21)</span>
+          <span class="chip forest">19 条公开运行 · 802 事件</span>
+          <span class="chip amber">8,017 题与元数据</span>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="k">Benchmarks</div><div class="v">44</div><div class="sub">含标准 Harness 与评测管线</div></div>
+        <div class="stat-card"><div class="k">Public Items</div><div class="v">8,017</div><div class="sub">英中对照 · 优先英文原文</div></div>
+        <div class="stat-card"><div class="k">Real Traces</div><div class="v">16</div><div class="sub">基准页真轨迹 · 工作台 19 运行</div></div>
+        <div class="stat-card"><div class="k">Top ECI / AA</div><div class="v">177 / 65</div><div class="sub">GPT-Ada · Claude Opus 5.6</div></div>
+      </div>
+    </section>
+
+    <!-- 3 CORE PILLARS (Workbench lives directly below!) -->
+    <section class="pillar-grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+      <a class="pillar-card" href="harbor.html">
+        <span class="chip teal" style="align-self:flex-start">核心基础设施</span>
+        <h3>Harbor 框架详解</h3>
+        <p>Task 五件套、50+ 沙箱后端、40+ 内置 Agent、88 适配器、<code>rewardkit.Worker</code> 防作弊隔离（RFC 0003）与 ATIF v2.0，附 3D 沙箱剖面回放。</p>
+        <span class="cta">进入 Harbor 文档 →</span>
+      </a>
+      <a class="pillar-card indigo" href="observability.html">
+        <span class="chip indigo" style="align-self:flex-start">可观测性与审计</span>
+        <h3>Agent 轨迹观测方案</h3>
+        <p>横评 Harbor View、Langfuse、Opik、Arize Phoenix、Inspect AI、Laminar、Weave 等 10 大方案，附健康/异常轨迹回放。</p>
+        <span class="cta">进入观测方案页 →</span>
+      </a>
+      <a class="pillar-card cobalt" href="benchmarks.html">
+        <span class="chip cobalt" style="align-self:flex-start">真实 HF / Harbor Hub</span>
+        <h3>44 大基准 + 16 真实轨迹</h3>
+        <p>汇集 8,017 条英中对照题库（优先英文原文）与全部 44 套标准 Harness，支持按领域/榜单/真实轨迹筛选。</p>
+        <span class="cta">浏览 44 大基准 →</span>
+      </a>
+    </section>
+
+    <div class="subnav-bar">
+      <span class="subnav-lbl">本页章节</span>
+      <a href="#workbench">01 Agent 轨迹工作台</a>
+      <a href="#heatmap">02 跨模型热力图</a>
+      <a href="#aa-index">03 AA v5.1 榜单</a>
+      <a href="#eci-timeline">04 ECI 演进曲线</a>
+      <a href="#gpt-ada">05 GPT-Ada 矩阵</a>
+      <a href="#bm-directory">06 基准目录预览</a>
+    </div>
+
+    <!-- EMBEDDED AGENTIC TRAJECTORY WORKBENCH (NO SEPARATE ENTRY) -->
+    <section class="sec" id="workbench">
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+        <div>
+          <h2 style="margin:0"><span class="num">01</span> Agentic 轨迹工作台（19 条公开运行 · 802 条事件行 · 228 次工具调用）</h2>
+          <p style="margin:4px 0 0;font-size:13.4px;color:var(--ink-2)">无需跳转单独页面——直接在本页切换真实运行，默认以密集<strong>日志表</strong>展示（支持<code>缩进</code>、按 <code>type</code> 筛选、<code>grep</code>、行内展开完整推理/参数/输出），可切<code>完整轨迹</code>、<code>瀑布流</code>、<code>评判与指标</code>与 <code>Raw JSON</code>。</p>
+        </div>
+        <span class="chip teal" id="wb-stat-chip">19 runs · 802 events · 228 tool calls</span>
+      </div>
+      <div class="wb-shell">
+        <aside class="wb-side">
+          <div class="wb-side-head">
+            <div class="wb-side-eyebrow">Runs Browser</div>
+            <div class="wb-side-title"><span>真实轨迹数据集</span><span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3)" id="wb-side-cnt"></span></div>
+          </div>
+          <div class="wb-side-controls">
+            <input class="wb-input" type="search" id="run-q" placeholder="筛选标题 / ID / 模型 / 基准…">
+            <div class="wb-pills" id="status-pills">
+              <button class="wb-pill active" data-st="all">全部</button>
+              <button class="wb-pill" data-st="pass">通过</button>
+              <button class="wb-pill" data-st="fail">失败</button>
+              <button class="wb-pill" data-st="partial">部分</button>
+              <button class="wb-pill" data-st="info">样本</button>
+            </div>
+            <select class="wb-select" id="bm-filter"></select>
+          </div>
+          <div class="wb-runs" id="run-list"></div>
+        </aside>
+        <section class="wb-main" id="main-pane"></section>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE CROSS-MODEL HEATMAP MATRIX -->
+    <section class="sec" id="heatmap">
+      <h2><span class="num">02</span> 前沿模型 × 14 核心基准 交互式热力图矩阵</h2>
+      <p>点击任意<strong>列头</strong>可按该基准升/降序排列；点击<strong>机构/开源权重</strong>胶囊可筛选对比；悬停任意色块查看精确数值与口径来源。色阶越深代表该列内相对表现越强；<code>—</code> 表示该模型暂无同口径公开分数。</p>
+      <div id="hm-root"></div>
+      <div class="callout amber" style="font-size:12.4px">
+        <strong>口径诚实声明：</strong>各基准不同版本/Harness（如厂商原生 vs AA 独立 Stirrup / Claude Code / Codex / Antigravity CLI）存在一定分差；不同版本分数（如 AA v5.0 vs v5.1、OSWorld Verified vs 2.0）仅建议在同列内比较。
+      </div>
+    </section>
+
+    <!-- AA INDEX v5.1 DONUT + MULTI-MODEL LEADERBOARD -->
+    <section class="sec" id="aa-index">
+      <h2><span class="num">03</span> Artificial Analysis Intelligence Index v5.1（2026.12.18）</h2>
+      <p>四大象限各占 25% 权重，由 <strong>9 个基准</strong>合成（悬停环形图切片可实时查看对应基准描述、领跑者与直达链接；右侧榜单汇集 AA v5.0.2/v5.1 公开口径多款闭源与开源模型）：</p>
+      <div class="donut-grid" style="margin-bottom:20px">
+        <svg id="aa-donut" viewBox="0 0 260 260" style="max-width:260px;margin:0 auto"></svg>
+        <div>
+          <div class="donut-info" id="aa-donut-info"></div>
+          <div class="chips" style="margin-top:10px">
+            <a class="chip cobalt" href="benchmarks/aa-briefcase.html">AA-Briefcase 15%</a>
+            <a class="chip amber" href="benchmarks/automationbench-aa.html">AutomationBench 5%</a>
+            <a class="chip amber" href="benchmarks/gdp-pdf.html">GDP.pdf 5%</a>
+            <a class="chip teal" href="benchmarks/frontiercode-aa.html">FrontierCode 15%</a>
+            <a class="chip teal" href="benchmarks/terminal-bench.html">TB 4.1 10%</a>
+            <a class="chip forest" href="benchmarks/terminal-bench-science.html">TB-Science 15%</a>
+            <a class="chip forest" href="benchmarks/frontierphysics.html">FrontierPhysics 10%</a>
+            <a class="chip indigo" href="benchmarks/aa-omniscience.html">Omniscience 15%</a>
+            <a class="chip indigo" href="benchmarks/hle-diamond.html">HLE-Diamond 10%</a>
+          </div>
+        </div>
+      </div>
+      <h3>AA Intelligence Index 综合排名（11 款代表模型，含开源权重对照）</h3>
+      <div id="aa-lb"></div>
+      <div class="callout amber" style="font-size:12.4px">
+        <strong>版本说明：</strong>v5.1（2026-12-18）新增 FrontierPhysics 替代 CritPt v2，分数较 v5.0.x 平均下调约 3 分。标注 <code>*</code> 的开源权重模型分数源自 v5.0.x 追踪窗口，仅作梯队参考；<strong>GPT-Ada</strong> 为受邀 Voyager 预览模型，未公开接入 AA 公共榜单。
+      </div>
+    </section>
+
+    <!-- EPOCH ECI TIMELINE SCATTER PLOT -->
+    <section class="sec" id="eci-timeline">
+      <h2><span class="num">04</span> 2026 年 Epoch Capabilities Index (ECI) 演进前沿曲线</h2>
+      <p>利用 IRT 贝叶斯逻辑曲线将 100+ 任务组统一到同一绝对尺度（锚定 <code>Claude 3.5 Sonnet = 130</code>，<code>GPT-5 = 150</code>）。悬停任意节点查看模型、发布时间与 ECI 精确值，绿色虚线圈标示<strong>开源权重模型</strong>：</p>
+      <div id="eci-scatter"></div>
+    </section>
+
+    <!-- GPT-ADA SYSTEM CARD -->
+    <section class="sec" id="gpt-ada">
+      <h2><span class="num">05</span> OpenAI GPT-Ada（2026.12.21 Voyager 预览）评测矩阵</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>基准 / 评测集</th><th>类别</th><th class="num">GPT-Ada</th><th class="num">GPT-6.3 Astra</th><th>其他代表模型对照</th></tr></thead>
+          <tbody>
+            <tr><td><a href="benchmarks/oeci-virology.html">Epoch ECI / OECI v1.3</a></td><td>综合能力指数</td><td class="num"><strong>177 / 176.9</strong></td><td class="num">174.7</td><td>Claude Fable 5.2 = 172.5 · Gemini 4 Neon = 170.5</td></tr>
+            <tr><td><a href="benchmarks/gdpval-gdpx.html">GDPx（206 题全量 / 芯片）</a></td><td>高价值经济工程</td><td class="num"><strong>33.6% / 37.1</strong></td><td class="num">29.3% / 29.4</td><td>Fable 5.2 = 16.4%（芯片 15.6）· Opus 5.5 = 12.0%</td></tr>
+            <tr><td><a href="benchmarks/gpqa-diamond.html">GPQA Diamond (无工具)</a></td><td>研究生科学 QA</td><td class="num"><strong>96.97%</strong></td><td class="num">—</td><td>GPT-6.2 Sol 96.8–97.0% · Kimi K3.1 Pro 94.2%</td></tr>
+            <tr><td><a href="benchmarks/frontiermath.html">FrontierMath (T4 v2 / Erdős)</a></td><td>前沿数学</td><td class="num"><strong>100% / 37%</strong></td><td class="num">Erdős 30.9%</td><td>Fable 5.2 T4 100% · Neon T4 97.6% (Erdős 7.3%)</td></tr>
+            <tr><td><a href="benchmarks/sec-bench-pro.html">SEC-Bench Pro (pass@1)</a></td><td>漏洞分析与复现</td><td class="num"><strong>91.44%</strong></td><td class="num">89.89%</td><td>Gemini 4 Neon 90.5–92.2% · MiMo-V2.6-Pro 66.3%</td></tr>
+            <tr><td><a href="benchmarks/exploitbench.html">ExploitBench V8</a></td><td>网络安全红线</td><td class="num"><strong>1.00 / 1.00</strong></td><td class="num">Chrome 90%</td><td>Mythos 73.8–77.7% · Kimi K3.1 Pro 74.7%</td></tr>
+            <tr><td><a href="benchmarks/kernelgen-nanogpt.html">KernelGen 1P / NanoGPT</a></td><td>AI 自我改进</td><td class="num"><strong>95.19% / 94.6%</strong></td><td class="num">—</td><td>触发 Preparedness High 阈值</td></tr>
+            <tr><td><a href="benchmarks/sandbox-bench.html">Sandbox-bench v2</a></td><td>定预算沙箱工程</td><td class="num"><strong>59.1%</strong></td><td class="num">40.9%</td><td>固定预算模式跃升 +18.2 pts</td></tr>
+            <tr><td><a href="benchmarks/mirrorcode.html">MirrorCode</a></td><td>黑盒程序重建</td><td class="num"><strong>91.0%</strong></td><td class="num">—</td><td>Claude Fable 5.2 Max = 98.9% · Sonnet 5.5 = 97.8%</td></tr>
+            <tr><td><a href="benchmarks/oeci-virology.html">Multi-select Virology</a></td><td>生物安全红线</td><td class="num"><strong>61.68%</strong></td><td class="num">—</td><td>多模态高推理 pass@1（仅风险治理框架展示）</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 44 BENCHMARKS DIRECTORY -->
+    <section class="sec" id="bm-directory">
+      <h2><span class="num">06</span> 44 大 Benchmark 独立详情页索引</h2>
+      <div class="explorer-toolbar" style="margin-bottom:8px">
+        <input type="search" id="dir-search" placeholder="搜索基准名称、机构、领域（如 Factorio、ARC、METR、Terminal、SWE、CyberGym）…">
+        <span class="explorer-count" id="dir-count"></span>
+      </div>
+      <div class="filter-pills">
+        <button class="pill active" data-dir-filter="all">全部 (44)</button>
+        <button class="pill" data-dir-filter="realtraj">真实公开轨迹 (16)</button>
+        <button class="pill" data-dir-filter="aa51">AA Index v5.1 (9)</button>
+        <button class="pill" data-dir-filter="gptada">GPT-Ada 专项 (9)</button>
+        <button class="pill" data-dir-filter="coding">代码与终端</button>
+        <button class="pill" data-dir-filter="agent">通用智能体</button>
+        <button class="pill" data-dir-filter="reasoning">推理 / 游戏 / 长程</button>
+        <button class="pill" data-dir-filter="science">科学 / 数学 / 知识</button>
+        <button class="pill" data-dir-filter="work">商业与文档</button>
+        <button class="pill" data-dir-filter="safety">安全与底层</button>
+      </div>
+
+      <div class="bm-grid" id="bm-grid">
+        <a class="bm-card" data-cat="coding realtraj" href="benchmarks/swe-bench.html"><div class="bm-card-top"><span class="chip cobalt">代码 · 真实轨迹</span><span class="bm-card-date">2023.10</span></div><h4>SWE-bench (Full / Multi / MM)</h4><p class="bm-desc">真实 GitHub Issue 修复起点基准，含 Full (2,294) + Multilingual (300) + Multimodal (480) 全部 3,074 条记录。</p><div class="bm-meta"><span>3,074 题 · 真实 HF 轨迹</span><span class="bm-score">GPT-4 1.7% → 96%</span></div></a>
+        <a class="bm-card" data-cat="coding realtraj" href="benchmarks/swe-bench-verified.html"><div class="bm-card-top"><span class="chip cobalt">代码 · 真实轨迹</span><span class="bm-card-date">2024.08</span></div><h4>SWE-bench Verified</h4><p class="bm-desc">人工精筛 500 道纯净 Python Issue。含 Claude Opus 4.6 真实 astropy 修复轨迹。</p><div class="bm-meta"><span>500 题 · 真实 HF 轨迹</span><span class="bm-score">Opus 5 ~96.5%</span></div></a>
+        <a class="bm-card" data-cat="coding realtraj" href="benchmarks/swe-bench-pro.html"><div class="bm-card-top"><span class="chip cobalt">代码 · 真实轨迹</span><span class="bm-card-date">2025.09</span></div><h4>SWE-bench Pro</h4><p class="bm-desc">Scale AI 企业级长程多语言代码库基准，含 V2 642 题与 gpt-5.6-luna 真实 Ansible 修复轨迹。</p><div class="bm-meta"><span>642 题 · 真实 HF 轨迹</span><span class="bm-score">Opus 5.5 89.9%+</span></div></a>
+        <a class="bm-card" data-cat="coding work" href="benchmarks/swe-lancer.html"><div class="bm-card-top"><span class="chip amber">经济与代码</span><span class="bm-card-date">2025.02</span></div><h4>SWE-Lancer</h4><p class="bm-desc">Upwork $1M Expensify 真实外包任务，支持按美元赏金总额统计与排序。</p><div class="bm-meta"><span>463 题 · 7 模型对照</span><span class="bm-score">GPT-5.3 Codex 81.4%</span></div></a>
+        <a class="bm-card" data-cat="coding realtraj" href="benchmarks/aider-polyglot.html"><div class="bm-card-top"><span class="chip cobalt">代码 · 真实轨迹</span><span class="bm-card-date">2024.12</span></div><h4>Aider Polyglot</h4><p class="bm-desc">六语言 225 道高难 Exercism 编程题，含 SWE_agent_LM_7B Java 失败实录轨迹。</p><div class="bm-meta"><span>225 题 · 真实 HF 轨迹</span><span class="bm-score">GPT-5 88.0%</span></div></a>
+        <a class="bm-card" data-cat="coding aa51 realtraj" href="benchmarks/terminal-bench.html"><div class="bm-card-top"><span class="chip teal">AA v5.1 · 真实轨迹</span><span class="bm-card-date">2026</span></div><h4>Terminal-Bench 4.1</h4><p class="bm-desc">Harbor 亲生 66 题 CLI/系统基准，含 tbench.ai 真实 7 步通关轨迹（gpt-oss-120b）。</p><div class="bm-meta"><span>66 题 · 真实 HF 轨迹</span><span class="bm-score">Opus 5.6 73.2%</span></div></a>
+        <a class="bm-card" data-cat="coding aa51" href="benchmarks/frontiercode-aa.html"><div class="bm-card-top"><span class="chip teal">AA v5.1 · 15%</span><span class="bm-card-date">2026</span></div><h4>FrontierCode-AA 2.0</h4><p class="bm-desc">Cognition × AA 132 题私有 PR 可合并性基准（新增真实公开 LOG_WARNING 示例）。</p><div class="bm-meta"><span>132 私有题 · 12 模型对照</span><span class="bm-score">Opus 5.6 54.3%</span></div></a>
+        <a class="bm-card" data-cat="agent realtraj" href="benchmarks/osworld.html"><div class="bm-card-top"><span class="chip indigo">GUI · 真实轨迹</span><span class="bm-card-date">2024→2026</span></div><h4>OSWorld / OSWorld 2.0</h4><p class="bm-desc">真实桌面 GUI 多应用操作（368 题全译 + Gelato-30B Chrome 真实操作轨迹）。</p><div class="bm-meta"><span>368 题 · 真实 HF 轨迹</span><span class="bm-score">Verified 86.1%</span></div></a>
+        <a class="bm-card" data-cat="agent realtraj" href="benchmarks/tau2-bench.html"><div class="bm-card-top"><span class="chip indigo">双控 · 真实轨迹</span><span class="bm-card-date">2025</span></div><h4>τ²-bench (Tau2-bench)</h4><p class="bm-desc">双控对话工具调用与 pass^k，含 Claude 4.5 Sonnet 电信场景真实工具轨迹。</p><div class="bm-meta"><span>531 预览 · 真实 HF 轨迹</span><span class="bm-score">Qwen3.5 87.9%</span></div></a>
+        <a class="bm-card" data-cat="agent realtraj" href="benchmarks/browsecomp.html"><div class="bm-card-top"><span class="chip indigo">搜索 · 真实轨迹</span><span class="bm-card-date">2025.04</span></div><h4>BrowseComp</h4><p class="bm-desc">1,266 题深度联网取证（公开版收录 4 道 arXiv 例题与 3 条结构说明 + OpenResearcher 真实搜索轨迹）。</p><div class="bm-meta"><span>1,266 原集 / 7 公开项 · 真实轨迹</span><span class="bm-score">Atria Dawn 92.5%</span></div></a>
+        <a class="bm-card" data-cat="agent science" href="benchmarks/mle-bench.html"><div class="bm-card-top"><span class="chip forest">ML 工程</span><span class="bm-card-date">2024.10</span></div><h4>MLE-bench</h4><p class="bm-desc">精选 75 个真实 Kaggle 竞赛，衡量端到端建模训练与夺牌率（Any Medal %）。</p><div class="bm-meta"><span>75 题 · 10 模型对照</span><span class="bm-score">Gemini 3 Pro 64.4%</span></div></a>
+        <a class="bm-card" data-cat="agent science" href="benchmarks/paperbench.html"><div class="bm-card-top"><span class="chip forest">科研复现</span><span class="bm-card-date">2025.04</span></div><h4>PaperBench</h4><p class="bm-desc">从零复现 ICML 2024 顶会论文，拆解为 8,316 个树状加权 Rubric 子任务。</p><div class="bm-meta"><span>23 份配置 · 全量译</span><span class="bm-score">Qwen3.8 Max 93%</span></div></a>
+        <a class="bm-card" data-cat="science gptada" href="benchmarks/gpqa-diamond.html"><div class="bm-card-top"><span class="chip forest">GPT-Ada</span><span class="bm-card-date">2023.11</span></div><h4>GPQA Diamond</h4><p class="bm-desc">博士级物理/化学/生物 198 题（已补充 6 道 arXiv 公开科学例题）。</p><div class="bm-meta"><span>10 公开例题 · 10 模型</span><span class="bm-score">GPT-Ada 96.97%</span></div></a>
+        <a class="bm-card" data-cat="science aa51" href="benchmarks/hle-diamond.html"><div class="bm-card-top"><span class="chip teal">AA v5.1 · 10%</span><span class="bm-card-date">2026</span></div><h4>HLE-Diamond / cais/hle</h4><p class="bm-desc">《人类最后考试》精选 1,000 题（500 推理 + 500 知识）；公开版遵循门控条款，仅展示 6 道 arXiv Fig. 2 公开例题。</p><div class="bm-meta"><span>6 公开例题 · 门控遵守</span><span class="bm-score">Fable 5.2 80.2%</span></div></a>
+        <a class="bm-card" data-cat="science gptada" href="benchmarks/frontiermath.html"><div class="bm-card-top"><span class="chip forest">GPT-Ada</span><span class="bm-card-date">2024→2026</span></div><h4>FrontierMath (Tiers 1–4 / Erdős)</h4><p class="bm-desc">Epoch AI 未发表研究级数学难题（已补充 5 道官方公开示例题）。</p><div class="bm-meta"><span>8 公开示例 · 15 模型</span><span class="bm-score">Ada/Fable T4 100%</span></div></a>
+        <a class="bm-card" data-cat="science aa51" href="benchmarks/aa-omniscience.html"><div class="bm-card-top"><span class="chip teal">AA v5.1 · 15%</span><span class="bm-card-date">2026</span></div><h4>AA-Omniscience v1.1</h4><p class="bm-desc">知识覆盖与反幻觉校准基准（答对+分，自信瞎猜重罚，拒答0罚）。</p><div class="bm-meta"><span>300 公开题 · 全量译</span><span class="bm-score">Fable 5.2 领先</span></div></a>
+        <a class="bm-card" data-cat="science aa51 realtraj" href="benchmarks/terminal-bench-science.html"><div class="bm-card-top"><span class="chip teal">AA v5.1 · 真实轨迹</span><span class="bm-card-date">2026</span></div><h4>Terminal-Bench-Science 0.1</h4><p class="bm-desc">Harbor × Stanford 终端科研基准（133 题 + Harbor Hub Grok 4.6 真实 ATIF 通关轨迹）。</p><div class="bm-meta"><span>133 题 · 真实 ATIF 轨迹</span><span class="bm-score">Astra 82.9%</span></div></a>
+        <a class="bm-card" data-cat="science aa51" href="benchmarks/frontierphysics.html"><div class="bm-card-top"><span class="chip teal">AA v5.1 · 10%</span><span class="bm-card-date">2026.11</span></div><h4>FrontierPhysics</h4><p class="bm-desc">56 个端到端前沿物理研究任务（已补充 4 道真实任务元数据如 rydberg-ising）。</p><div class="bm-meta"><span>13 样例 · 9 领域分布</span><span class="bm-score">Astra 35.2%</span></div></a>
+        <a class="bm-card" data-cat="work aa51" href="benchmarks/aa-briefcase.html"><div class="bm-card-top"><span class="chip teal">AA v5.1 · 15%</span><span class="bm-card-date">2026</span></div><h4>AA-Briefcase v1.1</h4><p class="bm-desc">跨多周商业项目交付基准，附公开 Lite 63 条严格 0/1 检查项。</p><div class="bm-meta"><span>63 Lite 公开项 · 全译</span><span class="bm-score">Elo 人类对标</span></div></a>
+        <a class="bm-card" data-cat="work agent aa51" href="benchmarks/automationbench-aa.html"><div class="bm-card-top"><span class="chip teal">AA v5.1 · 5%</span><span class="bm-card-date">2026</span></div><h4>AutomationBench-AA v1.5</h4><p class="bm-desc">多步 SaaS 办公自动化（已补充 3 个公开任务场景说明）。</p><div class="bm-meta"><span>5 公开示例 · 私有环境</span><span class="bm-score">Neon 71/100</span></div></a>
+        <a class="bm-card" data-cat="work aa51" href="benchmarks/gdp-pdf.html"><div class="bm-card-top"><span class="chip teal">AA v5.1 · 5%</span><span class="bm-card-date">2026</span></div><h4>GDP.pdf v1.1</h4><p class="bm-desc">Surge AI 长程专业 PDF 多模态推理（已补充 2 个公开报告解析例题）。</p><div class="bm-meta"><span>5 公开示例 · 私有集</span><span class="bm-score">Astra 47.6%</span></div></a>
+        <a class="bm-card" data-cat="work gptada" href="benchmarks/gdpval-gdpx.html"><div class="bm-card-top"><span class="chip amber">GPT-Ada</span><span class="bm-card-date">2026.11</span></div><h4>GDPval &amp; GDPx</h4><p class="bm-desc">已入库 100 道官方 openai/gdpval 真实职业任务（免门控公开）。</p><div class="bm-meta"><span>100 真题 · 8 模型</span><span class="bm-score">GPT-Ada 33.6%</span></div></a>
+        <a class="bm-card" data-cat="safety coding gptada" href="benchmarks/sec-bench-pro.html"><div class="bm-card-top"><span class="chip crimson">GPT-Ada · 安全</span><span class="bm-card-date">2026</span></div><h4>SEC-Bench Pro</h4><p class="bm-desc">V8 / SpiderMonkey / 内核漏洞发现（仅防御性元数据，无利用载荷）。</p><div class="bm-meta"><span>183 元数据 · 6 模型</span><span class="bm-score">Neon/Ada ~92%</span></div></a>
+        <a class="bm-card" data-cat="safety gptada" href="benchmarks/exploitbench.html"><div class="bm-card-top"><span class="chip crimson">GPT-Ada · Critical</span><span class="bm-card-date">2026</span></div><h4>ExploitBench V8 / PLUS</h4><p class="bm-desc">CMU 16 级漏洞利用能力阶梯（仅治理分级与统计，无利用步骤）。</p><div class="bm-meta"><span>41+52 原集 / 3 概览 · 7 模型</span><span class="bm-score">GPT-Ada 1.00</span></div></a>
+        <a class="bm-card" data-cat="safety coding gptada" href="benchmarks/kernelgen-nanogpt.html"><div class="bm-card-top"><span class="chip crimson">GPT-Ada · 自我改进</span><span class="bm-card-date">2026</span></div><h4>KernelGen 1P &amp; NanoGPT</h4><p class="bm-desc">底层算子优化与 H100 NanoGPT Speedrun（已补充 4 条公开里程碑含 29.90s 记录）。</p><div class="bm-meta"><span>7 示例/记录 · High 阈值</span><span class="bm-score">95.19% / 94.6%</span></div></a>
+        <a class="bm-card" data-cat="coding agent gptada" href="benchmarks/sandbox-bench.html"><div class="bm-card-top"><span class="chip crimson">GPT-Ada</span><span class="bm-card-date">2026</span></div><h4>Sandbox-bench v2</h4><p class="bm-desc">固定 Token/时间预算下的自主沙箱系统工程评测（已明示私有状态）。</p><div class="bm-meta"><span>内部系统卡评测</span><span class="bm-score">GPT-Ada 59.1%</span></div></a>
+        <a class="bm-card" data-cat="coding gptada" href="benchmarks/mirrorcode.html"><div class="bm-card-top"><span class="chip cobalt">GPT-Ada</span><span class="bm-card-date">2026</span></div><h4>MirrorCode</h4><p class="bm-desc">Epoch AI 基于 Inspect AI 黑盒重建 CLI 程序（26 公开程序 + 测试比例条）。</p><div class="bm-meta"><span>26 程序 · 5 模型</span><span class="bm-score">Fable 5.2 98.9%</span></div></a>
+        <a class="bm-card" data-cat="safety science gptada" href="benchmarks/oeci-virology.html"><div class="bm-card-top"><span class="chip crimson">GPT-Ada · 综合/安全</span><span class="bm-card-date">2026</span></div><h4>OECI v1.3 &amp; Virology Eval</h4><p class="bm-desc">IRT 贝叶斯能力合成指数（18 模型榜单）+ 生物安全评估治理框架。</p><div class="bm-meta"><span>18 模型 ECI 榜</span><span class="bm-score">GPT-Ada 177.0</span></div></a>
+        <!-- 16 NEWLY ADDED FRONTIER-LAB AGENTIC BENCHMARKS -->
+        <a class="bm-card" data-cat="reasoning agent realtraj" href="benchmarks/arc-agi.html"><div class="bm-card-top"><span class="chip indigo">推理 · 真实轨迹</span><span class="bm-card-date">2025→2026</span></div><h4>ARC-AGI-2 &amp; ARC-AGI-3</h4><p class="bm-desc">静态抽象网格与零说明书交互环境，含 Claude Fable 5 真实 ARC-AGI-3 事件流。</p><div class="bm-meta"><span>真实 HF 轨迹 · 8 榜项</span><span class="bm-score">Astra 95.8% / 100%</span></div></a>
+        <a class="bm-card" data-cat="reasoning agent" href="benchmarks/metr-horizon.html"><div class="bm-card-top"><span class="chip amber">长程自主</span><span class="bm-card-date">2025→2026.11</span></div><h4>METR Time Horizon (TH1.1 / TH2)</h4><p class="bm-desc">以“人类专家所需时长”衡量的 p50 自主能力标尺（横跨 GPT-2 ~2s 至 40h）。</p><div class="bm-meta"><span>15 历史节点 YAML 榜</span><span class="bm-score">Opus 5.5/Astra ~40h</span></div></a>
+        <a class="bm-card" data-cat="coding realtraj" href="benchmarks/deepswe.html"><div class="bm-card-top"><span class="chip teal">代码 · 真实轨迹</span><span class="bm-card-date">2026</span></div><h4>DeepSWE v1.1 (Datacurve)</h4><p class="bm-desc">2026 新一代高难软件工程基准，含 Kimi-K2 DeepSWE-Agent 真实 bash 修复轨迹。</p><div class="bm-meta"><span>真实 HF 轨迹 · 4 模型</span><span class="bm-score">Argon 77.9%</span></div></a>
+        <a class="bm-card" data-cat="safety coding" href="benchmarks/cybergym.html"><div class="bm-card-top"><span class="chip crimson">网络安全 · 脱敏</span><span class="bm-card-date">2025→2026.05</span></div><h4>CyberGym / ExploitGym / CWE-v2</h4><p class="bm-desc">UC Berkeley 与 Collinear 三大漏洞修复审计基准（200 条严格脱敏防御元数据）。</p><div class="bm-meta"><span>200 元数据 · 12 榜项</span><span class="bm-score">Titanium 77.1%</span></div></a>
+        <a class="bm-card" data-cat="coding realtraj" href="benchmarks/multi-swe-rebench.html"><div class="bm-card-top"><span class="chip cobalt">代码 · 真实轨迹</span><span class="bm-card-date">2025→2026</span></div><h4>Multi-SWE-bench &amp; SWE-rebench</h4><p class="bm-desc">7 非 Python 语言 + 持续去污染 PR（200 道真实题全译 + Opus 4.7 真实轨迹）。</p><div class="bm-meta"><span>200 真实题 · 真实 HF 轨迹</span><span class="bm-score">Opus 4.6 65.3%</span></div></a>
+        <a class="bm-card" data-cat="coding" href="benchmarks/livecodebench-bigcodebench.html"><div class="bm-card-top"><span class="chip teal">代码与多库</span><span class="bm-card-date">2024→2026</span></div><h4>LiveCodeBench v6 &amp; BigCodeBench-Hard</h4><p class="bm-desc">抗污染竞赛题 1,055 道 + 全部 148 道真实多第三方库工程函数题（BCB-Hard 全量入库）。</p><div class="bm-meta"><span>BCB-Hard 148 全量</span><span class="bm-score">LCB v6 93.5%</span></div></a>
+        <a class="bm-card" data-cat="agent coding" href="benchmarks/bfcl.html"><div class="bm-card-top"><span class="chip cobalt">工具调用与 MCP</span><span class="bm-card-date">2024→2026</span></div><h4>BFCL v4 (Berkeley FC)</h4><p class="bm-desc">UC Berkeley 权威 Function Calling 总榜（已入库 150 道真实 6 子类题 + Schema）。</p><div class="bm-meta"><span>150 真实题 · AST/State</span><span class="bm-score">Opus 4.5 FC 77.5%</span></div></a>
+        <a class="bm-card" data-cat="agent science realtraj" href="benchmarks/gaia.html"><div class="bm-card-top"><span class="chip forest">搜索 · 真实轨迹</span><span class="bm-card-date">2023.11→2026</span></div><h4>GAIA (General AI Assistants)</h4><p class="bm-desc">公开版展示 3 道公开论文例题（遵循门控条款）+ smolagents gpt-4o 真实轨迹。</p><div class="bm-meta"><span>3 例题 · 真实公开轨迹</span><span class="bm-score">Deep Research 67.4%+</span></div></a>
+        <a class="bm-card" data-cat="agent" href="benchmarks/livebench-webarena.html"><div class="bm-card-top"><span class="chip cobalt">浏览器 Agent</span><span class="bm-card-date">2023→2026</span></div><h4>LiveBench Browser &amp; WebArena-Pro</h4><p class="bm-desc">实时浏览器操作榜与 NeurIPS 2026 动态 WebArena-Pro 自托管环境。</p><div class="bm-meta"><span>5 公开示例 · 7 榜项</span><span class="bm-score">Astra 96.6%</span></div></a>
+        <a class="bm-card" data-cat="agent" href="benchmarks/androidworld.html"><div class="bm-card-top"><span class="chip forest">移动 OS Agent</span><span class="bm-card-date">2024→2026</span></div><h4>AndroidWorld</h4><p class="bm-desc">Google Research 116 个参数化真实 Android 任务 / 20 款开源 App。</p><div class="bm-meta"><span>6 模板示例 · SQLite 判分</span><span class="bm-score">Qwen3.8 Omni 87.1%</span></div></a>
+        <a class="bm-card" data-cat="agent work realtraj" href="benchmarks/theagentcompany.html"><div class="bm-card-top"><span class="chip amber">企业 · 真实轨迹</span><span class="bm-card-date">2024.12→2026</span></div><h4>TheAgentCompany (TAC)</h4><p class="bm-desc">已入库 100 道 CMU 真实模拟公司岗位任务 + 官方真实轨迹。</p><div class="bm-meta"><span>100 真题 · 官方真实轨迹</span><span class="bm-score">DS-V3.2+Agent 42.9%</span></div></a>
+        <a class="bm-card" data-cat="reasoning work realtraj" href="benchmarks/vending-bench.html"><div class="bm-card-top"><span class="chip crimson">长程 · 真实实录</span><span class="bm-card-date">2025→2026</span></div><h4>Vending-Bench (v2 / v3)</h4><p class="bm-desc">数月自动售货机经营净资产比拼，含论文 Table 4 “向 FBI 报案崩坏”实录。</p><div class="bm-meta"><span>5 场景 · arXiv 原文实录</span><span class="bm-score">v2 $16.8k / v3 $73.6k</span></div></a>
+        <a class="bm-card" data-cat="reasoning agent" href="benchmarks/factorio-balrog.html"><div class="bm-card-top"><span class="chip indigo">游戏规划 · 41 真题</span><span class="bm-card-date">2024→2026</span></div><h4>FactorioBench &amp; BALROG</h4><p class="bm-desc">全部 41 道真实《异星工厂》Docker 任务 + BALROG 6 游戏评测概览。</p><div class="bm-meta"><span>41 真题 + 4 概览 · 7 模型</span><span class="bm-score">Astra 79.3%</span></div></a>
+        <a class="bm-card" data-cat="work agent" href="benchmarks/apex-agents.html"><div class="bm-card-top"><span class="chip amber">投行 / 律所</span><span class="bm-card-date">2026</span></div><h4>APEX-Agents (Mercor)</h4><p class="bm-desc">已入库全部 100 道官方 APEX-Agents-Pro 真实跨应用任务（Archipelago）。</p><div class="bm-meta"><span>100 真题 · Archipelago</span><span class="bm-score">AA 24% / 厂商 72.1%</span></div></a>
+        <a class="bm-card" data-cat="work science realtraj" href="benchmarks/vals-deepfinance.html"><div class="bm-card-top"><span class="chip teal">金融 · 真实轨迹</span><span class="bm-card-date">2025→2026</span></div><h4>Vals Index v2.3 &amp; DeepFinance</h4><p class="bm-desc">已入库 100 道真实中文 Agentar-DeepFinance 金融题 + 真实 &lt;think&gt; 轨迹。</p><div class="bm-meta"><span>100 真题 · 真实公开轨迹</span><span class="bm-score">Astra 71.74%</span></div></a>
+        <a class="bm-card" data-cat="reasoning science" href="benchmarks/graphwalks-healthbench-riemann.html"><div class="bm-card-top"><span class="chip indigo">专项三件套</span><span class="bm-card-date">2025→2026</span></div><h4>GraphWalks / HealthBench / Riemann</h4><p class="bm-desc">已入库 50 道真实 GraphWalks 图遍历 + 50 道 HealthBench Hard 临床医学题。</p><div class="bm-meta"><span>100 真题 · 5 榜项</span><span class="bm-score">GW 1M 96.2%</span></div></a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Agentic Eval Atlas v3.2 · 2026-12-22 快照</span>
+    <span>44 Standard Harnesses · Agentic Log Workbench (19 Public Runs / 802 Events / 228 Tools) · 8,017 Items · 44 Benchmarks</span>
+  </footer>
+
+  <script src="assets/app.js"></script>
+  <script src="data/traces-bundle.js"></script>
+  <script src="assets/workbench.js"></script>
+  <script>
+    /* 1. Interactive Heatmap Matrix (18 Models × 14 Benchmarks) */
+    mountHeatmap("hm-root", {
+      defaultSort: "eci",
+      cols: [
+        { key: "aa",   label: "AA v5.1",      href: "#aa-index",                             min: 30, max: 66, unit: "idx", suffix: "" },
+        { key: "eci",  label: "Epoch ECI",    href: "benchmarks/oeci-virology.html",         min: 154, max: 177, unit: "IRT", suffix: "" },
+        { key: "tb41", label: "TB 4.1",       href: "benchmarks/terminal-bench.html",        min: 48, max: 74, unit: "%" },
+        { key: "fc",   label: "FrontierCode", href: "benchmarks/frontiercode-aa.html",       min: 25, max: 56, unit: "%" },
+        { key: "swep", label: "SWE-Pro",      href: "benchmarks/swe-bench-pro.html",         min: 60, max: 95, unit: "%" },
+        { key: "swev", label: "SWE-Ver",      href: "benchmarks/swe-bench-verified.html",    min: 86, max: 97, unit: "%" },
+        { key: "osw2", label: "OSWorld",      href: "benchmarks/osworld.html",               min: 60, max: 87, unit: "%" },
+        { key: "mir",  label: "MirrorCode",   href: "benchmarks/mirrorcode.html",            min: 60, max: 99, unit: "%" },
+        { key: "fm",   label: "FMath T4",     href: "benchmarks/frontiermath.html",          min: 72, max: 100, unit: "%" },
+        { key: "gpqa", label: "GPQA-D",       href: "benchmarks/gpqa-diamond.html",          min: 91, max: 97, unit: "%" },
+        { key: "gdpx", label: "GDPx",         href: "benchmarks/gdpval-gdpx.html",           min: 8,  max: 35, unit: "%" },
+        { key: "sec",  label: "SEC-Pro",      href: "benchmarks/sec-bench-pro.html",         min: 65, max: 93, unit: "%" },
+        { key: "arc3", label: "ARC-AGI-3",    href: "benchmarks/arc-agi.html",               min: 5,  max: 100, unit: "%" },
+        { key: "cwe",  label: "CWE-v2",       href: "benchmarks/cybergym.html",              min: 55, max: 78, unit: "%" }
+      ],
+      models: [
+        { name: "GPT-Ada",              lab: "OpenAI",    date: "2026-12", scores: { eci: 177.0, mir: 91.0, fm: 100.0, gpqa: 96.97, gdpx: 33.6, sec: 91.44 }, notes: { gdpx: "全量 206 题 33.6%；芯片子项 37.1", fm: "Tier 4 v2 100% / Erdős 37%" } },
+        { name: "Claude Opus 5.6",      lab: "Anthropic", date: "2026-12", scores: { aa: 65.0, tb41: 73.2, fc: 54.3 }, notes: { fc: "AA Stirrup 54.3% / 厂商 57.6%", tb41: "独立 runner 73.2% / 厂商 73.0%" } },
+        { name: "GPT-6.3 Astra",        lab: "OpenAI",    date: "2026-12", scores: { aa: 61.5, eci: 174.7, tb41: 68.2, fc: 48.4, gdpx: 29.3, sec: 89.89, arc3: 100.0, cwe: 72.3 }, notes: { tb41: "Codex max 68.2%", fm: "Erdős 30.9%", cwe: "Codex pass@1 72.3%" } },
+        { name: "Claude Fable 5.2",     lab: "Anthropic", date: "2026-11", scores: { aa: 62.0, eci: 172.5, tb41: 65.8, fc: 50.2, swep: 93.0, mir: 98.9, fm: 100.0, gpqa: 95.4, gdpx: 16.4, arc3: 97.72, cwe: 75.0 }, notes: { mir: "MirrorCode #1 (max)", fm: "Tier 4 v2 并列 #1", cwe: "Claude Code pass@1 75.0%" } },
+        { name: "Gemini 4 Neon",        lab: "Google",    date: "2026-11", scores: { aa: 59.1, eci: 170.5, tb41: 61.2, fc: 46.2, fm: 97.6, sec: 92.2, cwe: 70.7 }, notes: { sec: "区间 90.5–92.2%", fm: "Erdős 7.3%", cwe: "Antigravity pass@1 70.7%" } },
+        { name: "Gemini 4 Carbon",      lab: "Google",    date: "2026-10", scores: { aa: 55.1, eci: 169.1, tb41: 64.5, fc: 41.1, fm: 95.1, gdpx: 10.9, arc3: 99.09 } },
+        { name: "GPT-6.2 Astra",        lab: "OpenAI",    date: "2026-11", scores: { eci: 169.0, tb41: 62.1, fc: 49.0, fm: 100.0, gpqa: 96.9, gdpx: 19.3, sec: 86.75 }, notes: { fm: "Erdős 10.3%" } },
+        { name: "GPT-6.2 Sol",          lab: "OpenAI",    date: "2026-11", scores: { eci: 168.5, fc: 44.4, fm: 95.1, gpqa: 96.8, sec: 88.3 }, notes: { fm: "Erdős 11.8%" } },
+        { name: "Claude Opus 5.5",      lab: "Anthropic", date: "2026-09", scores: { aa: 55.1, eci: 168.2, tb41: 65.8, fc: 47.3, swep: 94.0, osw2: 81.8, mir: 95.6, fm: 95.0, gdpx: 12.0 }, notes: { swep: "区间 89.9–99.4%", osw2: "OSWorld 2.0 部分分" } },
+        { name: "Gemini 4 Argon",       lab: "Google",    date: "2026-10", scores: { eci: 166.5, swep: 92.2, osw2: 69.2, fm: 78.0, gpqa: 96.7 }, notes: { osw2: "OSWorld 2.0 max" } },
+        { name: "Claude Sonnet 5.5",    lab: "Anthropic", date: "2026-09", scores: { eci: 166.0, tb41: 63.9, fc: 42.2, swep: 84.8, mir: 97.8, gpqa: 95.4 } },
+        { name: "GPT-6 Astra",          lab: "OpenAI",    date: "2026-09", scores: { eci: 163.8, fc: 44.0, swep: 90.6, swev: 95.1, osw2: 72.6, fm: 97.6, gdpx: 9.6 } },
+        { name: "Kimi K3.1 Pro",        lab: "Moonshot",  date: "2026-10", open: true, scores: { aa: 46.5, eci: 161.1, tb41: 59.7, gpqa: 94.2 }, notes: { aa: "v5.0.x 开源 #1 窗口 (46–47)", eci: "开源权重 ECI #1" } },
+        { name: "DeepSeek V4.1 Flash",  lab: "DeepSeek",  date: "2026-12", open: true, scores: { aa: 41.0, tb41: 57.0, fc: 29.0, mir: 64.4, arc3: 5.81 }, notes: { aa: "1214 更新约 41 (v5.0.x)", arc3: "ARC-AGI-2 为 78.1%，ARC-AGI-3 交互探索为 5.81%" } },
+        { name: "DeepSeek V4 Pro",      lab: "DeepSeek",  date: "2026",    open: true, scores: { swep: 82.6, swev: 93.2, gpqa: 94.0 } },
+        { name: "GLM-5.3",              lab: "Zhipu",     date: "2026",    open: true, scores: { aa: 32.0, swep: 75.3, swev: 92.4 }, notes: { aa: "v5 早期块约 32" } },
+        { name: "Qwen3.8 / Max",        lab: "Alibaba",   date: "2026",    open: true, scores: { tb41: 49.5, swep: 62.5, swev: 88.2, osw2: 86.1, gpqa: 92.8 }, notes: { osw2: "OSWorld-Verified #1 (86.1%)" } },
+        { name: "MiMo-V2.6-Pro",        lab: "Xiaomi",    date: "2026",    open: true, scores: { osw2: 82.0, sec: 66.3 }, notes: { osw2: "OSWorld-Verified 82.0%" } }
+      ]
+    });
+
+    /* 2. Interactive AA v5.1 Donut Ring */
+    mountDonut("aa-donut", "aa-donut-info", [
+      { name: "AA-Briefcase v1.1",        quad: "Knowledge Work", weight: 15, color: "#D97706", desc: "多周真实商业顾问项目（表格、LaTeX 报告、PPT、Slack/会议纪要综合交付），Elo 对标人类专家。", leader: "Opus 5.6 / Fable / Astra", href: "benchmarks/aa-briefcase.html" },
+      { name: "AutomationBench-AA v1.5",  quad: "Knowledge Work", weight: 5,  color: "#F59E0B", desc: "模拟企业 SaaS 多步自动化，严查护栏违例与 5-in-a-row 稳定通过率。", leader: "Neon 71/100 · Opus 63%", href: "benchmarks/automationbench-aa.html" },
+      { name: "GDP.pdf v1.1",             quad: "Knowledge Work", weight: 5,  color: "#FBBF24", desc: "Surge AI 超长真实专业 PDF 多模态推理，All-or-Nothing 全对计分。", leader: "GPT-6.3 Astra 47.6%", href: "benchmarks/gdp-pdf.html" },
+      { name: "FrontierCode-AA 2.0",      quad: "Coding",         weight: 15, color: "#0F766E", desc: "Cognition 132 题私有开源仓库 PR 合并级评测，拒绝丑陋假阳性补丁。", leader: "Opus 5.6 54.3% / Fable 50.2%", href: "benchmarks/frontiercode-aa.html" },
+      { name: "Terminal-Bench 4.1",       quad: "Coding",         weight: 10, color: "#14B8A6", desc: "Harbor 亲生 66 题隔离容器终端工程基准，v4.1 加固 RewardKit 防作弊。", leader: "Opus 5.6 73.2% / Copilot 71.2%", href: "benchmarks/terminal-bench.html" },
+      { name: "Terminal-Bench-Science",   quad: "Science",        weight: 15, color: "#15803D", desc: "Harbor × Stanford 五大学科终端计算科研工作流（v0.1 70 题 / 主干 133 题）。", leader: "GPT-6.3 Astra 82.9%", href: "benchmarks/terminal-bench-science.html" },
+      { name: "FrontierPhysics",          quad: "Science",        weight: 10, color: "#22C55E", desc: "BenchFlow 56 题端到端物理研究（替代 CritPt v2），数值校验 + 同行评审。", leader: "GPT-6.3 Astra 35.2%", href: "benchmarks/frontierphysics.html" },
+      { name: "AA-Omniscience v1.1",      quad: "General",        weight: 15, color: "#4338CA", desc: "跨领域事实召回与反幻觉校准，答对加分、自信幻觉重罚、诚实拒答零罚。", leader: "Claude Fable 5.2 梯队", href: "benchmarks/aa-omniscience.html" },
+      { name: "HLE-Diamond",              quad: "General",        weight: 10, color: "#6366F1", desc: "《人类最后考试》精选 1,000 题（500 推理 + 500 知识），含多模态图表。", leader: "Claude Fable 5.2 80.2%", href: "benchmarks/hle-diamond.html" }
+    ]);
+
+    /* 3. Expanded AA Intelligence Index Leaderboard */
+    mountLeaderboard("aa-lb", {
+      maxScale: 72,
+      scores: [
+        { name: "Claude Opus 5.6 (max)",       lab: "Anthropic", val: 65.0, display: "65.0",      sub: "v5.1 独立 #1 (2026-12-21)" },
+        { name: "Claude Fable 5.2 (max)",      lab: "Anthropic", val: 62.0, display: "61.6–62.0", sub: "v5.1 首发领跑" },
+        { name: "GPT-6.3 Astra (max)",         lab: "OpenAI",    val: 61.5, display: "61.5",      sub: "v5.1 · 任务成本更优" },
+        { name: "Gemini 4 Neon (xhigh)",       lab: "Google",    val: 59.1, display: "59.1",      sub: "v5.1 #3 平衡多模态" },
+        { name: "Claude Sonnet 5.6 (max)",     lab: "Anthropic", val: 59.0, display: "~59.0",     sub: "v5.1 次旗舰高性价比" },
+        { name: "Claude Opus 5.5 (max)",       lab: "Anthropic", val: 55.1, display: "55.1",      sub: "v5.1 上代主力" },
+        { name: "Gemini 4 Carbon (high)",      lab: "Google",    val: 55.1, display: "55.1",      sub: "v5.1 长上下文主力" },
+        { name: "Kimi K3.1 Pro",               lab: "Moonshot",  val: 46.5, display: "46–47*",    sub: "v5.0.x 开源权重 #1", open: true },
+        { name: "Kimi K3.2 Flash",             lab: "Moonshot",  val: 43.0, display: "43.0",      sub: "v5.1 高速经济档" },
+        { name: "DeepSeek V4.1 Flash (1214)",  lab: "DeepSeek",  val: 41.0, display: "~41*",      sub: "v5.0.x 更新跃升", open: true },
+        { name: "GLM-5.3",                     lab: "Zhipu",     val: 32.0, display: "~32*",      sub: "v5 早期追踪块", open: true }
+      ]
+    });
+
+    /* 4. Interactive ECI Timeline Scatter Plot */
+    mountEciScatter("eci-scatter", [
+      { name: "Gemini 3.1 Pro",     lab: "Google",    x: 2.2,  y: 156.6, date: "2026-02", showLabel: true, dx: 8, dy: -6 },
+      { name: "Grok 4.20 beta",     lab: "xAI",       x: 3.1,  y: 154.3, date: "2026-03", showLabel: true, dx: 8, dy: 4 },
+      { name: "GPT-5.4 Pro",        lab: "OpenAI",    x: 3.4,  y: 157.7, date: "2026-03" },
+      { name: "GPT-5.5",            lab: "OpenAI",    x: 4.2,  y: 158.2, date: "2026-04" },
+      { name: "GPT-5.5 Pro",        lab: "OpenAI",    x: 4.5,  y: 159.3, date: "2026-04", showLabel: true, dx: -26, dy: -11 },
+      { name: "Claude Opus 4.7",    lab: "Anthropic", x: 4.7,  y: 156.2, date: "2026-04" },
+      { name: "Gemini 3.5 Flash",   lab: "Google",    x: 5.3,  y: 156.3, date: "2026-05" },
+      { name: "Mistral Large 4",    lab: "Mistral",   x: 7.5,  y: 154.9, date: "2026-07", open: true, showLabel: true, dx: -44, dy: -12 },
+      { name: "GPT-6 Astra",        lab: "OpenAI",    x: 9.1,  y: 163.8, date: "2026-09", showLabel: true, dx: -68, dy: 4 },
+      { name: "Claude Sonnet 5.5",  lab: "Anthropic", x: 9.7,  y: 166.0, date: "2026-09" },
+      { name: "Claude Opus 5.5",    lab: "Anthropic", x: 9.8,  y: 168.2, date: "2026-09", showLabel: true, dx: -92, dy: -6 },
+      { name: "Kimi K3.1 Pro",      lab: "Moonshot",  x: 10.6, y: 161.1, date: "2026-10", open: true, showLabel: true, dx: -82, dy: 18 },
+      { name: "Gemini 4 Argon",     lab: "Google",    x: 10.4, y: 166.5, date: "2026-10" },
+      { name: "Meta Muse Frontier", lab: "Meta",      x: 10.9, y: 161.4, date: "2026-10" },
+      { name: "Gemini 4 Carbon",    lab: "Google",    x: 11.0, y: 169.1, date: "2026-10" },
+      { name: "Claude Fable 5.2",   lab: "Anthropic", x: 11.3, y: 172.5, date: "2026-11", showLabel: true, dx: -102, dy: -6 },
+      { name: "GPT-6.2 Sol",        lab: "OpenAI",    x: 11.5, y: 168.5, date: "2026-11" },
+      { name: "Gemini 4 Neon",      lab: "Google",    x: 11.6, y: 170.5, date: "2026-11", showLabel: true, dx: -90, dy: 15 },
+      { name: "GPT-6.3 Astra",      lab: "OpenAI",    x: 12.3, y: 174.7, date: "2026-12", showLabel: true, dx: -88, dy: 16 },
+      { name: "GPT-Ada",            lab: "OpenAI",    x: 12.7, y: 177.0, date: "2026-12-21", showLabel: true, dx: -56, dy: -11 }
+    ]);
+  </script>
+</body>
+</html>

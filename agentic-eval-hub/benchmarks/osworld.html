@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OSWorld / OSWorld 2.0 · Agentic Eval Atlas</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark">AE</span>
+        <span>Agentic Eval Atlas</span>
+      </a>
+      <nav class="nav-links">
+        <a href="../index.html">总览与工作台</a>
+        <a href="../benchmarks.html" class="active">44 大基准</a>
+        <a href="../harbor.html">Harbor 框架</a>
+        <a href="../observability.html">观测协议</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="breadcrumb"><a href="../index.html">总览</a> / <a href="../benchmarks.html">44 大基准</a> / <span>osworld</span><select class="bm-jump" aria-label="快速切换基准" onchange="if(this.value)location.href=this.value"><option value="swe-bench.html">01. SWE-bench (Full / Lite / Multilingual / Multimodal)</option><option value="swe-bench-verified.html">02. SWE-bench Verified</option><option value="swe-bench-pro.html">03. SWE-bench Pro</option><option value="swe-lancer.html">04. SWE-Lancer</option><option value="aider-polyglot.html">05. Aider Polyglot</option><option value="terminal-bench.html">06. Terminal-Bench 4.1</option><option value="frontiercode-aa.html">07. FrontierCode-AA 2.0</option><option value="osworld.html" selected>08. OSWorld / OSWorld 2.0</option><option value="tau2-bench.html">09. τ²-bench (Tau2-bench)</option><option value="browsecomp.html">10. BrowseComp</option><option value="mle-bench.html">11. MLE-bench</option><option value="paperbench.html">12. PaperBench</option><option value="gpqa-diamond.html">13. GPQA Diamond</option><option value="hle-diamond.html">14. HLE-Diamond</option><option value="frontiermath.html">15. FrontierMath (Tiers 1–4 &amp; Erdős)</option><option value="aa-omniscience.html">16. AA-Omniscience v1.1</option><option value="terminal-bench-science.html">17. Terminal-Bench-Science 0.1</option><option value="frontierphysics.html">18. FrontierPhysics</option><option value="aa-briefcase.html">19. AA-Briefcase v1.1</option><option value="automationbench-aa.html">20. AutomationBench-AA v1.5</option><option value="gdp-pdf.html">21. GDP.pdf v1.1</option><option value="gdpval-gdpx.html">22. GDPval &amp; GDPx</option><option value="sec-bench-pro.html">23. SEC-Bench Pro</option><option value="exploitbench.html">24. ExploitBench V8 / PLUS</option><option value="kernelgen-nanogpt.html">25. KernelGen 1P &amp; NanoGPT Speedrun</option><option value="sandbox-bench.html">26. Sandbox-bench v2</option><option value="mirrorcode.html">27. MirrorCode</option><option value="oeci-virology.html">28. OECI v1.3 &amp; Multi-select Virology Eval</option><option value="arc-agi.html">29. ARC-AGI-2 &amp; ARC-AGI-3</option><option value="metr-horizon.html">30. METR Time Horizon (TH1.1 / TH2 / HCAST)</option><option value="deepswe.html">31. DeepSWE v1.1 (Datacurve)</option><option value="cybergym.html">32. CyberGym / ExploitGym / CWE-bench v2</option><option value="multi-swe-rebench.html">33. Multi-SWE-bench &amp; SWE-rebench</option><option value="livecodebench-bigcodebench.html">34. LiveCodeBench v6 &amp; BigCodeBench-Hard</option><option value="bfcl.html">35. BFCL v4 (Berkeley Function Calling Leaderboard)</option><option value="gaia.html">36. GAIA (General AI Assistants)</option><option value="livebench-webarena.html">37. LiveBench Browser Use &amp; WebArena-Pro</option><option value="androidworld.html">38. AndroidWorld</option><option value="theagentcompany.html">39. TheAgentCompany (TAC)</option><option value="vending-bench.html">40. Vending-Bench (v2 / v3)</option><option value="factorio-balrog.html">41. FactorioBench &amp; BALROG</option><option value="apex-agents.html">42. APEX-Agents (Mercor)</option><option value="vals-deepfinance.html">43. Vals Index v2.3 &amp; DeepFinance</option><option value="graphwalks-healthbench-riemann.html">44. GraphWalks / HealthBench Hard / RiemannBench</option></select></div>
+
+    <section class="hero hero-indigo">
+      <div>
+        <div class="eyebrow indigo">XLANG Lab · 2024→2026 · 桌面 GUI 智能体</div>
+        <h1>OSWorld / OSWorld 2.0</h1>
+        <p class="lead">不再局限于命令行或网页 API——OSWorld 把多模态 Agent 放进真实的 <strong>Ubuntu / Windows 虚拟机桌面</strong>，通过截图观察 + 鼠标点击/键盘输入，跨 10 类真实软件（Chrome、GIMP、LibreOffice Calc/Impress/Writer、VS Code、VLC、Thunderbird、OS 与多应用联动）完成复杂日常任务。</p>
+        <div class="chips">
+          <span class="chip indigo">通用智能体</span>
+          <span class="chip forest">完全公开 (GitHub)</span>
+          <span class="chip forest">真实公开轨迹</span>
+          <span class="chip indigo">已收录 13 个模型/基线</span>
+          <span class="chip">2024-04 → 2026</span>
+          <a class="chip cobalt" href="https://os-world.github.io/" target="_blank" rel="noopener">官方主页 / 仓库 ↗</a>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="k">Task Scale</div><div class="v" style="font-size:17px">368 题（10 大桌面应用</div><div class="sub">368 题（10 大桌面应用 · 全量公开）</div></div>
+        <div class="stat-card"><div class="k">Models Tracked</div><div class="v">13</div><div class="sub">支持按机构/开源/排序筛选</div></div>
+        <div class="stat-card"><div class="k">Tag / Role</div><div class="v" style="font-size:16px">真实轨迹</div><div class="sub">多模态 Computer-Use 事实标准</div></div>
+        <div class="stat-card"><div class="k">Page Index</div><div class="v">08 / 44</div><div class="sub"><code>xlang-ai/OSWorld</code></div></div>
+      </div>
+    </section>
+
+    <div class="doc-grid">
+      <aside class="toc-rail">
+        <h4>本页目录</h4>
+        <a href="#what">01 到底是干什么的</a>
+        <a href="#pipeline">02 评测流程架构图</a>
+        <a href="#progress">03 多模型榜单 (13)</a>
+        <a href="#tasks">04 分栏题目详情面板</a>
+        <a href="#trace">05 真实公开 Agent 执行轨迹</a>
+        <div class="toc-sep"></div>
+        <a href="../index.html#workbench">→ 主页轨迹工作台</a>
+        <a href="../index.html#heatmap">→ 全模型对比热力图</a>
+        <a href="../benchmarks.html">← 全部 44 个基准</a>
+      </aside>
+
+      <div>
+        <section class="sec" id="what">
+          <h2><span class="num">01</span> 这个 Benchmark 到底是干什么的？</h2>
+          <div class="split-2">
+            <div class="panel pros">
+              <h4>核心定位与设计亮点</h4>
+              <ul><li><strong>真实状态验收</strong>：每道题配有定制化的执行后 <code>evaluator</code>（例如检查 Calc 表格真实公式与值、检查 Chrome 首选项 JSON、对比图像处理像素误差），而非看文字汇报。</li>
+<li><strong>2.0 长程鸿沟</strong>：经典 <strong>OSWorld-Verified</strong> 上 2026 头部已达 <strong>85–86%</strong>；但在更长程多应用的 <strong>OSWorld 2.0</strong> 上，最强模型仍徘徊在 <strong>31%–45%</strong>，GUI 自动化可靠性明显落后于终端。</li></ul>
+            </div>
+            <div class="panel cons">
+              <h4>局限、痛点与注意事项</h4>
+              <ul><li>视觉定位小图标、跨窗口拖拽、系统弹窗抢焦点仍是高频失败点。</li>
+<li>虚拟机快照重置与单步截图延迟较高，评测吞吐量远低于纯文本/CLI 沙箱。</li></ul>
+            </div>
+          </div>
+          <div class="callout indigo" style="margin-top:14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px">
+      <div style="flex:1;min-width:260px">
+        <div style="font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#3730A3;margin-bottom:4px">Standard Harness / 标准评测脚手架</div>
+        <div style="font-size:14.5px;font-weight:700;color:var(--ink);margin-bottom:5px">OSWorld DesktopEnv (Ubuntu VM + PyAutoGUI / AXTree)</div>
+        <div style="font-size:12.8px;color:var(--ink-2);line-height:1.58">官方标准桌面环境封装 KVM/Docker/AWS VM，支持纯截图坐标（PyAutoGUI）、无障碍树（AXTree）及两者融合；常用开源 Agent 为 Gelato、UI-TARS、Agent-S3。</div>
+      </div>
+      <a class="chip indigo" href="https://github.com/xlang-ai/OSWorld" target="_blank" rel="noopener" style="align-self:center;white-space:nowrap">Harness 仓库 / 主页 ↗</a>
+    </div>
+        </section>
+
+        <section class="sec" id="pipeline">
+          <h2><span class="num">02</span> 评测流程架构图</h2>
+          <div class="svg-wrap">
+            <svg viewBox="0 0 920 128" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+      <defs><marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L10,5 L0,9 z" fill="#3730A3"/></marker></defs>
+      <rect x="10" y="24" width="158" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="89" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 1 · INPUT</text>
+      <text x="89" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">Ubuntu/Win 虚拟机</text>
+      <line x1="168" y1="60" x2="192" y2="60" stroke="#3730A3" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="196" y="24" width="158" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="275" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 2 · SPEC</text>
+      <text x="275" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">自然语言任务指令</text>
+      <line x1="354" y1="60" x2="378" y2="60" stroke="#3730A3" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="382" y="24" width="166" height="72" rx="7" fill="#FAF9F5" stroke="#3730A3" stroke-width="2"/>
+      <text x="465" y="54" text-anchor="middle" fill="#3730A3" font-size="10" font-family="monospace" font-weight="700">STEP 3 · AGENT</text>
+      <text x="465" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">截图→鼠标/键盘动作</text>
+      <line x1="548" y1="60" x2="572" y2="60" stroke="#3730A3" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="576" y="24" width="166" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="659" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 4 · VERIFY</text>
+      <text x="659" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">状态/文件/公式 Evaluator</text>
+      <line x1="742" y1="60" x2="766" y2="60" stroke="#3730A3" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="770" y="24" width="140" height="72" rx="7" fill="#3730A3"/>
+      <text x="840" y="54" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-size="10" font-family="monospace">STEP 5 · SCORE</text>
+      <text x="840" y="75" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">Success 0/1</text>
+    </svg>
+            <div class="caption">图 1 · OSWorld / OSWorld 2.0 端到端评测流水线</div>
+          </div>
+        </section>
+
+        <section class="sec" id="progress">
+          <h2><span class="num">03</span> 多模型榜单与进展（截至 2026.12 公开口径 · 13 项）</h2>
+          <div id="bm-lb"></div>
+          <div class="callout amber" style="font-size:12.5px"><strong>数据口径备注：</strong>注：汇总 OSWorld-Verified（经典 V1 刷新版，人类基线 ~72.4%）与 OSWorld 2.0（中位数 1.6 小时超长程多应用，部分分口径）。</div>
+        </section>
+
+        <section class="sec" id="tasks">
+          <h2><span class="num">04</span> 题目预览（左侧列表 + 右侧 Markdown 英中对照详情面板，优先英文）</h2>
+          <div class="callout teal">已完整入库 xlang-ai/OSWorld test_all.json 全部 368 道真实任务（10 大桌面应用），并 100% 附简体中文翻译与 Evaluator 函数名。 点击分布条可快速筛选，点击左侧任意题目在右侧面板阅读渲染后的 Markdown <strong>英中对照详情（优先显示英文原文）</strong>，支持 <code>⤢ 全屏</code> 与一键复制 ID。</div>
+          <div id="task-explorer"></div>
+        </section>
+
+        <section class="sec" id="trace">
+          <h2><span class="num">05</span> 真实公开 Agent 执行轨迹</h2>
+          <div class="callout teal" style="font-size:12.6px"><strong>轨迹来源（真实公开记录）：</strong>真实公开 OSWorld traj.jsonl：<a href="https://huggingface.co/datasets/mlfoundations/gelato-osworld-agent-trajectories/resolve/main/gelato-30b/run_1/chrome/030eeff7-b492-4218-b312-701ec99ee0cc/traj.jsonl" target="_blank" rel="noopener" style="text-decoration:underline;word-break:break-all">https://huggingface.co/datasets/mlfoundations/gelato-osworld-agent-trajectories/resolve/main/gelato-30b/run_1/chrome/030eeff7-b492-4218-b312-701ec99ee0cc/traj.jsonl</a>（任务定义：<a href="https://raw.githubusercontent.com/xlang-ai/OSWorld/main/evaluation_examples/examples/chrome/030eeff7-b492-4218-b312-701ec99ee0cc.json" target="_blank" rel="noopener" style="text-decoration:underline;word-break:break-all">https://raw.githubusercontent.com/xlang-ai/OSWorld/main/evaluation_examples/examples/chrome/030eeff7-b492-4218-b312-701ec99ee0cc.json</a>） · 模型 <code>gelato-30b</code> · Harness <code>OSWorld GUI Agent (desktop_env + screenshots)</code> · 结果 <code>PASS (score=1.0)</code></div>
+          <p>默认以密集<strong>日志表（Log Table）</strong>展示，点击任意行展开完整推理/参数/输出；支持<strong>缩进</strong>、按 <code>type</code> 筛选，以及切换<strong>完整轨迹</strong>与 <code>Raw JSON</code>。</p>
+          <div id="bm-traj"></div>
+        </section>
+
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 2px;font-family:var(--font-mono);font-size:13px">
+          <a href="frontiercode-aa.html">← FrontierCode-AA 2.0</a>
+          <a href="tau2-bench.html">τ²-bench (Tau2-bench) →</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>Agentic Eval Atlas v3 · OSWorld / OSWorld 2.0</span>
+    <span>2026-12-22 快照 · 数据来自公开官方榜与 HF/GitHub/arXiv</span>
+  </footer>
+
+  <script src="../assets/app.js"></script>
+  <script src="../data/osworld.js"></script>
+  <script>
+    mountLeaderboard("bm-lb", {"scores": [{"name": "Qwen / Max (Verified)", "lab": "Alibaba", "val": 86.1, "display": "86.1%", "sub": "OSWorld-Verified #1", "open": false, "isRef": false}, {"name": "Claude Fable 5 (Verified)", "lab": "Anthropic", "val": 85.0, "display": "85.0%", "sub": "OSWorld-Verified", "open": false, "isRef": false}, {"name": "Qwen3.8-27B (Verified)", "lab": "Alibaba", "val": 84.3, "display": "84.3%", "sub": "开源小模型黑马", "open": true, "isRef": false}, {"name": "Claude Opus 4.8 (Verified)", "lab": "Anthropic", "val": 83.4, "display": "83.4%", "sub": "OSWorld-Verified", "open": false, "isRef": false}, {"name": "Gemini 3.6 Flash (Verified)", "lab": "Google", "val": 83.0, "display": "83.0%", "sub": "高速多模态档", "open": false, "isRef": false}, {"name": "MiMo-V2.6-Pro (Verified)", "lab": "Xiaomi", "val": 82.0, "display": "82.0%", "sub": "小米开源多模态", "open": true, "isRef": false}, {"name": "Claude Opus 5.5 (v2.1 部分分)", "lab": "Anthropic", "val": 81.8, "display": "81.8%", "sub": "OSWorld 2.0 长程", "open": false, "isRef": false}, {"name": "Claude Fable 5.1 (2.0)", "lab": "Anthropic", "val": 77.9, "display": "77.9%", "sub": "OSWorld 2.0", "open": false, "isRef": false}, {"name": "GPT-6 Astra (2.0)", "lab": "OpenAI", "val": 72.6, "display": "72.6%", "sub": "OSWorld 2.0 离线子集", "open": false, "isRef": false}, {"name": "人类基线 (Verified)", "lab": "Baseline", "val": 72.4, "display": "72.4%", "sub": "论文人类操作均值", "open": false, "isRef": true}, {"name": "GPT-6.1 Sol (2.0)", "lab": "OpenAI", "val": 71.4, "display": "71.4%", "sub": "OSWorld 2.0", "open": false, "isRef": false}, {"name": "Gemini 4 Argon (2.0)", "lab": "Google", "val": 69.2, "display": "69.2%", "sub": "OSWorld 2.0 max", "open": false, "isRef": false}, {"name": "Qwen3.8-Flash-Next (2.0)", "lab": "Alibaba", "val": 19.4, "display": "19.4%", "sub": "开源 2.0 基线", "open": true, "isRef": false}], "maxScale": 100, "minScale": 0});
+    mountTaskExplorer({ containerId: "task-explorer", slug: "osworld", pageSize: 25 });
+    mountTrajectory("bm-traj", {"title": "OSWorld：Chrome 启用 Do Not Track 真实 GUI 操作轨迹 (Gelato-30B)", "label": "真实公开轨迹 · HF mlfoundations/gelato-osworld-agent-trajectories", "model": "gelato-30b", "harness": "OSWorld GUI Agent (desktop_env + screenshots)", "reward": "PASS (score=1.0)", "provenance": "真实公开 OSWorld traj.jsonl：https://huggingface.co/datasets/mlfoundations/gelato-osworld-agent-trajectories/resolve/main/gelato-30b/run_1/chrome/030eeff7-b492-4218-b312-701ec99ee0cc/traj.jsonl（任务定义：https://raw.githubusercontent.com/xlang-ai/OSWorld/main/evaluation_examples/examples/chrome/030eeff7-b492-4218-b312-701ec99ee0cc.json）", "steps": [{"step_id": 1, "source": "user", "badge_type": "user", "title": "OSWorld 任务指令 (chrome / 030eeff7)", "latency": "", "reasoning": "", "message": "Can you enable the 'Do Not Track' feature in Chrome to enhance my online privacy?", "action_name": "", "action": "", "observation": "", "note": "来自 xlang-ai/OSWorld 官方任务定义的原始指令：在 Chrome 中启用 Do Not Track 隐私功能。"}, {"step_id": 2, "source": "agent", "badge_type": "agent", "title": "GUI Step 1 · hotkey", "latency": "", "reasoning": "Checklist:\n- Open Chrome Settings to Privacy and security.\n- Locate the “Do Not Track” setting.\n- Enable the toggle.\n- Confirm the setting shows as On.\n- Leave Chrome open.\n\nFeasibility: The screenshot shows Google Chrome open, so enabling Do Not Track is feasible.\n\nNext action purpose: Focus the address bar to navigate to chrome://settings/privacy. Inputs: hotkey Ctrl+L.", "message": "", "action_name": "hotkey", "action": "{\"keys\": [\"ctrl\", \"l\"]}", "observation": "[截图观察: step_1.png（Ubuntu 桌面环境执行后帧）]", "note": "Gelato-30B 真实 GUI 动作轨迹：hotkey {\"keys\": [\"ctrl\", \"l\"]}。"}, {"step_id": 3, "source": "agent", "badge_type": "agent", "title": "GUI Step 2 · type", "latency": "", "reasoning": "Purpose: Navigate directly to Chrome’s Privacy settings page to find the Do Not Track option. Input: type 'chrome://settings/privacy' in the focused address bar and press Enter.", "message": "", "action_name": "type", "action": "{\"element_description\": \"The Chrome address bar (omnibox) at the top is focused, showing a blinking cursor within the large drop-down.\", \"text\": \"chrome://settings/privacy\", \"overwrite\": false, \"enter\": true}", "observation": "[截图观察: step_2.png（Ubuntu 桌面环境执行后帧）]", "note": "Gelato-30B 真实 GUI 动作轨迹：type {\"element_description\": \"The Chrome address bar (omnibox) at the top is focused,。"}, {"step_id": 4, "source": "agent", "badge_type": "agent", "title": "GUI Step 3 · type", "latency": "", "reasoning": "Purpose: Use the Settings search bar to locate the “Do Not Track” option quickly. Minimal input: type “Do Not Track” into the focused search box.", "message": "", "action_name": "type", "action": "{\"element_description\": \"The 'Search settings' input box at the top of the Chrome Settings page, currently focused with a blue outline.\", \"text\": \"Do Not Track\", \"overwrite\": false, \"enter\": false}", "observation": "[截图观察: step_3.png（Ubuntu 桌面环境执行后帧）]", "note": "Gelato-30B 真实 GUI 动作轨迹：type {\"element_description\": \"The 'Search settings' input box at the top of the Chrom。"}, {"step_id": 5, "source": "agent", "badge_type": "agent", "title": "GUI Step 4 · click", "latency": "", "reasoning": "Checklist (updated):\n- Navigate to Chrome Settings > Privacy and security. [done]\n- Use search to locate the Do Not Track setting. [in progress]\n- Open the relevant section containing Do Not Track.\n- Enable the Do Not Track toggle.\n- Confirm the setting shows as On and leave Chrome open.\n\nPurpose: Open the “Ads privacy” section highlighted by the search (shows 1 result) to reach the Do Not Track option. Minimal input: click the “Ads privacy” row.", "message": "", "action_name": "click", "action": "{\"instruction\": \"Click the “Ads privacy” row within the Privacy and security card, which reads “Customise the info used by sites to show you ads” and has a right-pointing chevron on the right.\", \"num_clicks\": 1, \"button_type\": \"left\", \"hold_keys\": []}", "observation": "[截图观察: step_4.png（Ubuntu 桌面环境执行后帧）]", "note": "Gelato-30B 真实 GUI 动作轨迹：click {\"instruction\": \"Click the “Ads privacy” row within the Privacy and security car。"}, {"step_id": 6, "source": "agent", "badge_type": "agent", "title": "GUI Step 5 · type", "latency": "", "reasoning": "Purpose: Use Settings search with a different query to locate the “Send a ‘Do Not Track’ request” toggle. Minimal input: overwrite the search box with “Track request”.", "message": "", "action_name": "type", "action": "{\"element_description\": \"The 'Search settings' input box at the top of the Chrome Settings page.\", \"text\": \"Track request\", \"overwrite\": true, \"enter\": false}", "observation": "[截图观察: step_5.png（Ubuntu 桌面环境执行后帧）]", "note": "Gelato-30B 真实 GUI 动作轨迹：type {\"element_description\": \"The 'Search settings' input box at the top of the Chrom。"}, {"step_id": 7, "source": "agent", "badge_type": "agent", "title": "GUI Step 6 · type", "latency": "", "reasoning": "Purpose: Refine the Settings search to “track” to locate the “Send a ‘Do Not Track’ request” toggle. Minimal input: overwrite the search box with “track”.", "message": "", "action_name": "type", "action": "{\"element_description\": \"The 'Search settings' input box at the top of the Chrome Settings page, currently showing 'Do Not Track'.\", \"text\": \"track\", \"overwrite\": true, \"enter\": false}", "observation": "[截图观察: step_6.png（Ubuntu 桌面环境执行后帧）]", "note": "Gelato-30B 真实 GUI 动作轨迹：type {\"element_description\": \"The 'Search settings' input box at the top of the Chrom。"}, {"step_id": 8, "source": "agent", "badge_type": "agent", "title": "GUI Step 7 · hotkey", "latency": "", "reasoning": "Purpose: Go back to the main Privacy and security settings page to look for the Do Not Track toggle. Minimal input: hotkey Alt+Left.", "message": "", "action_name": "hotkey", "action": "{\"keys\": [\"alt\", \"left\"]}", "observation": "[截图观察: step_7.png（Ubuntu 桌面环境执行后帧）]", "note": "Gelato-30B 真实 GUI 动作轨迹：hotkey {\"keys\": [\"alt\", \"left\"]}。"}, {"step_id": 9, "source": "agent", "badge_type": "agent", "title": "GUI Step 8 · click", "latency": "", "reasoning": "Purpose: Jump directly to the search result for “Do Not Track” within Ads privacy by clicking the small blue circular search-result icon on the right of the “Ads privacy” row. Minimal input: single left-click on the blue circular icon.", "message": "", "action_name": "click", "action": "{\"instruction\": \"Click the small blue circular search-result icon with a right arrow on the far right of the “Ads privacy” row.\", \"num_clicks\": 1, \"button_type\": \"left\", \"hold_keys\": []}", "observation": "[截图观察: step_8.png（Ubuntu 桌面环境执行后帧）]", "note": "Gelato-30B 真实 GUI 动作轨迹：click {\"instruction\": \"Click the small blue circular search-result icon with a right a。"}, {"step_id": 10, "source": "agent", "badge_type": "agent", "title": "GUI Step 9 · hotkey", "latency": "", "reasoning": "Purpose: Focus the address bar to navigate directly to a settings search URL that lists results for \"track\". Minimal input: hotkey Ctrl+L.", "message": "", "action_name": "hotkey", "action": "{\"keys\": [\"ctrl\", \"l\"]}", "observation": "[截图观察: step_9.png（Ubuntu 桌面环境执行后帧）]", "note": "Gelato-30B 真实 GUI 动作轨迹：hotkey {\"keys\": [\"ctrl\", \"l\"]}。"}, {"step_id": 11, "source": "agent", "badge_type": "agent", "title": "GUI Step 10 · type", "latency": "", "reasoning": "Purpose: Open the Cookies and other site data settings page where the “Do Not Track” toggle is typically located. Input: type 'chrome://settings/cookies' in the address bar and press Enter.", "message": "", "action_name": "type", "action": "{\"element_description\": \"The Chrome address bar is focused with the current settings URL selected.\", \"text\": \"chrome://settings/cookies\", \"overwrite\": true, \"enter\": true}", "observation": "[截图观察: step_10.png（Ubuntu 桌面环境执行后帧）]", "note": "Gelato-30B 真实 GUI 动作轨迹：type {\"element_description\": \"The Chrome address bar is focused with the current sett。"}, {"step_id": 12, "source": "verifier", "badge_type": "pass", "title": "OSWorld Evaluator · result.txt = 1.0", "latency": "", "reasoning": "", "message": "", "action_name": "", "action": "", "observation": "task_id: 030eeff7-b492-4218-b312-701ec99ee0cc\ndomain: chrome\nresult: 1.0", "note": "OSWorld VM 结束时读取 Chrome Preferences JSON 配置验证 Do Not Track 状态，得分 1.0。"}], "workbench_href": "../index.html?run=osworld#workbench"});
+  </script>
+</body>
+</html>

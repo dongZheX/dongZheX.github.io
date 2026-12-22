@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GAIA (General AI Assistants) · Agentic Eval Atlas</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark">AE</span>
+        <span>Agentic Eval Atlas</span>
+      </a>
+      <nav class="nav-links">
+        <a href="../index.html">总览与工作台</a>
+        <a href="../benchmarks.html" class="active">44 大基准</a>
+        <a href="../harbor.html">Harbor 框架</a>
+        <a href="../observability.html">观测协议</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="breadcrumb"><a href="../index.html">总览</a> / <a href="../benchmarks.html">44 大基准</a> / <span>gaia</span><select class="bm-jump" aria-label="快速切换基准" onchange="if(this.value)location.href=this.value"><option value="swe-bench.html">01. SWE-bench (Full / Lite / Multilingual / Multimodal)</option><option value="swe-bench-verified.html">02. SWE-bench Verified</option><option value="swe-bench-pro.html">03. SWE-bench Pro</option><option value="swe-lancer.html">04. SWE-Lancer</option><option value="aider-polyglot.html">05. Aider Polyglot</option><option value="terminal-bench.html">06. Terminal-Bench 4.1</option><option value="frontiercode-aa.html">07. FrontierCode-AA 2.0</option><option value="osworld.html">08. OSWorld / OSWorld 2.0</option><option value="tau2-bench.html">09. τ²-bench (Tau2-bench)</option><option value="browsecomp.html">10. BrowseComp</option><option value="mle-bench.html">11. MLE-bench</option><option value="paperbench.html">12. PaperBench</option><option value="gpqa-diamond.html">13. GPQA Diamond</option><option value="hle-diamond.html">14. HLE-Diamond</option><option value="frontiermath.html">15. FrontierMath (Tiers 1–4 &amp; Erdős)</option><option value="aa-omniscience.html">16. AA-Omniscience v1.1</option><option value="terminal-bench-science.html">17. Terminal-Bench-Science 0.1</option><option value="frontierphysics.html">18. FrontierPhysics</option><option value="aa-briefcase.html">19. AA-Briefcase v1.1</option><option value="automationbench-aa.html">20. AutomationBench-AA v1.5</option><option value="gdp-pdf.html">21. GDP.pdf v1.1</option><option value="gdpval-gdpx.html">22. GDPval &amp; GDPx</option><option value="sec-bench-pro.html">23. SEC-Bench Pro</option><option value="exploitbench.html">24. ExploitBench V8 / PLUS</option><option value="kernelgen-nanogpt.html">25. KernelGen 1P &amp; NanoGPT Speedrun</option><option value="sandbox-bench.html">26. Sandbox-bench v2</option><option value="mirrorcode.html">27. MirrorCode</option><option value="oeci-virology.html">28. OECI v1.3 &amp; Multi-select Virology Eval</option><option value="arc-agi.html">29. ARC-AGI-2 &amp; ARC-AGI-3</option><option value="metr-horizon.html">30. METR Time Horizon (TH1.1 / TH2 / HCAST)</option><option value="deepswe.html">31. DeepSWE v1.1 (Datacurve)</option><option value="cybergym.html">32. CyberGym / ExploitGym / CWE-bench v2</option><option value="multi-swe-rebench.html">33. Multi-SWE-bench &amp; SWE-rebench</option><option value="livecodebench-bigcodebench.html">34. LiveCodeBench v6 &amp; BigCodeBench-Hard</option><option value="bfcl.html">35. BFCL v4 (Berkeley Function Calling Leaderboard)</option><option value="gaia.html" selected>36. GAIA (General AI Assistants)</option><option value="livebench-webarena.html">37. LiveBench Browser Use &amp; WebArena-Pro</option><option value="androidworld.html">38. AndroidWorld</option><option value="theagentcompany.html">39. TheAgentCompany (TAC)</option><option value="vending-bench.html">40. Vending-Bench (v2 / v3)</option><option value="factorio-balrog.html">41. FactorioBench &amp; BALROG</option><option value="apex-agents.html">42. APEX-Agents (Mercor)</option><option value="vals-deepfinance.html">43. Vals Index v2.3 &amp; DeepFinance</option><option value="graphwalks-healthbench-riemann.html">44. GraphWalks / HealthBench Hard / RiemannBench</option></select></div>
+
+    <section class="hero hero-forest">
+      <div>
+        <div class="eyebrow forest">Meta × HuggingFace · Real-World General Assistant</div>
+        <h1>GAIA (General AI Assistants)</h1>
+        <p class="lead">Meta 与 HuggingFace 联合推出的 <strong>GAIA</strong>（466 题），专门挑选“人类 5 分钟能靠浏览器+读表格+基础代码查出来，但纯 LLM 容易幻觉翻车”的现实世界复合问题，分为 Level 1/2/3。</p>
+        <div class="chips">
+          <span class="chip forest">通用搜索与多模态</span>
+          <span class="chip forest">公开论文例题（原题受门控未公开分发）</span>
+          <span class="chip forest">真实公开轨迹</span>
+          <span class="chip indigo">已收录 4 个模型/基线</span>
+          <span class="chip">2023.11 → 2026</span>
+          <a class="chip cobalt" href="https://huggingface.co/spaces/gaia-benchmark/leaderboard" target="_blank" rel="noopener">官方主页 / 仓库 ↗</a>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="k">Task Scale</div><div class="v" style="font-size:17px">466 题（L1 / L2 / L3 三级难度）</div><div class="sub">466 题（L1 / L2 / L3 三级难度）</div></div>
+        <div class="stat-card"><div class="k">Models Tracked</div><div class="v">4</div><div class="sub">支持按机构/开源/排序筛选</div></div>
+        <div class="stat-card"><div class="k">Tag / Role</div><div class="v" style="font-size:16px">真实轨迹</div><div class="sub">多模态通用助手经典里程碑基准</div></div>
+        <div class="stat-card"><div class="k">Page Index</div><div class="v">36 / 44</div><div class="sub"><code>smolagents/gaia-traces</code></div></div>
+      </div>
+    </section>
+
+    <div class="doc-grid">
+      <aside class="toc-rail">
+        <h4>本页目录</h4>
+        <a href="#what">01 到底是干什么的</a>
+        <a href="#pipeline">02 评测流程架构图</a>
+        <a href="#progress">03 多模型榜单 (4)</a>
+        <a href="#tasks">04 分栏题目详情面板</a>
+        <a href="#trace">05 真实公开 Agent 执行轨迹</a>
+        <div class="toc-sep"></div>
+        <a href="../index.html#workbench">→ 主页轨迹工作台</a>
+        <a href="../index.html#heatmap">→ 全模型对比热力图</a>
+        <a href="../benchmarks.html">← 全部 44 个基准</a>
+      </aside>
+
+      <div>
+        <section class="sec" id="what">
+          <h2><span class="num">01</span> 这个 Benchmark 到底是干什么的？</h2>
+          <div class="split-2">
+            <div class="panel pros">
+              <h4>核心定位与设计亮点</h4>
+              <ul><li><strong>答案简洁客观</strong>：绝大多数题目输出单一数字、专有名词或列表，免除主观 Judge 偏差。</li>
+<li><strong>多模态与多工具刚需</strong>：涉及 PDF、Excel、音频、网页搜索、图像与 Python 计算的交叉验证。</li>
+<li><strong>开源轨迹丰富</strong>：第 05 节已嵌入 HuggingFace <code>smolagents/gaia-traces</code> 真实 <code>gpt-4o</code> CodeAgent 执行日志。</li></ul>
+            </div>
+            <div class="panel cons">
+              <h4>局限、痛点与注意事项</h4>
+              <ul><li><code>gaia-benchmark/GAIA</code> 官方数据门控返回 HTTP 401，未绕过权限；本页仅展示公开论文例题与开源 <code>smolagents</code> 轨迹。</li>
+<li>网页信息随时间变化（link rot），旧版快照需注意时效性误差。</li></ul>
+            </div>
+          </div>
+          <div class="callout indigo" style="margin-top:14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px">
+      <div style="flex:1;min-width:260px">
+        <div style="font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#3730A3;margin-bottom:4px">Standard Harness / 标准评测脚手架</div>
+        <div style="font-size:14.5px;font-weight:700;color:var(--ink);margin-bottom:5px">smolagents CodeAgent / Tool-Use Assistant Harness</div>
+        <div style="font-size:12.8px;color:var(--ink-2);line-height:1.58">GAIA 本身不绑定单一 Harness；HuggingFace 官方最常展示的开源参考脚手架为 <code>smolagents</code>（代码式工具调用 + 网页搜索 + 附件解析器）。</div>
+      </div>
+      <a class="chip indigo" href="https://github.com/huggingface/smolagents" target="_blank" rel="noopener" style="align-self:center;white-space:nowrap">Harness 仓库 / 主页 ↗</a>
+    </div>
+        </section>
+
+        <section class="sec" id="pipeline">
+          <h2><span class="num">02</span> 评测流程架构图</h2>
+          <div class="svg-wrap">
+            <svg viewBox="0 0 920 128" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+      <defs><marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L10,5 L0,9 z" fill="#166534"/></marker></defs>
+      <rect x="10" y="24" width="158" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="89" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 1 · INPUT</text>
+      <text x="89" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">论文/原始实验数据</text>
+      <line x1="168" y1="60" x2="192" y2="60" stroke="#166534" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="196" y="24" width="158" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="275" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 2 · SPEC</text>
+      <text x="275" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">开放研究任务指令</text>
+      <line x1="354" y1="60" x2="378" y2="60" stroke="#166534" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="382" y="24" width="166" height="72" rx="7" fill="#FAF9F5" stroke="#166534" stroke-width="2"/>
+      <text x="465" y="54" text-anchor="middle" fill="#166534" font-size="10" font-family="monospace" font-weight="700">STEP 3 · AGENT</text>
+      <text x="465" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">建模仿真 + 报告/代码</text>
+      <line x1="548" y1="60" x2="572" y2="60" stroke="#166534" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="576" y="24" width="166" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="659" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 4 · VERIFY</text>
+      <text x="659" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">数值真值 × LLM Rubric</text>
+      <line x1="742" y1="60" x2="766" y2="60" stroke="#166534" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="770" y="24" width="140" height="72" rx="7" fill="#166534"/>
+      <text x="840" y="54" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-size="10" font-family="monospace">STEP 5 · SCORE</text>
+      <text x="840" y="75" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">综合科研分</text>
+    </svg>
+            <div class="caption">图 1 · GAIA (General AI Assistants) 端到端评测流水线</div>
+          </div>
+        </section>
+
+        <section class="sec" id="progress">
+          <h2><span class="num">03</span> 多模型榜单与进展（截至 2026.12 公开口径 · 4 项）</h2>
+          <div id="bm-lb"></div>
+          <div class="callout amber" style="font-size:12.5px"><strong>数据口径备注：</strong>数据来自 GAIA 论文及开源 Agent 框架（OpenAI Deep Research、HuggingFace smolagents）公开验证集披露值。</div>
+        </section>
+
+        <section class="sec" id="tasks">
+          <h2><span class="num">04</span> 题目预览（左侧列表 + 右侧 Markdown 英中对照详情面板，优先英文）</h2>
+          <div class="callout teal">公开版遵循 HuggingFace 门控条款，仅展示 3 道公开论文例题（L1–L3）；完整 466 题需在官方仓库同意条款后获取。第 05 节挂载公开 <code>smolagents/gaia-traces</code> 真实轨迹。 点击分布条可快速筛选，点击左侧任意题目在右侧面板阅读渲染后的 Markdown <strong>英中对照详情（优先显示英文原文）</strong>，支持 <code>⤢ 全屏</code> 与一键复制 ID。</div>
+          <div id="task-explorer"></div>
+        </section>
+
+        <section class="sec" id="trace">
+          <h2><span class="num">05</span> 真实公开 Agent 执行轨迹</h2>
+          <div class="callout teal" style="font-size:12.6px"><strong>轨迹来源（真实公开记录）：</strong>真实公开数据集（row #0）：<a href="https://huggingface.co/datasets/smolagents/gaia-traces" target="_blank" rel="noopener" style="text-decoration:underline;word-break:break-all">https://huggingface.co/datasets/smolagents/gaia-traces</a> · 模型 <code>gpt-4o</code> · Harness <code>HuggingFace smolagents (CodeAgent)</code> · 结果 <code>真实公开参考轨迹 (smolagents/gaia-traces row #0)</code></div>
+          <p>默认以密集<strong>日志表（Log Table）</strong>展示，点击任意行展开完整推理/参数/输出；支持<strong>缩进</strong>、按 <code>type</code> 筛选，以及切换<strong>完整轨迹</strong>与 <code>Raw JSON</code>。</p>
+          <div id="bm-traj"></div>
+        </section>
+
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 2px;font-family:var(--font-mono);font-size:13px">
+          <a href="bfcl.html">← BFCL v4 (Berkeley Function Calling Leaderboard)</a>
+          <a href="livebench-webarena.html">LiveBench Browser Use &amp; WebArena-Pro →</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>Agentic Eval Atlas v3 · GAIA (General AI Assistants)</span>
+    <span>2026-12-22 快照 · 数据来自公开官方榜与 HF/GitHub/arXiv</span>
+  </footer>
+
+  <script src="../assets/app.js"></script>
+  <script src="../data/gaia.js"></script>
+  <script>
+    mountLeaderboard("bm-lb", {"scores": [{"name": "H2O / Frontier Deep Research 组合", "lab": "Open/Multi", "val": 75.0, "display": "~75%+", "sub": "GAIA Validation/Test 头部多工具 Agent 系统", "open": false, "isRef": true}, {"name": "OpenAI Deep Research (参考)", "lab": "OpenAI", "val": 67.4, "display": "67.4%", "sub": "GAIA pass@1 发布报告口径", "open": false}, {"name": "smolagents CodeAgent (GPT-4o)", "lab": "HuggingFace", "val": 55.1, "display": "55.1%", "sub": "开源代码式工具调用代表基线", "open": true}, {"name": "Human Baseline", "lab": "Human", "val": 92.0, "display": "92.0%", "sub": "论文人类参考基线", "open": false, "isRef": true}], "maxScale": 100, "minScale": 0});
+    mountTaskExplorer({ containerId: "task-explorer", slug: "gaia", pageSize: 25 });
+    mountTrajectory("bm-traj", {"title": "GAIA：smolagents CodeAgent 真实解题轨迹 (gpt-4o)", "label": "真实公开轨迹 · HF smolagents/gaia-traces", "model": "gpt-4o", "harness": "HuggingFace smolagents (CodeAgent)", "reward": "真实公开参考轨迹 (smolagents/gaia-traces row #0)", "provenance": "真实公开数据集（row #0）：https://huggingface.co/datasets/smolagents/gaia-traces", "steps": [{"step_id": 1, "source": "user", "badge_type": "user", "title": "GAIA Task Prompt", "latency": "", "reasoning": "", "message": "New task:\nYou have one question to answer. It is paramount that you provide a correct answer.\nGive it all you can: I know for a fact that you have access to all the relevant tools to solve it and find the correct answer (the answer does exist). Failure or 'I cannot answer' or 'None found' will not be tolerated, success will be rewarded.\nRun verification steps if that's needed, you must make sure you find the correct answer!\nHere is the task:\nThe attached spreadsheet shows the inventory for a movie and video game rental store in Seattle, Washington. What is the title of the oldest Blu-Ray recorded in this spreadsheet? Return it as appearing in the spreadsheet.\n\nTo solve the task above, you will have to use this attached file: - Attached document: data/gaia/validation/32102e3e-d12a-4209-9163-7b3a104efe5d.xlsx\n     -> File description: The F\n... [truncated]", "action_name": "", "action": "", "observation": "", "note": "来自 smolagents/gaia-traces 的真实 GAIA 问题输入。"}, {"step_id": 2, "source": "agent", "badge_type": "agent", "title": "CodeAgent Step · reasoning", "latency": "", "reasoning": "Here are the facts I know and the plan of action that I will follow to solve the task:\n```\n## 1. Facts survey\n\n### 1.1. Facts given in the task\n\n- The task requires determining the title of the oldest Blu-Ray recorded in a spreadsheet.\n- The name of the store is \"The Flop Video Rental Store.\"\n- The store is located at 1001 Rewind Drive, Seattle, WA.\n- The spreadsheet details the inventory which includes DVDs, Blu-Rays, and video games.\n- Among the Blu-Ray selections, the inventory includes titles ranging from science fiction to anime.\n- There is a specific title, \"Time-Parking 2: Parallel Universe,\" which is a 2009 release, mentioned as part\n... [truncated]", "message": "", "action_name": "", "action": "", "observation": "Now proceed and carry out this plan.", "note": "smolagents CodeAgent (gpt-4o) 真实 Python 工具调用。"}, {"step_id": 3, "source": "agent", "badge_type": "agent", "title": "CodeAgent Step · python tool call", "latency": "", "reasoning": "Certainly! Let's proceed step by step to ensure a comprehensive resolution of the task.\n\n### Step 1: Utilize the `inspect_file_as_text` tool to open and review the spreadsheet content.", "message": "", "action_name": "python_code", "action": "python\nspreadsheet_content = inspect_file_as_text(file_path=\"data/gaia/validation/32102e3e-d12a-4209-9163-7b3a104efe5d.xlsx\", question=\"List all Blu-Ray titles with their respective release years.\")\nprint(spreadsheet_content)", "observation": "Observation:\nExecution logs:\n1. Short answer:  \n   - \"Time-Parking 2: Parallel Universe\" (2009)  \n   - \"Cereal Killer III: Incomplete Breakfast\" (2011)  \n   - \"Windshield Bug: The First Ten Seasons\" (2016)  \n   - \"A Protist's Life\" (2018)  \n   - \"My Neighbor Is A Shrimp Farmer\" (2022)  \n   - \"Dogs and Croatia: A Movie About Both These Things\" (2023)  \n\n2. Extremely detailed answer:  \n   The Blu-Ray titles listed in the file are presented under a separate section label and they come with their respective release years. These titles signify the presence of movies or series that are available in Blu-Ray format. Here is a detailed listing:  \n   - \"Time-Parking 2: Parallel Universe\" was released in 2009. It is listed under both DVD and Blu-Ray sections indicating it is available in multiple for\n... [truncated]", "note": "smolagents CodeAgent (gpt-4o) 真实 Python 工具调用。"}, {"step_id": 4, "source": "agent", "badge_type": "agent", "title": "CodeAgent Step · python tool call", "latency": "", "reasoning": "Based on the information retrieved from the spreadsheet, we have the following Blu-Ray titles and their release years:\n\n1. \"Time-Parking 2: Parallel Universe\" (2009)\n2. \"Cereal Killer III: Incomplete Breakfast\" (2011)\n3. \"Windshield Bug: The First Ten Seasons\" (2016)\n4. \"A Protist's Life\" (2018)\n5. \"My Neighbor Is A Shrimp Farmer\" (2022)\n6. \"Dogs and Croatia: A Movie About Both These Things\" (2023)\n\n### Step 2: Identify the oldest Blu-Ray title recorded in the spreadsheet.\n\nFrom the list, the oldest Blu-Ray title based on the release year is \"Time-Parking 2: Parallel Universe,\" which was released in 2009.\n\n### Step 3: Provide the final answer\n... [truncated]", "message": "", "action_name": "python_code", "action": "python\nfinal_answer(\"Time-Parking 2: Parallel Universe\")", "observation": "Observation:\nExecution logs:\nLast output from code snippet:\nTime-Parking 2: Parallel Universe", "note": "smolagents CodeAgent (gpt-4o) 真实 Python 工具调用。"}], "workbench_href": "../index.html?run=gaia#workbench"});
+  </script>
+</body>
+</html>

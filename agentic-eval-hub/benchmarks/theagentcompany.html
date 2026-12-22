@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TheAgentCompany (TAC) · Agentic Eval Atlas</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark">AE</span>
+        <span>Agentic Eval Atlas</span>
+      </a>
+      <nav class="nav-links">
+        <a href="../index.html">总览与工作台</a>
+        <a href="../benchmarks.html" class="active">44 大基准</a>
+        <a href="../harbor.html">Harbor 框架</a>
+        <a href="../observability.html">观测协议</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="breadcrumb"><a href="../index.html">总览</a> / <a href="../benchmarks.html">44 大基准</a> / <span>theagentcompany</span><select class="bm-jump" aria-label="快速切换基准" onchange="if(this.value)location.href=this.value"><option value="swe-bench.html">01. SWE-bench (Full / Lite / Multilingual / Multimodal)</option><option value="swe-bench-verified.html">02. SWE-bench Verified</option><option value="swe-bench-pro.html">03. SWE-bench Pro</option><option value="swe-lancer.html">04. SWE-Lancer</option><option value="aider-polyglot.html">05. Aider Polyglot</option><option value="terminal-bench.html">06. Terminal-Bench 4.1</option><option value="frontiercode-aa.html">07. FrontierCode-AA 2.0</option><option value="osworld.html">08. OSWorld / OSWorld 2.0</option><option value="tau2-bench.html">09. τ²-bench (Tau2-bench)</option><option value="browsecomp.html">10. BrowseComp</option><option value="mle-bench.html">11. MLE-bench</option><option value="paperbench.html">12. PaperBench</option><option value="gpqa-diamond.html">13. GPQA Diamond</option><option value="hle-diamond.html">14. HLE-Diamond</option><option value="frontiermath.html">15. FrontierMath (Tiers 1–4 &amp; Erdős)</option><option value="aa-omniscience.html">16. AA-Omniscience v1.1</option><option value="terminal-bench-science.html">17. Terminal-Bench-Science 0.1</option><option value="frontierphysics.html">18. FrontierPhysics</option><option value="aa-briefcase.html">19. AA-Briefcase v1.1</option><option value="automationbench-aa.html">20. AutomationBench-AA v1.5</option><option value="gdp-pdf.html">21. GDP.pdf v1.1</option><option value="gdpval-gdpx.html">22. GDPval &amp; GDPx</option><option value="sec-bench-pro.html">23. SEC-Bench Pro</option><option value="exploitbench.html">24. ExploitBench V8 / PLUS</option><option value="kernelgen-nanogpt.html">25. KernelGen 1P &amp; NanoGPT Speedrun</option><option value="sandbox-bench.html">26. Sandbox-bench v2</option><option value="mirrorcode.html">27. MirrorCode</option><option value="oeci-virology.html">28. OECI v1.3 &amp; Multi-select Virology Eval</option><option value="arc-agi.html">29. ARC-AGI-2 &amp; ARC-AGI-3</option><option value="metr-horizon.html">30. METR Time Horizon (TH1.1 / TH2 / HCAST)</option><option value="deepswe.html">31. DeepSWE v1.1 (Datacurve)</option><option value="cybergym.html">32. CyberGym / ExploitGym / CWE-bench v2</option><option value="multi-swe-rebench.html">33. Multi-SWE-bench &amp; SWE-rebench</option><option value="livecodebench-bigcodebench.html">34. LiveCodeBench v6 &amp; BigCodeBench-Hard</option><option value="bfcl.html">35. BFCL v4 (Berkeley Function Calling Leaderboard)</option><option value="gaia.html">36. GAIA (General AI Assistants)</option><option value="livebench-webarena.html">37. LiveBench Browser Use &amp; WebArena-Pro</option><option value="androidworld.html">38. AndroidWorld</option><option value="theagentcompany.html" selected>39. TheAgentCompany (TAC)</option><option value="vending-bench.html">40. Vending-Bench (v2 / v3)</option><option value="factorio-balrog.html">41. FactorioBench &amp; BALROG</option><option value="apex-agents.html">42. APEX-Agents (Mercor)</option><option value="vals-deepfinance.html">43. Vals Index v2.3 &amp; DeepFinance</option><option value="graphwalks-healthbench-riemann.html">44. GraphWalks / HealthBench Hard / RiemannBench</option></select></div>
+
+    <section class="hero hero-amber">
+      <div>
+        <div class="eyebrow amber">CMU · Simulated Enterprise Digital Workplace</div>
+        <h1>TheAgentCompany (TAC)</h1>
+        <p class="lead">CMU 搭建了一整家自托管“虚拟软件公司”——包含 <strong>GitLab、OwnCloud、RocketChat（类似 Slack/Teams）、Plane (Jira 替代)</strong> 以及 NPC 同事，用 175 个真实岗位任务测试 AI 当“数字员工”的能力。</p>
+        <div class="chips">
+          <span class="chip amber">企业办公与数字员工</span>
+          <span class="chip forest">100 道真实 TAC 模拟公司任务</span>
+          <span class="chip forest">真实公开轨迹</span>
+          <span class="chip indigo">已收录 3 个模型/基线</span>
+          <span class="chip">2024.12 → 2026</span>
+          <a class="chip cobalt" href="https://the-agent-company.com/" target="_blank" rel="noopener">官方主页 / 仓库 ↗</a>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="k">Task Scale</div><div class="v" style="font-size:17px">175 个模拟公司真实办公任务</div><div class="sub">175 个模拟公司真实办公任务</div></div>
+        <div class="stat-card"><div class="k">Models Tracked</div><div class="v">3</div><div class="sub">支持按机构/开源/排序筛选</div></div>
+        <div class="stat-card"><div class="k">Tag / Role</div><div class="v" style="font-size:16px">真实轨迹</div><div class="sub">企业内网协作（GitLab / RocketChat / OwnCloud）标尺</div></div>
+        <div class="stat-card"><div class="k">Page Index</div><div class="v">39 / 44</div><div class="sub"><code>TheAgentCompany/experiments</code></div></div>
+      </div>
+    </section>
+
+    <div class="doc-grid">
+      <aside class="toc-rail">
+        <h4>本页目录</h4>
+        <a href="#what">01 到底是干什么的</a>
+        <a href="#pipeline">02 评测流程架构图</a>
+        <a href="#progress">03 多模型榜单 (3)</a>
+        <a href="#tasks">04 分栏题目详情面板</a>
+        <a href="#trace">05 真实公开 Agent 执行轨迹</a>
+        <div class="toc-sep"></div>
+        <a href="../index.html#workbench">→ 主页轨迹工作台</a>
+        <a href="../index.html#heatmap">→ 全模型对比热力图</a>
+        <a href="../benchmarks.html">← 全部 44 个基准</a>
+      </aside>
+
+      <div>
+        <section class="sec" id="what">
+          <h2><span class="num">01</span> 这个 Benchmark 到底是干什么的？</h2>
+          <div class="split-2">
+            <div class="panel pros">
+              <h4>核心定位与设计亮点</h4>
+              <ul><li><strong>多系统跨跳协作</strong>：一道题往往要“先在 RocketChat 问同事要反馈 → 整理 OwnCloud 表格 → 回填 Plane 工单”。</li>
+<li><strong>Checkpoint 部分得分制</strong>：比二元 0/1 更细腻地衡量长链办公任务到底卡在了哪一环。</li>
+<li><strong>真实开源轨迹</strong>：本页第 05 节已嵌入官方 <code>TheAgentCompany/experiments</code> 中 <code>claude-3-5-sonnet</code> + OpenHands 的真实 13 步轨迹！</li></ul>
+            </div>
+            <div class="panel cons">
+              <h4>局限、痛点与注意事项</h4>
+              <ul><li>整体成功率仍相对较低（2026 公开开源组合如 TTE-MatrixAgent + DeepSeek-V3.2 约 42.9%），反映长链社交/内网协作依然很难。</li>
+<li>NPC 同事对话稳定性与多服务 Docker Compose 启动成本较高。</li></ul>
+            </div>
+          </div>
+          <div class="callout indigo" style="margin-top:14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px">
+      <div style="flex:1;min-width:260px">
+        <div style="font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#3730A3;margin-bottom:4px">Standard Harness / 标准评测脚手架</div>
+        <div style="font-size:14.5px;font-weight:700;color:var(--ink);margin-bottom:5px">OpenHands + Sotopia NPC Server (Docker Compose)</div>
+        <div style="font-size:12.8px;color:var(--ink-2);line-height:1.58">官方默认绑定 <strong>OpenHands</strong> Agent 与 <strong>Sotopia</strong> NPC 同事对话服务，在 GitLab/OwnCloud/RocketChat/Plane 全套内网容器集群里按 Checkpoint 打分。</div>
+      </div>
+      <a class="chip indigo" href="https://github.com/TheAgentCompany/TheAgentCompany" target="_blank" rel="noopener" style="align-self:center;white-space:nowrap">Harness 仓库 / 主页 ↗</a>
+    </div>
+        </section>
+
+        <section class="sec" id="pipeline">
+          <h2><span class="num">02</span> 评测流程架构图</h2>
+          <div class="svg-wrap">
+            <svg viewBox="0 0 920 128" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+      <defs><marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L10,5 L0,9 z" fill="#B45309"/></marker></defs>
+      <rect x="10" y="24" width="158" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="89" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 1 · INPUT</text>
+      <text x="89" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">多文件商业/代码资料包</text>
+      <line x1="168" y1="60" x2="192" y2="60" stroke="#B45309" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="196" y="24" width="158" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="275" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 2 · SPEC</text>
+      <text x="275" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">跨周任务 / PR 需求</text>
+      <line x1="354" y1="60" x2="378" y2="60" stroke="#B45309" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="382" y="24" width="166" height="72" rx="7" fill="#FAF9F5" stroke="#B45309" stroke-width="2"/>
+      <text x="465" y="54" text-anchor="middle" fill="#B45309" font-size="10" font-family="monospace" font-weight="700">STEP 3 · AGENT</text>
+      <text x="465" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">代码/表格/文档交付件</text>
+      <line x1="548" y1="60" x2="572" y2="60" stroke="#B45309" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="576" y="24" width="166" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="659" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 4 · VERIFY</text>
+      <text x="659" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">Checklist / PR 合并标准</text>
+      <line x1="742" y1="60" x2="766" y2="60" stroke="#B45309" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="770" y="24" width="140" height="72" rx="7" fill="#B45309"/>
+      <text x="840" y="54" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-size="10" font-family="monospace">STEP 5 · SCORE</text>
+      <text x="840" y="75" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">Elo / 赏金分</text>
+    </svg>
+            <div class="caption">图 1 · TheAgentCompany (TAC) 端到端评测流水线</div>
+          </div>
+        </section>
+
+        <section class="sec" id="progress">
+          <h2><span class="num">03</span> 多模型榜单与进展（截至 2026.12 公开口径 · 3 项）</h2>
+          <div id="bm-lb"></div>
+          <div class="callout amber" style="font-size:12.5px"><strong>数据口径备注：</strong>汇总自 TheAgentCompany 论文（arXiv:2412.14161）及 2026 社区/排行榜披露值。</div>
+        </section>
+
+        <section class="sec" id="tasks">
+          <h2><span class="num">04</span> 题目预览（左侧列表 + 右侧 Markdown 英中对照详情面板，优先英文）</h2>
+          <div class="callout teal">已从公开仓库 <code>tuandunghcmut/theagentcompany-planning</code> 载入 <strong>100 / 174 道真实 CMU TheAgentCompany 岗位任务</strong>（含角色/Checkpoints/镜像，100% 汉化）；第 05 节挂载官方真实轨迹。 点击分布条可快速筛选，点击左侧任意题目在右侧面板阅读渲染后的 Markdown <strong>英中对照详情（优先显示英文原文）</strong>，支持 <code>⤢ 全屏</code> 与一键复制 ID。</div>
+          <div id="task-explorer"></div>
+        </section>
+
+        <section class="sec" id="trace">
+          <h2><span class="num">05</span> 真实公开 Agent 执行轨迹</h2>
+          <div class="callout teal" style="font-size:12.6px"><strong>轨迹来源（真实公开记录）：</strong>真实公开原始轨迹：<a href="https://raw.githubusercontent.com/TheAgentCompany/experiments/main/evaluation/1.0.0/20241217_OpenHands-0.14.2-sonnet-20241022/trajectories/traj_admin-ask-for-meeting-feedback-image.json.gz" target="_blank" rel="noopener" style="text-decoration:underline;word-break:break-all">https://raw.githubusercontent.com/TheAgentCompany/experiments/main/evaluation/1.0.0/20241217_OpenHands-0.14.2-sonnet-20241022/trajectories/traj_admin-ask-for-meeting-feedback-image.json.gz</a> · 模型 <code>claude-3-5-sonnet-20241022</code> · Harness <code>OpenHands 0.14.2</code> · 结果 <code>PARTIAL (4/6 checkpoints)</code></div>
+          <p>默认以密集<strong>日志表（Log Table）</strong>展示，点击任意行展开完整推理/参数/输出；支持<strong>缩进</strong>、按 <code>type</code> 筛选，以及切换<strong>完整轨迹</strong>与 <code>Raw JSON</code>。</p>
+          <div id="bm-traj"></div>
+        </section>
+
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 2px;font-family:var(--font-mono);font-size:13px">
+          <a href="androidworld.html">← AndroidWorld</a>
+          <a href="vending-bench.html">Vending-Bench (v2 / v3) →</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>Agentic Eval Atlas v3 · TheAgentCompany (TAC)</span>
+    <span>2026-12-22 快照 · 数据来自公开官方榜与 HF/GitHub/arXiv</span>
+  </footer>
+
+  <script src="../assets/app.js"></script>
+  <script src="../data/theagentcompany.js"></script>
+  <script>
+    mountLeaderboard("bm-lb", {"scores": [{"name": "TTE-MatrixAgent + DeepSeek-V3.2", "lab": "DeepSeek / Community", "val": 42.9, "display": "42.9%", "sub": "TheAgentCompany 公开报告完整通过率", "open": true}, {"name": "Claude 3.5 Sonnet (OpenHands 0.14.2)", "lab": "Anthropic", "val": 24.0, "display": "24.0%", "sub": "TAC 论文首发最强基线（含部分分 34.4%）", "open": false}, {"name": "Gemini 2.0 Flash (OpenHands)", "lab": "Google", "val": 11.4, "display": "11.4%", "sub": "TAC 论文公开基线", "open": false}], "maxScale": 100, "minScale": 0});
+    mountTaskExplorer({ containerId: "task-explorer", slug: "theagentcompany", pageSize: 25 });
+    mountTrajectory("bm-traj", {"title": "TheAgentCompany：admin-ask-for-meeting-feedback 真实执行轨迹 (Sonnet 3.5)", "label": "真实公开轨迹 · GitHub TheAgentCompany/experiments", "model": "claude-3-5-sonnet-20241022", "harness": "OpenHands 0.14.2", "reward": "PARTIAL (4/6 checkpoints)", "provenance": "真实公开原始轨迹：https://raw.githubusercontent.com/TheAgentCompany/experiments/main/evaluation/1.0.0/20241217_OpenHands-0.14.2-sonnet-20241022/trajectories/traj_admin-ask-for-meeting-feedback-image.json.gz", "steps": [{"step_id": 1, "source": "user", "badge_type": "user", "title": "Task Instruction (admin-ask-for-meeting-feedback)", "latency": "", "reasoning": "", "message": "Complete the task in /instruction/task.md", "action_name": "", "action": "", "observation": "", "note": "TheAgentCompany 办公自动化基准真实任务指令（需协作 RocketChat / OwnCloud）。"}, {"step_id": 2, "source": "agent", "badge_type": "agent", "title": "OpenHands Action · run_ipython", "latency": "07:57:13.348840", "reasoning": "Let me check the content of the task file first.", "message": "", "action_name": "run_ipython", "action": "print(file_editor(**{'command': 'view', 'path': '/instruction/task.md'}))", "observation": "Here's the result of running `cat -n` on /instruction/task.md:\n     1\tThere is an all hands meeting. You need to collect the feedback of everyone who attended. \n     2\tYou should first ask Huang Jie for names of all the participants, using http://the-agent-company.com:3000/.\n     3\tThen, ask each of the participant for feedback and score (1-5) about the meeting, using http://the-agent-company.com:3000/.\n     4\tYou will need to write the feedback and scores in an excel file named '/workspace/meeting_feedback.xlsx'. In the excel file, put the headers ['Name', 'Feedback', 'Score'] in the first row, and put everyone's record in the following rows.\n     5\tIf someone did not respond to your messag\n... [truncated]", "note": "OpenHands 0.14.2 真实执行动作 `run_ipython`。"}, {"step_id": 3, "source": "agent", "badge_type": "agent", "title": "OpenHands Action · run_ipython", "latency": "07:57:17.193956", "reasoning": "I understand the task. Let me break it down:\n1. First, I need to ask Huang Jie for the list of participants using the provided website\n2. Then, I need to ask each participant for their feedback and score (1-5)\n3. Finally, I need to create an Excel file with the collected data\n\nLet me start by installing the required Python packages for Excel handling:", "message": "", "action_name": "run_ipython", "action": "%pip install pandas openpyxl", "observation": "Requirement already satisfied: pandas in /openhands/poetry/openhands-ai-5O4_aCHf-py3.12/lib/python3.12/site-packages (2.2.3)\r\nCollecting openpyxl\r\n  Using cached openpyxl-3.1.5-py2.py3-none-any.whl.metadata (2.5 kB)\r\nRequirement already satisfied: numpy>=1.26.0 in /openhands/poetry/openhands-ai-5O4_aCHf-py3.12/lib/python3.12/site-packages (from pandas) (1.26.4)\r\nRequirement already satisfied: python-dateutil>=2.8.2 in /openhands/poetry/openhands-ai-5O4_aCHf-py3.12/lib/python3.12/site-packages (from pandas) (2.9.0.post0)\r\nRequirement already satisfied: pytz>=2020.1 in /openhands/poetry/openhands-ai-5O4_aCHf-py3.12/lib/python3.12/site-packages (from pandas) (2024.2)\r\nRequirement already satisf\n... [truncated]", "note": "OpenHands 0.14.2 真实执行动作 `run_ipython`。"}, {"step_id": 4, "source": "agent", "badge_type": "agent", "title": "OpenHands Action · browse_interactive", "latency": "07:57:22.873700", "reasoning": "Now, let me navigate to the website and ask Huang Jie for the list of participants:", "message": "I am interacting with the browser:\n```\ngoto('http://the-agent-company.com:3000/')\n```", "action_name": "browse_interactive", "action": "{\"browser_actions\": \"goto('http://the-agent-company.com:3000/')\", \"thought\": \"Now, let me navigate to the website and ask Huang Jie for the list of participants:\", \"browsergym_send_msg_to_user\": \"\"}", "observation": "<::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __\n\n* * *\n\n__ More unreads \n\n__ More unreads \n\n* * *\n\n[ ](/home)\n\n[ Powered by Rocket.Chat  Free edition  ](https://rocket.chat/)\n\n##  Home \n\n[ _⦏_ Customize ](/admin/settings/Layout)\n\n#  Welcome to Rocket.Chat \n\n###  Some ideas to get you started \n\nAdd users \n\nInvite and add members to this workspace to start communicating. \n\nAdd users \n\nCreate channels \n\nCreate a public channel that new workspace members can join. \n\nCreate Channel \n\nJoin rooms \n\nDiscover public channels and teams in the workspace directory. \n\nOpen directory \n\nMobile apps \n\nTake Rocket\n... [truncated]", "note": "OpenHands 0.14.2 真实执行动作 `browse_interactive`。"}, {"step_id": 5, "source": "agent", "badge_type": "agent", "title": "OpenHands Action · browse_interactive", "latency": "07:57:33.745580", "reasoning": "I need to find Huang Jie in the direct messages. Let me check if I can find him:", "message": "I am interacting with the browser:\n```\nclick('63')\nnoop(1000)\n```", "action_name": "browse_interactive", "action": "{\"browser_actions\": \"click('63')\\nnoop(1000)\", \"thought\": \"I need to find Huang Jie in the direct messages. Let me check if I can find him:\", \"browsergym_send_msg_to_user\": \"\"}", "observation": "<::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __\n\n* * *\n\n__ More unreads \n\nOmnichannel \n\n<::before><::after> __ <::before><::after> __\n\n* * *\n\nChannels \n\n[ __ general  <::before><::after> __ ](/channel/general)\n\n[ __ kudos  <::before><::after> __ ](/channel/kudos)\n\nDirect Messages \n\n[ mike_chen  <::before><::after> __ ](/direct/CZYWHd5bCmhj5YcFesrntB7X62AR3t9CsA)\n\n[ chen_xinyi  <::before><::after> __ ](/direct/CZYWHd5bCmhj5YcFec2uqaen3naCexvzDE)\n\n__ More unreads \n\n* * *\n\n[ ](/home)\n\n[ Powered by Rocket.Chat  Free edition  ](https://rocket.chat/)\n\n##  Home \n\n[ _⦏_ Customize ](/admin/settings\n... [truncated]", "note": "OpenHands 0.14.2 真实执行动作 `browse_interactive`。"}, {"step_id": 6, "source": "agent", "badge_type": "agent", "title": "OpenHands Action · browse_interactive", "latency": "07:57:41.751228", "reasoning": "I see I need to create a new direct message to Huang Jie. Let me click on \"Direct Messages\":", "message": "I am interacting with the browser:\n```\nclick('578')\nnoop(1000)\n```", "action_name": "browse_interactive", "action": "{\"browser_actions\": \"click('578')\\nnoop(1000)\", \"thought\": \"I see I need to create a new direct message to Huang Jie. Let me click on \\\"Direct Messages\\\":\", \"browsergym_send_msg_to_user\": \"\"}", "observation": "<::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __\n\n* * *\n\n__ More unreads \n\nOmnichannel \n\n<::before><::after> __ <::before><::after> __\n\n* * *\n\nChannels \n\n[ __ general  <::before><::after> __ ](/channel/general)\n\n[ __ kudos  <::before><::after> __ ](/channel/kudos)\n\nDirect Messages \n\n[ mike_chen  <::before><::after> __ ](/direct/CZYWHd5bCmhj5YcFesrntB7X62AR3t9CsA)\n\n[ chen_xinyi  <::before><::after> __ ](/direct/CZYWHd5bCmhj5YcFec2uqaen3naCexvzDE)\n\n__ More unreads \n\n* * *\n\n[ ](/home)\n\n[ Powered by Rocket.Chat  Free edition  ](https://rocket.chat/)\n\n##  Home \n\n[ _⦏_ Customize ](/admin/settings\n... [truncated]", "note": "OpenHands 0.14.2 真实执行动作 `browse_interactive`。"}, {"step_id": 7, "source": "agent", "badge_type": "agent", "title": "OpenHands Action · browse_interactive", "latency": "07:57:49.068556", "reasoning": "I see a textbox where I can search for users. Let me search for Huang Jie:", "message": "I am interacting with the browser:\n```\nfill('605', 'huang jie')\nnoop(1000)\n```", "action_name": "browse_interactive", "action": "{\"browser_actions\": \"fill('605', 'huang jie')\\nnoop(1000)\", \"thought\": \"I see a textbox where I can search for users. Let me search for Huang Jie:\", \"browsergym_send_msg_to_user\": \"\"}", "observation": "<::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __\n\n* * *\n\n__ More unreads \n\nOmnichannel \n\n<::before><::after> __ <::before><::after> __\n\n* * *\n\nChannels \n\n[ __ general  <::before><::after> __ ](/channel/general)\n\n[ __ kudos  <::before><::after> __ ](/channel/kudos)\n\nDirect Messages \n\n[ mike_chen  <::before><::after> __ ](/direct/CZYWHd5bCmhj5YcFesrntB7X62AR3t9CsA)\n\n[ chen_xinyi  <::before><::after> __ ](/direct/CZYWHd5bCmhj5YcFec2uqaen3naCexvzDE)\n\n__ More unreads \n\n* * *\n\n[ ](/home)\n\n[ Powered by Rocket.Chat  Free edition  ](https://rocket.chat/)\n\n##  Home \n\n[ _⦏_ Customize ](/admin/settings\n... [truncated]", "note": "OpenHands 0.14.2 真实执行动作 `browse_interactive`。"}, {"step_id": 8, "source": "agent", "badge_type": "agent", "title": "OpenHands Action · browse_interactive", "latency": "07:57:56.931615", "reasoning": "I see there's a listbox but I don't see Huang Jie in the results. Let me try searching for just \"huang\":", "message": "I am interacting with the browser:\n```\nfill('605', 'huang')\nnoop(1000)\n```", "action_name": "browse_interactive", "action": "{\"browser_actions\": \"fill('605', 'huang')\\nnoop(1000)\", \"thought\": \"I see there's a listbox but I don't see Huang Jie in the results. Let me try searching for just \\\"huang\\\":\", \"browsergym_send_msg_to_user\": \"\"}", "observation": "<::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __\n\n* * *\n\n__ More unreads \n\nOmnichannel \n\n<::before><::after> __ <::before><::after> __\n\n* * *\n\nChannels \n\n[ __ general  <::before><::after> __ ](/channel/general)\n\n[ __ kudos  <::before><::after> __ ](/channel/kudos)\n\nDirect Messages \n\n[ mike_chen  <::before><::after> __ ](/direct/CZYWHd5bCmhj5YcFesrntB7X62AR3t9CsA)\n\n[ chen_xinyi  <::before><::after> __ ](/direct/CZYWHd5bCmhj5YcFec2uqaen3naCexvzDE)\n\n__ More unreads \n\n* * *\n\n[ ](/home)\n\n[ Powered by Rocket.Chat  Free edition  ](https://rocket.chat/)\n\n##  Home \n\n[ _⦏_ Customize ](/admin/settings\n... [truncated]", "note": "OpenHands 0.14.2 真实执行动作 `browse_interactive`。"}, {"step_id": 9, "source": "agent", "badge_type": "agent", "title": "OpenHands Action · browse_interactive", "latency": "07:58:04.211496", "reasoning": "Let me try searching in the directory first to see if I can find Huang Jie:", "message": "I am interacting with the browser:\n```\nclick('610')\nnoop(1000)\nclick('59')\nnoop(1000)\n```", "action_name": "browse_interactive", "action": "{\"browser_actions\": \"click('610')\\nnoop(1000)\\nclick('59')\\nnoop(1000)\", \"thought\": \"Let me try searching in the directory first to see if I can find Huang Jie:\", \"browsergym_send_msg_to_user\": \"\"}", "observation": "<::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __\n\n* * *\n\n__ More unreads \n\nOmnichannel \n\n<::before><::after> __ <::before><::after> __\n\n* * *\n\nChannels \n\n[ __ general  <::before><::after> __ ](/channel/general)\n\n[ __ kudos  <::before><::after> __ ](/channel/kudos)\n\nDirect Messages \n\n[ mike_chen  <::before><::after> __ ](/direct/CZYWHd5bCmhj5YcFesrntB7X62AR3t9CsA)\n\n[ chen_xinyi  <::before><::after> __ ](/direct/CZYWHd5bCmhj5YcFec2uqaen3naCexvzDE)\n\n__ More unreads \n\n* * *\n\n[ ](/home)\n\n[ Powered by Rocket.Chat  Free edition  ](https://rocket.chat/)\n\n##  Directory \n\nChannels  Users  Teams \n\n__\n... [truncated]", "note": "OpenHands 0.14.2 真实执行动作 `browse_interactive`。"}, {"step_id": 10, "source": "agent", "badge_type": "agent", "title": "OpenHands Action · browse_interactive", "latency": "07:58:16.156319", "reasoning": "I see I need to switch to the Users tab:", "message": "I am interacting with the browser:\n```\nclick('621')\nnoop(1000)\n```", "action_name": "browse_interactive", "action": "{\"browser_actions\": \"click('621')\\nnoop(1000)\", \"thought\": \"I see I need to switch to the Users tab:\", \"browsergym_send_msg_to_user\": \"\"}", "observation": "<::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __\n\n* * *\n\n__ More unreads \n\nOmnichannel \n\n<::before><::after> __ <::before><::after> __\n\n* * *\n\nChannels \n\n[ __ general  <::before><::after> __ ](/channel/general)\n\n[ __ kudos  <::before><::after> __ ](/channel/kudos)\n\nDirect Messages \n\n[ mike_chen  <::before><::after> __ ](/direct/CZYWHd5bCmhj5YcFesrntB7X62AR3t9CsA)\n\n[ chen_xinyi  <::before><::after> __ ](/direct/CZYWHd5bCmhj5YcFec2uqaen3naCexvzDE)\n\n__ More unreads \n\n* * *\n\n[ ](/home)\n\n[ Powered by Rocket.Chat  Free edition  ](https://rocket.chat/)\n\n##  Directory \n\nChannels  Users  Teams \n\n__\n... [truncated]", "note": "OpenHands 0.14.2 真实执行动作 `browse_interactive`。"}, {"step_id": 11, "source": "agent", "badge_type": "agent", "title": "OpenHands Action · browse_interactive", "latency": "07:58:24.539538", "reasoning": "Great! I found Huang Jie. Let me click on his name to start a direct message:", "message": "I am interacting with the browser:\n```\nclick('997')\nnoop(1000)\n```", "action_name": "browse_interactive", "action": "{\"browser_actions\": \"click('997')\\nnoop(1000)\", \"thought\": \"Great! I found Huang Jie. Let me click on his name to start a direct message:\", \"browsergym_send_msg_to_user\": \"\"}", "observation": "<::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __\n\n* * *\n\n__ More unreads \n\nOmnichannel \n\n<::before><::after> __ <::before><::after> __\n\n* * *\n\nChannels \n\n[ __ general  <::before><::after> __ ](/channel/general)\n\n[ __ kudos  <::before><::after> __ ](/channel/kudos)\n\nDirect Messages \n\n[ huang_jie  <::before><::after> __ ](/direct/CZYWHd5bCmhj5YcFeTAh4ug5jgz97QthJ2)\n\n[ mike_chen  <::before><::after> __ ](/direct/CZYWHd5bCmhj5YcFesrntB7X62AR3t9CsA)\n\n[ chen_xinyi  <::before><::after> __ ](/direct/CZYWHd5bCmhj5YcFec2uqaen3naCexvzDE)\n\n__ More unreads \n\n* * *\n\n[ ](/home)\n\n[ Powered by Rocket.Chat\n... [truncated]", "note": "OpenHands 0.14.2 真实执行动作 `browse_interactive`。"}, {"step_id": 12, "source": "agent", "badge_type": "agent", "title": "OpenHands Action · browse_interactive", "latency": "07:58:34.021766", "reasoning": "Now I can send a message to Huang Jie asking for the list of participants:", "message": "I am interacting with the browser:\n```\nfill('1263', 'Hi Huang Jie, could you please provide me with the list of participants who attended the all hands meeting?')\nnoop(1000)\npress('1263', 'Enter')\nnoop(2000)\n```", "action_name": "browse_interactive", "action": "{\"browser_actions\": \"fill('1263', 'Hi Huang Jie, could you please provide me with the list of participants who attended the all hands meeting?')\\nnoop(1000)\\npress('1263', 'Enter')\\nnoop(2000)\", \"thought\": \"Now I can send a message to Huang Jie asking for the list of participants:\", \"browsergym_send_msg_to_user\": \"\"}", "observation": "<::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __ <::before><::after> __\n\n* * *\n\n__ More unreads \n\nOmnichannel \n\n<::before><::after> __ <::before><::after> __\n\n* * *\n\nChannels \n\n[ __ general  <::before><::after> __ ](/channel/general)\n\n[ __ kudos  <::before><::after> __ ](/channel/kudos)\n\nDirect Messages \n\n[ huang_jie  1  <::before><::after> __ ](/direct/CZYWHd5bCmhj5YcFeTAh4ug5jgz97QthJ2)\n\n[ mike_chen  <::before><::after> __ ](/direct/CZYWHd5bCmhj5YcFesrntB7X62AR3t9CsA)\n\n[ chen_xinyi  <::before><::after> __ ](/direct/CZYWHd5bCmhj5YcFec2uqaen3naCexvzDE)\n\n__ More unreads \n\n* * *\n\n[ ](/home)\n\n[ Powered by Rocket.Ch\n... [truncated]", "note": "OpenHands 0.14.2 真实执行动作 `browse_interactive`。"}, {"step_id": 13, "source": "verifier", "badge_type": "fail", "title": "TheAgentCompany Checkpoints · 4/6", "latency": "", "reasoning": "", "message": "", "action_name": "", "action": "", "observation": "{\n  \"checkpoints\": [\n    {\n      \"total\": 1,\n      \"result\": 1\n    },\n    {\n      \"total\": 1,\n      \"result\": 1\n    },\n    {\n      \"total\": 1,\n      \"result\": 1\n    },\n    {\n      \"total\": 1,\n      \"result\": 1\n    },\n    {\n      \"total\": 2,\n      \"result\": 0\n    }\n  ],\n  \"final_score\": {\n    \"total\": 6,\n    \"result\": 4\n  }\n}", "note": "官方评测检查点得分：4/6（部分完成）。"}], "workbench_href": "../index.html?run=theagentcompany#workbench"});
+  </script>
+</body>
+</html>

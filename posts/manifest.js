@@ -28,6 +28,26 @@ window.BLOG_POSTS = [
     file: "posts/agent-dev-handbook.html",
   },
   {
+    slug: "agentic-eval-atlas",
+    date: "2026-12-22",
+    type: "html",
+    category: { zh: "Agent 评测 · 基准图谱", en: "Agent Evals · Atlas" },
+    lang: "zh",
+    readTime: 30,
+    featured: false,
+    tone: "sage",
+    art: "blocks",
+    title: {
+      zh: "Agentic Eval Atlas：44 大基准、Harbor 与轨迹观测工作台",
+      en: "Agentic Eval Atlas: 44 Benchmarks, Harbor & Trajectory Workbench",
+    },
+    excerpt: {
+      zh: "覆盖 SWE-bench 至 GPT-Ada / AA v5.1 的 44 个前沿基准独立详情页、8,017 道英中对照公开题目、19 条公开执行轨迹日志表工作台，以及数据驱动的 Harbor 3D 沙箱剖面回放。",
+      en: "Interactive atlas of 44 frontier benchmarks (SWE-bench to GPT-Ada / AA v5.1), 8,017 bilingual public items, a 19-run Agentic Log Table workbench, and a data-driven Harbor 3D sandbox cutaway.",
+    },
+    file: "agentic-eval-hub/index.html",
+  },
+  {
     slug: "language-instinct-brain-llm",
     shelf: "books",
     date: "2026-12-15",

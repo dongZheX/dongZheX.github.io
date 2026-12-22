@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LiveBench Browser Use &amp; WebArena-Pro · Agentic Eval Atlas</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark">AE</span>
+        <span>Agentic Eval Atlas</span>
+      </a>
+      <nav class="nav-links">
+        <a href="../index.html">总览与工作台</a>
+        <a href="../benchmarks.html" class="active">44 大基准</a>
+        <a href="../harbor.html">Harbor 框架</a>
+        <a href="../observability.html">观测协议</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="breadcrumb"><a href="../index.html">总览</a> / <a href="../benchmarks.html">44 大基准</a> / <span>livebench-webarena</span><select class="bm-jump" aria-label="快速切换基准" onchange="if(this.value)location.href=this.value"><option value="swe-bench.html">01. SWE-bench (Full / Lite / Multilingual / Multimodal)</option><option value="swe-bench-verified.html">02. SWE-bench Verified</option><option value="swe-bench-pro.html">03. SWE-bench Pro</option><option value="swe-lancer.html">04. SWE-Lancer</option><option value="aider-polyglot.html">05. Aider Polyglot</option><option value="terminal-bench.html">06. Terminal-Bench 4.1</option><option value="frontiercode-aa.html">07. FrontierCode-AA 2.0</option><option value="osworld.html">08. OSWorld / OSWorld 2.0</option><option value="tau2-bench.html">09. τ²-bench (Tau2-bench)</option><option value="browsecomp.html">10. BrowseComp</option><option value="mle-bench.html">11. MLE-bench</option><option value="paperbench.html">12. PaperBench</option><option value="gpqa-diamond.html">13. GPQA Diamond</option><option value="hle-diamond.html">14. HLE-Diamond</option><option value="frontiermath.html">15. FrontierMath (Tiers 1–4 &amp; Erdős)</option><option value="aa-omniscience.html">16. AA-Omniscience v1.1</option><option value="terminal-bench-science.html">17. Terminal-Bench-Science 0.1</option><option value="frontierphysics.html">18. FrontierPhysics</option><option value="aa-briefcase.html">19. AA-Briefcase v1.1</option><option value="automationbench-aa.html">20. AutomationBench-AA v1.5</option><option value="gdp-pdf.html">21. GDP.pdf v1.1</option><option value="gdpval-gdpx.html">22. GDPval &amp; GDPx</option><option value="sec-bench-pro.html">23. SEC-Bench Pro</option><option value="exploitbench.html">24. ExploitBench V8 / PLUS</option><option value="kernelgen-nanogpt.html">25. KernelGen 1P &amp; NanoGPT Speedrun</option><option value="sandbox-bench.html">26. Sandbox-bench v2</option><option value="mirrorcode.html">27. MirrorCode</option><option value="oeci-virology.html">28. OECI v1.3 &amp; Multi-select Virology Eval</option><option value="arc-agi.html">29. ARC-AGI-2 &amp; ARC-AGI-3</option><option value="metr-horizon.html">30. METR Time Horizon (TH1.1 / TH2 / HCAST)</option><option value="deepswe.html">31. DeepSWE v1.1 (Datacurve)</option><option value="cybergym.html">32. CyberGym / ExploitGym / CWE-bench v2</option><option value="multi-swe-rebench.html">33. Multi-SWE-bench &amp; SWE-rebench</option><option value="livecodebench-bigcodebench.html">34. LiveCodeBench v6 &amp; BigCodeBench-Hard</option><option value="bfcl.html">35. BFCL v4 (Berkeley Function Calling Leaderboard)</option><option value="gaia.html">36. GAIA (General AI Assistants)</option><option value="livebench-webarena.html" selected>37. LiveBench Browser Use &amp; WebArena-Pro</option><option value="androidworld.html">38. AndroidWorld</option><option value="theagentcompany.html">39. TheAgentCompany (TAC)</option><option value="vending-bench.html">40. Vending-Bench (v2 / v3)</option><option value="factorio-balrog.html">41. FactorioBench &amp; BALROG</option><option value="apex-agents.html">42. APEX-Agents (Mercor)</option><option value="vals-deepfinance.html">43. Vals Index v2.3 &amp; DeepFinance</option><option value="graphwalks-healthbench-riemann.html">44. GraphWalks / HealthBench Hard / RiemannBench</option></select></div>
+
+    <section class="hero hero-cobalt">
+      <div>
+        <div class="eyebrow cobalt">LiveBench / CMU · Live Web &amp; Browser Agent Benchmarks</div>
+        <h1>LiveBench Browser Use &amp; WebArena-Pro</h1>
+        <p class="lead">覆盖现代 Web Agent 评测的两条核心路线：<strong>LiveBench Browser Use</strong>（2026 实时浏览器操作榜）与 CMU <strong>WebArena / WebArena-Pro (NeurIPS 2026)</strong> 自托管确定性网页环境（电商、GitLab、Reddit、CMS 与地图）。</p>
+        <div class="chips">
+          <span class="chip cobalt">GUI 与浏览器 Agent</span>
+          <span class="chip amber">5 条公开代表性任务</span>
+          <span class="chip amber">示意推演轨迹</span>
+          <span class="chip indigo">已收录 7 个模型/基线</span>
+          <span class="chip">2023.07 → 2026</span>
+          <a class="chip cobalt" href="https://webarena.dev/" target="_blank" rel="noopener">官方主页 / 仓库 ↗</a>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="k">Task Scale</div><div class="v" style="font-size:17px">自托管 4 站 (WebArena) + 实时浏览器评测</div><div class="sub">自托管 4 站 (WebArena) + 实时浏览器评测</div></div>
+        <div class="stat-card"><div class="k">Models Tracked</div><div class="v">7</div><div class="sub">支持按机构/开源/排序筛选</div></div>
+        <div class="stat-card"><div class="k">Tag / Role</div><div class="v" style="font-size:16px">经典/专项</div><div class="sub">浏览器交互、电商/论坛/GitLab 实操标尺</div></div>
+        <div class="stat-card"><div class="k">Page Index</div><div class="v">37 / 44</div><div class="sub"><code>livebench-browser / webarena</code></div></div>
+      </div>
+    </section>
+
+    <div class="doc-grid">
+      <aside class="toc-rail">
+        <h4>本页目录</h4>
+        <a href="#what">01 到底是干什么的</a>
+        <a href="#pipeline">02 评测流程架构图</a>
+        <a href="#progress">03 多模型榜单 (7)</a>
+        <a href="#tasks">04 分栏题目详情面板</a>
+        <a href="#trace">05 Agent 执行轨迹示意</a>
+        <div class="toc-sep"></div>
+        <a href="../index.html#workbench">→ 主页轨迹工作台</a>
+        <a href="../index.html#heatmap">→ 全模型对比热力图</a>
+        <a href="../benchmarks.html">← 全部 44 个基准</a>
+      </aside>
+
+      <div>
+        <section class="sec" id="what">
+          <h2><span class="num">01</span> 这个 Benchmark 到底是干什么的？</h2>
+          <div class="split-2">
+            <div class="panel pros">
+              <h4>核心定位与设计亮点</h4>
+              <ul><li><strong>程序化终态校验</strong>：WebArena 通过检查后端数据库状态/DOM 变更/URL 断言打分，远比截图 LLM 打分可靠。</li>
+<li><strong>前沿分化显著</strong>：LiveBench Browser Use 上顶模（GPT-6.3 Astra 96.6%、Gemini Helium 96.1%）已接近满分，而更贴近现实动态网站的 WebArena-Pro 仍在 ~62%。</li>
+<li><strong>抗网页漂移</strong>：自托管克隆站确保评测跨月可复现，适合 CI 回归对比。</li></ul>
+            </div>
+            <div class="panel cons">
+              <h4>局限、痛点与注意事项</h4>
+              <ul><li>需配合 Playwright / Chromium 沙箱运行；动态登录态与 anti-bot 页面在真实互联网场景仍具挑战。</li>
+<li>开源轨迹库多数体积较大或以截图帧为主，本页当前提供 5 条公开任务及示意回放。</li></ul>
+            </div>
+          </div>
+          <div class="callout indigo" style="margin-top:14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px">
+      <div style="flex:1;min-width:260px">
+        <div style="font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#3730A3;margin-bottom:4px">Standard Harness / 标准评测脚手架</div>
+        <div style="font-size:14.5px;font-weight:700;color:var(--ink);margin-bottom:5px">Playwright + BrowserGym / Accessibility Tree Harness</div>
+        <div style="font-size:12.8px;color:var(--ink-2);line-height:1.58">自托管 Docker 四大站点（电商/GitLab/Reddit/CMS）配合 Playwright 浏览器控制器与无障碍树（AXTree）/截图输入，通过终态断言函数打分。</div>
+      </div>
+      <a class="chip indigo" href="https://github.com/web-arena-x/webarena" target="_blank" rel="noopener" style="align-self:center;white-space:nowrap">Harness 仓库 / 主页 ↗</a>
+    </div>
+        </section>
+
+        <section class="sec" id="pipeline">
+          <h2><span class="num">02</span> 评测流程架构图</h2>
+          <div class="svg-wrap">
+            <svg viewBox="0 0 920 128" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+      <defs><marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L10,5 L0,9 z" fill="#1D4ED8"/></marker></defs>
+      <rect x="10" y="24" width="158" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="89" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 1 · INPUT</text>
+      <text x="89" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">Ubuntu/Win 虚拟机</text>
+      <line x1="168" y1="60" x2="192" y2="60" stroke="#1D4ED8" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="196" y="24" width="158" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="275" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 2 · SPEC</text>
+      <text x="275" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">自然语言任务指令</text>
+      <line x1="354" y1="60" x2="378" y2="60" stroke="#1D4ED8" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="382" y="24" width="166" height="72" rx="7" fill="#FAF9F5" stroke="#1D4ED8" stroke-width="2"/>
+      <text x="465" y="54" text-anchor="middle" fill="#1D4ED8" font-size="10" font-family="monospace" font-weight="700">STEP 3 · AGENT</text>
+      <text x="465" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">截图→鼠标/键盘动作</text>
+      <line x1="548" y1="60" x2="572" y2="60" stroke="#1D4ED8" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="576" y="24" width="166" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="659" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 4 · VERIFY</text>
+      <text x="659" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">状态/文件/公式 Evaluator</text>
+      <line x1="742" y1="60" x2="766" y2="60" stroke="#1D4ED8" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="770" y="24" width="140" height="72" rx="7" fill="#1D4ED8"/>
+      <text x="840" y="54" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-size="10" font-family="monospace">STEP 5 · SCORE</text>
+      <text x="840" y="75" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">Success 0/1</text>
+    </svg>
+            <div class="caption">图 1 · LiveBench Browser Use &amp; WebArena-Pro 端到端评测流水线</div>
+          </div>
+        </section>
+
+        <section class="sec" id="progress">
+          <h2><span class="num">03</span> 多模型榜单与进展（截至 2026.12 公开口径 · 7 项）</h2>
+          <div id="bm-lb"></div>
+          <div class="callout amber" style="font-size:12.5px"><strong>数据口径备注：</strong>汇总自 2026.12 LiveBench Browser Use 公开榜与 WebArena / WebArena-Pro 论文参考值。</div>
+        </section>
+
+        <section class="sec" id="tasks">
+          <h2><span class="num">04</span> 公开样例 / 官方维度拆解（英中对照分栏面板）</h2>
+          <div class="callout amber">收录 5 条 WebArena / LiveBench 公开代表性浏览器任务（含中英对照与出处链接）。 点击分布条可快速筛选，点击左侧任意题目在右侧面板阅读渲染后的 Markdown <strong>英中对照详情（优先显示英文原文）</strong>，支持 <code>⤢ 全屏</code> 与一键复制 ID。</div>
+          <div id="task-explorer"></div>
+        </section>
+
+        <section class="sec" id="trace">
+          <h2><span class="num">05</span> Agent 执行轨迹示意</h2>
+          <div class="callout amber" style="font-size:12.6px"><strong>轨迹说明（示意推演）：</strong>该基准当前暂无轻量公开原始逐步日志；下方步骤按官方评测规范推演展示，请勿视作原始日志。示意推演（基于官方任务规范重构）：<a href="https://webarena.dev/" target="_blank" rel="noopener" style="text-decoration:underline;word-break:break-all">https://webarena.dev/</a></div>
+          <p>默认以密集<strong>日志表（Log Table）</strong>展示，点击任意行展开完整推理/参数/输出；支持<strong>缩进</strong>、按 <code>type</code> 筛选，以及切换<strong>完整轨迹</strong>与 <code>Raw JSON</code>。</p>
+          <div id="bm-traj"></div>
+        </section>
+
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 2px;font-family:var(--font-mono);font-size:13px">
+          <a href="gaia.html">← GAIA (General AI Assistants)</a>
+          <a href="androidworld.html">AndroidWorld →</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>Agentic Eval Atlas v3 · LiveBench Browser Use &amp; WebArena-Pro</span>
+    <span>2026-12-22 快照 · 数据来自公开官方榜与 HF/GitHub/arXiv</span>
+  </footer>
+
+  <script src="../assets/app.js"></script>
+  <script src="../data/livebench-webarena.js"></script>
+  <script>
+    mountLeaderboard("bm-lb", {"scores": [{"name": "GPT-6.3 Astra", "lab": "OpenAI", "val": 96.6, "display": "96.6%", "sub": "LiveBench Browser Use (2026.12)", "open": false}, {"name": "Gemini Helium", "lab": "Google", "val": 96.1, "display": "96.1%", "sub": "LiveBench Browser Use", "open": false}, {"name": "Gemini 4 Neon", "lab": "Google", "val": 95.6, "display": "95.6%", "sub": "LiveBench Browser Use", "open": false}, {"name": "GPT-6.1 Terra", "lab": "OpenAI", "val": 93.1, "display": "93.1%", "sub": "LiveBench Browser Use", "open": false}, {"name": "Claude Sonnet 5.5", "lab": "Anthropic", "val": 89.3, "display": "89.3%", "sub": "LiveBench Browser Use", "open": false}, {"name": "WebArena 经典榜头部", "lab": "CMU Ref", "val": 68.0, "display": "~68%+", "sub": "WebArena 812 题（自托管 4 站）", "open": false, "isRef": true}, {"name": "WebArena-Pro (NeurIPS 2026)", "lab": "NeurIPS 2026", "val": 62.3, "display": "62.3%", "sub": "新一代动态高难浏览器基准头部参考", "open": false, "isRef": true}], "maxScale": 100, "minScale": 0});
+    mountTaskExplorer({ containerId: "task-explorer", slug: "livebench-webarena", pageSize: 25 });
+    mountTrajectory("bm-traj", {"title": "WebArena OneStopShop 订单查询流程示意", "label": "示意推演轨迹（未公开完整原始轨迹）", "model": "GPT-6.3 Astra / Browser Agent", "harness": "Playwright + Accessibility Tree", "reward": "PASS", "provenance": "示意推演（基于官方任务规范重构）：https://webarena.dev/", "steps": [{"step_id": 1, "source": "user", "badge_type": "user", "title": "Task Specification", "message": "在自托管 OneStopShop 站点查找用户最新一笔订单的当前状态与预计送达时间。", "note": "当前基准暂无轻量公开逐步执行日志；本段按官方评测协议示意展示流程。"}, {"step_id": 2, "source": "agent", "badge_type": "agent", "title": "Agent Planning & Tool Call", "reasoning": "优先读取语义化无障碍树（AXTree）定位 My Account -> My Orders，提取表格首行状态。", "action_name": "browser_click", "action": "click(role=\"link\", name=\"My Orders\") -> extract_table(\"order-list\")", "observation": "Order #000000189 · Status: Processing · Placed: 2023-05-22"}, {"step_id": 3, "source": "verifier", "badge_type": "pass", "title": "Evaluator Verification", "message": "WebArena Evaluator: PASS（返回内容通过 Exact/Fuzzy Match 语义校验）。", "note": "正式公开得分口径见上方第 03 节榜单。"}]});
+  </script>
+</body>
+</html>

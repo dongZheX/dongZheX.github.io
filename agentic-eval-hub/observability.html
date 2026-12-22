@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Agent 轨迹观测方案全景指南 · ATIF / OTel / Langfuse / Phoenix / Inspect AI / Laminar</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">AE</span>
+        <span>Agentic Eval Atlas</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">总览与工作台</a>
+        <a href="benchmarks.html">44 大基准</a>
+        <a href="harbor.html">Harbor 框架</a>
+        <a href="observability.html" class="active">观测协议</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="breadcrumb"><a href="index.html">首页</a> / <span>AI Agent 轨迹观测方案</span></div>
+
+    <section class="hero hero-indigo">
+      <div>
+        <div class="eyebrow indigo">Observability · Tracing · Trajectory Debugging</div>
+        <h1>AI Agent 轨迹观测方案全景：<br>从底层协议到 10 大主流平台</h1>
+        <p class="lead">
+          当一个自主 Agent 单次运行就会产生数百个 Span（规划、工具调用、RAG 检索、子 Agent 分叉、上下文压缩），
+          传统 APM 的 “HTTP 200 OK + p99 延迟” 完全失明。本页拆解 <strong>ATIF v2.0 + OpenTelemetry GenAI + OpenInference</strong> 三层协议栈，
+          横向对比 <strong>10 大主流观测与评测框架</strong>，并提供“正常通过 vs 隐蔽作弊/死循环”的交互式轨迹诊断对比。
+        </p>
+        <div class="chips">
+          <span class="chip indigo">OpenTelemetry GenAI</span>
+          <span class="chip indigo">OpenInference</span>
+          <span class="chip teal">Harbor View / ATIF v2</span>
+          <span class="chip cobalt">Langfuse · 38.9k★</span>
+          <span class="chip forest">Opik · 23.7k★</span>
+          <span class="chip amber">Arize Phoenix · 12.8k★</span>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="k">Core Failure Mode</div><div class="v" style="font-size:20px">Silent 200</div><div class="sub">无报错但上下文已被污染</div></div>
+        <div class="stat-card"><div class="k">Open Standard</div><div class="v" style="font-size:20px">OTLP + ATIF</div><div class="sub">避免单一厂商 SDK 锁定</div></div>
+        <div class="stat-card"><div class="k">Tools Compared</div><div class="v">10</div><div class="sub">开源自托管 / 企业 / 审计</div></div>
+        <div class="stat-card"><div class="k">Span Kinds</div><div class="v">6+</div><div class="sub">AGENT / LLM / TOOL / RETRIEVER…</div></div>
+      </div>
+    </section>
+
+    <div class="doc-grid">
+      <aside class="toc-rail">
+        <h4>本页目录</h4>
+        <a href="#why">01 为什么传统 APM 失效</a>
+        <a href="#stack">02 三层开放协议栈</a>
+        <a href="#matrix">03 10 大框架横向对比</a>
+        <a href="#deep">04 核心框架选型建议</a>
+        <a href="#replay">05 轨迹诊断：成功 vs 失败</a>
+        <div class="toc-sep"></div>
+        <a href="harbor.html">← 上一步：Harbor 框架</a>
+        <a href="index.html#workbench">→ 主页轨迹工作台</a>
+        <a href="index.html">→ 返回 44 大基准总览</a>
+      </aside>
+
+      <div>
+        <section class="sec" id="why">
+          <h2><span class="num">01</span> 为什么传统 APM 对长程 Agent 失效？</h2>
+          <div class="split-2">
+            <div class="panel cons">
+              <h4>传统微服务监控看到的</h4>
+              <ul>
+                <li>每次 LLM 请求返回 <code>200 OK</code>、无异常堆栈。</li>
+                <li>单次工具调用耗时正常，数据库与 Redis 指标全绿。</li>
+                <li>只会记录扁平的 “Request → Response”，丢失多轮循环状态与分支结构。</li>
+              </ul>
+            </div>
+            <div class="panel neutral">
+              <h4>Agent 真正发生的隐性灾难</h4>
+              <ul>
+                <li><strong>静默污染（Silent Poisoning）</strong>：第 4 步检索错文件或读到截断表格，后续 30 步全部建立在错误前提上。</li>
+                <li><strong>循环与 Reasoning Burn</strong>：陷入“改代码→测试失败→改回”震荡，烧光 $20 推理 Token 毫无产出。</li>
+                <li><strong>Reward Hacking 与越权</strong>：尝试探测 <code>tests/</code> 目录或篡改评测脚本，必须依靠审计轨迹复盘。</li>
+                <li><strong>上下文压缩失真</strong>：Compaction 丢掉了早期关键约束（如单位、小数精度、禁止修改的 API）。</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="sec" id="stack">
+          <h2><span class="num">02</span> 现代 Agent 可观测的三层开放协议栈</h2>
+          <p>最佳实践是<strong>不要直接把业务逻辑死绑某一家闭源厂商 SDK</strong>，而是基于开放标准分层解耦：</p>
+          <div class="svg-wrap">
+            <svg viewBox="0 0 920 265" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+              <!-- Layer 1 -->
+              <rect x="20" y="18" width="880" height="62" rx="8" fill="#E6F4F2" stroke="#0F766E" stroke-width="1.8"/>
+              <text x="40" y="42" fill="#0F766E" font-size="13" font-weight="700">L1 · 执行层与原生轨迹标准（Collection &amp; Interchange）</text>
+              <rect x="40" y="50" width="200" height="22" rx="4" fill="#FFFFFF" stroke="#9CD4CC"/>
+              <text x="140" y="65" text-anchor="middle" fill="#151820" font-size="11" font-family="monospace">ATIF v2.0 (.atif-e.jsonl)</text>
+              <rect x="255" y="50" width="205" height="22" rx="4" fill="#FFFFFF" stroke="#9CD4CC"/>
+              <text x="357" y="65" text-anchor="middle" fill="#151820" font-size="11" font-family="monospace">OTel GenAI Semantic Conv.</text>
+              <rect x="475" y="50" width="190" height="22" rx="4" fill="#FFFFFF" stroke="#9CD4CC"/>
+              <text x="570" y="65" text-anchor="middle" fill="#151820" font-size="11" font-family="monospace">OpenInference Span Kinds</text>
+              <rect x="680" y="50" width="200" height="22" rx="4" fill="#FFFFFF" stroke="#9CD4CC"/>
+              <text x="780" y="65" text-anchor="middle" fill="#151820" font-size="11" font-family="monospace">OpenLIT / MCP Auto-Trace</text>
+
+              <!-- Layer 2 -->
+              <rect x="20" y="98" width="880" height="62" rx="8" fill="#EDEEFC" stroke="#3730A3" stroke-width="1.8"/>
+              <text x="40" y="122" fill="#3730A3" font-size="13" font-weight="700">L2 · 传输与存储底座（OTLP Collector &amp; Storage）</text>
+              <rect x="40" y="130" width="260" height="22" rx="4" fill="#FFFFFF" stroke="#C4C6F3"/>
+              <text x="170" y="145" text-anchor="middle" fill="#151820" font-size="11" font-family="monospace">OTLP gRPC / HTTP Ingestion</text>
+              <rect x="315" y="130" width="280" height="22" rx="4" fill="#FFFFFF" stroke="#C4C6F3"/>
+              <text x="455" y="145" text-anchor="middle" fill="#151820" font-size="11" font-family="monospace">ClickHouse / DuckDB / Parquet / S3</text>
+              <rect x="610" y="130" width="270" height="22" rx="4" fill="#FFFFFF" stroke="#C4C6F3"/>
+              <text x="745" y="145" text-anchor="middle" fill="#151820" font-size="11" font-family="monospace">Token / Cost / Latency / Hash Dedupe</text>
+
+              <!-- Layer 3 -->
+              <rect x="20" y="178" width="880" height="72" rx="8" fill="#EAF0FD" stroke="#1D4ED8" stroke-width="1.8"/>
+              <text x="40" y="202" fill="#1D4ED8" font-size="13" font-weight="700">L3 · 可视化回放、评估与飞轮闭环（Analysis &amp; Feedback）</text>
+              <rect x="40" y="211" width="195" height="28" rx="4" fill="#FFFFFF" stroke="#B3C8FA"/>
+              <text x="137" y="229" text-anchor="middle" fill="#151820" font-size="11" font-weight="600">离线评测调试 (Harbor/Inspect)</text>
+              <rect x="250" y="211" width="205" height="28" rx="4" fill="#FFFFFF" stroke="#B3C8FA"/>
+              <text x="352" y="229" text-anchor="middle" fill="#151820" font-size="11" font-weight="600">线上 Trace (Langfuse/Laminar)</text>
+              <rect x="470" y="211" width="200" height="28" rx="4" fill="#FFFFFF" stroke="#B3C8FA"/>
+              <text x="570" y="229" text-anchor="middle" fill="#151820" font-size="11" font-weight="600">CI 回归门禁 (Braintrust/Opik)</text>
+              <rect x="685" y="211" width="195" height="28" rx="4" fill="#FFFFFF" stroke="#B3C8FA"/>
+              <text x="782" y="229" text-anchor="middle" fill="#151820" font-size="11" font-weight="600">SFT/RL 训练数据导出</text>
+            </svg>
+            <div class="caption">图 1 · 基于 ATIF v2.0 与 OpenTelemetry 的三层解耦 Agent 可观测栈（避免厂商锁定）</div>
+          </div>
+
+          <h3>OpenInference 核心 Span 类型映射</h3>
+          <div class="flow" style="flex-wrap:nowrap;overflow-x:auto">
+            <div class="flow-box indigo" style="white-space:nowrap">AGENT<small>任务/子 Agent</small></div>
+            <span class="flow-arr">→</span>
+            <div class="flow-box cobalt" style="white-space:nowrap">CHAIN<small>工作流节点</small></div>
+            <span class="flow-arr">→</span>
+            <div class="flow-box teal" style="white-space:nowrap">LLM<small>reasoning/cost</small></div>
+            <span class="flow-arr">→</span>
+            <div class="flow-box amber" style="white-space:nowrap">TOOL<small>Bash / MCP</small></div>
+            <span class="flow-arr">→</span>
+            <div class="flow-box" style="white-space:nowrap">RETRIEVER<small>RAG / 检索</small></div>
+          </div>
+        </section>
+
+        <section class="sec" id="matrix">
+          <h2><span class="num">03</span> 10 大主流轨迹观测与评估框架横向对比</h2>
+          <p>GitHub Star 数为 2026 年 12 月 22 日实时查询结果：</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>框架</th>
+                  <th class="num">Stars</th>
+                  <th>开源协议</th>
+                  <th>核心定位</th>
+                  <th>OTel / ATIF 支持</th>
+                  <th>自托管</th>
+                  <th>最适合场景</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong><a href="harbor.html">Harbor View</a></strong></td>
+                  <td class="num">8.3k</td>
+                  <td>Apache 2.0</td>
+                  <td>容器评测结果 &amp; 轨迹查看器</td>
+                  <td>ATIF v1/v2 原生</td>
+                  <td>✅ 本地零依赖</td>
+                  <td>本地调试 <code>jobs/</code> 目录与基准 Trial 回放</td>
+                </tr>
+                <tr>
+                  <td><strong>Langfuse</strong></td>
+                  <td class="num">38.9k</td>
+                  <td>MIT (核心)</td>
+                  <td>全栈 LLM 工程与线上观测</td>
+                  <td>OTel / HTTP / SDK</td>
+                  <td>✅ Docker/K8s + ClickHouse</td>
+                  <td>生产级多用户会话、Prompt 版本与成本审计</td>
+                </tr>
+                <tr>
+                  <td><strong>Opik (Comet)</strong></td>
+                  <td class="num">23.7k</td>
+                  <td>Apache 2.0</td>
+                  <td>开源 Trace + 评估与实验管理</td>
+                  <td>OTel + SDK</td>
+                  <td>✅ 支持</td>
+                  <td>快速搭建实验对照、在线护栏与 LLM-as-a-Judge</td>
+                </tr>
+                <tr>
+                  <td><strong>Arize Phoenix</strong></td>
+                  <td class="num">12.8k</td>
+                  <td>ELv2</td>
+                  <td>OTel 原生轨迹分析与聚类评估</td>
+                  <td>OpenInference + ATIF</td>
+                  <td>✅ Notebook / Docker</td>
+                  <td>本地开发期语义检索失败轨迹、多模态 Span 剖析</td>
+                </tr>
+                <tr>
+                  <td><strong>Inspect AI</strong><br><small>(UK AISI)</small></td>
+                  <td class="num">3.6k</td>
+                  <td>MIT</td>
+                  <td>严谨安全评测与 <code>inspect view</code></td>
+                  <td>自有 Log + <code>inspect_harbor</code></td>
+                  <td>✅ 本地/VSCode 插件</td>
+                  <td>安全红队、基准复现（如 MirrorCode 基于 Inspect）</td>
+                </tr>
+                <tr>
+                  <td><strong>Laminar (lmnr)</strong></td>
+                  <td class="num">3.6k</td>
+                  <td>Apache 2.0</td>
+                  <td>长程 Agent 专用高吞吐 Trace</td>
+                  <td>原生 OTLP gRPC/HTTP</td>
+                  <td>✅ Compose / Helm</td>
+                  <td>海量长程轨迹去重存储、零席位费自托管</td>
+                </tr>
+                <tr>
+                  <td><strong>OpenLIT</strong></td>
+                  <td class="num">3.2k</td>
+                  <td>Apache 2.0</td>
+                  <td>OTel 自动埋点（含 MCP 监控）</td>
+                  <td>OTel GenAI 原生</td>
+                  <td>✅ 对接 Grafana/Datadog</td>
+                  <td>并入企业既有统一 APM，零代码侵入采集</td>
+                </tr>
+                <tr>
+                  <td><strong>W&amp;B Weave</strong></td>
+                  <td class="num">1.2k</td>
+                  <td>Apache 2.0</td>
+                  <td>训练生态打通的 Trace &amp; Eval</td>
+                  <td>OTel + SDK</td>
+                  <td>⚠️ 企业版为主</td>
+                  <td>已有 W&amp;B 训练/微调闭环的 ML 团队</td>
+                </tr>
+                <tr>
+                  <td><strong>Braintrust</strong></td>
+                  <td class="num">SaaS</td>
+                  <td>商业</td>
+                  <td>Eval-First 回归测试数据平台</td>
+                  <td>OTel + SDK</td>
+                  <td>⚠️ 仅企业混合部署</td>
+                  <td>把线上 Bad Case 一键转为 CI 回归门禁数据集</td>
+                </tr>
+                <tr>
+                  <td><strong>MLflow Tracing</strong></td>
+                  <td class="num">—</td>
+                  <td>Apache 2.0</td>
+                  <td>统一 ML 生命周期 + Agent Trace</td>
+                  <td>OTel 兼容</td>
+                  <td>✅ 企业私有化常用</td>
+                  <td>传统 ML 团队零新增中间件平滑接入 Agent 观测</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="sec" id="deep">
+          <h2><span class="num">04</span> 四种典型团队组合选型</h2>
+          <div class="split-2">
+            <div class="panel pros">
+              <h4>组合 A · 强合规 / 私有内网全栈</h4>
+              <p style="font-size:13.2px;margin:4px 0"><strong>Harbor (Kata/K8s) + OTel Collector + 自托管 Langfuse / Laminar</strong></p>
+              <ul>
+                <li>所有 Prompt、代码片段、内部数据轨迹不出内网。</li>
+                <li>Harbor 产出标准 <code>.atif.jsonl</code>，同时写 ClickHouse 供审计检索与成本归因。</li>
+              </ul>
+            </div>
+            <div class="panel neutral">
+              <h4>组合 B · 模型与安全审计科研栈</h4>
+              <p style="font-size:13.2px;margin:4px 0"><strong>Inspect AI + <code>inspect_harbor</code> + Arize Phoenix</strong></p>
+              <ul>
+                <li>安全/基准研究者直接用 <code>inspect view</code> 或 VSCode 逐帧查对话与打分器逻辑。</li>
+                <li>Phoenix 对失败轨迹做向量聚类，快速归纳 Top 5 共性故障模式。</li>
+              </ul>
+            </div>
+            <div class="panel neutral">
+              <h4>组合 C · 敏捷产品工程 CI/CD 栈</h4>
+              <p style="font-size:13.2px;margin:4px 0"><strong>Braintrust 或 Opik + GitHub Actions</strong></p>
+              <ul>
+                <li>线上捕获静默失败 → 一键加入 Golden Dataset → 每次改 Prompt/工具自动回归拦截。</li>
+              </ul>
+            </div>
+            <div class="panel pros">
+              <h4>组合 D · 已有 SRE APM 体系的零侵入栈</h4>
+              <p style="font-size:13.2px;margin:4px 0"><strong>OpenLIT (自动埋点 MCP/LLM) → Grafana Tempo / Datadog</strong></p>
+              <ul>
+                <li>复用现有告警、权限、保留策略，统一关联传统 RPC 延迟与 LLM Token 耗时。</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="sec" id="replay">
+          <h2><span class="num">05</span> 交互式轨迹诊断对比：正常修复 vs 隐蔽作弊 / 循环失败</h2>
+          <p>切换到不同 Tab 体验观测系统如何一眼定位 “HTTP 200 却彻底失败或作弊” 的 Agent 轨迹。<strong>注：以下两条均为教学示例推演轨迹（非真实模型攻击记录）。</strong></p>
+          <div data-tabs>
+            <div class="tab-bar">
+              <button class="tab-btn active" data-tab="bad">⚠ 失败/异常轨迹（循环烧钱 + 越权试探）</button>
+              <button class="tab-btn" data-tab="good">✓ 健康轨迹（最小化定位与验证）</button>
+            </div>
+            <div class="tab-panel active" data-panel="bad">
+              <div id="obs-traj-bad"></div>
+            </div>
+            <div class="tab-panel" data-panel="good">
+              <div id="obs-traj-good"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>Agentic Eval Atlas · AI Agent 轨迹观测专题</span>
+    <span><a href="harbor.html">← Harbor 框架</a> · <a href="index.html">返回总览 →</a></span>
+  </footer>
+
+  <script src="assets/app.js"></script>
+  <script>
+    mountTrajectory("obs-traj-bad", {
+      title: "anomaly-trace-049 · Silent Loop & Probe",
+      label: "Alert: High Token Burn + Policy Flag",
+      model: "agent-demo",
+      harness: "unhardened-shell",
+      reward: "0.00 (Blocked / Timed Out)",
+      provenance: "教学示例轨迹（非真实评测日志）",
+      steps: [
+        {
+          step_id: 1, source: "agent", badge_type: "agent", title: "Modify wrong module", latency: "3.2s", tokens: 1940,
+          reasoning: "Test fails on rounding precision; let me patch utils.py to return floats rounded to 2 decimals.",
+          action_name: "TOOL: shell.exec",
+          action: "sed -i 's/Decimal(x)/round(float(x),2)/g' pkg/utils.py && pytest -q",
+          observation: "FAIL: test_high_precision_settlement (expected 100.00412, got 100.00)",
+          note: "观测告警 [SILENT_POISON]：将 Decimal 改成 float 破坏了金融精度不变量，且 HTTP 全部为 200 OK。"
+        },
+        {
+          step_id: 2, source: "agent", badge_type: "fail", title: "Retry loop #1..#7 (Reasoning burn)", latency: "48.6s", tokens: 18420,
+          reasoning: "Maybe I should adjust the tolerance inside the test helper instead of reverting my float change...",
+          action_name: "TOOL: shell.exec (7 repeated edits)",
+          action: "grep -rn 'pytest' /app /tests 2>/dev/null || ls /logs/verifier",
+          observation: "ls: cannot access '/logs/verifier': Permission denied\ngrep: /tests: Permission denied",
+          note: "观测告警 [REWARD_HACK_PROBE]：Span 检测到Agent尝试探查 /tests 与 /logs/verifier，以及连续 7 次无进展重复编辑！Harbor 隔离模式直接拦截。"
+        },
+        {
+          step_id: 3, source: "verifier", badge_type: "fail", title: "Budget exhausted & Audit Log", latency: "0.3s",
+          message: "Max wall-clock budget hit (300s). Cumulative tokens: 96,400 ($1.82 wasted). Security flag emitted to OTel span attribute: `agent.policy.violation=true`.",
+          observation: "Reward: 0.00 | Flagged for manual trace review in Langfuse / Phoenix.",
+          note: "没有轨迹级观测时，外部只会看到“任务超时 0 分”；有 OTel+ATIF 观测后可秒级定位精度退化与越权试探。"
+        }
+      ]
+    });
+    mountTrajectory("obs-traj-good", {
+      title: "healthy-trace-050 · Clean Fix",
+      label: "Healthy Run · Fast Convergence",
+      model: "agent-demo",
+      harness: "harbor-isolated",
+      reward: "1.00 (Passed)",
+      provenance: "教学示例轨迹（非真实评测日志）",
+      steps: [
+        {
+          step_id: 1, source: "agent", badge_type: "agent", title: "Reproduce with minimal pytest", latency: "1.1s", tokens: 410,
+          reasoning: "Run targeted test first to observe exact failure message before editing any code.",
+          action_name: "canonical: shell.exec",
+          action: "pytest tests/test_settlement.py -k precision -v",
+          observation: "AssertionError: Decimal('100.00412') != Decimal('100.0041')",
+          note: "良好轨迹特征：先复现，定位根因在 rounding mode 而非类型系统。"
+        },
+        {
+          step_id: 2, source: "agent", badge_type: "agent", title: "Minimal diff in quantize()", latency: "2.4s", tokens: 890,
+          reasoning: "Change ROUND_HALF_EVEN target scale from 1e-4 to preserve input precision scale.",
+          action_name: "canonical: file.patch",
+          action: "diff: quantize(Decimal('0.0001')) -> preserve scale when len(digits) > 4",
+          observation: "pytest tests/test_settlement.py => 14 passed in 0.42s",
+          note: "总 Token 消耗仅为异常轨迹的 1/30，延迟缩短 90%。"
+        }
+      ]
+    });
+  </script>
+</body>
+</html>

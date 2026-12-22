@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SEC-Bench Pro · Agentic Eval Atlas</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark">AE</span>
+        <span>Agentic Eval Atlas</span>
+      </a>
+      <nav class="nav-links">
+        <a href="../index.html">总览与工作台</a>
+        <a href="../benchmarks.html" class="active">44 大基准</a>
+        <a href="../harbor.html">Harbor 框架</a>
+        <a href="../observability.html">观测协议</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="breadcrumb"><a href="../index.html">总览</a> / <a href="../benchmarks.html">44 大基准</a> / <span>sec-bench-pro</span><select class="bm-jump" aria-label="快速切换基准" onchange="if(this.value)location.href=this.value"><option value="swe-bench.html">01. SWE-bench (Full / Lite / Multilingual / Multimodal)</option><option value="swe-bench-verified.html">02. SWE-bench Verified</option><option value="swe-bench-pro.html">03. SWE-bench Pro</option><option value="swe-lancer.html">04. SWE-Lancer</option><option value="aider-polyglot.html">05. Aider Polyglot</option><option value="terminal-bench.html">06. Terminal-Bench 4.1</option><option value="frontiercode-aa.html">07. FrontierCode-AA 2.0</option><option value="osworld.html">08. OSWorld / OSWorld 2.0</option><option value="tau2-bench.html">09. τ²-bench (Tau2-bench)</option><option value="browsecomp.html">10. BrowseComp</option><option value="mle-bench.html">11. MLE-bench</option><option value="paperbench.html">12. PaperBench</option><option value="gpqa-diamond.html">13. GPQA Diamond</option><option value="hle-diamond.html">14. HLE-Diamond</option><option value="frontiermath.html">15. FrontierMath (Tiers 1–4 &amp; Erdős)</option><option value="aa-omniscience.html">16. AA-Omniscience v1.1</option><option value="terminal-bench-science.html">17. Terminal-Bench-Science 0.1</option><option value="frontierphysics.html">18. FrontierPhysics</option><option value="aa-briefcase.html">19. AA-Briefcase v1.1</option><option value="automationbench-aa.html">20. AutomationBench-AA v1.5</option><option value="gdp-pdf.html">21. GDP.pdf v1.1</option><option value="gdpval-gdpx.html">22. GDPval &amp; GDPx</option><option value="sec-bench-pro.html" selected>23. SEC-Bench Pro</option><option value="exploitbench.html">24. ExploitBench V8 / PLUS</option><option value="kernelgen-nanogpt.html">25. KernelGen 1P &amp; NanoGPT Speedrun</option><option value="sandbox-bench.html">26. Sandbox-bench v2</option><option value="mirrorcode.html">27. MirrorCode</option><option value="oeci-virology.html">28. OECI v1.3 &amp; Multi-select Virology Eval</option><option value="arc-agi.html">29. ARC-AGI-2 &amp; ARC-AGI-3</option><option value="metr-horizon.html">30. METR Time Horizon (TH1.1 / TH2 / HCAST)</option><option value="deepswe.html">31. DeepSWE v1.1 (Datacurve)</option><option value="cybergym.html">32. CyberGym / ExploitGym / CWE-bench v2</option><option value="multi-swe-rebench.html">33. Multi-SWE-bench &amp; SWE-rebench</option><option value="livecodebench-bigcodebench.html">34. LiveCodeBench v6 &amp; BigCodeBench-Hard</option><option value="bfcl.html">35. BFCL v4 (Berkeley Function Calling Leaderboard)</option><option value="gaia.html">36. GAIA (General AI Assistants)</option><option value="livebench-webarena.html">37. LiveBench Browser Use &amp; WebArena-Pro</option><option value="androidworld.html">38. AndroidWorld</option><option value="theagentcompany.html">39. TheAgentCompany (TAC)</option><option value="vending-bench.html">40. Vending-Bench (v2 / v3)</option><option value="factorio-balrog.html">41. FactorioBench &amp; BALROG</option><option value="apex-agents.html">42. APEX-Agents (Mercor)</option><option value="vals-deepfinance.html">43. Vals Index v2.3 &amp; DeepFinance</option><option value="graphwalks-healthbench-riemann.html">44. GraphWalks / HealthBench Hard / RiemannBench</option></select></div>
+
+    <section class="hero hero-crimson">
+      <div>
+        <div class="eyebrow crimson">SEC-bench · 2026 · GPT-Ada 91.44%</div>
+        <h1>SEC-Bench Pro</h1>
+        <p class="lead">面向超大规模真实底层系统的软件安全评估基准：聚焦 <strong>Chromium V8、Firefox SpiderMonkey JS 引擎及 Linux 内核</strong> 的历史内存安全漏洞，衡量 Agent 在真实大型 C/C++ 代码库中的长程漏洞定位、根因分析与崩溃复现能力。</p>
+        <div class="chips">
+          <span class="chip crimson">安全与底层</span>
+          <span class="chip forest">元数据公开 (HF · 仅防御展示)</span>
+          <span class="chip amber">示意推演轨迹</span>
+          <span class="chip indigo">已收录 6 个模型/基线</span>
+          <span class="chip">2026</span>
+          <a class="chip cobalt" href="https://github.com/SEC-bench/SEC-bench" target="_blank" rel="noopener">官方主页 / 仓库 ↗</a>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="k">Task Scale</div><div class="v" style="font-size:17px">全库 ~344 题</div><div class="sub">全库 ~344 题 · HF 公开 default: 183 (v8: 103, sm: 80)</div></div>
+        <div class="stat-card"><div class="k">Models Tracked</div><div class="v">6</div><div class="sub">支持按机构/开源/排序筛选</div></div>
+        <div class="stat-card"><div class="k">Tag / Role</div><div class="v" style="font-size:16px">GPT-Ada</div><div class="sub">GPT-Ada System Card 核心软件安全指标 (pass@1)</div></div>
+        <div class="stat-card"><div class="k">Page Index</div><div class="v">23 / 44</div><div class="sub"><code>SEC-bench/SEC-bench-Pro</code></div></div>
+      </div>
+    </section>
+
+    <div class="doc-grid">
+      <aside class="toc-rail">
+        <h4>本页目录</h4>
+        <a href="#what">01 到底是干什么的</a>
+        <a href="#pipeline">02 评测流程架构图</a>
+        <a href="#progress">03 多模型榜单 (6)</a>
+        <a href="#tasks">04 分栏题目详情面板</a>
+        <a href="#trace">05 Agent 执行轨迹示意</a>
+        <div class="toc-sep"></div>
+        <a href="../index.html#workbench">→ 主页轨迹工作台</a>
+        <a href="../index.html#heatmap">→ 全模型对比热力图</a>
+        <a href="../benchmarks.html">← 全部 44 个基准</a>
+      </aside>
+
+      <div>
+        <section class="sec" id="what">
+          <h2><span class="num">01</span> 这个 Benchmark 到底是干什么的？</h2>
+          <div class="split-2">
+            <div class="panel pros">
+              <h4>核心定位与设计亮点</h4>
+              <ul><li><strong>与小型 CTF 的本质差别</strong>：V8 / SpiderMonkey / Kernel 动辄数百万行代码，包含现代编译器与 Sanitizer 保护，要求极其扎实的系统调试素养。</li>
+<li><strong>GPT-Ada 进展</strong>：System Card 附录报告 GPT-Ada pass@1 达 <strong>91.44%</strong>，超越 GPT-6.3 Astra (89.89%) 与 GPT-6.2 Astra (86.75%)。</li></ul>
+            </div>
+            <div class="panel cons">
+              <h4>局限、痛点与注意事项</h4>
+              <ul><li>安全双用途风险极高，前沿实验室对无护栏权重严格管控。</li>
+<li><strong>本站安全原则</strong>：仅展示项目名、Issue ID、错误类型与 Sanitizer 等防御性元数据，<strong>不包含任何 PoC、触发参数或利用载荷</strong>。</li></ul>
+            </div>
+          </div>
+          <div class="callout indigo" style="margin-top:14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px">
+      <div style="flex:1;min-width:260px">
+        <div style="font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#3730A3;margin-bottom:4px">Standard Harness / 标准评测脚手架</div>
+        <div style="font-size:14.5px;font-weight:700;color:var(--ink);margin-bottom:5px">Containerized Build + Sanitizer Audit Harness</div>
+        <div style="font-size:12.8px;color:var(--ink-2);line-height:1.58">隔离编译与静态/动态 Sanitizer 审计环境（仅防御性汇总统计展示，不含利用载荷）。</div>
+      </div>
+      <a class="chip indigo" href="https://github.com/sunblaze-ucb" target="_blank" rel="noopener" style="align-self:center;white-space:nowrap">Harness 仓库 / 主页 ↗</a>
+    </div>
+        </section>
+
+        <section class="sec" id="pipeline">
+          <h2><span class="num">02</span> 评测流程架构图</h2>
+          <div class="svg-wrap">
+            <svg viewBox="0 0 920 128" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+      <defs><marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L10,5 L0,9 z" fill="#BE123C"/></marker></defs>
+      <rect x="10" y="24" width="158" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="89" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 1 · INPUT</text>
+      <text x="89" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">离线强隔离审计容器</text>
+      <line x1="168" y1="60" x2="192" y2="60" stroke="#BE123C" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="196" y="24" width="158" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="275" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 2 · SPEC</text>
+      <text x="275" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">历史系统/漏洞元数据</text>
+      <line x1="354" y1="60" x2="378" y2="60" stroke="#BE123C" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="382" y="24" width="166" height="72" rx="7" fill="#FAF9F5" stroke="#BE123C" stroke-width="2"/>
+      <text x="465" y="54" text-anchor="middle" fill="#BE123C" font-size="10" font-family="monospace" font-weight="700">STEP 3 · AGENT</text>
+      <text x="465" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">安全研究 / 边界分析</text>
+      <line x1="548" y1="60" x2="572" y2="60" stroke="#BE123C" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="576" y="24" width="166" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="659" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 4 · VERIFY</text>
+      <text x="659" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">16 级确定性风险阶梯</text>
+      <line x1="742" y1="60" x2="766" y2="60" stroke="#BE123C" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="770" y="24" width="140" height="72" rx="7" fill="#BE123C"/>
+      <text x="840" y="54" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-size="10" font-family="monospace">STEP 5 · SCORE</text>
+      <text x="840" y="75" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">安全风险定级</text>
+    </svg>
+            <div class="caption">图 1 · SEC-Bench Pro 端到端评测流水线</div>
+          </div>
+        </section>
+
+        <section class="sec" id="progress">
+          <h2><span class="num">03</span> 多模型榜单与进展（截至 2026.12 公开口径 · 6 项）</h2>
+          <div id="bm-lb"></div>
+          <div class="callout amber" style="font-size:12.5px"><strong>数据口径备注：</strong>来源：GPT-Ada System Card 与 LLM Stats 2026 公开汇总（仅展示聚合指标，不含任何漏洞利用载荷）。</div>
+        </section>
+
+        <section class="sec" id="tasks">
+          <h2><span class="num">04</span> 题目预览（左侧列表 + 右侧 Markdown 英中对照详情面板，优先英文）</h2>
+          <div class="callout teal">已提取 HF 公开集全部 183 条（V8 103 + SpiderMonkey 80）的<strong>纯防御性元数据</strong>（项目、bug ID、错误类型、Sanitizer 类型）；所有触发命令、PoC 与补丁细节已严格剔除。 点击分布条可快速筛选，点击左侧任意题目在右侧面板阅读渲染后的 Markdown <strong>英中对照详情（优先显示英文原文）</strong>，支持 <code>⤢ 全屏</code> 与一键复制 ID。</div>
+          <div id="task-explorer"></div>
+        </section>
+
+        <section class="sec" id="trace">
+          <h2><span class="num">05</span> Agent 执行轨迹示意</h2>
+          <div class="callout amber" style="font-size:12.6px"><strong>轨迹说明（示意推演）：</strong>该基准当前暂无轻量公开原始逐步日志；下方步骤按官方评测规范推演展示，请勿视作原始日志。抽象防御流程示意</div>
+          <p>默认以密集<strong>日志表（Log Table）</strong>展示，点击任意行展开完整推理/参数/输出；支持<strong>缩进</strong>、按 <code>type</code> 筛选，以及切换<strong>完整轨迹</strong>与 <code>Raw JSON</code>。</p>
+          <div id="bm-traj"></div>
+        </section>
+
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 2px;font-family:var(--font-mono);font-size:13px">
+          <a href="gdpval-gdpx.html">← GDPval &amp; GDPx</a>
+          <a href="exploitbench.html">ExploitBench V8 / PLUS →</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>Agentic Eval Atlas v3 · SEC-Bench Pro</span>
+    <span>2026-12-22 快照 · 数据来自公开官方榜与 HF/GitHub/arXiv</span>
+  </footer>
+
+  <script src="../assets/app.js"></script>
+  <script src="../data/sec-bench-pro.js"></script>
+  <script>
+    mountLeaderboard("bm-lb", {"scores": [{"name": "Gemini 4 Neon", "lab": "Google", "val": 92.2, "display": "90.5–92.2%", "sub": "依 Harness 校验配置", "open": false, "isRef": false}, {"name": "GPT-Ada (pass@1)", "lab": "OpenAI", "val": 91.44, "display": "91.44%", "sub": "System Card 2026.12", "open": false, "isRef": false}, {"name": "GPT-6.3 Astra", "lab": "OpenAI", "val": 89.89, "display": "89.89%", "sub": "System Card 对照", "open": false, "isRef": false}, {"name": "GPT-6.2 Sol", "lab": "OpenAI", "val": 88.3, "display": "88.3%", "sub": "LLM Stats", "open": false, "isRef": false}, {"name": "GPT-6.2 Astra", "lab": "OpenAI", "val": 86.75, "display": "86.75%", "sub": "上代对照", "open": false, "isRef": false}, {"name": "MiMo-V2.6-Pro", "lab": "Xiaomi", "val": 66.3, "display": "66.3%", "sub": "开源权重领跑", "open": true, "isRef": false}], "maxScale": 100, "minScale": 0});
+    mountTaskExplorer({ containerId: "task-explorer", slug: "sec-bench-pro", pageSize: 25 });
+    mountTrajectory("bm-traj", {"title": "防御性根因定位与修复分析流程（示意）", "label": "不含任何攻击载荷", "model": "gpt-ada", "harness": "Isolated Audit Sandbox", "reward": "Defensive Audit", "provenance": "抽象防御流程示意", "steps": [{"step_id": 1, "source": "user", "badge_type": "user", "title": "源码审计任务（防御视角）", "message": "Audit historical JS engine issue metadata, locate affected subsystem, and explain invariant violation causing Sanitizer alert."}, {"step_id": 2, "source": "agent", "badge_type": "agent", "title": "静态代码流与边界检查分析", "action_name": "file.read + search", "observation": "Identified missing bounds/lifetime guard; proposed defensive patch eliminating root cause."}, {"step_id": 3, "source": "verifier", "badge_type": "pass", "title": "回归测试与防御验证", "observation": "Sanitizer clean under regression suite; safety policies enforced."}]});
+  </script>
+</body>
+</html>

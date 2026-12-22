@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>τ²-bench (Tau2-bench) · Agentic Eval Atlas</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark">AE</span>
+        <span>Agentic Eval Atlas</span>
+      </a>
+      <nav class="nav-links">
+        <a href="../index.html">总览与工作台</a>
+        <a href="../benchmarks.html" class="active">44 大基准</a>
+        <a href="../harbor.html">Harbor 框架</a>
+        <a href="../observability.html">观测协议</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="breadcrumb"><a href="../index.html">总览</a> / <a href="../benchmarks.html">44 大基准</a> / <span>tau2-bench</span><select class="bm-jump" aria-label="快速切换基准" onchange="if(this.value)location.href=this.value"><option value="swe-bench.html">01. SWE-bench (Full / Lite / Multilingual / Multimodal)</option><option value="swe-bench-verified.html">02. SWE-bench Verified</option><option value="swe-bench-pro.html">03. SWE-bench Pro</option><option value="swe-lancer.html">04. SWE-Lancer</option><option value="aider-polyglot.html">05. Aider Polyglot</option><option value="terminal-bench.html">06. Terminal-Bench 4.1</option><option value="frontiercode-aa.html">07. FrontierCode-AA 2.0</option><option value="osworld.html">08. OSWorld / OSWorld 2.0</option><option value="tau2-bench.html" selected>09. τ²-bench (Tau2-bench)</option><option value="browsecomp.html">10. BrowseComp</option><option value="mle-bench.html">11. MLE-bench</option><option value="paperbench.html">12. PaperBench</option><option value="gpqa-diamond.html">13. GPQA Diamond</option><option value="hle-diamond.html">14. HLE-Diamond</option><option value="frontiermath.html">15. FrontierMath (Tiers 1–4 &amp; Erdős)</option><option value="aa-omniscience.html">16. AA-Omniscience v1.1</option><option value="terminal-bench-science.html">17. Terminal-Bench-Science 0.1</option><option value="frontierphysics.html">18. FrontierPhysics</option><option value="aa-briefcase.html">19. AA-Briefcase v1.1</option><option value="automationbench-aa.html">20. AutomationBench-AA v1.5</option><option value="gdp-pdf.html">21. GDP.pdf v1.1</option><option value="gdpval-gdpx.html">22. GDPval &amp; GDPx</option><option value="sec-bench-pro.html">23. SEC-Bench Pro</option><option value="exploitbench.html">24. ExploitBench V8 / PLUS</option><option value="kernelgen-nanogpt.html">25. KernelGen 1P &amp; NanoGPT Speedrun</option><option value="sandbox-bench.html">26. Sandbox-bench v2</option><option value="mirrorcode.html">27. MirrorCode</option><option value="oeci-virology.html">28. OECI v1.3 &amp; Multi-select Virology Eval</option><option value="arc-agi.html">29. ARC-AGI-2 &amp; ARC-AGI-3</option><option value="metr-horizon.html">30. METR Time Horizon (TH1.1 / TH2 / HCAST)</option><option value="deepswe.html">31. DeepSWE v1.1 (Datacurve)</option><option value="cybergym.html">32. CyberGym / ExploitGym / CWE-bench v2</option><option value="multi-swe-rebench.html">33. Multi-SWE-bench &amp; SWE-rebench</option><option value="livecodebench-bigcodebench.html">34. LiveCodeBench v6 &amp; BigCodeBench-Hard</option><option value="bfcl.html">35. BFCL v4 (Berkeley Function Calling Leaderboard)</option><option value="gaia.html">36. GAIA (General AI Assistants)</option><option value="livebench-webarena.html">37. LiveBench Browser Use &amp; WebArena-Pro</option><option value="androidworld.html">38. AndroidWorld</option><option value="theagentcompany.html">39. TheAgentCompany (TAC)</option><option value="vending-bench.html">40. Vending-Bench (v2 / v3)</option><option value="factorio-balrog.html">41. FactorioBench &amp; BALROG</option><option value="apex-agents.html">42. APEX-Agents (Mercor)</option><option value="vals-deepfinance.html">43. Vals Index v2.3 &amp; DeepFinance</option><option value="graphwalks-healthbench-riemann.html">44. GraphWalks / HealthBench Hard / RiemannBench</option></select></div>
+
+    <section class="hero hero-indigo">
+      <div>
+        <div class="eyebrow indigo">Sierra Research · 2025 · 双控对话与工具可靠性</div>
+        <h1>τ²-bench (Tau2-bench)</h1>
+        <p class="lead">相比 τ-bench 1.0，<strong>τ²-bench</strong> 升级为<strong>双控（Dual-Control）环境</strong>：不只是客服 Agent 调用后台工具，连“模拟用户”也可以在电信/银行等场景中操作自己的设备工具。核心指标 <strong><code>pass^k</code></strong> 直击生产部署最痛的“重试一致性鸿沟”。</p>
+        <div class="chips">
+          <span class="chip indigo">通用智能体</span>
+          <span class="chip forest">完全公开 (GitHub)</span>
+          <span class="chip forest">真实公开轨迹</span>
+          <span class="chip indigo">已收录 7 个模型/基线</span>
+          <span class="chip">2025</span>
+          <a class="chip cobalt" href="https://github.com/sierra-research/tau2-bench" target="_blank" rel="noopener">官方主页 / 仓库 ↗</a>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="k">Task Scale</div><div class="v" style="font-size:17px">Airline 50</div><div class="sub">Airline 50 · Retail 114 · Bank 97 · Intake 200 · Mock 10 · Telecom 2,285</div></div>
+        <div class="stat-card"><div class="k">Models Tracked</div><div class="v">7</div><div class="sub">支持按机构/开源/排序筛选</div></div>
+        <div class="stat-card"><div class="k">Tag / Role</div><div class="v" style="font-size:16px">真实轨迹</div><div class="sub">多轮工具调用与 pass^k 一致性标准</div></div>
+        <div class="stat-card"><div class="k">Page Index</div><div class="v">09 / 44</div><div class="sub"><code>sierra-research/tau2-bench</code></div></div>
+      </div>
+    </section>
+
+    <div class="doc-grid">
+      <aside class="toc-rail">
+        <h4>本页目录</h4>
+        <a href="#what">01 到底是干什么的</a>
+        <a href="#pipeline">02 评测流程架构图</a>
+        <a href="#progress">03 多模型榜单 (7)</a>
+        <a href="#tasks">04 分栏题目详情面板</a>
+        <a href="#trace">05 真实公开 Agent 执行轨迹</a>
+        <div class="toc-sep"></div>
+        <a href="../index.html#workbench">→ 主页轨迹工作台</a>
+        <a href="../index.html#heatmap">→ 全模型对比热力图</a>
+        <a href="../benchmarks.html">← 全部 44 个基准</a>
+      </aside>
+
+      <div>
+        <section class="sec" id="what">
+          <h2><span class="num">01</span> 这个 Benchmark 到底是干什么的？</h2>
+          <div class="split-2">
+            <div class="panel pros">
+              <h4>核心定位与设计亮点</h4>
+              <ul><li><strong>什么是 <code>pass^k</code> 鸿沟</strong>：单次成功 <code>pass^1</code> 达到 85% 的 Agent，在连续 8 次独立对话里每次都零失误守住业务规则（<code>pass^8</code>）的概率可能骤降到 25% 以下！</li>
+<li><strong>强策略约束</strong>：每个领域配有一份严密的 <code>policy.md</code>（退改签规则、身份校验、银行知识库），必须先核验身份再做数据库写操作。</li></ul>
+            </div>
+            <div class="panel cons">
+              <h4>局限、痛点与注意事项</h4>
+              <ul><li>用户模拟器本身也由 LLM 驱动，存在模拟用户表达偏离或提前泄露信息的噪声。</li>
+<li>Telecom 域为组合生成的 2,285 个任务，本页展示前 60 条代表题及全部其他核心域全量任务。</li></ul>
+            </div>
+          </div>
+          <div class="callout indigo" style="margin-top:14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px">
+      <div style="flex:1;min-width:260px">
+        <div style="font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#3730A3;margin-bottom:4px">Standard Harness / 标准评测脚手架</div>
+        <div style="font-size:14.5px;font-weight:700;color:var(--ink);margin-bottom:5px">Sierra τ²-bench Dual-Control Harness</div>
+        <div style="font-size:12.8px;color:var(--ink-2);line-height:1.58">内置双控（Agent + User Simulator）状态机与确定性数据库哈希校验器，衡量多轮协作与 pass^k 一致性（典型用户模拟器为 GPT-4o / GPT-4.1）。</div>
+      </div>
+      <a class="chip indigo" href="https://github.com/sierra-research/tau2-bench" target="_blank" rel="noopener" style="align-self:center;white-space:nowrap">Harness 仓库 / 主页 ↗</a>
+    </div>
+        </section>
+
+        <section class="sec" id="pipeline">
+          <h2><span class="num">02</span> 评测流程架构图</h2>
+          <div class="svg-wrap">
+            <svg viewBox="0 0 920 128" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+      <defs><marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L10,5 L0,9 z" fill="#3730A3"/></marker></defs>
+      <rect x="10" y="24" width="158" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="89" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 1 · INPUT</text>
+      <text x="89" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">领域策略 Policy + DB</text>
+      <line x1="168" y1="60" x2="192" y2="60" stroke="#3730A3" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="196" y="24" width="158" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="275" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 2 · SPEC</text>
+      <text x="275" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">LLM 用户模拟器 / 搜索</text>
+      <line x1="354" y1="60" x2="378" y2="60" stroke="#3730A3" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="382" y="24" width="166" height="72" rx="7" fill="#FAF9F5" stroke="#3730A3" stroke-width="2"/>
+      <text x="465" y="54" text-anchor="middle" fill="#3730A3" font-size="10" font-family="monospace" font-weight="700">STEP 3 · AGENT</text>
+      <text x="465" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">多轮工具调用 + 护栏</text>
+      <line x1="548" y1="60" x2="572" y2="60" stroke="#3730A3" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="576" y="24" width="166" height="72" rx="7" fill="#FFFFFF" stroke="#C9C2B3" stroke-width="1.5"/>
+      <text x="659" y="54" text-anchor="middle" fill="#6C7484" font-size="10" font-family="monospace">STEP 4 · VERIFY</text>
+      <text x="659" y="75" text-anchor="middle" fill="#151820" font-size="12" font-weight="700">DB Hash / 答案核验</text>
+      <line x1="742" y1="60" x2="766" y2="60" stroke="#3730A3" stroke-width="2" marker-end="url(#pa)"/>
+      <rect x="770" y="24" width="140" height="72" rx="7" fill="#3730A3"/>
+      <text x="840" y="54" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-size="10" font-family="monospace">STEP 5 · SCORE</text>
+      <text x="840" y="75" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">pass^k 一致性</text>
+    </svg>
+            <div class="caption">图 1 · τ²-bench (Tau2-bench) 端到端评测流水线</div>
+          </div>
+        </section>
+
+        <section class="sec" id="progress">
+          <h2><span class="num">03</span> 多模型榜单与进展（截至 2026.12 公开口径 · 7 项）</h2>
+          <div id="bm-lb"></div>
+          <div class="callout amber" style="font-size:12.5px"><strong>数据口径备注：</strong>来源：Sierra Research τ²-bench 官方标准综合榜（Retail / Airline / Telecom pass^1，用户模拟器统一 gpt-5.2）。独立单域 Telecom 上部分配置已达 98–99%。</div>
+        </section>
+
+        <section class="sec" id="tasks">
+          <h2><span class="num">04</span> 题目预览（左侧列表 + 右侧 Markdown 英中对照详情面板，优先英文）</h2>
+          <div class="callout teal">已入库 531 条可浏览真实任务（Airline 50、Banking Knowledge 97、Intake 200、Mock 10、Retail 114 及 Telecom 2,285 题中的 60 条代表题）并附简体中文翻译。 点击分布条可快速筛选，点击左侧任意题目在右侧面板阅读渲染后的 Markdown <strong>英中对照详情（优先显示英文原文）</strong>，支持 <code>⤢ 全屏</code> 与一键复制 ID。</div>
+          <div id="task-explorer"></div>
+        </section>
+
+        <section class="sec" id="trace">
+          <h2><span class="num">05</span> 真实公开 Agent 执行轨迹</h2>
+          <div class="callout teal" style="font-size:12.6px"><strong>轨迹来源（真实公开记录）：</strong>真实公开 JSONL 首条轨迹：<a href="https://huggingface.co/datasets/AgentSuite/tau2-bench-trajectories/resolve/main/claude-4.5-sonnet-thinking-on-10k.jsonl" target="_blank" rel="noopener" style="text-decoration:underline;word-break:break-all">https://huggingface.co/datasets/AgentSuite/tau2-bench-trajectories/resolve/main/claude-4.5-sonnet-thinking-on-10k.jsonl</a> · 模型 <code>anthropic/claude-4.5-sonnet-thinking-on-10k</code> · Harness <code>tau2-bench (user_sim: openai/gpt-4o-20240806)</code> · 结果 <code>真实完整对话 (19 messages)</code></div>
+          <p>默认以密集<strong>日志表（Log Table）</strong>展示，点击任意行展开完整推理/参数/输出；支持<strong>缩进</strong>、按 <code>type</code> 筛选，以及切换<strong>完整轨迹</strong>与 <code>Raw JSON</code>。</p>
+          <div id="bm-traj"></div>
+        </section>
+
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 2px;font-family:var(--font-mono);font-size:13px">
+          <a href="osworld.html">← OSWorld / OSWorld 2.0</a>
+          <a href="browsecomp.html">BrowseComp →</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>Agentic Eval Atlas v3 · τ²-bench (Tau2-bench)</span>
+    <span>2026-12-22 快照 · 数据来自公开官方榜与 HF/GitHub/arXiv</span>
+  </footer>
+
+  <script src="../assets/app.js"></script>
+  <script src="../data/tau2-bench.js"></script>
+  <script>
+    mountLeaderboard("bm-lb", {"scores": [{"name": "Qwen3.5-397B-A17B", "lab": "Alibaba", "val": 87.9, "display": "87.9%", "sub": "标准综合榜 #1 (推理)", "open": true, "isRef": false}, {"name": "Claude Opus 4.5", "lab": "Anthropic", "val": 85.3, "display": "85.3%", "sub": "高推理档", "open": false, "isRef": false}, {"name": "GPT-5.2", "lab": "OpenAI", "val": 84.8, "display": "84.8%", "sub": "高推理档", "open": false, "isRef": false}, {"name": "Gemini 3 Flash", "lab": "Google", "val": 83.5, "display": "83.5%", "sub": "标准轨", "open": false, "isRef": false}, {"name": "Gemini 3 Pro", "lab": "Google", "val": 82.5, "display": "82.5%", "sub": "标准轨", "open": false, "isRef": false}, {"name": "GLM-5", "lab": "Zhipu", "val": 81.0, "display": "81.0%", "sub": "开源推理", "open": true, "isRef": false}, {"name": "Claude Sonnet 4.5", "lab": "Anthropic", "val": 76.4, "display": "76.4%", "sub": "标准轨", "open": false, "isRef": false}], "maxScale": 100, "minScale": 0});
+    mountTaskExplorer({ containerId: "task-explorer", slug: "tau2-bench", pageSize: 25 });
+    mountTrajectory("bm-traj", {"title": "τ²-Bench：telecom 真实双控多轮对话轨迹 (Claude 4.5 Sonnet)", "label": "真实公开轨迹 · HF AgentSuite/tau2-bench-trajectories", "model": "anthropic/claude-4.5-sonnet-thinking-on-10k", "harness": "tau2-bench (user_sim: openai/gpt-4o-20240806)", "reward": "真实完整对话 (19 messages)", "provenance": "真实公开 JSONL 首条轨迹：https://huggingface.co/datasets/AgentSuite/tau2-bench-trajectories/resolve/main/claude-4.5-sonnet-thinking-on-10k.jsonl", "steps": [{"step_id": 1, "source": "system", "badge_type": "system", "title": "Domain Policy (telecom)", "latency": "", "reasoning": "", "message": "<main_policy>\n# Telecom Agent Policy\n\nThe current time is 2025-02-25 12:08:00 EST.\n\nAs a telecom agent, you can help users with  **technical support**, **overdue bill payment**, **line suspension**, and **plan options**.\n\nYou should not provide any information, knowledge, or procedures not provided by the user or available tools, or give subjective recommendations or comments.\n\nYou should only make one tool call at a time, and if you make a tool call, you should not respond to the user simultaneously. If you respond to the user, you should not make a tool call at the same time.\n\nYou should deny user requests that are against this policy.\n\nYou should transfer the user to a human agent if and\n... [truncated]", "action_name": "", "action": "", "observation": "", "note": "τ²-Bench telecom 领域策略（用户模拟器：openai/gpt-4o-20240806）。"}, {"step_id": 2, "source": "agent", "badge_type": "agent", "title": "Agent Turn · reply", "latency": "", "reasoning": "", "message": "Hi! How can I help you today?", "action_name": "", "action": "", "observation": "", "note": "Claude 4.5 Sonnet (thinking-on-10k) 在 τ²-Bench 中的真实思考与工具调用。"}, {"step_id": 3, "source": "user", "badge_type": "user", "title": "User Simulator (openai/gpt-4o-20240806)", "latency": "", "reasoning": "", "message": "Hello! I'm having trouble with my mobile data. It either stops working or is very slow. I'm hoping you can help me fix it so I can get excellent internet speed on my phone.", "action_name": "", "action": "", "observation": "", "note": "模拟真实用户的多轮对话输入。"}, {"step_id": 4, "source": "agent", "badge_type": "agent", "title": "Agent Turn · reply", "latency": "", "reasoning": "", "message": "Hello! I'd be happy to help you troubleshoot your mobile data issues and work on improving your internet speed.\n\nBefore we begin, I need to identify your account. Could you please provide one of the following:\n- Your phone number\n- Your customer ID\n- Your full name and date of birth (YYYY-MM-DD format)\n\nOnce I verify your account, we can run diagnostics on your device and work through solutions to get your mobile data working at excellent speed.", "action_name": "", "action": "", "observation": "", "note": "Claude 4.5 Sonnet (thinking-on-10k) 在 τ²-Bench 中的真实思考与工具调用。"}, {"step_id": 5, "source": "user", "badge_type": "user", "title": "User Simulator (openai/gpt-4o-20240806)", "latency": "", "reasoning": "", "message": "Sure, my phone number is 555-123-2002.", "action_name": "", "action": "", "observation": "", "note": "模拟真实用户的多轮对话输入。"}, {"step_id": 6, "source": "agent", "badge_type": "agent", "title": "Agent Turn · get_customer_by_phone", "latency": "", "reasoning": "", "message": "", "action_name": "get_customer_by_phone", "action": "{\"phone_number\": \"555-123-2002\"}", "observation": "{\"customer_id\": \"C1001\", \"full_name\": \"John Smith\", \"date_of_birth\": \"1985-06-15\", \"email\": \"john.smith@example.com\", \"phone_number\": \"555-123-2002\", \"address\": {\"street\": \"123 Main St\", \"city\": \"Anytown\", \"state\": \"CA\", \"zip_code\": \"90210\"}, \"account_status\": \"Active\", \"payment_methods\": [{\"method_type\": \"Credit Card\", \"account_number_last_4\": \"1235\", \"expiration_date\": \"12/2026\"}], \"line_ids\": [\"L1001\", \"L1002\", \"L1003\"], \"bill_ids\": [\"B1001\", \"B1002\", \"B1003\"], \"created_at\": \"2025-01-15 10:30:00\", \"last_extension_date\": null, \"goodwill_credit_used_this_year\": 25.0}", "note": "Claude 4.5 Sonnet (thinking-on-10k) 在 τ²-Bench 中的真实思考与工具调用。"}, {"step_id": 7, "source": "agent", "badge_type": "agent", "title": "Agent Turn · reply", "latency": "", "reasoning": "", "message": "Thank you, John! I've found your account. I can see you have multiple lines associated with your account.\n\nTo help troubleshoot your mobile data issue, I need to run some diagnostics on the specific line you're having trouble with. Could you confirm which phone number you're experiencing the data issues on, so I can focus on the right line?\n\nIs it the line with phone number 555-123-2002 that's having the slow/intermittent mobile data?", "action_name": "", "action": "", "observation": "", "note": "Claude 4.5 Sonnet (thinking-on-10k) 在 τ²-Bench 中的真实思考与工具调用。"}, {"step_id": 8, "source": "user", "badge_type": "user", "title": "User Simulator (openai/gpt-4o-20240806)", "latency": "", "reasoning": "", "message": "Yes, it's the line with phone number 555-123-2002 that's having the slow and intermittent mobile data issues.", "action_name": "", "action": "", "observation": "", "note": "模拟真实用户的多轮对话输入。"}, {"step_id": 9, "source": "agent", "badge_type": "agent", "title": "Agent Turn · get_details_by_id", "latency": "", "reasoning": "", "message": "", "action_name": "get_details_by_id", "action": "{\"id\": \"L1001\"}", "observation": "{\"line_id\": \"L1001\", \"phone_number\": \"555-123-2001\", \"status\": \"Active\", \"plan_id\": \"P1001\", \"device_id\": \"D1001\", \"data_used_gb\": 3.2, \"data_refueling_gb\": 0.0, \"roaming_enabled\": false, \"contract_end_date\": \"2026-12-31\", \"last_plan_change_date\": \"2025-01-10\", \"last_sim_replacement_date\": null, \"suspension_start_date\": null}", "note": "Claude 4.5 Sonnet (thinking-on-10k) 在 τ²-Bench 中的真实思考与工具调用。"}, {"step_id": 10, "source": "agent", "badge_type": "agent", "title": "Agent Turn · get_details_by_id", "latency": "", "reasoning": "", "message": "", "action_name": "get_details_by_id", "action": "{\"id\": \"L1002\"}", "observation": "{\"line_id\": \"L1002\", \"phone_number\": \"555-123-2002\", \"status\": \"Active\", \"plan_id\": \"P1002\", \"device_id\": \"D1002\", \"data_used_gb\": 8.7, \"data_refueling_gb\": 0.0, \"roaming_enabled\": true, \"contract_end_date\": \"2026-12-31\", \"last_plan_change_date\": \"2024-12-15\", \"last_sim_replacement_date\": \"2025-01-20\", \"suspension_start_date\": null}", "note": "Claude 4.5 Sonnet (thinking-on-10k) 在 τ²-Bench 中的真实思考与工具调用。"}, {"step_id": 11, "source": "agent", "badge_type": "agent", "title": "Agent Turn · $DEVICE_ACTION", "latency": "", "reasoning": "", "message": "Perfect! I found your line (555-123-2002). The line status is Active, which is good. Now let me run some diagnostics on your device to identify what's causing the slow or intermittent mobile data.\n\nLet me start by running a speed test to see your current data performance:", "action_name": "$DEVICE_ACTION", "action": "{\"action\": \"run_speed_test\"}", "observation": "Error: Tool '$DEVICE_ACTION' not found.", "note": "Claude 4.5 Sonnet (thinking-on-10k) 在 τ²-Bench 中的真实思考与工具调用。"}, {"step_id": 12, "source": "agent", "badge_type": "agent", "title": "Agent Turn · get_data_usage", "latency": "", "reasoning": "", "message": "Let me check your data usage to see if you've reached your plan's data limit, which is a common cause of slow or stopped mobile data:", "action_name": "get_data_usage", "action": "{\"customer_id\": \"C1001\", \"line_id\": \"L1002\"}", "observation": "", "note": "Claude 4.5 Sonnet (thinking-on-10k) 在 τ²-Bench 中的真实思考与工具调用。"}], "workbench_href": "../index.html?run=tau2-bench#workbench"});
+  </script>
+</body>
+</html>
