@@ -29,3 +29,12 @@ git push -u origin main
 ## Updating Content
 
 All text, publications, projects, experience, and interests live in [`data.js`](./data.js) (bilingual `zh` / `en`).
+
+## 3D Backdrops
+
+- [`scene3d.js`](./scene3d.js): the engine (HDR rendering, bloom, grading, scene transitions, automatic quality).
+- [`worlds/`](./worlds): one file per scene, loaded when it is first opened.
+- Add `?debug` to the URL to log shader errors while editing a scene.
+- After changing a script or stylesheet, raise the `?v=` number in `index.html` so returning visitors get the new files.
+
+Image sources: Shanghai Bund and Ninomaru Teien panoramas from [Poly Haven](https://polyhaven.com) (CC0); Earth surface and city lights from NASA Blue Marble and Black Marble.

@@ -149,18 +149,20 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   height: 100%;
   z-index: 0;
   pointer-events: none;
-  background: radial-gradient(64% 58% at 50% 44%, #293932 0%, #1f2d27 58%, #16211d 100%);
+  opacity: 0;
+  transition: opacity 0.9s ease;
 }
 
-[data-scene="gta6"] #scene-canvas,
-[data-scene="tokyo"] #scene-canvas,
-[data-scene="orbit"] #scene-canvas {
-  background: #14171c;
+#scene-canvas.ready {
+  opacity: 1;
 }
 
-[data-scene="kyoto"] #scene-canvas {
-  background: #232d22;
-}
+/* Each world's base colours, shown while it loads and wherever WebGL is unavailable. */
+[data-scene="board"] body { background: radial-gradient(90% 80% at 42% 38%, #2c4038, #17231f 78%); }
+[data-scene="gta6"] body { background: linear-gradient(#3b2a5e, #b4567c 34%, #f0a06c 50%, #5b4266 58%, #1b2140); }
+[data-scene="tokyo"] body { background: linear-gradient(#14152c, #2b2850 52%, #3a2b4c 60%, #15131f); }
+[data-scene="kyoto"] body { background: linear-gradient(#6f7f4c, #48592f 46%, #262d1f); }
+[data-scene="orbit"] body { background: radial-gradient(120% 90% at 50% 130%, #1c4c8c, #0a1730 52%, #04060d 70%); }
 
 #weather-canvas {
   position: fixed;
@@ -169,6 +171,11 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   height: 100%;
   z-index: 90;
   pointer-events: none;
+}
+
+/* Frost creeping in from the corners */
+[data-weather="snow"] #weather-canvas {
+  background: radial-gradient(farthest-corner at 50% 50%, transparent 48%, rgba(190, 224, 255, 0.16));
 }
 
 .desk-grain {
@@ -200,7 +207,19 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   background-image: none;
 }
 
+/* Same light on the paper without a blend mode, which would force the whole page to be
+   recomposited with every 3D frame. */
 [data-scene] .desk-light {
+  mix-blend-mode: normal;
+}
+
+[data-scene][data-light="day"] .desk-light {
+  background:
+    radial-gradient(62% 58% at 16% 12%, rgba(255, 248, 226, 0.055), transparent 72%),
+    linear-gradient(128deg, transparent 50%, rgba(56, 44, 30, 0.045) 100%);
+}
+
+[data-scene][data-light="night"] .desk-light {
   opacity: 0.22;
 }
 
@@ -386,6 +405,12 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   position: absolute;
   inset: 0;
   transform-origin: center center;
+}
+
+/* Hold the layers as textures only while the view moves; at rest the browser redraws the
+   text at the current zoom, so it stays sharp. */
+.desk-surface.moving,
+.desk-surface.moving .desk-item {
   will-change: transform;
 }
 
@@ -479,10 +504,10 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   cursor: grab;
   box-shadow: var(--shadow-rest);
   transition: box-shadow 0.24s ease;
-  will-change: transform;
 }
 
 .desk-item.dragging {
+  will-change: transform;
   cursor: grabbing;
   box-shadow: var(--shadow-lift);
 }
@@ -1665,10 +1690,9 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.36);
-  border-color: rgba(255, 255, 255, 0.34) transparent transparent transparent;
-  filter: blur(2.5px);
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0.12) 52%, transparent);
   animation: steamRise 3.2s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
 .steam span:nth-child(2) {

@@ -39,6 +39,36 @@
   const t = (v) => (!v ? "" : typeof v === "string" ? v : v[state.lang] ?? v.en ?? v.zh ?? "");
 
   /* ------------------------------------------------------------------------
+     Frame Pacing
+     Motion is written in 60 Hz steps. `every60` holds that pace on 120 Hz screens and
+     reports how many steps a late frame has to make up; other loops scale by elapsed time.
+     ------------------------------------------------------------------------ */
+  const STEP = 1000 / 60;
+  const calmMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  /* True while the page is hidden or a full-screen reader covers the desk. */
+  const deskCovered = () =>
+    document.hidden ||
+    document.body.classList.contains("blog-open") ||
+    document.body.classList.contains("inspect-open");
+
+  function every60(fn) {
+    let last = 0;
+    let acc = 0;
+    function tick(now) {
+      requestAnimationFrame(tick);
+      acc = Math.min(acc + now - (last || now), STEP * 4);
+      last = now;
+      if (acc < STEP - 2) return;
+      const steps = Math.max(1, Math.floor((acc + 2) / STEP));
+      acc -= steps * STEP;
+      fn(now, Math.min(steps, 3));
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* ------------------------------------------------------------------------
      Synthesized Tactile Audio
      ------------------------------------------------------------------------ */
   let audioCtx = null;
@@ -184,8 +214,19 @@
      ------------------------------------------------------------------------ */
   const items = new Map();
 
+  // Card sizes are observed rather than measured, so animation loops never force a layout.
+  const sizeOwner = new WeakMap();
+  const sizeWatcher = new ResizeObserver((entries) => {
+    entries.forEach(({ target }) => {
+      const item = sizeOwner.get(target);
+      if (!item) return;
+      item.w = target.offsetWidth;
+      item.h = target.offsetHeight;
+    });
+  });
+
   function registerItem(id, el, init) {
-    items.set(id, {
+    const item = {
       id,
       el,
       x: init.x,
@@ -193,23 +234,37 @@
       rot: init.rot || 0,
       vx: 0,
       vy: 0,
+      w: 0,
+      h: 0,
       scale: 1,
+      tilt: 0,
+      hand: 0, // smoothed horizontal hand speed while dragging
+      dragging: false,
       z: init.z || ++state.zTop,
       isCartridge: !!init.isCartridge,
-    });
-    applyTransform(items.get(id));
+    };
+    items.set(id, item);
+    sizeOwner.set(el, item);
+    sizeWatcher.observe(el);
+    applyTransform(item);
   }
 
-  function applyTransform(item, extraRot = 0) {
-    item.el.style.zIndex = item.z;
-    item.el.style.transform = `translate3d(${item.x}px, ${item.y}px, 0) rotate(${
-      item.rot + extraRot
-    }deg) scale(${item.scale})`;
+  function applyTransform(item) {
+    if (item.shownZ !== item.z) item.el.style.zIndex = item.shownZ = item.z;
+    item.el.style.transform = `translate3d(${item.x.toFixed(2)}px, ${item.y.toFixed(2)}px, 0) rotate(${(
+      item.rot + item.tilt
+    ).toFixed(3)}deg) scale(${item.scale.toFixed(4)})`;
+  }
+
+  /* Stop any motion in progress, ready for the item to be placed somewhere. */
+  function rest(item) {
+    item.vx = item.vy = item.tilt = item.hand = 0;
+    item.scale = 1;
   }
 
   function bringToFront(item) {
     item.z = ++state.zTop;
-    item.el.style.zIndex = item.z;
+    item.el.style.zIndex = item.shownZ = item.z;
   }
 
   /* ------------------------------------------------------------------------
@@ -217,6 +272,8 @@
      ------------------------------------------------------------------------ */
   const DESK_W = 1556;
   const DESK_H = 776;
+  const PAN_X = [-720, 560];
+  const PAN_Y = [-340, 340];
 
   function computeFitViewport() {
     if (isMobile()) return { zoom: 1, panX: 0, panY: 0 };
@@ -296,29 +353,143 @@
     return pos;
   }
 
-  function applySurfaceTransform(smooth = false) {
-    const surf = $("#desk-surface");
-    surf.style.transition = smooth ? "transform 0.52s cubic-bezier(0.22, 1, 0.36, 1)" : "";
-    surf.style.transform = `translate3d(${state.panX}px, ${state.panY}px, 0) scale(${state.zoom})`;
-    $("#zoom-mark").textContent = `A2 · ${Math.round(state.zoom * 100)}%`;
-    if (smooth) setTimeout(() => (surf.style.transition = ""), 560);
+  /* The desk view eases toward state.panX / panY / zoom. The 3D backdrop reads the same
+     position for parallax. */
+  const view = { x: 0, y: 0, zoom: 1, vx: 0, vy: 0, held: false, soft: false };
+  window.deskView = view;
+
+  function drawView() {
+    $("#desk-surface").style.transform = `translate3d(${view.x.toFixed(2)}px, ${view.y.toFixed(2)}px, 0) scale(${view.zoom.toFixed(4)})`;
+    const label = `A2 · ${Math.round(view.zoom * 100)}%`;
+    if (view.label !== label) $("#zoom-mark").textContent = view.label = label;
   }
 
-  function layoutDesk(mode = "tidy") {
+  function stepView(k) {
+    if (!view.held && (view.vx || view.vy)) {
+      state.panX = clamp(state.panX + view.vx * k, ...PAN_X);
+      state.panY = clamp(state.panY + view.vy * k, ...PAN_Y);
+      const drag = Math.pow(0.9, k);
+      view.vx = Math.abs(view.vx) < 0.05 ? 0 : view.vx * drag;
+      view.vy = Math.abs(view.vy) < 0.05 ? 0 : view.vy * drag;
+    }
+    const follow = view.held ? 1 : 1 - Math.pow(view.soft ? 0.87 : 0.76, k);
+    view.x += (state.panX - view.x) * follow;
+    view.y += (state.panY - view.y) * follow;
+    view.zoom += (state.zoom - view.zoom) * follow;
+    const done =
+      !view.held && !view.vx && !view.vy &&
+      Math.abs(state.panX - view.x) + Math.abs(state.panY - view.y) < 0.1 &&
+      Math.abs(state.zoom - view.zoom) < 0.0004;
+    if (done) {
+      // Land on whole pixels so text is sharp at rest.
+      view.x = Math.round(state.panX);
+      view.y = Math.round(state.panY);
+      view.zoom = state.zoom;
+      view.soft = false;
+    }
+    drawView();
+    return !done;
+  }
+
+  /* One loop moves everything on the desk, and it sleeps when nothing is moving. */
+  let deskAwake = false;
+  let deskLast = 0;
+  let viewMoving = false;
+
+  function wakeDesk(moveView = false) {
+    if (moveView && !viewMoving) {
+      viewMoving = true;
+      $("#desk-surface").classList.add("moving");
+    }
+    if (deskAwake) return;
+    deskAwake = true;
+    deskLast = 0;
+    requestAnimationFrame(deskFrame);
+  }
+
+  function deskFrame(now) {
+    const k = deskLast ? Math.min((now - deskLast) / STEP, 4) : 1;
+    deskLast = now;
+    if (viewMoving && !stepView(k)) {
+      viewMoving = false;
+      $("#desk-surface").classList.remove("moving"); // re-rasterise at the final zoom
+    }
+    let busy = viewMoving;
+    items.forEach((item) => {
+      if (stepItem(item, k)) busy = true;
+    });
+    if (busy) requestAnimationFrame(deskFrame);
+    else deskAwake = false;
+  }
+
+  function stepItem(item, k) {
+    if (item.dragging) {
+      item.hand *= Math.pow(0.86, k);
+      item.tilt += (clamp(item.hand * 0.35, -7, 7) - item.tilt) * (1 - Math.pow(0.8, k));
+      item.scale += (1.028 - item.scale) * (1 - Math.pow(0.72, k));
+      applyTransform(item);
+      return true;
+    }
+    const sliding = Math.abs(item.vx) > 0.08 || Math.abs(item.vy) > 0.08;
+    if (!sliding && item.tilt === 0 && item.scale === 1) return false;
+    if (sliding) {
+      item.x += item.vx * k;
+      item.y += item.vy * k;
+      const drag = Math.pow(0.9, k);
+      item.vx *= drag;
+      item.vy *= drag;
+    }
+    const back = Math.pow(0.8, k);
+    item.tilt = Math.abs(item.tilt) < 0.02 ? 0 : item.tilt * back;
+    item.scale = Math.abs(item.scale - 1) < 0.0004 ? 1 : 1 + (item.scale - 1) * back;
+    applyTransform(item);
+    return true;
+  }
+
+  /* Aim the view at the zoom and position that show the whole desk. */
+  function fitView() {
     const fit = computeFitViewport();
     state.panX = fit.panX;
     state.panY = fit.panY;
     state.zoom = fit.zoom;
+    view.vx = view.vy = 0;
+  }
+
+  /* Refit the view when the window changes size, keeping the cards as they were arranged. */
+  function initDeskResize() {
+    let before = computeTidyPositions();
+    let timer = 0;
+    window.addEventListener("resize", () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const after = computeTidyPositions();
+        items.forEach((item) => {
+          if (!before[item.id] || !after[item.id]) return;
+          item.x += after[item.id].x - before[item.id].x;
+          item.y += after[item.id].y - before[item.id].y;
+          applyTransform(item);
+        });
+        before = after;
+        if (isMobile()) return;
+        fitView();
+        view.soft = true;
+        wakeDesk(true);
+      }, 80);
+    });
+  }
+
+  function layoutDesk(mode = "tidy") {
+    fitView();
     state.rulerAngleIdx = 0;
     $("#ruler-etch").textContent = "150 mm · 0°";
-    applySurfaceTransform(true);
+    view.soft = true;
+    wakeDesk(true);
 
     const targets = computeTidyPositions();
     items.forEach((item) => {
       const base = targets[item.id];
       if (!base) return;
-      item.vx = 0;
-      item.vy = 0;
+      rest(item);
       if (mode === "scatter") {
         item.x = base.x + (Math.random() - 0.5) * 86;
         item.y = base.y + (Math.random() - 0.5) * 60;
@@ -558,8 +729,7 @@
         item.x = home.x;
         item.y = home.y;
         item.rot = home.rot;
-        item.vx = 0;
-        item.vy = 0;
+        rest(item);
         applyTransform(item);
       }
       item.el.classList.add("loaded");
@@ -582,8 +752,7 @@
         item.y = home.y;
         item.rot = home.rot;
       }
-      item.vx = 0;
-      item.vy = 0;
+      rest(item);
       item.el.classList.add("settling");
       bringToFront(item);
       applyTransform(item);
@@ -1057,15 +1226,11 @@
       }
     });
 
+    // No point drawing the screen while it is scrolled out of view on a phone.
+    let onScreen = true;
+    new IntersectionObserver(([entry]) => (onScreen = entry.isIntersecting)).observe(canvas);
+
     function loop(now) {
-      if (
-        document.hidden ||
-        document.body.classList.contains("blog-open") ||
-        document.body.classList.contains("inspect-open")
-      ) {
-        requestAnimationFrame(loop);
-        return;
-      }
       const tSec = now * 0.001;
       ctx.clearRect(0, 0, W, H);
       ctx.fillStyle = "#0e100e";
@@ -1860,10 +2025,11 @@
           ctx.fillText(b.over ? `SCORE ${b.score} · CLICK TO RETRY` : "▶ MOVE MOUSE · CLICK TO SERVE", 68, 82);
         }
       }
-
-      requestAnimationFrame(loop);
     }
-    requestAnimationFrame(loop);
+    every60((now, steps) => {
+      if (!onScreen || deskCovered()) return;
+      for (let i = 0; i < steps; i++) loop(now);
+    });
   }
 
   /* ------------------------------------------------------------------------
@@ -1956,22 +2122,21 @@
   /* ------------------------------------------------------------------------
      Draggable Physics + Click Micro-Actions (Cartridge / Cup / Ruler)
      ------------------------------------------------------------------------ */
-  function isOverMonitor(clientX, clientY) {
-    const rect = $("#desk-monitor").getBoundingClientRect();
-    return (
-      clientX >= rect.left - 24 &&
-      clientX <= rect.right + 24 &&
-      clientY >= rect.top - 10 &&
-      clientY <= rect.bottom + 36
-    );
+  function monitorDropZone() {
+    const r = $("#desk-monitor").getBoundingClientRect();
+    return { left: r.left - 24, right: r.right + 24, top: r.top - 10, bottom: r.bottom + 36 };
   }
 
   function bindDraggable(item) {
     let active = false;
     let startX = 0, startY = 0;
     let origX = 0, origY = 0;
-    let lastX = 0, lastY = 0;
+    let lastX = 0, lastY = 0, lastT = 0;
     let moved = 0;
+    let zone = null; // measured once per drag: the monitor stays put meanwhile
+    let overMonitor = false;
+    const isOver = (e) =>
+      e.clientX >= zone.left && e.clientX <= zone.right && e.clientY >= zone.top && e.clientY <= zone.bottom;
 
     item.el.addEventListener("pointerdown", (e) => {
       if (isMobile()) return; // Allow smooth native vertical touch scroll on mobile!
@@ -1982,17 +2147,19 @@
       moved = 0;
       startX = lastX = e.clientX;
       startY = lastY = e.clientY;
+      lastT = e.timeStamp;
       origX = item.x;
       origY = item.y;
-      item.vx = 0;
-      item.vy = 0;
-      item.scale = 1.028;
+      item.vx = item.vy = item.hand = 0;
+      item.dragging = true;
+      if (item.isCartridge) zone = monitorDropZone();
+      overMonitor = false;
 
       bringToFront(item);
       item.el.classList.remove("settling");
       item.el.classList.add("dragging");
       item.el.setPointerCapture(e.pointerId);
-      applyTransform(item);
+      wakeDesk();
       playPaperRustle();
     });
 
@@ -2002,35 +2169,43 @@
       const dy = (e.clientY - startY) / state.zoom;
       moved += Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY);
 
-      item.vx = ((e.clientX - lastX) / state.zoom) * 0.7;
-      item.vy = ((e.clientY - lastY) / state.zoom) * 0.7;
+      // Hand speed in px per 60 Hz step, smoothed across events.
+      const steps = Math.max(e.timeStamp - lastT, 4) / STEP;
+      const hx = (e.clientX - lastX) / state.zoom / steps;
+      const hy = (e.clientY - lastY) / state.zoom / steps;
+      item.vx += (hx * 0.7 - item.vx) * 0.5;
+      item.vy += (hy * 0.7 - item.vy) * 0.5;
+      item.hand += (hx * 0.7 - item.hand) * 0.35;
       lastX = e.clientX;
       lastY = e.clientY;
+      lastT = e.timeStamp;
 
       item.x = origX + dx;
       item.y = origY + dy;
 
-      const tilt = Math.max(-7, Math.min(7, item.vx * 0.35));
-      applyTransform(item, tilt);
-
-      if (item.isCartridge) {
-        const over = isOverMonitor(e.clientX, e.clientY);
-        $("#desk-monitor").classList.toggle("slot-ready", over);
-        $("#slot-hint").textContent = over ? t(DATA.ui.releaseHint) : t(DATA.ui.dropHint);
+      if (item.isCartridge && isOver(e) !== overMonitor) {
+        overMonitor = !overMonitor;
+        $("#desk-monitor").classList.toggle("slot-ready", overMonitor);
+        $("#slot-hint").textContent = overMonitor ? t(DATA.ui.releaseHint) : t(DATA.ui.dropHint);
       }
     });
 
     function finishDrag(e) {
       if (!active) return;
       active = false;
-      item.scale = 1;
+      item.dragging = false;
+      if (e.timeStamp - lastT > 90) item.vx = item.vy = 0; // held still before letting go
+      item.vx = clamp(item.vx, -38, 38);
+      item.vy = clamp(item.vy, -38, 38);
       item.el.classList.remove("dragging");
-      $("#desk-monitor").classList.remove("slot-ready");
-      $("#slot-hint").textContent = t(DATA.ui.dropHint);
+      if (item.isCartridge) {
+        $("#desk-monitor").classList.remove("slot-ready");
+        $("#slot-hint").textContent = t(DATA.ui.dropHint);
+      }
 
       if (item.isCartridge) {
         const cartId = item.el.dataset.cartId;
-        if (moved < 8 || isOverMonitor(e.clientX, e.clientY)) {
+        if (moved < 8 || isOver(e)) {
           loadCartridge(cartId);
           return;
         }
@@ -2040,6 +2215,7 @@
         const angles = [0, -28, -45, 28];
         state.rulerAngleIdx = (state.rulerAngleIdx + 1) % angles.length;
         item.rot = angles[state.rulerAngleIdx];
+        rest(item);
         $("#ruler-etch").textContent = `150 mm · ${item.rot}°`;
         item.el.classList.add("settling");
         applyTransform(item);
@@ -2047,7 +2223,7 @@
         playClick(740);
         return;
       }
-      applyTransform(item);
+      wakeDesk();
     }
 
     item.el.addEventListener("pointerup", finishDrag);
@@ -2074,6 +2250,7 @@
         if (e.target.closest("a, button, canvas")) return;
         e.stopPropagation();
         item.rot = 0;
+        rest(item);
         item.el.classList.add("settling");
         applyTransform(item);
         setTimeout(() => item.el.classList.remove("settling"), 500);
@@ -2082,49 +2259,50 @@
     }
   }
 
-  function physicsLoop() {
-    items.forEach((item) => {
-      if (item.el.classList.contains("dragging")) return;
-      if (Math.abs(item.vx) > 0.08 || Math.abs(item.vy) > 0.08) {
-        item.x += item.vx;
-        item.y += item.vy;
-        item.vx *= 0.9;
-        item.vy *= 0.9;
-        applyTransform(item);
-      }
-    });
-    requestAnimationFrame(physicsLoop);
-  }
-
-  /* Infinite Desk Pan + Mouse-Wheel Zoom */
+  /* Desk Pan with Inertia + Mouse-Wheel Zoom Around the Cursor */
   function initDeskPanAndZoom() {
     const vp = $("#desk-viewport");
-    let panning = false;
     let sx = 0, sy = 0, ox = 0, oy = 0;
+    let lastX = 0, lastY = 0, lastT = 0;
 
     vp.addEventListener("pointerdown", (e) => {
       if (isMobile()) return;
       if (e.target.closest(".desk-item")) return;
-      panning = true;
-      sx = e.clientX;
-      sy = e.clientY;
+      view.held = true;
+      view.vx = view.vy = 0;
+      state.panX = view.x;
+      state.panY = view.y;
+      state.zoom = view.zoom;
+      sx = lastX = e.clientX;
+      sy = lastY = e.clientY;
+      lastT = e.timeStamp;
       ox = state.panX;
       oy = state.panY;
       vp.classList.add("panning");
     });
 
     window.addEventListener("pointermove", (e) => {
-      if (!panning) return;
-      state.panX = Math.max(-720, Math.min(560, ox + (e.clientX - sx)));
-      state.panY = Math.max(-340, Math.min(340, oy + (e.clientY - sy)));
-      applySurfaceTransform(false);
-    });
+      if (!view.held) return;
+      state.panX = clamp(ox + (e.clientX - sx), ...PAN_X);
+      state.panY = clamp(oy + (e.clientY - sy), ...PAN_Y);
+      const steps = Math.max(e.timeStamp - lastT, 4) / STEP;
+      view.vx += ((e.clientX - lastX) / steps - view.vx) * 0.5;
+      view.vy += ((e.clientY - lastY) / steps - view.vy) * 0.5;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      lastT = e.timeStamp;
+      wakeDesk(true);
+    }, { passive: true });
 
-    window.addEventListener("pointerup", () => {
-      if (!panning) return;
-      panning = false;
+    const release = (e) => {
+      if (!view.held) return;
+      view.held = false;
+      if (e.timeStamp - lastT > 90 || calmMotion.matches) view.vx = view.vy = 0;
       vp.classList.remove("panning");
-    });
+      wakeDesk(true);
+    };
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
 
     vp.addEventListener(
       "wheel",
@@ -2135,8 +2313,19 @@
           return; // Always allow smooth up/down wheel scrolling inside the Blog Bookshelf Vitrine
         }
         e.preventDefault();
-        state.zoom = Math.max(0.66, Math.min(1.24, state.zoom - e.deltaY * 0.00055));
-        applySurfaceTransform(false);
+        if (view.held) return;
+        const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+        const next = clamp(state.zoom * Math.exp(-delta * (e.ctrlKey ? 0.006 : 0.00055)), 0.66, 1.24);
+        // Keep the point under the cursor where it is.
+        const cx = e.clientX - window.innerWidth / 2;
+        const cy = e.clientY - window.innerHeight / 2;
+        const ratio = next / state.zoom;
+        state.panX = clamp(cx - ratio * (cx - state.panX), ...PAN_X);
+        state.panY = clamp(cy - ratio * (cy - state.panY), ...PAN_Y);
+        state.zoom = next;
+        view.vx = view.vy = 0;
+        view.soft = false;
+        wakeDesk(true);
       },
       { passive: false }
     );
@@ -2219,11 +2408,11 @@
     applyLight(state.light);
     buildBrassRulerMarks();
 
-    const fit = computeFitViewport();
-    state.panX = fit.panX;
-    state.panY = fit.panY;
-    state.zoom = fit.zoom;
-    applySurfaceTransform(false);
+    fitView();
+    view.x = state.panX;
+    view.y = state.panY;
+    view.zoom = state.zoom;
+    drawView();
 
     const initPos = computeTidyPositions();
     ["identity", "journey", "papers", "interests", "monitor", "blog", "ruler", "doodle", "cup"].forEach((id) => {
@@ -2234,20 +2423,12 @@
       }
     });
 
-    let resizeTimer = null;
-    window.addEventListener("resize", () => {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => {
-        if (!isMobile()) layoutDesk("tidy");
-      }, 160);
-    });
-
     buildCartridges();
     renderStaticContent();
     initMonitorCanvas();
     initDoodlePad();
     initDeskPanAndZoom();
-    physicsLoop();
+    initDeskResize();
     const deferStars = () => hydrateStars();
     if ("requestIdleCallback" in window) {
       requestIdleCallback(deferStars, { timeout: 2200 });
@@ -2335,9 +2516,6 @@
       $$("button[data-scene]").forEach((btn) =>
         btn.classList.toggle("active", btn.dataset.scene === sc)
       );
-      if (typeof window.set3DSceneMode === "function") {
-        window.set3DSceneMode(sc);
-      }
       window.dispatchEvent(new CustomEvent("dz-scene-change", { detail: sc }));
     }
 
@@ -2538,11 +2716,13 @@
     const ctx = canvas.getContext("2d");
     let ww = window.innerWidth;
     let wh = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let dpr = 1;
 
     function resize() {
       ww = window.innerWidth;
       wh = window.innerHeight;
+      // Soft shapes gain nothing from full Retina resolution, and this layer covers the screen.
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.floor(ww * dpr);
       canvas.height = Math.floor(wh * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2555,18 +2735,58 @@
     const splashes = [];
     let lightningFlash = 0;
 
+    /* Shapes drawn once and stamped many times. */
+    function sprite(size, paint) {
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const g = c.getContext("2d");
+      g.translate(size / 2, size / 2);
+      paint(g, size / 2);
+      return c;
+    }
+    const flakeSprite = sprite(64, (g, r) => {
+      const f = g.createRadialGradient(0, 0, 0, 0, 0, r);
+      f.addColorStop(0, "rgba(255,255,255,1)");
+      f.addColorStop(0.32, "rgba(246,250,255,0.72)");
+      f.addColorStop(0.62, "rgba(228,242,255,0.26)");
+      f.addColorStop(1, "rgba(228,242,255,0)");
+      g.fillStyle = f;
+      g.fillRect(-r, -r, r * 2, r * 2);
+    });
+    // A bead of water on glass: it flips the view, so it is dark above and bright below.
+    const dropSprite = sprite(64, (g, r) => {
+      const body = new Path2D();
+      body.ellipse(0, 0, r * 0.52, r * 0.82, 0, 0, Math.PI * 2);
+      const f = g.createLinearGradient(0, -r * 0.8, 0, r * 0.8);
+      f.addColorStop(0, "rgba(18,26,38,0.42)");
+      f.addColorStop(0.45, "rgba(150,176,200,0.12)");
+      f.addColorStop(1, "rgba(255,255,255,0.58)");
+      g.fillStyle = f;
+      g.fill(body);
+      g.lineWidth = 1.6;
+      g.strokeStyle = "rgba(255,255,255,0.30)";
+      g.stroke(body);
+      g.fillStyle = "rgba(255,255,255,0.92)";
+      g.beginPath();
+      g.ellipse(-r * 0.17, -r * 0.36, r * 0.09, r * 0.17, 0.45, 0, Math.PI * 2);
+      g.fill();
+    });
+    const leafShape = new Path2D("M0,-8 C4.6,-5 4.8,2.6 0,8 C-4.8,2.6 -4.6,-5 0,-8 Z");
+    const leafVein = new Path2D("M0,-6.4 L0,9.6 M0,-2 L2.4,-4 M0,1 L-2.5,-1.2 M0,3.4 L2,1.4");
+
     function seedParticles(mode) {
       particles.length = 0;
       glassDrops.length = 0;
       splashes.length = 0;
-      const count = mode === "rain" ? 185 : mode === "snow" ? 135 : mode === "breeze" ? 34 : 24;
+      // The 3D world carries most of the weather now; this layer is the part in front of the desk.
+      const count = mode === "rain" ? 120 : mode === "snow" ? 90 : mode === "breeze" ? 30 : 24;
       for (let i = 0; i < count; i++) {
         particles.push({
           x: Math.random() * ww,
           y: Math.random() * wh,
           r: mode === "snow" ? 1.4 + Math.random() * 4.4 : 1.2 + Math.random() * 3.0,
           speed: 0.65 + Math.random() * 1.45,
-          depth: 0.4 + Math.random() * 0.9,
+          depth: mode === "rain" ? 0.5 + (i % 4) * 0.25 : 0.4 + Math.random() * 0.9,
           phase: Math.random() * Math.PI * 2,
           rot: Math.random() * Math.PI * 2,
           vRot: (Math.random() - 0.5) * 0.045,
@@ -2577,8 +2797,9 @@
           glassDrops.push({
             x: Math.random() * ww,
             y: Math.random() * wh,
-            r: 2.2 + Math.random() * 3.8,
+            r: 2.6 + Math.random() * 4.4,
             vy: 0.25 + Math.random() * 0.65,
+            hold: Math.random() * 160,
             wobble: Math.random() * Math.PI * 2,
           });
         }
@@ -2593,9 +2814,6 @@
       $$("button[data-weather]").forEach((btn) =>
         btn.classList.toggle("active", btn.dataset.weather === mode)
       );
-      if (typeof window.set3DWeatherMode === "function") {
-        window.set3DWeatherMode(mode);
-      }
       window.dispatchEvent(new CustomEvent("dz-weather-change", { detail: mode }));
       seedParticles(mode);
       syncAmbientAudio();
@@ -2611,13 +2829,26 @@
     const urlWx = urlParams.get("weather");
     applyWeather(["sunny", "rain", "snow", "breeze"].includes(urlWx) ? urlWx : state.weather);
 
+    const RAIN_TINTS = {
+      gta6: ["148,236,255", "255,186,214"],
+      tokyo: ["130,224,255", "255,146,180"],
+    };
+    const LEAF_TINTS = {
+      gta6: ["rgba(255,198,128,0.80)", "rgba(255,142,172,0.80)"],
+      kyoto: ["rgba(218,128,74,0.80)", "rgba(116,178,104,0.80)"],
+    };
+
+    // Lightning strikes in the 3D world light up the desk at the same moment.
+    window.addEventListener("dz-lightning", () => {
+      if (state.weather === "rain") lightningFlash = 0.13;
+    });
+
+    let lastDraw = 0;
     function drawWeather(now) {
       requestAnimationFrame(drawWeather);
-      if (
-        document.hidden ||
-        document.body.classList.contains("blog-open") ||
-        document.body.classList.contains("inspect-open")
-      ) return;
+      const k = Math.min((now - (lastDraw || now)) / STEP, 4) * (calmMotion.matches ? 0.25 : 1);
+      lastDraw = now;
+      if (deskCovered()) return;
       const tSec = now * 0.001;
       const isNight = state.light === "night";
       const sc = state.scene;
@@ -2625,114 +2856,99 @@
 
       if (state.weather === "sunny") {
         // Subtle sunlit dust motes drifting softly
+        ctx.fillStyle = isNight ? "rgba(255,214,150,0.16)" : "rgba(255,250,235,0.28)";
+        ctx.beginPath();
         particles.forEach((p) => {
-          p.x += Math.sin(tSec * 0.6 + p.phase) * 0.22 + 0.14;
-          p.y -= 0.12;
+          p.x += (Math.sin(tSec * 0.6 + p.phase) * 0.22 + 0.14) * k;
+          p.y -= 0.12 * k;
           if (p.x > ww + 10) p.x = -10;
           if (p.y < -10) p.y = wh + 10;
-          ctx.fillStyle = isNight ? "rgba(255,214,150,0.16)" : "rgba(255,250,235,0.28)";
-          ctx.beginPath();
+          ctx.moveTo(p.x + p.r * 0.72, p.y);
           ctx.arc(p.x, p.y, p.r * 0.72, 0, Math.PI * 2);
-          ctx.fill();
         });
+        ctx.fill();
       } else if (state.weather === "rain") {
-        // Occasional soft storm sheet-lightning glow
-        if (Math.random() < 0.004) lightningFlash = 0.14;
         if (lightningFlash > 0.005) {
           ctx.fillStyle =
             sc === "gta6"
               ? `rgba(255,195,235,${lightningFlash.toFixed(3)})`
               : `rgba(210,232,255,${lightningFlash.toFixed(3)})`;
           ctx.fillRect(0, 0, ww, wh);
-          lightningFlash *= 0.84;
+          lightningFlash *= Math.pow(0.84, k);
         }
 
-        // Vivid scene-tinted slanted rain streaks (clearly visible on GTA 6, Bund, Board & Orbit!)
+        // Scene-tinted slanted rain, one stroke call per depth layer and tint
         particles.forEach((p) => {
-          p.x -= 3.2 * p.speed * p.depth;
-          p.y += 14.5 * p.speed * p.depth;
+          p.x -= 3.2 * p.speed * p.depth * k;
+          p.y += 14.5 * p.speed * p.depth * k;
           if (p.y > wh + 32 || p.x < -32) {
-            if (Math.random() < 0.16 && splashes.length < 28) {
+            if (Math.random() < 0.2 && splashes.length < 28) {
               splashes.push({ x: Math.random() * ww, y: Math.random() * wh * 0.85, r: 1, a: 0.45 });
             }
             p.x = Math.random() * (ww + 220);
-            p.y = -24;
+            p.y = -24 - Math.random() * 40;
           }
-          const alpha = (0.22 + p.depth * 0.28).toFixed(2);
-          if (sc === "gta6") {
-            ctx.strokeStyle = p.phase > 3.1 ? `rgba(255,186,214,${alpha})` : `rgba(148,236,255,${alpha})`;
-          } else if (sc === "tokyo") {
-            ctx.strokeStyle = p.phase > 3.1 ? `rgba(255,146,180,${alpha})` : `rgba(130,224,255,${alpha})`;
-          } else {
-            ctx.strokeStyle = `rgba(220,234,248,${alpha})`;
-          }
-          ctx.lineWidth = 0.85 + p.depth * 0.75;
-          ctx.beginPath();
-          ctx.moveTo(p.x, p.y);
-          ctx.lineTo(p.x - 6.5 * p.depth, p.y + 26 * p.depth);
-          ctx.stroke();
         });
+        const tints = RAIN_TINTS[sc] || ["220,234,248"];
+        for (let layer = 0; layer < 4; layer++) {
+          const depth = 0.5 + layer * 0.25;
+          tints.forEach((tint, ti) => {
+            ctx.strokeStyle = `rgba(${tint},${(0.16 + depth * 0.26).toFixed(2)})`;
+            ctx.lineWidth = 0.7 + depth * 0.7;
+            ctx.beginPath();
+            for (let i = layer; i < particles.length; i += 4) {
+              const p = particles[i];
+              if (tints.length > 1 && (p.phase > 3.1 ? 1 : 0) !== ti) continue;
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(p.x - 6.5 * depth, p.y + 29 * depth);
+            }
+            ctx.stroke();
+          });
+        }
 
-        // Glistening foreground raindrops trickling down the camera glass
+        // Beads of water that cling to the glass, then let go
         glassDrops.forEach((d) => {
-          d.y += d.vy;
-          d.x += Math.sin(tSec * 1.4 + d.wobble) * 0.12;
+          d.hold -= k;
+          if (d.hold < 0) {
+            d.y += d.vy * 3.2 * k;
+            d.x += Math.sin(tSec * 1.4 + d.wobble) * 0.12 * k;
+            if (d.hold < -90) d.hold = Math.random() * 260;
+          }
           if (d.y > wh + 16) {
-            d.y = -12;
+            d.y = Math.random() * wh * 0.3;
             d.x = Math.random() * ww;
           }
-          ctx.fillStyle = "rgba(255,255,255,0.16)";
-          ctx.strokeStyle = "rgba(255,255,255,0.34)";
-          ctx.lineWidth = 0.8;
-          ctx.beginPath();
-          ctx.ellipse(d.x, d.y, d.r * 0.72, d.r * 1.2, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = "rgba(255,255,255,0.68)";
-          ctx.beginPath();
-          ctx.arc(d.x - d.r * 0.22, d.y - d.r * 0.35, d.r * 0.24, 0, Math.PI * 2);
-          ctx.fill();
+          const size = d.r * 2.7;
+          ctx.drawImage(dropSprite, d.x - size / 2, d.y - size / 2, size, size);
         });
 
         // Tiny rain impact splash rings
+        ctx.lineWidth = 0.9;
         for (let i = splashes.length - 1; i >= 0; i--) {
           const sp = splashes[i];
-          sp.r += 0.65;
-          sp.a *= 0.88;
+          sp.r += 0.65 * k;
+          sp.a *= Math.pow(0.88, k);
           ctx.strokeStyle = `rgba(225,240,255,${sp.a.toFixed(2)})`;
-          ctx.lineWidth = 0.9;
           ctx.beginPath();
           ctx.ellipse(sp.x, sp.y, sp.r * 1.6, sp.r * 0.55, 0, 0, Math.PI * 2);
           ctx.stroke();
           if (sp.a < 0.04) splashes.splice(i, 1);
         }
       } else if (state.weather === "snow") {
-        // Subtle cool icy frost vignette along outer corners
-        const vg = ctx.createRadialGradient(ww * 0.5, wh * 0.5, Math.min(ww, wh) * 0.38, ww * 0.5, wh * 0.5, Math.max(ww, wh) * 0.72);
-        vg.addColorStop(0, "rgba(190,224,255,0)");
-        vg.addColorStop(1, "rgba(190,224,255,0.16)");
-        ctx.fillStyle = vg;
-        ctx.fillRect(0, 0, ww, wh);
-
-        // Multi-depth luminous bokeh snowflakes
+        // Multi-depth luminous bokeh snowflakes (the frosted corners are CSS)
         particles.forEach((p) => {
-          p.x += Math.sin(tSec * 0.95 + p.phase) * 0.85 * p.depth - 0.35;
-          p.y += 1.05 * p.speed * p.depth;
+          p.x += (Math.sin(tSec * 0.95 + p.phase) * 0.85 * p.depth - 0.35) * k;
+          p.y += 1.05 * p.speed * p.depth * k;
           if (p.y > wh + 14) { p.y = -14; p.x = Math.random() * ww; }
           if (p.x < -14) p.x = ww + 14;
           if (p.x > ww + 14) p.x = -14;
-          const rad = p.r * p.depth;
-          const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad * 1.6);
-          g.addColorStop(0, `rgba(255,255,255,${(0.65 + p.depth * 0.25).toFixed(2)})`);
-          g.addColorStop(0.55, `rgba(228,242,255,${(0.34 * p.depth).toFixed(2)})`);
-          g.addColorStop(1, "rgba(228,242,255,0)");
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, rad * 1.6, 0, Math.PI * 2);
-          ctx.fill();
+          const size = p.r * p.depth * 3.4;
+          ctx.globalAlpha = Math.min(1, 0.5 + p.depth * 0.38);
+          ctx.drawImage(flakeSprite, p.x - size / 2, p.y - size / 2, size, size);
         });
+        ctx.globalAlpha = 1;
       } else if (state.weather === "breeze") {
-        if (Math.random() < 0.004) playWindChime();
+        if (Math.random() < 0.004 * k) playWindChime();
 
         // Delicate translucent sweeping wind streamlines
         for (let s = 0; s < 3; s++) {
@@ -2750,28 +2966,26 @@
           ctx.stroke();
         }
 
-        // Scene-matched tumbling petals / autumn leaves drifting across the viewport
+        // Scene-matched leaves tumbling across the viewport, turning edge-on as they spin
+        const tints = LEAF_TINTS[sc] || ["rgba(238,192,98,0.78)", "rgba(224,142,76,0.78)"];
+        ctx.strokeStyle = "rgba(90,44,16,0.30)";
+        ctx.lineWidth = 0.6;
         particles.forEach((p) => {
-          p.x += 2.35 * p.speed + Math.sin(tSec * 1.2 + p.phase) * 0.55;
-          p.y += 0.72 * p.speed + Math.cos(tSec * 1.5 + p.phase) * 0.45;
-          p.rot += p.vRot * 1.4;
+          p.x += (2.35 * p.speed + Math.sin(tSec * 1.2 + p.phase) * 0.55) * k;
+          p.y += (0.72 * p.speed + Math.cos(tSec * 1.5 + p.phase) * 0.45) * k;
+          p.rot += p.vRot * 1.4 * k;
           if (p.x > ww + 24 || p.y > wh + 24) {
             p.x = -24;
             p.y = Math.random() * wh * 0.8;
           }
+          const turn = Math.cos(tSec * (1.1 + p.speed * 0.8) + p.phase);
           ctx.save();
           ctx.translate(p.x, p.y);
           ctx.rotate(p.rot);
-          if (sc === "gta6") {
-            ctx.fillStyle = p.phase > 3 ? "rgba(255,142,172,0.78)" : "rgba(255,198,128,0.78)";
-          } else if (sc === "kyoto") {
-            ctx.fillStyle = p.phase > 3 ? "rgba(116,178,104,0.76)" : "rgba(218,128,74,0.76)";
-          } else {
-            ctx.fillStyle = p.phase > 3 ? "rgba(224,142,76,0.74)" : "rgba(238,192,98,0.74)";
-          }
-          ctx.beginPath();
-          ctx.ellipse(0, 0, 7.2 * p.depth, 3.4 * p.depth, 0, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.scale(p.depth * (0.25 + 0.75 * Math.abs(turn)), p.depth);
+          ctx.fillStyle = tints[p.phase > 3 ? 1 : 0];
+          ctx.fill(leafShape);
+          ctx.stroke(leafVein);
           ctx.restore();
         });
       }
@@ -3049,8 +3263,7 @@
       const plats = [];
       items.forEach((it) => {
         if (it.el.classList.contains("loaded")) return;
-        const w = it.el.offsetWidth;
-        const h = it.el.offsetHeight;
+        const { w, h } = it;
         if (w < 10 || h < 10) return;
 
         if (it.id === "ruler") {
@@ -3096,19 +3309,10 @@
       return plats;
     }
 
-    function stepClimber(now) {
-      requestAnimationFrame(stepClimber);
-      if (
-        player.mode === "off" ||
-        isMobile() ||
-        document.hidden ||
-        document.body.classList.contains("blog-open") ||
-        document.body.classList.contains("inspect-open")
-      ) return;
+    let plats = [];
 
-      const tSec = now * 0.001;
+    function updateClimber(tSec) {
       const isPlay = player.mode === "play";
-      ctx.clearRect(0, 0, cw, ch);
 
       // 1. Carry climber smoothly if user drags the card it's standing on!
       if (player.grounded && player.standingOnId) {
@@ -3119,9 +3323,15 @@
           player.y += host.y - prev.y;
         }
       }
-      items.forEach((it) => prevItemPos.set(it.id, { x: it.x, y: it.y }));
+      items.forEach((it) => {
+        const prev = prevItemPos.get(it.id);
+        if (prev) {
+          prev.x = it.x;
+          prev.y = it.y;
+        } else prevItemPos.set(it.id, { x: it.x, y: it.y });
+      });
 
-      const plats = getDeskPlatforms();
+      plats = getDeskPlatforms();
 
       // 2. Horizontal control: Manual keyboard in "play" mode, or Autonomous AI Hopping in "roam" mode!
       if (isPlay) {
@@ -3342,7 +3552,12 @@
         }
       }
 
-      /* -------------------- RENDER DESK PLATFORMER LAYER -------------------- */
+    }
+
+    /* -------------------- RENDER DESK PLATFORMER LAYER -------------------- */
+    function drawClimber(tSec) {
+      const isPlay = player.mode === "play";
+      ctx.clearRect(0, 0, cw, ch);
       const isNight = state.light === "night";
       const inkCol = isNight ? "#f0ece3" : "#1e1d1a";
       const accentCol = isNight ? "#df7451" : "#b84a2c";
@@ -3569,7 +3784,11 @@
     }
 
     initRoam();
-    requestAnimationFrame(stepClimber);
+    every60((now, steps) => {
+      if (player.mode === "off" || isMobile() || deskCovered()) return;
+      for (let i = 0; i < steps; i++) updateClimber(now * 0.001);
+      drawClimber(now * 0.001);
+    });
     if (new URLSearchParams(window.location.search).get("climb") === "1") {
       setTimeout(startClimber, 120);
     }
