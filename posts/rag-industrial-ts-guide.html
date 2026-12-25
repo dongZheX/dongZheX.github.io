@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>工业级 RAG 实战教程（TS 版）：从传统检索、三路召回到 Anthropic 上下文检索与 Agentic RAG</title>
+  <!-- seo:start -->
+  <meta name="description" content="面向 TypeScript / 前端背景工程师的工业级 RAG 深度学习手册：用 4 个真实翻车现场彻底纠偏「知识库三路召回」设计误区，讲透 Dense + SQLite FTS5 BM25 + 2-hop 图谱、ACL Pre-Filter、RRF、Cross-Encoder 精排与 Prompt Caching，附 2 个浏览器交互沙盘与零依赖 TS 实战项目。" />
+  <meta name="author" content="Zhe Dong" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://dongzhex.github.io/posts/rag-industrial-ts-guide.html" />
+  <link rel="alternate" type="application/rss+xml" title="Zhe Dong · 董喆 — RSS" href="https://dongzhex.github.io/feed.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Zhe Dong · 董喆" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:title" content="工业级 RAG 实战教程（TS 版）：从传统检索、三路召回到 Anthropic 上下文检索与 Agentic RAG" />
+  <meta property="og:description" content="面向 TypeScript / 前端背景工程师的工业级 RAG 深度学习手册：用 4 个真实翻车现场彻底纠偏「知识库三路召回」设计误区，讲透 Dense + SQLite FTS5 BM25 + 2-hop 图谱、ACL Pre-Filter、RRF、Cross-Encoder 精排与 Prompt Caching，附 2 个浏览器交互沙盘与零依赖 TS 实战项目。" />
+  <meta property="og:url" content="https://dongzhex.github.io/posts/rag-industrial-ts-guide.html" />
+  <meta property="og:image" content="https://dongzhex.github.io/assets/avatar.webp" />
+  <meta property="article:published_time" content="2026-12-25" />
+  <meta property="article:modified_time" content="2026-12-25" />
+  <meta property="article:author" content="Zhe Dong" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="工业级 RAG 实战教程（TS 版）：从传统检索、三路召回到 Anthropic 上下文检索与 Agentic RAG" />
+  <meta name="twitter:description" content="面向 TypeScript / 前端背景工程师的工业级 RAG 深度学习手册：用 4 个真实翻车现场彻底纠偏「知识库三路召回」设计误区，讲透 Dense + SQLite FTS5 BM25 + 2-hop 图谱、ACL Pre-Filter、RRF、Cross-Encoder 精排与 Prompt Caching，附 2 个浏览器交互沙盘与零依赖 TS 实战项目。" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "工业级 RAG 实战教程（TS 版）：从传统检索、三路召回到 Anthropic 上下文检索与 Agentic RAG", "description": "面向 TypeScript / 前端背景工程师的工业级 RAG 深度学习手册：用 4 个真实翻车现场彻底纠偏「知识库三路召回」设计误区，讲透 Dense + SQLite FTS5 BM25 + 2-hop 图谱、ACL Pre-Filter、RRF、Cross-Encoder 精排与 Prompt Caching，附 2 个浏览器交互沙盘与零依赖 TS 实战项目。", "inLanguage": "zh-CN", "datePublished": "2026-12-25", "dateModified": "2026-12-25", "url": "https://dongzhex.github.io/posts/rag-industrial-ts-guide.html", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://dongzhex.github.io/posts/rag-industrial-ts-guide.html"}, "author": {"@type": "Person", "name": "Zhe Dong", "url": "https://dongzhex.github.io/"}, "publisher": {"@type": "Person", "name": "Zhe Dong", "url": "https://dongzhex.github.io/"}, "image": "https://dongzhex.github.io/assets/avatar.webp", "articleSection": "Agent 教程 · 工业级 RAG"}</script>
+  <!-- seo:end -->
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <style>
+    :root {
+      --bg: #f6f4ee;
+      --pn: #eeeae0;
+      --card: #fbf9f4;
+      --ink: #1e1d1a;
+      --ink-soft: #4e4b43;
+      --sl: #736f65;
+      --ln: #ddd7c9;
+      --accent: #b84a2c;
+      --accent-soft: rgba(184, 74, 44, 0.11);
+      --sage: #3f6a4e;
+      --sage-soft: rgba(63, 106, 78, 0.11);
+      --blue: #3c6d96;
+      --blue-soft: rgba(60, 109, 150, 0.11);
+      --gold: #a67b1f;
+      --gold-soft: rgba(212, 166, 64, 0.16);
+      --bad: #b83232;
+      --bad-soft: rgba(184, 50, 50, 0.10);
+      --serif: "Noto Serif SC", "Instrument Serif", Georgia, serif;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --measure: 760px;
+    }
+    :root[data-theme="dark"] {
+      --bg: #171613;
+      --pn: #1f1e1a;
+      --card: #22201c;
+      --ink: #ece8dc;
+      --ink-soft: #bab4a6;
+      --sl: #8f897b;
+      --ln: #312f29;
+      --accent: #df7451;
+      --accent-soft: rgba(223, 116, 81, 0.16);
+      --sage: #7fb892;
+      --sage-soft: rgba(127, 184, 146, 0.16);
+      --blue: #7db4de;
+      --blue-soft: rgba(125, 180, 222, 0.16);
+      --gold: #e2be67;
+      --gold-soft: rgba(226, 190, 103, 0.16);
+      --bad: #f07b7b;
+      --bad-soft: rgba(240, 123, 123, 0.15);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; min-width: 0; }
+    html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+    html.dz-embedded { scroll-padding-top: 20px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 16.2px;
+      line-height: 1.84;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    a:hover { opacity: 0.86; }
+
+    .read-progress {
+      position: fixed; top: 0; left: 0; height: 2.5px; width: 0%;
+      background: var(--accent); z-index: 60; transition: width 0.08s linear;
+    }
+    .standalone-bar {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 20px;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--ln);
+    }
+    .dz-embedded .standalone-bar { display: none; }
+    .bar-group { display: flex; align-items: center; gap: 8px; }
+    .bar-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink);
+      font: 500 12.2px/1.2 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .bar-pill:hover { border-color: var(--accent); color: var(--accent); }
+
+    .col { max-width: var(--measure); margin: 0 auto; padding: 0 22px; }
+    .wide { max-width: min(980px, calc(100% - 28px)); margin: 24px auto 30px; }
+
+    .masthead { padding: 44px 0 26px; border-bottom: 1px solid var(--ln); }
+    .dz-embedded .masthead { padding-top: 26px; }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      font: 500 12px/1.3 var(--mono); letter-spacing: 0.04em; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 12px;
+    }
+    h1 {
+      font-family: var(--serif);
+      font-size: clamp(29px, 4.3vw, 42px);
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.015em;
+      margin: 0 0 14px;
+    }
+    .subtitle { font-size: 17px; color: var(--ink-soft); margin: 0 0 18px; line-height: 1.72; }
+    .meta-strip {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+      font: 400 12.6px/1.5 var(--mono); color: var(--sl);
+      margin-bottom: 18px;
+    }
+    .toc {
+      display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px;
+    }
+    .toc a {
+      text-decoration: none; font: 500 12.8px/1.2 var(--sans); color: var(--sl);
+      padding: 5px 9px; border-radius: 6px; border: 1px solid var(--ln); background: var(--card);
+    }
+    .toc a:hover { border-color: var(--accent); color: var(--accent); }
+
+    main { padding: 24px 0 80px; }
+    h2 {
+      font-family: var(--serif);
+      font-size: clamp(23px, 2.9vw, 30px);
+      font-weight: 700; line-height: 1.28;
+      margin: 54px 0 18px; padding-bottom: 9px; border-bottom: 1px solid var(--ln);
+    }
+    h3 {
+      font-family: var(--serif); font-size: 20px; font-weight: 700;
+      line-height: 1.35; margin: 34px 0 12px;
+    }
+    p { margin: 0 0 1.12em; }
+    ul, ol { margin: 0 0 1.2em; padding-left: 1.35em; }
+    li { margin-bottom: 0.52em; }
+    code:not(pre code) {
+      font-family: var(--mono); font-size: 0.85em;
+      padding: 1.5px 6px; border-radius: 4px;
+      background: var(--pn); border: 1px solid var(--ln); color: var(--accent);
+    }
+
+    .callout {
+      margin: 20px 0 24px; padding: 15px 18px; border-radius: 9px;
+      background: var(--card); border: 1px solid var(--ln);
+      border-left: 3.5px solid var(--accent); font-size: 15px; line-height: 1.76;
+    }
+    .callout.is-sage { border-left-color: var(--sage); background: var(--sage-soft); }
+    .callout.is-blue { border-left-color: var(--blue); background: var(--blue-soft); }
+    .callout.is-bad { border-left-color: var(--bad); background: var(--bad-soft); }
+    .callout-title {
+      font: 600 13px/1.3 var(--mono); letter-spacing: 0.02em;
+      text-transform: uppercase; margin-bottom: 6px; color: var(--ink);
+    }
+    .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 18px 0 24px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0 24px; }
+    @media (max-width: 740px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card); border: 1px solid var(--ln); border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .card h4 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; color: var(--ink); }
+    .card p { margin: 0; font-size: 14.3px; color: var(--ink-soft); line-height: 1.68; }
+    .badge {
+      display: inline-block; font: 600 11px/1.2 var(--mono); padding: 3px 8px;
+      border-radius: 999px; margin-bottom: 8px;
+    }
+    .badge.red { background: var(--bad-soft); color: var(--bad); }
+    .badge.sage { background: var(--sage-soft); color: var(--sage); }
+    .badge.blue { background: var(--blue-soft); color: var(--blue); }
+    .badge.gold { background: var(--gold-soft); color: var(--gold); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+
+    .tbl-wrap { overflow-x: auto; margin: 18px 0 24px; border: 1px solid var(--ln); border-radius: 10px; background: var(--card); }
+    table { width: 100%; border-collapse: collapse; font-size: 14.2px; line-height: 1.62; }
+    th, td { padding: 11px 13px; text-align: left; border-bottom: 1px solid var(--ln); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    th { background: var(--pn); font-weight: 600; font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
+
+    .code-wrap { position: relative; margin: 18px 0 24px; border: 1px solid var(--ln); border-radius: 10px; overflow: hidden; background: var(--card); }
+    .code-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 14px; background: var(--pn); border-bottom: 1px solid var(--ln);
+      font: 500 12px/1 var(--mono); color: var(--sl);
+    }
+    .code-copy {
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink-soft);
+      border-radius: 6px; padding: 4px 10px; font: 500 11.5px/1 var(--mono); cursor: pointer;
+    }
+    .code-copy:hover { border-color: var(--accent); color: var(--accent); }
+    pre {
+      margin: 0; padding: 15px 16px; overflow-x: auto;
+      font: 13.2px/1.64 var(--mono); color: var(--ink); tab-size: 2;
+    }
+
+    /* SVG Diagram Plate */
+    .diagram-plate {
+      background: var(--card); border: 1px solid var(--ln); border-radius: 12px;
+      padding: 18px; margin: 22px 0 28px;
+    }
+    .diagram-plate svg { width: 100%; height: auto; display: block; }
+    .diagram-cap { margin-top: 10px; font-size: 13.4px; color: var(--sl); line-height: 1.6; }
+
+    /* Interactive Lab Shell */
+    .lab-box {
+      background: var(--card); border: 1.5px solid var(--ln); border-radius: 14px;
+      padding: 20px 22px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.04);
+    }
+    .lab-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--ln);
+    }
+    .lab-title { font-family: var(--serif); font-size: 21px; font-weight: 700; margin: 0; }
+    .lab-sub { font-size: 13.5px; color: var(--sl); margin: 4px 0 0; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 14px; }
+    .btn {
+      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--ln);
+      background: var(--bg); color: var(--ink); font: 500 13px/1.2 var(--sans);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.sage.active { background: var(--sage); border-color: var(--sage); color: #fff; }
+    .btn.bad.active { background: var(--bad); border-color: var(--bad); color: #fff; }
+
+    .lab-input {
+      width: 100%; padding: 10px 13px; border-radius: 8px;
+      border: 1px solid var(--ln); background: var(--bg); color: var(--ink);
+      font: 14.5px/1.4 var(--sans); margin-bottom: 12px;
+    }
+    .toggle-grid {
+      display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 11px 13px;
+      background: var(--pn); border-radius: 9px; margin-bottom: 14px; font-size: 13.3px;
+    }
+    .toggle-grid label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+    .toggle-grid input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; }
+
+    .lab-results { display: grid; grid-template-columns: 1fr 1.15fr; gap: 14px; margin-top: 12px; }
+    @media (max-width: 820px) { .lab-results { grid-template-columns: 1fr; } }
+
+    .pane {
+      background: var(--bg); border: 1px solid var(--ln); border-radius: 10px; padding: 13px 14px;
+    }
+    .pane-h {
+      font: 600 12px/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.03em;
+      color: var(--sl); margin-bottom: 10px; display: flex; justify-content: space-between;
+    }
+    .hit-row {
+      padding: 9px 10px; border-radius: 8px; border: 1px solid var(--ln); background: var(--card);
+      margin-bottom: 8px; font-size: 13.4px; line-height: 1.55;
+    }
+    .hit-row:last-child { margin-bottom: 0; }
+    .hit-row.is-gold { border-color: var(--sage); box-shadow: inset 3px 0 0 var(--sage); }
+    .hit-row.is-leak { border-color: var(--bad); background: var(--bad-soft); }
+    .hit-top { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; margin-bottom: 4px; }
+    .hit-meta { font: 11.8px/1.45 var(--mono); color: var(--sl); }
+    .score-bar { height: 5px; border-radius: 99px; background: var(--pn); overflow: hidden; margin-top: 6px; }
+    .score-bar > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+    .hit-row.is-gold .score-bar > i { background: var(--sage); }
+
+    .kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    @media (max-width: 680px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg); border: 1px solid var(--ln); border-radius: 8px; padding: 10px 12px; }
+    .kpi small { display: block; font: 500 11.5px/1.3 var(--mono); color: var(--sl); }
+    .kpi b { font: 700 18px/1.3 var(--mono); color: var(--ink); }
+
+    .range-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+    @media (max-width: 680px) { .range-row { grid-template-columns: 1fr; } }
+    .range-card { background: var(--bg); border: 1px solid var(--ln); border-radius: 9px; padding: 12px 14px; }
+    .range-card label { display: flex; justify-content: space-between; font: 500 13px/1.3 var(--mono); margin-bottom: 8px; }
+    .range-card input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+    /* Interview Clinic Accordion */
+    details.qa {
+      background: var(--card); border: 1px solid var(--ln); border-radius: 10px;
+      padding: 14px 17px; margin-bottom: 12px;
+    }
+    details.qa summary {
+      cursor: pointer; font-weight: 700; font-size: 15.6px; list-style: none;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    details.qa summary::after { content: "+"; font: 600 18px/1 var(--mono); color: var(--accent); }
+    details.qa[open] summary::after { content: "−"; }
+    .qa-body { margin-top: 13px; padding-top: 13px; border-top: 1px solid var(--ln); font-size: 14.6px; }
+    .qa-split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+    @media (max-width: 700px) { .qa-split { grid-template-columns: 1fr; } }
+    .qa-bad { background: var(--bad-soft); border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); border-radius: 8px; padding: 11px 13px; }
+    .qa-good { background: var(--sage-soft); border: 1px solid color-mix(in srgb, var(--sage) 35%, transparent); border-radius: 8px; padding: 11px 13px; }
+    .qa-label { font: 600 11.8px/1.2 var(--mono); margin-bottom: 6px; display: block; }
+    .qa-bad .qa-label { color: var(--bad); }
+    .qa-good .qa-label { color: var(--sage); }
+
+    .series-nav {
+      margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--ln);
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+    }
+    @media (max-width: 720px) { .series-nav { grid-template-columns: 1fr; } }
+    .series-card {
+      display: block; text-decoration: none; background: var(--card); border: 1px solid var(--ln);
+      border-radius: 10px; padding: 14px 16px; color: var(--ink);
+    }
+    .series-card:hover { border-color: var(--accent); }
+    .series-card.is-current { border-color: var(--accent); background: var(--accent-soft); }
+    .series-card small { display: block; font: 500 11.5px/1.2 var(--mono); color: var(--sl); margin-bottom: 5px; }
+    .series-card strong { display: block; font-size: 14.5px; line-height: 1.45; }
+
+    .vc-wrap { max-width: min(980px, calc(100% - 28px)); margin: 16px auto 34px; }
+    .vc-shell { background: var(--card); border: 1.5px solid var(--ln); border-radius: 14px; padding: 18px 20px; }
+    .vc-shell > summary { cursor: pointer; font-family: var(--serif); font-size: 20px; font-weight: 700; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .vc-shell > summary::after { content: "收起 ▴"; font: 500 12px/1 var(--mono); color: var(--sl); padding: 4px 10px; border: 1px solid var(--ln); border-radius: 999px; background: var(--bg); }
+    .vc-shell:not([open]) > summary::after { content: "展开图解 ▾"; }
+    .vc-lead { margin: 8px 0 16px; font-size: 14.3px; color: var(--ink-soft); }
+    .vc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 780px) { .vc-grid { grid-template-columns: 1fr; } }
+    .vc-card { background: var(--bg); border: 1px solid var(--ln); border-radius: 11px; padding: 13px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .vc-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .vc-title { font: 700 14.3px/1.3 var(--sans); color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
+    .vc-num { font: 700 11px/1 var(--mono); padding: 2px 6px; border-radius: 5px; background: var(--pn); border: 1px solid var(--ln); color: var(--sl); }
+    .vc-java { font: 600 10.8px/1.2 var(--mono); padding: 3px 7px; border-radius: 999px; background: var(--blue-soft); color: var(--blue); }
+    .vc-fig { background: var(--card); border: 1px solid var(--ln); border-radius: 8px; padding: 6px; }
+    .vc-fig svg { width: 100%; height: auto; display: block; }
+    .vc-plain { font-size: 13.3px; line-height: 1.56; color: var(--ink); margin: 0; }
+    .vc-map { font-size: 12.5px; line-height: 1.5; color: var(--ink-soft); margin: 0; padding-top: 6px; border-top: 1px dashed var(--ln); }
+  </style>
+</head>
+<body>
+  <div class="read-progress" id="read-progress"></div>
+
+  <header class="standalone-bar">
+    <div class="bar-group">
+      <a class="bar-pill" href="../index.html">← 返回书桌</a>
+      <a class="bar-pill" href="https://github.com/dongZheX/dongZheX.github.io/tree/main/labs/rag-three-way-ts" target="_blank" rel="noopener noreferrer">配套 TS 源码 · rag-three-way-ts ↗</a>
+    </div>
+    <div class="bar-group">
+      <button class="bar-pill" id="btn-standalone-theme" type="button" title="切换日夜主题">☀</button>
+    </div>
+  </header>
+
+  <article>
+    <header class="masthead">
+      <div class="col">
+        <div class="kicker">TS 工程师的 AI 基础设施四部曲 · 第 1 篇</div>
+        <h1>工业级 RAG 实战教程（TS 版）：从传统检索、三路召回到 Anthropic 上下文检索与 Agentic RAG</h1>
+        <p class="subtitle">
+          写给 TypeScript / 前端背景、尚未在生产环境亲手搭过知识库的工程师。不用写一行 Python：从 4 个真实线上翻车现场出发，把<strong>五代 RAG 演进、知识库三路召回纠偏、RRF 数学本质、Anthropic Contextual Retrieval、ACL 权限隔离与评测闭环</strong>彻底讲透，并附带可直接交互的浏览器沙盘与零依赖工业级 TS 源码。
+        </p>
+        <div class="meta-strip">
+          <span>2026-12-25</span>
+          <span>·</span>
+          <span>阅读约 25 分钟</span>
+          <span>·</span>
+          <span>配套实战项目：<code>labs/rag-three-way-ts</code></span>
+        </div>
+        <nav class="toc" aria-label="目录">
+          <a href="#sec-visual-concepts">0. 概念可视化图解 (10张)</a>
+          <a href="#sec-incidents">1. 四个真实翻车现场</a>
+          <a href="#sec-mental-map">2. TS/前端心智映射</a>
+          <a href="#sec-evolution">3. 五代 RAG 演进全景</a>
+          <a href="#sec-three-way">4. 讲透「三路召回」纠偏</a>
+          <a href="#lab-three-way">5. 交互沙盘：三路+RRF+精排</a>
+          <a href="#sec-anthropic">6. Anthropic Contextual 与成本</a>
+          <a href="#sec-prod">7. 生产高可用与评测闭环</a>
+          <a href="#sec-ts-lab">8. 工业级 TS 项目拆解</a>
+          <a href="#sec-interview">9. 面试实战诊所 (6题)</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <!-- SECTION 0: ROADMAP + VISUAL CONCEPT ATLAS -->
+      <div class="col">
+        <div class="callout is-blue">
+          <div class="callout-title">零基础 30 分钟上手学习路径（写给 Java 后端 / 前端转 TS 工程师）</div>
+          <ol style="margin:6px 0 0;padding-left:1.3em">
+            <li><strong>第 0–8 分钟（先看 10 张概念微图）</strong>：把下面每一张 SVG 概念图扫一眼，1 分钟把所有 AI/RAG 黑话映射到你熟悉的 ES、MySQL 和 Redis；</li>
+            <li><strong>第 8–18 分钟（动手破除误区）</strong>：在第 4–5 节对照「三路召回 5 大误区表」，直接在<strong>交互实验室 1</strong>里挨个关掉 BM25、图谱、Contextual、ACL 开关，亲眼看系统是怎么翻车的；</li>
+            <li><strong>第 18–25 分钟（跑通真代码）</strong>：在本地执行 <code>cd labs/rag-three-way-ts &amp;&amp; npm test &amp;&amp; npm run demo</code>，重点精读 <code>bm25-store.ts</code>（SQL <code>json_each</code> 权限下推）与 <code>engine.ts</code>（并发降级）；</li>
+            <li><strong>第 25–30 分钟（面试演练）</strong>：合上正文，用第 9 节的 6 道高频追问大声复述一遍 98 分答题框架。</li>
+          </ol>
+        </div>
+      </div>
+
+      <section class="vc-wrap" id="sec-visual-concepts">
+        <details class="vc-shell" open>
+          <summary>🎨 零前置概念可视化图解墙（10 张原理微图 · Java 后端 → TS 秒懂）</summary>
+          <p class="vc-lead">不默认你懂任何 AI 术语！下面把整篇 RAG 教程会遇到的 10 个核心概念全部画成图——每张图看 5 秒就能建立底层直觉。</p>
+          <div class="vc-grid">
+            <!-- 01 RAG -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">01</span> RAG（检索增强生成）</span><span class="vc-java">≈ 先查库再渲染</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <rect x="6" y="14" width="70" height="40" rx="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.4"/>
+                <text x="41" y="32" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">用户提问</text>
+                <text x="41" y="46" text-anchor="middle" font-size="9.5" fill="var(--sl)">ERR-50304?</text>
+                <path d="M 76 34 L 102 34" stroke="var(--ink)" stroke-width="1.6"/>
+                <rect x="104" y="10" width="84" height="48" rx="6" fill="var(--blue-soft)" stroke="var(--blue)" stroke-width="1.5"/>
+                <text x="146" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="var(--blue)">① 翻书检索</text>
+                <text x="146" y="46" text-anchor="middle" font-size="9.5" fill="var(--ink-soft)">捞出 Top-5 原文</text>
+                <path d="M 188 34 L 214 34" stroke="var(--ink)" stroke-width="1.6"/>
+                <rect x="216" y="10" width="136" height="48" rx="6" fill="var(--sage-soft)" stroke="var(--sage)" stroke-width="1.5"/>
+                <text x="284" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="var(--sage)">② 贴进 Prompt → LLM</text>
+                <text x="284" y="46" text-anchor="middle" font-size="9.5" fill="var(--ink-soft)">照书作答 + 附引用编号</text>
+                <rect x="6" y="72" width="346" height="32" rx="6" fill="var(--bad-soft)" stroke="var(--bad)" stroke-dasharray="4 3"/>
+                <text x="179" y="92" text-anchor="middle" font-size="9.4" fill="var(--bad)">反面（裸问 LLM）：没查过公司内网文档 → 靠记忆瞎编（幻觉 Hallucination）</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：开卷考试——先去公司知识库翻出相关段落，连同问题一起塞给大模型，让它照着原文总结。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：像先查 DB/ES 拿业务事实，再拼模板输出响应，只是最后渲染引擎换成了 LLM。</p>
+            </div>
+
+            <!-- 02 Small-to-Big -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">02</span> Small-to-Big 父子切片</span><span class="vc-java">≈ ES搜摘要+MySQL回表</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <rect x="10" y="12" width="150" height="92" rx="7" fill="var(--gold-soft)" stroke="var(--gold)" stroke-width="1.4"/>
+                <text x="18" y="29" font-size="9.6" font-weight="700" fill="var(--gold)">Parent 父段（1200字原文）</text>
+                <rect x="20" y="38" width="130" height="17" rx="3" fill="var(--card)" stroke="var(--ln)"/>
+                <text x="26" y="50" font-size="9.5" fill="var(--sl)">Child #1 (200字) 背景</text>
+                <rect x="20" y="60" width="130" height="17" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+                <text x="26" y="72" font-size="9.5" font-weight="700" fill="var(--accent)">Child #2 ★ 精准命中!</text>
+                <rect x="20" y="82" width="130" height="17" rx="3" fill="var(--card)" stroke="var(--ln)"/>
+                <text x="26" y="94" font-size="9.5" fill="var(--sl)">Child #3 (200字) 命令</text>
+                <path d="M 162 68 L 210 56" stroke="var(--accent)" stroke-width="2" fill="none"/>
+                <text x="184" y="52" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent)">回表扩展</text>
+                <rect x="214" y="18" width="136" height="80" rx="7" fill="var(--sage-soft)" stroke="var(--sage)" stroke-width="1.5"/>
+                <text x="282" y="42" text-anchor="middle" font-size="11" font-weight="700" fill="var(--sage)">喂给 LLM 的是整段 Parent</text>
+                <text x="282" y="62" text-anchor="middle" font-size="9.5" fill="var(--ink-soft)">查得准（小块信噪比高）</text>
+                <text x="282" y="78" text-anchor="middle" font-size="9.5" fill="var(--ink-soft)">答得全（大块不截断代码）</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：用 200 字小切片做搜索索引（定位极准），命中后把包含它的 1200 字整段拿给模型看（防断章取义）。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：像在 ES 里查精简索引命中 <code>parentId</code>，再回 MySQL 查完整详情（<code>Map&lt;parentId, text&gt;</code>）。</p>
+            </div>
+
+            <!-- 03 Embedding -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">03</span> Embedding 语义向量</span><span class="vc-java">≈ 高维 KNN 邻居</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <line x1="28" y1="100" x2="340" y2="100" stroke="var(--ln)" stroke-width="1.5"/>
+                <line x1="28" y1="12" x2="28" y2="100" stroke="var(--ln)" stroke-width="1.5"/>
+                <circle cx="118" cy="46" r="34" fill="var(--sage-soft)" stroke="var(--sage)" stroke-dasharray="4 3"/>
+                <circle cx="102" cy="40" r="4.5" fill="var(--sage)"/><text x="110" y="38" font-size="10" fill="var(--ink)">“网关超时”</text>
+                <circle cx="128" cy="58" r="4.5" fill="var(--sage)"/><text x="136" y="61" font-size="10" fill="var(--ink)">“连接熔断”</text>
+                <circle cx="96" cy="58" r="4.5" fill="var(--blue)"/><text x="42" y="75" font-size="9.5" font-weight="700" fill="var(--blue)">Query 语义近!</text>
+                <circle cx="290" cy="78" r="5" fill="var(--bad)"/>
+                <text x="290" y="64" text-anchor="middle" font-size="10" font-weight="700" fill="var(--bad)">ERR-50304</text>
+                <text x="290" y="93" text-anchor="middle" font-size="9" fill="var(--sl)">孤立编号 · 向量盲区</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：把每句话映射成一串小数坐标，意思相近的句子聚成一团，哪怕字面完全不同也能搜到。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：像 <code>float[1536]</code> 算余弦相似度找最近邻；强在同义词，弱在无语义编号/函数名。</p>
+            </div>
+
+            <!-- 04 BM25 -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">04</span> BM25 / FTS5 倒排索引</span><span class="vc-java">= Elasticsearch 默认算法</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <rect x="10" y="14" width="128" height="88" rx="6" fill="var(--card)" stroke="var(--ln)"/>
+                <text x="74" y="30" text-anchor="middle" font-size="9.2" font-weight="700" fill="var(--sl)">倒排词典 (Token→Docs)</text>
+                <rect x="18" y="38" width="112" height="18" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/>
+                <text x="24" y="51" font-size="9.5" font-weight="700" fill="var(--accent)">ERR-50304 → [#7]</text>
+                <text x="24" y="72" font-size="9.5" fill="var(--ink-soft)">Redis     → [#3, #7]</text>
+                <text x="24" y="90" font-size="9.5" fill="var(--sl)">异常(常见)→ [#1..#99]</text>
+                <path d="M 140 47 L 194 47" stroke="var(--accent)" stroke-width="2"/>
+                <rect x="198" y="16" width="152" height="84" rx="6" fill="var(--sage-soft)" stroke="var(--sage)"/>
+                <text x="274" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="var(--sage)">稀有词权重极大（IDF）</text>
+                <text x="274" y="58" text-anchor="middle" font-size="10" fill="var(--ink)">精确锁死 Doc #7 排第 1!</text>
+                <text x="274" y="80" text-anchor="middle" font-size="9.5" fill="var(--sl)">Node 内置 node:sqlite FTS5</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：按字面精确查词并给“越稀有的词”越高权重，专治向量模型找不到错误码和专有名词的毛病。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：就是你用过的 <strong>Elasticsearch / Lucene BM25</strong>！零依赖 TS 项目里直接用内置 SQLite FTS5 实现。</p>
+            </div>
+
+            <!-- 05 Pre-Filter -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">05</span> ACL Pre-Filter 权限前置</span><span class="vc-java">WHERE LIMIT vs .filter()</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <!-- Bad Post-Filter -->
+                <rect x="8" y="10" width="166" height="96" rx="6" fill="var(--bad-soft)" stroke="var(--bad)"/>
+                <text x="91" y="26" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--bad)">❌ 后过滤（先 Top-3 再删）</text>
+                <rect x="18" y="34" width="146" height="16" rx="3" fill="var(--card)"/><text x="24" y="45" font-size="9.2" fill="var(--bad)">🔒 机密1  🔒 机密2  🔒 机密3</text>
+                <text x="91" y="66" text-anchor="middle" font-size="10" fill="var(--bad)">↓ 内存 .filter(普通员工)</text>
+                <rect x="18" y="76" width="146" height="22" rx="4" fill="var(--card)" stroke="var(--bad)"/><text x="91" y="91" text-anchor="middle" font-size="10" font-weight="700" fill="var(--bad)">结果：0 条（Top-K 饥饿!）</text>
+                <!-- Good Pre-Filter -->
+                <rect x="186" y="10" width="166" height="96" rx="6" fill="var(--sage-soft)" stroke="var(--sage)"/>
+                <text x="269" y="26" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--sage)">✔ 前置过滤（下推 SQL WHERE）</text>
+                <rect x="196" y="34" width="146" height="16" rx="3" fill="var(--card)"/><text x="202" y="45" font-size="9.2" fill="var(--sage)">WHERE role='staff' 先剔机密</text>
+                <text x="269" y="66" text-anchor="middle" font-size="10" fill="var(--sage)">↓ 再取 Top-3</text>
+                <rect x="196" y="76" width="146" height="22" rx="4" fill="var(--card)" stroke="var(--sage)"/><text x="269" y="91" text-anchor="middle" font-size="10" font-weight="700" fill="var(--sage)">满载 3 条合法公开文档!</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：先按租户和角色把无权看的文档挡在门外，再在合法集合里取前 K 名，既防泄密又防搜空。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：跟 <strong>MySQL <code>WHERE role IN (?) LIMIT 10</code></strong> vs 先查 10 条再 Java <code>stream().filter()</code> 一模一样！</p>
+            </div>
+
+            <!-- 06 RRF -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">06</span> RRF 倒数排名融合</span><span class="vc-java">≈ 三路名次投票加权</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <rect x="8" y="12" width="96" height="26" rx="5" fill="var(--blue-soft)" stroke="var(--blue)"/><text x="56" y="29" text-anchor="middle" font-size="9.8" fill="var(--blue)">向量: DocA #1</text>
+                <rect x="8" y="45" width="96" height="26" rx="5" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="56" y="62" text-anchor="middle" font-size="9.8" fill="var(--accent)">BM25: DocA #2</text>
+                <rect x="8" y="78" width="96" height="26" rx="5" fill="var(--gold-soft)" stroke="var(--gold)"/><text x="56" y="95" text-anchor="middle" font-size="9.8" fill="var(--gold)">图谱: DocA #1</text>
+                <path d="M 106 25 L 148 58 M 106 58 L 148 58 M 106 91 L 148 58" stroke="var(--ink)" stroke-width="1.5"/>
+                <rect x="150" y="24" width="102" height="68" rx="7" fill="var(--card)" stroke="var(--ink)"/>
+                <text x="201" y="46" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink)">只看名次 rank</text>
+                <text x="201" y="65" text-anchor="middle" font-size="10" font-family="var(--mono)" fill="var(--accent)">Σ 1/(60+rank)</text>
+                <text x="201" y="82" text-anchor="middle" font-size="9" fill="var(--sl)">无需归一化分数!</text>
+                <path d="M 254 58 L 274 58" stroke="var(--sage)" stroke-width="2"/>
+                <rect x="276" y="34" width="76" height="48" rx="7" fill="var(--sage-soft)" stroke="var(--sage)" stroke-width="1.5"/>
+                <text x="314" y="55" text-anchor="middle" font-size="11" font-weight="700" fill="var(--sage)">DocA 胜</text>
+                <text x="314" y="72" text-anchor="middle" font-size="9.5" fill="var(--ink-soft)">多路共识最高</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：向量(0~1)、BM25(0~20)、图谱打分标尺不同不能硬相加，统一改按各自排名算 <code>1/(60+名次)</code> 累加。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：像三个评委打分制不同，干脆按名次算积分；在 TS 里 15 行 <code>Map&lt;id, score&gt;</code> 就能写完。</p>
+            </div>
+
+            <!-- 07 Cross-Encoder -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">07</span> Cross-Encoder 精排</span><span class="vc-java">≈ 搜索召回→精排漏斗</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <polygon points="16,18 118,18 96,98 38,98" fill="var(--blue-soft)" stroke="var(--blue)" stroke-width="1.4"/>
+                <text x="67" y="48" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--blue)">粗排三路</text>
+                <text x="67" y="66" text-anchor="middle" font-size="9.5" fill="var(--ink-soft)">10万 → 20条</text>
+                <text x="67" y="84" text-anchor="middle" font-size="9" fill="var(--sl)">极快 (&lt;15ms)</text>
+                <path d="M 116 58 L 146 58" stroke="var(--ink)" stroke-width="1.6"/>
+                <rect x="148" y="20" width="114" height="76" rx="7" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+                <text x="205" y="42" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">Cross-Encoder</text>
+                <text x="205" y="60" text-anchor="middle" font-size="9.3" fill="var(--ink)">[问题 + 候选段]</text>
+                <text x="205" y="76" text-anchor="middle" font-size="9.3" fill="var(--ink-soft)">逐字交叉精读重排</text>
+                <path d="M 264 58 L 286 58" stroke="var(--sage)" stroke-width="1.8"/>
+                <rect x="288" y="30" width="64" height="56" rx="7" fill="var(--sage-soft)" stroke="var(--sage)" stroke-width="1.5"/>
+                <text x="320" y="55" text-anchor="middle" font-size="11" font-weight="700" fill="var(--sage)">Top-5</text>
+                <text x="320" y="72" text-anchor="middle" font-size="9.5" fill="var(--ink-soft)">精准交付</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：粗排像海选简历快速筛出 20 份，精排像面试官把问题和 20 段原文逐字对着读一遍挑出前 5。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：标准搜索/推荐双层漏斗；线上务必加超时熔断，精排挂了直接降级用 RRF 排序兜底。</p>
+            </div>
+
+            <!-- 08 Contextual Retrieval -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">08</span> Contextual Retrieval</span><span class="vc-java">≈ 日志加 traceId 前缀</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <rect x="10" y="20" width="132" height="76" rx="7" fill="var(--bad-soft)" stroke="var(--bad)"/>
+                <text x="76" y="40" text-anchor="middle" font-size="10" font-weight="700" fill="var(--bad)">裸切片（失忆）</text>
+                <text x="76" y="60" text-anchor="middle" font-size="10" fill="var(--ink)">“本季度营收增长 3.2%”</text>
+                <text x="76" y="80" text-anchor="middle" font-size="9.2" fill="var(--bad)">哪家公司？哪一年？</text>
+                <path d="M 144 58 L 176 58" stroke="var(--ink)" stroke-width="1.8"/>
+                <rect x="180" y="14" width="170" height="88" rx="7" fill="var(--sage-soft)" stroke="var(--sage)" stroke-width="1.5"/>
+                <text x="265" y="32" text-anchor="middle" font-size="10" font-weight="700" fill="var(--sage)">入库前补一句背景抬头</text>
+                <rect x="190" y="40" width="150" height="24" rx="4" fill="var(--gold-soft)" stroke="var(--gold)"/>
+                <text x="265" y="55" text-anchor="middle" font-size="9.2" font-weight="700" fill="var(--gold)">[星辰云 2026 Q3 财报·财务]</text>
+                <text x="265" y="82" text-anchor="middle" font-size="10" fill="var(--ink)">“本季度营收增长 3.2%”</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：Anthropic 提出的解法——切块入库前，给每段孤立切片贴上“出自哪家公司哪一章”的背景抬头再建索引。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：就像给微服务日志每行自动注入 MDC <code>[service=order][env=prod]</code> 上下文标签再落 ES。</p>
+            </div>
+
+            <!-- 09 Prompt Caching -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">09</span> Prompt Caching 前缀缓存</span><span class="vc-java">≈ Redis 前缀 Key 命中</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <text x="12" y="22" font-size="10" font-weight="700" fill="var(--ink)">第 1 次请求（写入缓存）：</text>
+                <rect x="12" y="28" width="230" height="22" rx="4" fill="var(--blue-soft)" stroke="var(--blue)"/><text x="127" y="43" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--blue)">固定整篇文档（40K tokens · 1.25× 写入）</text>
+                <rect x="246" y="28" width="102" height="22" rx="4" fill="var(--card)" stroke="var(--ln)"/><text x="297" y="43" text-anchor="middle" font-size="9.5" fill="var(--ink)">切片 #1</text>
+                <text x="12" y="70" font-size="10" font-weight="700" fill="var(--sage)">第 2~80 次请求（直接命中缓存）：</text>
+                <rect x="12" y="76" width="230" height="26" rx="4" fill="var(--sage-soft)" stroke="var(--sage)" stroke-width="1.6"/><text x="127" y="93" text-anchor="middle" font-size="10" font-weight="700" fill="var(--sage)">⚡ CACHE HIT（0.1× 费用 · 省 90%!）</text>
+                <rect x="246" y="76" width="102" height="26" rx="4" fill="var(--card)" stroke="var(--ln)"/><text x="297" y="93" text-anchor="middle" font-size="9.5" fill="var(--ink)">切片 #2..#80</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：把不变的长文档/系统指令放最前面，模型把前半段计算结果缓存在显存里，后面再发只收 10% 费用。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：严格前缀匹配——只要前面插了动态 <code>new Date()</code> 就像改了 Redis Key，缓存瞬间全失效！</p>
+            </div>
+
+            <!-- 10 Eval Metrics -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">10</span> Recall@K / MRR / NDCG</span><span class="vc-java">≈ 检索版 JUnit 验收指标</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <text x="14" y="24" font-size="10" font-weight="700" fill="var(--sage)">方案 A（正确答案排 #1）：</text>
+                <rect x="14" y="30" width="46" height="20" rx="4" fill="var(--sage)"/><text x="37" y="44" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">#1 ★</text>
+                <rect x="66" y="30" width="46" height="20" rx="4" fill="var(--pn)"/><text x="89" y="44" text-anchor="middle" font-size="10" fill="var(--sl)">#2</text>
+                <rect x="118" y="30" width="46" height="20" rx="4" fill="var(--pn)"/><text x="141" y="44" text-anchor="middle" font-size="10" fill="var(--sl)">#3</text>
+                <text x="178" y="44" font-size="10" font-family="var(--mono)" fill="var(--sage)">Recall@3=1.0 · MRR=1.00</text>
+                <text x="14" y="72" font-size="10" font-weight="700" fill="var(--gold)">方案 B（正确答案挤到 #3）：</text>
+                <rect x="14" y="78" width="46" height="20" rx="4" fill="var(--pn)"/><text x="37" y="92" text-anchor="middle" font-size="10" fill="var(--sl)">#1</text>
+                <rect x="66" y="78" width="46" height="20" rx="4" fill="var(--pn)"/><text x="89" y="92" text-anchor="middle" font-size="10" fill="var(--sl)">#2</text>
+                <rect x="118" y="78" width="46" height="20" rx="4" fill="var(--gold)"/><text x="141" y="92" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">#3 ★</text>
+                <text x="178" y="92" font-size="10" font-family="var(--mono)" fill="var(--gold)">Recall@3=1.0 · MRR=0.33</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：<code>Recall@K</code> 看前 K 条里找没找到；<code>MRR</code> 看第一条答案排第几（越靠前越好）；<code>NDCG</code> 综合看多条答案排序。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：每次调参前必跑的回归单测套件，防止“修好 1 个 badcase 却把整体排序改崩”。</p>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- SECTION 1 -->
+      <section class="col" id="sec-incidents">
+
+        <h2>1. 先别背概念：四个真实线上 RAG 翻车现场</h2>
+        <p>
+          很多没有亲手在生产环境搭过知识库的同学，面试时背诵的 RAG 流程往往只有一句话：“切块 → Embedding 存向量库 → 相似度 Top-5 → 拼 Prompt 丢给 LLM”。这套 <strong>Naive RAG</strong> 写 Demo 只需要 30 行代码，但只要放到真实企业业务里，上线第一周就会连环爆出 4 类经典事故：
+        </p>
+
+        <div class="grid-2">
+          <div class="card">
+            <span class="badge red">事故 #1 · 向量盲区</span>
+            <h4>精确错误码 <code>ERR-50304</code> 彻底搜不到</h4>
+            <p>
+              值班研发问“线上报 <code>ERR-50304</code> 怎么处理？”。Embedding 模型擅长泛化语义，却对无语义数字编号极度迟钝——它把泛泛而谈的《线上服务异常通用排查手册》排在 #1（余弦 0.85），把写着 <code>ERR-50304</code> 精确修复命令的那一段挤到 #5 以外。
+            </p>
+          </div>
+          <div class="card">
+            <span class="badge gold">事故 #2 · 孤立切片失忆</span>
+            <h4>“营收同比增长 3.2%”到底是谁的财报？</h4>
+            <p>
+              知识库里同时存着《星辰云 2026 Q3 财报》和《青云零售 2026 Q3 财报》。定长切块后，某个 300 字切片里只剩“本季度整体营收同比增长 3.2%，毛利率 64.5%”，<strong>公司名和季度在切片外面</strong>。结果向量和 BM25 都张冠李戴。
+            </p>
+          </div>
+          <div class="card">
+            <span class="badge blue">事故 #3 · 跨文档多跳断链</span>
+            <h4><code>OrderService</code> 失败和哪个缓存集群有关？</h4>
+            <p>
+              文档 A 写着“<code>OrderService</code> 同步调用 <code>PaymentGateway</code>”，文档 B 写着“<code>PaymentGateway</code> 幂等锁依赖 <code>RedisCluster-B</code>”。文档 B 从未提过 <code>OrderService</code>，单靠向量或关键词都捞不出文档 B！
+            </p>
+          </div>
+          <div class="card">
+            <span class="badge red">事故 #4 · 后过滤越权与饥饿</span>
+            <h4>先搜 Top-10 再 <code>.filter()</code> 权限？直接翻车</h4>
+            <p>
+              某工程师先从向量库捞 Top-10，再在 Node.js 里按角色 <code>.filter()</code> 掉机密文件。结果：① 忘了过滤某个分支导致普通员工看到 HR 薪资表；② 就算过滤了，若 Top-10 里有 9 条是高管机密文档，过滤完只剩 1 条，触发 <strong>Top-K 饥饿（Starvation）</strong>。
+            </p>
+          </div>
+        </div>
+
+        <div class="callout is-sage">
+          <div class="callout-title">核心认知锚点</div>
+          <p>
+            不要死记“行业流行三路召回 + RRF + 精排 + Contextual Retrieval”。记住上面这 <strong>4 个事故</strong>：<strong>BM25 救事故 #1，Anthropic Contextual 救事故 #2，知识图谱/结构路救事故 #3，ACL Pre-Filter 救事故 #4</strong>。理解了“为什么没有它就会崩”，你在面试里就能倒推整个工业架构。
+          </p>
+        </div>
+      </section>
+
+      <!-- SECTION 2 -->
+      <section class="col" id="sec-mental-map">
+        <h2>2. TS / 前端工程师的 RAG 心智映射表</h2>
+        <p>
+          绝大多数 RAG 资料充斥着 Python 生态名词（FAISS、LangChain、BM25Okapi、Cross-Encoder），容易让人觉得隔行如隔山。其实 RAG 系统的工程骨架，与你每天在 TypeScript 和全栈开发里写的东西<strong>高度同构</strong>：
+        </p>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>RAG 工业概念</th>
+                <th>TS / 前端 / 全栈等价心智模型</th>
+                <th>为什么必须这样设计</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Parent-Child 父子切片</strong></td>
+                <td>搜索列表的 <code>summaryCard</code>（索引粒度）+ 点击展开的 <code>detailDrawer</code>（阅读粒度）</td>
+                <td>小切片向量精准噪点少；大切片给 LLM 完整上下文不丢前提。</td>
+              </tr>
+              <tr>
+                <td><strong>三路并行召回</strong></td>
+                <td>搜索框 Autocomplete 同时查「拼音模糊 + 前缀精确 + 历史关联」，用 <code>Promise.allSettled</code> 并发扇出</td>
+                <td>总延迟取决于最慢的一路 <code>max(t1, t2, t3)</code>，单路超时不拖垮主请求。</td>
+              </tr>
+              <tr>
+                <td><strong>ACL Pre-Filter</strong></td>
+                <td>SQL <code>WHERE tenant_id = ?</code> 下推到索引层，而不是查完 <code>LIMIT 10</code> 再在前端 <code>Array.filter()</code></td>
+                <td>防止越权泄露 + 防止 <code>LIMIT</code> 被无权数据占满导致召回为空。</td>
+              </tr>
+              <tr>
+                <td><strong>RRF 倒数排名融合</strong></td>
+                <td>把“点赞数 (0~10万)”和“好评率 (0~1.0)”都先转成排行榜名次 <code>1/(60+rank)</code> 再合并</td>
+                <td>消除异构引擎打分量纲冲突，“多路共同认可”胜过“单路极端高分”。</td>
+              </tr>
+              <tr>
+                <td><strong>Bi-Encoder vs Cross-Encoder</strong></td>
+                <td>先用索引字段粗筛出 30 条候选（O(1)/O(logN)），再用昂贵的精细计算函数对 30 条逐一打分</td>
+                <td>粗排扛百万级吞吐，精排让 Query 与文档做全注意力交叉对齐。</td>
+              </tr>
+              <tr>
+                <td><strong>Anthropic Contextual Retrieval</strong></td>
+                <td>静态站点构建（SSG）编译期把面包屑路径与元数据预烘焙进每个 HTML 片段</td>
+                <td>用一次可缓存的离线写成本，永久消灭孤立切片的指代歧义。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 3 -->
+      <section class="col" id="sec-evolution">
+        <h2>3. 五代 RAG 演进全景：从传统 Naive 到 2026 工业级落地</h2>
+        <p>
+          面试官问“你了解 RAG 的演进和最新工业方案吗？”，高分回答绝不是罗列一堆论文缩写，而是按<strong>每一代解决了上一代的什么核心瓶颈</strong>串成一条清晰的主线：
+        </p>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>代际</th>
+                <th>代表架构</th>
+                <th>解决的核心痛点</th>
+                <th>残留局限 / 适用边界</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Gen 1</strong><br/>2023</td>
+                <td><strong>Naive RAG</strong><br/>定长切分 + 单路向量</td>
+                <td>突破大模型训练截止日期与私有知识盲区，30 行代码即可出原型。</td>
+                <td>错误码/型号盲区、孤立切片丢失主语、幻觉率高、无权限隔离。</td>
+              </tr>
+              <tr>
+                <td><strong>Gen 2</strong><br/>2024 H1</td>
+                <td><strong>Modular / Hybrid RAG</strong><br/>父子切片 + 三路召回 + RRF + Cross-Encoder Rerank</td>
+                <td>建立工业级<strong>“粗排漏斗 → 融合 → 精排”</strong>标准范式；语义与字面互补，Recall 与 Precision 兼得。</td>
+                <td>切块本身仍脱离文档全局语境；单次固定检索无法应对复杂多轮推理。</td>
+              </tr>
+              <tr>
+                <td><strong>Gen 3</strong><br/>2024 H2</td>
+                <td><strong>Anthropic Contextual Retrieval</strong><br/>入库期上下文注入 + Contextual BM25 + Prompt Caching</td>
+                <td>消灭“营收增长 3%”这类孤立切片失忆问题；Anthropic 实测：仅上下文向量+BM25 使检索失败率降 <strong>49%</strong>，叠加精排降 <strong>67%</strong>；配合 Prompt Caching 将入库成本压低 80%–90%。</td>
+                <td>仍偏单文档内语境，跨 50 份文档做全局总结或长跳关联吃力。</td>
+              </tr>
+              <tr>
+                <td><strong>Gen 4</strong><br/>2024–2025</td>
+                <td><strong>GraphRAG / LightRAG</strong><br/>实体抽取 + 关系图谱 + 社区摘要</td>
+                <td>解决跨文档 2-hop/3-hop 实体链路查询（如微服依赖、医疗/金融风控）与“总结全年所有合同风险点”类全局归纳题。</td>
+                <td>构图成本高、口语实体对齐难、图噪声会污染召回；通常作为垂类第三路，<strong>绝不盲目全业务铺开</strong>。</td>
+              </tr>
+              <tr>
+                <td><strong>Gen 5</strong><br/>2025–2026</td>
+                <td><strong>Industrial Agentic RAG</strong><br/>检索工具化 + 动态路由 + Grep/AST 与向量融合 + 反思重试</td>
+                <td>不再把 RAG 写死在请求前一步，而是把 <code>search_kb</code>、<code>grep_exact</code>、<code>read_section</code>、<code>query_sql</code> 暴露成 <strong>Agent 工具</strong>。模型自己判断：要不要检索、查不够就改写 Query 再查、代码库直接用 <code>ripgrep</code>/AST 而不是硬塞向量库！</td>
+                <td>延迟与 Token 上限需靠步数预算（<code>maxSteps</code>）、缓存与路由策略严控。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout is-blue">
+          <div class="callout-title">2025–2026 工业前沿洞察：代码库与结构化知识里的 “Grep vs Vector” 之争</div>
+          <p>
+            Claude Code 与 Pi-Agent 的爆发证明了一件事：在<strong>代码仓库</strong>里，精确的 <code>ripgrep</code> + 文件目录树 + 符号跳转往往比盲目做向量切片准确率高得多（因为代码高度依赖精确标识符与调用链，切碎反而破坏语法结构）。因此 2026 年的工业共识是：<strong>Agentic Retrieval = 精确符号工具（BM25 / FTS5 / ripgrep / SQL / Graph）+ 语义向量索引（Contextual Dense）+ 动态路由</strong>，让 Agent 按查询形态选对路，而不是拿向量锤子敲一切钉子。
+          </p>
+        </div>
+      </section>
+
+      <!-- SECTION 4 -->
+      <section class="col" id="sec-three-way">
+        <h2>4. 深度纠偏：彻底讲透「知识库三路召回」的设计与常见误区</h2>
+        <p>
+          回到你最容易在面试中被追问到失分的考点——<strong>知识库三路召回</strong>。面试官一眼就能看出候选人是“听过名词”还是“真懂工程设计”，分水岭就在下面这 5 个高频误区：
+        </p>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>常见面试误区（失分点）</th>
+                <th>工业级正确理解与设计（高分点）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>误区 1</strong>：以为三路召回是“用 3 个不同的向量模型同时搜”</td>
+                <td>错！同构模型存在相同盲区。三路必须是<strong>能力正交的异构通道</strong>：语义泛化（Dense）+ 字面精确（BM25）+ 关系/结构增强（Entity Graph 或 Multi-Query/父标题结构路）。</td>
+              </tr>
+              <tr>
+                <td><strong>误区 2</strong>：把“租户/权限/时间 Metadata 过滤”当成并列的“第三路召回”</td>
+                <td>这是最容易被面试官反问挂掉的点！<strong>权限（ACL/RBAC）、租户隔离、时间范围是「硬约束前置门禁（Pre-Filter）」</strong>，必须下推到<strong>每一路召回内部</strong>执行，绝不能作为独立召回路事后拼分数（否则无权限文档被前两路捞出来就越权了！）。真正的第三路必须是产生互补候选集的检索通道（如知识图谱 2-hop / 多视角 Query 扩展 / 标题大纲结构路）。</td>
+              </tr>
+              <tr>
+                <td><strong>误区 3</strong>：把向量分数（0.82）和 BM25 分数（15.4）直接加权相加</td>
+                <td>致命量纲灾难！Cosine 在 <code>[-1, 1]</code>，BM25 无上界可达几十，直接相加等于向量路彻底失效。工业标准是用 <strong>RRF（Reciprocal Rank Fusion）</strong> 把异构分数映射为无量纲排名倒数。</td>
+              </tr>
+              <tr>
+                <td><strong>误区 4</strong>：写三个顺序 <code>await</code> 串行查三路，且不设超时</td>
+                <td>串行会把延迟叠加为 $t_1+t_2+t_3$，且图库抖动会拖死全链路。必须用 <code>Promise.all</code> + 单路 <code>AbortSignal.timeout()</code> 并发扇出，单路超时立刻降级放行其余两路并上报 <code>degraded: true</code> 监控指标。</td>
+              </tr>
+              <tr>
+                <td><strong>误区 5</strong>：RRF 完直接取 Top-5 扔给 LLM，或者给 LLM 喂原始 250 字碎切片</td>
+                <td>漏了最值钱的两步：① RRF 后保留 Top-20~50 送入 <strong>Cross-Encoder 精排</strong>，把真正答中要害的压到 Top-3~5；② 通过 <code>parentId</code> 做 <strong>Small-to-Big 父块还原 + 去重 + Lost-in-the-Middle 首尾重排</strong>再组装 Prompt。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ARCHITECTURE SVG DIAGRAM -->
+      <section class="wide">
+        <div class="diagram-plate">
+          <svg viewBox="0 0 920 390" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="工业级三路召回与精排漏斗架构图">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--sl)" />
+              </marker>
+              <marker id="arr-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--accent)" />
+              </marker>
+            </defs>
+            <!-- Top ACL Pre-Filter Banner -->
+            <rect x="20" y="14" width="880" height="36" rx="8" fill="var(--bad-soft)" stroke="var(--bad)" stroke-dasharray="5 4" stroke-width="1.2"/>
+            <text x="460" y="37" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bad)" font-family="var(--mono)">
+              硬约束前置门禁（Pre-Filter，非召回路）：tenantId + RBAC allowedRoles + updatedAt 必须下推至所有三路检索内部！
+            </text>
+
+            <!-- Query Box -->
+            <rect x="24" y="152" width="132" height="86" rx="10" fill="var(--pn)" stroke="var(--ink)" stroke-width="1.5"/>
+            <text x="90" y="182" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">用户 Query</text>
+            <text x="90" y="203" text-anchor="middle" font-size="11.5" fill="var(--sl)" font-family="var(--mono)">意图识别 / 权重路由</text>
+            <text x="90" y="222" text-anchor="middle" font-size="11" fill="var(--accent)" font-family="var(--mono)">Promise.all 并发</text>
+
+            <!-- Arrows from Query to 3 Channels -->
+            <path d="M 156 178 C 190 178, 188 106, 224 106" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#arr-acc)"/>
+            <path d="M 156 195 L 224 195" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#arr-acc)"/>
+            <path d="M 156 212 C 190 212, 188 284, 224 284" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#arr-acc)"/>
+
+            <!-- Channel 1: Dense -->
+            <rect x="228" y="68" width="212" height="74" rx="10" fill="var(--blue-soft)" stroke="var(--blue)" stroke-width="1.5"/>
+            <text x="242" y="92" font-size="13.5" font-weight="700" fill="var(--blue)">路 1 · 稠密向量 (Dense)</text>
+            <text x="242" y="112" font-size="11.8" fill="var(--ink-soft)">管语义泛化 / 同义改写 / 口语意图</text>
+            <text x="242" y="130" font-size="11" fill="var(--sl)" font-family="var(--mono)">Contextual Embedding + Pre-Filter</text>
+
+            <!-- Channel 2: BM25 -->
+            <rect x="228" y="158" width="212" height="74" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+            <text x="242" y="182" font-size="13.5" font-weight="700" fill="var(--accent)">路 2 · 稀疏字面 (BM25 / FTS5)</text>
+            <text x="242" y="202" font-size="11.8" fill="var(--ink-soft)">管错误码 ERR-50304 / 型号 / 专有名词</text>
+            <text x="242" y="220" font-size="11" fill="var(--sl)" font-family="var(--mono)">Contextual BM25 + CJK/Code 分词</text>
+
+            <!-- Channel 3: Graph / Structure -->
+            <rect x="228" y="248" width="212" height="74" rx="10" fill="var(--sage-soft)" stroke="var(--sage)" stroke-width="1.5"/>
+            <text x="242" y="272" font-size="13.5" font-weight="700" fill="var(--sage)">路 3 · 实体图谱 / 多视角结构路</text>
+            <text x="242" y="292" font-size="11.8" fill="var(--ink-soft)">管跨文档 2-hop 依赖与隐性关联</text>
+            <text x="242" y="310" font-size="11" fill="var(--sl)" font-family="var(--mono)">Entity Linking + BFS / Multi-Query</text>
+
+            <!-- Timeout note -->
+            <text x="334" y="346" text-anchor="middle" font-size="11.5" fill="var(--sl)" font-family="var(--mono)">
+              每路独立 AbortSignal.timeout(300ms) · 单路超时自动降级放行
+            </text>
+
+            <!-- Arrows to RRF -->
+            <path d="M 440 105 C 474 105, 474 176, 504 176" fill="none" stroke="var(--sl)" stroke-width="1.6" marker-end="url(#arr)"/>
+            <path d="M 440 195 L 504 195" fill="none" stroke="var(--sl)" stroke-width="1.6" marker-end="url(#arr)"/>
+            <path d="M 440 285 C 474 285, 474 214, 504 214" fill="none" stroke="var(--sl)" stroke-width="1.6" marker-end="url(#arr)"/>
+
+            <!-- RRF Fusion -->
+            <rect x="508" y="138" width="126" height="114" rx="10" fill="var(--gold-soft)" stroke="var(--gold)" stroke-width="1.5"/>
+            <text x="571" y="168" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">加权 RRF</text>
+            <text x="571" y="190" text-anchor="middle" font-size="12" fill="var(--ink-soft)" font-family="var(--mono)">Σ wᵢ/(k+rᵢ)</text>
+            <text x="571" y="212" text-anchor="middle" font-size="11.2" fill="var(--sl)">消除量纲差异</text>
+            <text x="571" y="232" text-anchor="middle" font-size="11.2" fill="var(--sl)">输出 Top 20~50</text>
+
+            <path d="M 634 195 L 664 195" fill="none" stroke="var(--sl)" stroke-width="1.6" marker-end="url(#arr)"/>
+
+            <!-- Cross-Encoder Rerank -->
+            <rect x="668" y="114" width="118" height="162" rx="10" fill="var(--pn)" stroke="var(--ink)" stroke-width="1.5"/>
+            <text x="727" y="146" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">Cross-Encoder</text>
+            <text x="727" y="166" text-anchor="middle" font-size="13" font-weight="700" fill="var(--accent)">深度精排</text>
+            <text x="727" y="192" text-anchor="middle" font-size="11.2" fill="var(--ink-soft)">Query+Doc 拼接</text>
+            <text x="727" y="210" text-anchor="middle" font-size="11.2" fill="var(--ink-soft)">全注意力交互</text>
+            <text x="727" y="236" text-anchor="middle" font-size="11.2" fill="var(--sage)" font-family="var(--mono)">精选 Top 3~5</text>
+            <text x="727" y="256" text-anchor="middle" font-size="10.8" fill="var(--sl)">Parent 还原</text>
+
+            <path d="M 786 195 L 814 195" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#arr-acc)"/>
+
+            <!-- Final Context Pack -->
+            <rect x="818" y="138" width="84" height="114" rx="10" fill="var(--sage-soft)" stroke="var(--sage)" stroke-width="1.5"/>
+            <text x="860" y="172" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--sage)">LLM</text>
+            <text x="860" y="194" text-anchor="middle" font-size="11.2" fill="var(--ink-soft)">首尾重排</text>
+            <text x="860" y="213" text-anchor="middle" font-size="11.2" fill="var(--ink-soft)">预算裁剪</text>
+            <text x="860" y="232" text-anchor="middle" font-size="11.2" fill="var(--ink-soft)">引用溯源</text>
+          </svg>
+          <div class="diagram-cap">
+            图 1：工业级 RAG 检索漏斗全景。记住核心口诀：<strong>ACL 前置下推保安全 → 三路并发扇出求召全（Recall）→ RRF 无量纲融合求共识 → Cross-Encoder 精排求精准（Precision）→ Small-to-Big 还原喂给 LLM</strong>。
+          </div>
+        </div>
+      </section>
+
+      <section class="col">
+        <h3>RRF 数学直觉：为什么 $k=60$ 如此抗打？</h3>
+        <p>
+          给定文档 $d$ 在各召回通道 $c \in \{\text{dense}, \text{bm25}, \text{graph}\}$ 中的排名 $r_c(d)$（第 1 名为 $1$），加权 RRF 分数定义为：
+        </p>
+        <p>
+          $$\text{RRF}(d) = \sum_{c \in M} \frac{w_c}{k + r_c(d)}, \quad k = 60$$
+        </p>
+        <p>
+          举个一目了然的手算例子（假设 $w_c = 1, k = 60$）：
+        </p>
+        <ul>
+          <li><strong>文档 A（单路噪声极端高分）</strong>：向量路侥幸排 #1，但 BM25 和图谱路完全未命中 $\Rightarrow \frac{1}{61} = 0.01639$。</li>
+          <li><strong>文档 B（多路共识稳定召回）</strong>：向量路排 #3，BM25 路排 #2，图谱路排 #4 $\Rightarrow \frac{1}{63} + \frac{1}{62} + \frac{1}{64} = 0.04763$，直接以 <strong>2.9 倍</strong>优势碾压文档 A！</li>
+          <li><strong>为什么 $k$ 不取 1 而取 60？</strong> 若 $k=1$，第 1 名得分 $0.5$，第 2 名骤降至 $0.33$，过度放大单路第一名的噪声；$k=60$ 使曲线平缓，鼓励<strong>跨通道共识</strong>。当查询里出现精确错误码（正则匹配 <code>/[A-Z]{2,}-\d{3,}/</code>）时，只需动态把 $w_{\text{bm25}}$ 调到 $1.45$ 即可精准提权。</li>
+        </ul>
+
+        <h3>第三路怎么选？业务场景决策矩阵</h3>
+        <p>
+          面试官经常追问：“你们业务的第三路一定要上 Neo4j 知识图谱吗？构建和维护成本多高？”——千万不要无脑回答“全上知识图谱”，给出下面这张<strong>工业选型矩阵</strong>会立刻加分：
+        </p>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>业务知识库形态</th>
+                <th>推荐的“第三路”设计</th>
+                <th>工程取舍理由</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>微服务排障 / 医疗诊断 / 金融风控股权</strong></td>
+                <td><strong>轻量实体关系图谱（Entity Graph / LightRAG）</strong></td>
+                <td>存在大量显式多跳关系（服务依赖、疾病-药品-禁忌、公司持股），图谱 2-hop 能捞出零字面重叠的关键文档。</td>
+              </tr>
+              <tr>
+                <td><strong>企业 Wiki / 产品文档 / 客服 SOP</strong></td>
+                <td><strong>Multi-Query 改写路 / 父标题大纲索引路</strong></td>
+                <td>用户口语化提问多、文档层级清晰，用轻量 LLM 改写 2 个专业查询或直接检索 H1/H2 目录树，ROI 远高于硬搭图谱。</td>
+              </tr>
+              <tr>
+                <td><strong>代码仓库 / API 文档 / 法规条款</strong></td>
+                <td><strong>AST 符号索引 / 精确结构化字段检索</strong></td>
+                <td>按函数签名、调用图、条款号精确检索，比纯语义检索稳健得多。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- INTERACTIVE LAB 1 -->
+      <section class="wide" id="lab-three-way">
+        <div class="lab-box">
+          <div class="lab-head">
+            <div>
+              <h3 class="lab-title">交互实验室 1 · 三路召回 × RRF × 精排 × 权限隔离实时沙盘</h3>
+              <p class="lab-sub">点击预设面试陷阱 Query，自由开关各召回通道、切换“原始分相加反模式 vs RRF + Cross-Encoder”、测试 ACL 越权防护与单路故障降级！</p>
+            </div>
+            <span class="badge accent">Live In-Browser Engine</span>
+          </div>
+
+          <div class="pill-row" id="rag-presets">
+            <button class="btn active" type="button" data-q="线上报 ERR-50304 怎么处理？" data-role="eng">陷阱 1：精确错误码 ERR-50304</button>
+            <button class="btn" type="button" data-q="星辰云科技 2026 Q3 营收同比增长多少？" data-role="finance">陷阱 2：孤立财报切片消歧</button>
+            <button class="btn" type="button" data-q="OrderService 下单失败和哪个缓存集群有关？" data-role="sre">陷阱 3：跨文档 2-hop 图谱关联</button>
+            <button class="btn" type="button" data-q="P7 架构师薪酬带宽和调薪细则是什么？" data-role="eng">陷阱 4：普通研发查机密薪资 (ACL)</button>
+          </div>
+
+          <input class="lab-input" id="rag-query-input" type="text" value="线上报 ERR-50304 怎么处理？" aria-label="输入查询 Query" />
+
+          <div class="toggle-grid">
+            <label><input type="checkbox" id="chk-dense" checked /> 路1: 稠密向量 (Dense)</label>
+            <label><input type="checkbox" id="chk-bm25" checked /> 路2: BM25 字面</label>
+            <label><input type="checkbox" id="chk-graph" checked /> 路3: 知识图谱 (2-hop)</label>
+            <label><input type="checkbox" id="chk-context" checked /> Anthropic Contextual 前缀</label>
+            <label><input type="checkbox" id="chk-rerank" checked /> Cross-Encoder 精排</label>
+            <label><input type="checkbox" id="chk-acl" checked /> ACL Pre-Filter (角色=<span id="lbl-role">eng</span>)</label>
+            <label><input type="checkbox" id="chk-bad-sum" /> 对比反模式：原始分直接相加</label>
+            <label><input type="checkbox" id="chk-parallel" checked /> Promise.all 并发扇出</label>
+          </div>
+
+          <div class="lab-results">
+            <div class="pane">
+              <div class="pane-h">
+                <span>各通道原始粗排命中 (未融合前)</span>
+                <span id="rag-chan-summary"></span>
+              </div>
+              <div id="rag-channels-view"></div>
+            </div>
+            <div class="pane">
+              <div class="pane-h">
+                <span id="rag-final-title">最终排序结果 (RRF + Cross-Encoder)</span>
+                <span id="rag-formula-note"></span>
+              </div>
+              <div id="rag-final-view"></div>
+            </div>
+          </div>
+
+          <div class="kpi-strip">
+            <div class="kpi"><small>检索耗时 (模拟)</small><b id="kpi-latency">--</b></div>
+            <div class="kpi"><small>融合策略</small><b id="kpi-fusion">RRF (k=60)</b></div>
+            <div class="kpi"><small>权限安全状态</small><b id="kpi-acl">安全隔离</b></div>
+            <div class="kpi"><small>Top-1 诊断</small><b id="kpi-verdict">--</b></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 6: ANTHROPIC CONTEXTUAL RETRIEVAL -->
+      <section class="col" id="sec-anthropic">
+        <h2>6. Anthropic Contextual Retrieval：用 Prompt Caching 治好“孤立切片失忆症”</h2>
+        <p>
+          很多团队在调优 RAG 时，死磕换 Embedding 模型或调 Top-K，却忽略了最根源的数据质量问题：<strong>切块（Chunking）本身破坏了上下文</strong>。
+        </p>
+        <p>
+          Anthropic 在 <em>Contextual Retrieval</em> 工程方案中提出了一个极其优雅的做法：在<strong>离线入库阶段（Ingestion Time）</strong>，把<strong>整篇父文档 + 当前小切片</strong>一起交给轻量模型（如 Claude Haiku），生成 50–100 token 的简短定位句，然后把这段前缀<strong>同时拼接到向量 Embedding 输入与 BM25 索引文本之前</strong>：
+        </p>
+        <p>
+          $$\text{IndexedChunk} = \text{ContextualPrefix}(\text{FullDoc}, \text{RawChunk}) \;\oplus\; \text{RawChunk}$$
+        </p>
+        <p>
+          听起来很贵？每切 40 个块都要把 8,000 token 的整篇文档重新发 40 遍？这正是 <strong>Prompt Caching</strong> 大放异彩的地方：把整篇父文档放进带 <code>cache_control: { type: "ephemeral" }</code> 的缓存块里——<strong>第 1 个切片付 1.25× 缓存写费用，第 2~40 个切片全部命中 0.1× 缓存读费用</strong>，综合入库成本直接砍掉 80%–90%！
+        </p>
+        <div class="callout is-sage">
+          <div class="callout-title">两个面试直接加分的 Prompt Caching 实战细节</div>
+          <ul>
+            <li><strong>第 1 块必须先串行写缓存，第 2~N 块再并发读</strong>：如果对同一篇文档的 40 个切片直接 <code>Promise.all</code> 全并发，40 个请求会同时 Cache Miss，白付 40 次 1.25× 写费！正确做法是先 <code>await</code> 第 1 个切片写入缓存，随后再并发处理 <code>chunks.slice(1)</code>。</li>
+            <li><strong>最小缓存前缀门槛</strong>：以 Claude Haiku 为例，ephemeral 缓存有 <strong>2,048 tokens</strong> 的最小可缓存前缀门槛（低于此长度不会触发缓存命中）；此外 Claude 3.5 Haiku（$0.80/$4.00 per MTok）与 Claude Haiku 4.5（$1.00/$5.00 per MTok）虽然绝对单价差 1.25×，但因读写比均为 1:5，缓存节省百分比完全一致（8k 文档 / 40 切片均节省 <strong>81.1%</strong>）。</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- INTERACTIVE LAB 2 -->
+      <section class="wide">
+        <div class="lab-box">
+          <div class="lab-head">
+            <div>
+              <h3 class="lab-title">交互实验室 2 · 切片对比器 + Anthropic Prompt Caching 成本测算</h3>
+              <p class="lab-sub">直观对比三种切块策略下 LLM 与检索引擎看到的真实文本，并拖动参数估算大规模入库账单。</p>
+            </div>
+            <span class="badge sage">Ingestion Economics</span>
+          </div>
+
+          <div class="pill-row" id="chunk-mode-btns">
+            <button class="btn active" type="button" data-mode="naive">Naive 定长切块（翻车）</button>
+            <button class="btn" type="button" data-mode="parent">Small-to-Big 父子切块</button>
+            <button class="btn sage" type="button" data-mode="contextual">Anthropic Contextual + 父子切块（工业推荐）</button>
+          </div>
+
+          <div class="pane" id="chunk-preview-pane"></div>
+
+          <div class="range-row">
+            <div class="range-card">
+              <label><span>单篇父文档长度（Haiku ≥ 2,048 tok 触发缓存）</span><strong id="val-doc-tok">8,000 tokens</strong></label>
+              <input type="range" id="rng-doc-tok" min="2048" max="24000" step="512" value="8000" />
+            </div>
+            <div class="range-card">
+              <label><span>每篇切分块数 (Chunks)</span><strong id="val-chunks">40 chunks</strong></label>
+              <input type="range" id="rng-chunks" min="5" max="100" step="5" value="40" />
+            </div>
+          </div>
+
+          <div class="kpi-strip">
+            <div class="kpi"><small>无缓存入库成本 (每 100 篇)</small><b id="cost-raw">$27.50</b></div>
+            <div class="kpi"><small>开启 Prompt Caching</small><b id="cost-cached">$5.20</b></div>
+            <div class="kpi"><small>成本降幅</small><b id="cost-save" style="color:var(--sage)">-81.1%</b></div>
+            <div class="kpi"><small>Anthropic 实测故障率降幅</small><b style="color:var(--accent)">-67%</b></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 7: PRODUCTION ENGINEERING -->
+      <section class="col" id="sec-prod">
+        <h2>7. 工业级 RAG 必补的四块生产工程拼图</h2>
+        <p>
+          在面试中被问“你的 RAG 怎么保证上线后的稳定性、一致性与可观测性？”，以下 4 点直接决定你能不能从“写过 Demo”跃迁到“可独立扛生产”：
+        </p>
+
+        <h3>7.1 并发扇出 + 单路超时熔断降级</h3>
+        <p>
+          线上知识库通常跨多个存储系统（向量库 Qdrant/Milvus + 搜索引擎 Elasticsearch/SQLite FTS5 + 图库 Neo4j）。绝对不能串行 <code>await</code>，也不能让一个 <code>Promise.all</code> 因为图库偶发抖动就整体抛异常。标准 TypeScript 写法是给每一路包一层 <code>AbortController + setTimeout</code> 超时壳，单路超时/报错时返回空数组并记录 <code>ChannelTelemetry</code>，其余健康通道照常走 RRF + Rerank 返回结果！
+        </p>
+
+        <h3>7.2 增量同步与“幽灵切片（Ghost Chunks）”治理</h3>
+        <p>
+          企业 Wiki 每天都在编辑。如果文档更新时只做 <code>insert</code> 而不删旧切片，向量库里会同时残留旧版策略和新版策略，大模型瞬间精神分裂。工业标准入库流水线必须包含：
+        </p>
+        <ul>
+          <li><strong>SHA-256 Content Hash 幂等去重</strong>：文档内容与元数据哈希未变时直接 <code>skipped: true</code>，省下全部 Embedding 与 Contextual LLM 费用；</li>
+          <li><strong>原子替换（Delete-by-DocId + Upsert）</strong>：内容变化时先按 <code>docId</code> 清理三套索引里的旧切片，再写入新切片；删除文档时写入 Tombstone 软删标记并异步清理。</li>
+        </ul>
+
+        <h3>7.3 Lost-in-the-Middle 首尾重排与严格 Citation 溯源</h3>
+        <p>
+          大量实验证实，LLM 对超长 Context 呈现明显的 <strong>U 型注意力曲线</strong>——对开头和结尾的信息最敏感，对中间段落容易忽略。把精排后的父块按 <code>[1, 3, 5, ..., 4, 2]</code> 排列（第 1 名放最前、第 2 名放最后），并包裹成带 <code>id="S1"</code>、<code>uri</code>、<code>section</code> 的 XML 结构块，强约束模型回答时必须标注 <code>[S1]</code>，方便前端渲染可点击溯源角标。
+        </p>
+
+        <h3>7.4 没有评测就是盲飞：离线检索指标 + 在线生成指标</h3>
+        <p>
+          不要靠“自己问两个问题感觉效果还行”上线！在 CI 里固化一套 50–200 条黄金测试集，把<strong>检索质量</strong>与<strong>生成质量</strong>解耦评估：
+        </p>
+        <ul>
+          <li><strong>检索层离线指标（零 LLM 成本，毫秒跑完）</strong>：<code>Recall@K</code>（前 K 条有没有捞到标准答案文档）、<code>MRR</code>（首个正确文档排名的倒数，衡量排得够不够靠前）、<code>NDCG@K</code>（多相关文档的排序折损质量）、<code>ACL Violations</code>（越权命中数，必须严格为 <strong>0</strong>）。</li>
+          <li><strong>生成层指标（LLM-as-a-Judge / RAGAS）</strong>：<code>Faithfulness</code>（回答是否忠于召回证据、有无胡编）与 <code>Answer Relevance</code>（是否正面回答用户问题）。</li>
+        </ul>
+      </section>
+
+      <!-- SECTION 8: COMPANION TS LAB -->
+      <section class="col" id="sec-ts-lab">
+        <h2>8. 工业级 TypeScript 实战项目拆解：<code>labs/rag-three-way-ts</code></h2>
+        <p>
+          纸上得来终觉浅。我们配套写了一套<strong>零 Python、零外部依赖（基于 Node 22.18+ 原生 TypeScript + <code>node:sqlite</code> FTS5 + <code>node:test</code>；Node 22.6–22.17 加 <code>--experimental-strip-types</code> 同样可跑）</strong>的工业级三路召回引擎（<a href="https://github.com/dongZheX/dongZheX.github.io/tree/main/labs/rag-three-way-ts" target="_blank" rel="noopener noreferrer">在 GitHub 浏览完整源码 ↗</a>），你可以直接克隆本仓库在本地跑通全链路、改权重、看消融实验：
+        </p>
+
+        <div class="code-wrap">
+          <div class="code-head">
+            <span>labs/rag-three-way-ts/src/engine.ts · Promise.allSettled 并发扇出 + Promise.race 超时降级 + RRF + 精排兜底</span>
+            <button class="code-copy" type="button">复制</button>
+          </div>
+          <pre><code>// 1. 根据查询形态自适应调整三路权重（精确错误码提权 BM25，多跳依赖提权 Graph）
+const intent = analyzeQueryIntent(opts.query);
+
+// 2. TRUE PARALLEL FAN-OUT：总延迟 = max(dense, bm25, graph)，而非相加！
+//    每路内部执行 SQL json_each ACL Pre-Filter + Promise.race 超时熔断
+const settled = await Promise.allSettled([
+  runChannel("dense"),
+  runChannel("bm25"),
+  runChannel("graph"),
+]);
+
+// 3. 倒数排名融合（消除 Cosine [0,1] 与 BM25 [0,30+] 的量纲冲突）
+const fusedCandidates = reciprocalRankFusion({
+  channelHits: { dense: denseRes.hits, bm25: bm25Res.hits, graph: graphRes.hits },
+  chunkMap: this.chunkMap,
+  weights: appliedWeights,
+  k: opts.rrfK ?? 60,
+});
+
+// 4. Cross-Encoder 精排 Top-20 -> Top-K（超时/503 自动回退 RRF）+ Small-to-Big 父块还原 + XML 转义
+const { blocks, promptContext } = assembleContextPack(rerankedHits, opts.maxContextChars);</code></pre>
+        </div>
+
+        <div class="code-wrap">
+          <div class="code-head">
+            <span>实测消融基准输出 · 运行 `cd labs/rag-three-way-ts &amp;&amp; npm test &amp;&amp; npm run demo`</span>
+            <button class="code-copy" type="button">复制</button>
+          </div>
+          <pre><code>=== Industrial RAG Ablation Benchmark (Recall@1 / Recall@3 / MRR / NDCG@5) ===
+┌───┬─────────────────────────────────────────────────┬───────────┬───────────┬───────┬─────────┬───────────────┐
+│ # │ configName                                      │ recallAt1 │ recallAt3 │ mrr   │ ndcgAt5 │ aclViolations │
+├───┼─────────────────────────────────────────────────┼───────────┼───────────┼───────┼─────────┼───────────────┤
+│ 0 │ 1. Naive Vector Only (无上下文/单路向量)         │ 0.200     │ 1.000     │ 0.600 │ 0.705   │ 0             │
+│ 1 │ 2. Hybrid 反模式 (Dense+BM25 原始分相加)         │ 0.400     │ 1.000     │ 0.667 │ 0.752   │ 0             │
+│ 2 │ 3. Three-Way + RRF (无 Contextual/无精排)        │ 0.600     │ 1.000     │ 0.800 │ 0.852   │ 0             │
+│ 3 │ 4. Full Industrial (Contextual+三路+RRF+精排)   │ 0.800     │ 1.000     │ 0.900 │ 0.926   │ 0             │
+└───┴─────────────────────────────────────────────────┴───────────┴───────────┴───────┴─────────┴───────────────┘
+✔ 10/10 unit tests passed (精确错误码 / SQL RBAC 无饥饿 / Anthropic 上下文消歧 / 2-hop RedisCluster-B / 精排与单路降级)</code></pre>
+        </div>
+
+        <p>
+          项目里还直接内置了可插拔的真实生产适配器：<code>OpenAICompatibleEmbedder</code>（支持 OpenAI / SiliconFlow BGE-M3 / Ollama）、<code>AnthropicContextualizer</code>（带真实 <code>cache_control: { type: "ephemeral" }</code>）以及 <code>HttpCrossEncoderReranker</code>（兼容 Cohere / BGE-Reranker / Jina）。本地学习零 Key 跑通，换上环境变量就能直连线上模型。
+        </p>
+      </section>
+
+      <!-- SECTION 9: INTERVIEW CLINIC -->
+      <section class="col" id="sec-interview">
+        <h2>9. 面试实战诊所：6 道高频深挖题（60 分 vs 98 分答法）</h2>
+        <p>点击展开每一道面试高频追问，对照排查自己平时容易掉进去的表达陷阱：</p>
+
+        <details class="qa" open>
+          <summary>Q1：请你设计一下企业知识库的“三路召回”架构，为什么需要三路，权限过滤放在哪里？</summary>
+          <div class="qa-body">
+            <p><strong>面试官真正想考察</strong>：你是否分得清“异构互补召回”和“硬约束过滤”，以及是否具备生产高并发安全意识。</p>
+            <div class="qa-split">
+              <div class="qa-bad">
+                <span class="qa-label">60 分踩坑答法</span>
+                “三路召回就是向量路、关键词路和元数据权限过滤路。分别搜出 Top-10 以后按 0.5 / 0.3 / 0.2 加权求和，最后按分数排序取前 5 给大模型。”
+              </div>
+              <div class="qa-good">
+                <span class="qa-label">98 分工业级答法</span>
+                “先明确边界：<strong>租户/RBAC 权限和时间范围属于 Pre-Filter 前置门禁，必须下推到每一路内部执行</strong>，绝不是独立召回路，否则既有越权风险也会引发 Post-Filter Top-K 饥饿。真正的三路召回是能力正交的三条通道：<strong>Dense 向量管语义泛化、BM25 管错误码/专有名词精确命中、第三路按业务形态选实体关系图谱（跨文档多跳）或 Multi-Query/父标题结构路</strong>。三路用 <code>Promise.all</code> 并发扇出并设单路超时降级，经加权 <strong>RRF</strong> 消除量纲差异后，Top-30 送 <strong>Cross-Encoder 精排</strong>，再通过 Parent-Child 还原完整父块送给 LLM。”
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="qa">
+          <summary>Q2：RRF 为什么比直接把向量分和 BM25 分加权相加好？什么情况下 RRF 也有局限？</summary>
+          <div class="qa-body">
+            <p><strong>面试官真正想考察</strong>：是否理解分布异构与倒数排名特性，而不是背诵公式。</p>
+            <div class="qa-split">
+              <div class="qa-bad">
+                <span class="qa-label">60 分踩坑答法</span>
+                “因为大家都用 RRF，公式是 1/(60+rank)，效果比直接相加好。”
+              </div>
+              <div class="qa-good">
+                <span class="qa-label">98 分工业级答法</span>
+                “直接相加的核心问题是<strong>量纲和分布形状完全不同</strong>（Cosine 集中在 0.6–0.9 窄区间，BM25 可以从 2 飙到 30+），未归一化直接加权会让 BM25 碾压语义路；即便做 Min-Max 归一化也极易被单条极端离群值拉偏。RRF 只看名次，天然量纲无关且奖励<strong>跨通道共识</strong>（$k=60$ 压平头部波动）。但 RRF 也有局限：它丢弃了绝对置信度（如果某一路所有结果都不相关，第 1 名依然拿到 $1/61$），所以工业上会配合<strong>单路最低阈值截断 + 查询意图自适应权重 + 后置 Cross-Encoder 精排</strong>来补齐。”
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="qa">
+          <summary>Q3：Anthropic Contextual Retrieval 是怎么做的？每块都调大模型成本扛得住吗？</summary>
+          <div class="qa-body">
+            <div class="qa-split">
+              <div class="qa-bad">
+                <span class="qa-label">60 分踩坑答法</span>
+                “就是在切块前让大模型总结一下文档，不过每个块都要把整篇文档发给模型，太贵了生产用不起。”
+              </div>
+              <div class="qa-good">
+                <span class="qa-label">98 分工业级答法</span>
+                “它在<strong>入库期</strong>把整篇父文档和单个切片一起交给小模型（如 Haiku/Flash），产出 50–100 token 的定位上下文（主体、时间、章节归属）并<strong>同时拼在 Embedding 和 BM25 索引前</strong>，彻底解决孤立切片主语丢失问题（Anthropic 基准失败率直降 49%–67%）。成本之所以可控，全靠 <strong>Prompt Caching</strong>：将父文档放在缓存块中，仅第 1 块付 1.25× 写缓存费，其余 39 块全部按 0.1× 读缓存计费，实测 8k token 文档入库总费用下降 <strong>81% 以上</strong>；再叠加文档 Content-Hash 增量去重，只在文档真正改动时触发。”
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="qa">
+          <summary>Q4：为什么粗排用 Bi-Encoder，精排却必须用 Cross-Encoder？精排很慢怎么办？</summary>
+          <div class="qa-body">
+            <div class="qa-split">
+              <div class="qa-bad">
+                <span class="qa-label">60 分踩坑答法</span>
+                “Cross-Encoder 模型更大所以更准，直接全库用 Cross-Encoder 搜就行。”
+              </div>
+              <div class="qa-good">
+                <span class="qa-label">98 分工业级答法</span>
+                “本质差异在<strong>信息交互时机</strong>：Bi-Encoder 把 Query 和 Doc 各自压成独立向量，可以离线建 HNSW 索引实现百万级毫秒召回，但 Query 和 Doc 的 token 从未做过细粒度 Attention 交互；Cross-Encoder 把 <code>[CLS] Query [SEP] Doc [SEP]</code> 拼在一起过 Transformer，每个词都能互相计算注意力，精准识别否定词、数值匹配和精确错误码，所以无法离线建索引、只能作为漏斗第二级。控制延迟的三板斧：<strong>限制精排候选池为 Top-20~30、只对短 Child Chunk 打分（打完再还原 Parent）、批处理并发推理 + 超时降级回退 RRF</strong>。”
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="qa">
+          <summary>Q5：有了 1M/2M 超长上下文窗口，以及 Claude Code 的 Grep 范式，RAG 是不是过时了？</summary>
+          <div class="qa-body">
+            <div class="qa-split">
+              <div class="qa-bad">
+                <span class="qa-label">60 分踩坑答法</span>
+                “等模型上下文到了 100 万 token，把文档全塞进去就行，不需要 RAG 了。”
+              </div>
+              <div class="qa-good">
+                <span class="qa-label">98 分工业级答法</span>
+                “传统静态死板的 Naive RAG 确实在退场，但<strong>工业检索绝不会消失</strong>，原因有三：① <strong>经济性与延迟</strong>：企业知识库动辄几十 GB，单次推理塞满 1M Context 即使有缓存也延迟高且注意力衰减（Context Rot）；② <strong>动态权限与合规</strong>：不同用户只能看到自己有权读的片段，必须靠检索层做细粒度 ACL 隔离；③ <strong>形态演进为 Agentic RAG</strong>：在代码库场景优先用 <code>ripgrep</code>/AST 符号工具，在非结构化企业文档场景用三路混合检索作为 Agent 工具，按需多轮迭代检索。”
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="qa">
+          <summary>Q6：上线后用户反馈“知识库答得不准”，你作为负责人怎么系统排查与定位？</summary>
+          <div class="qa-body">
+            <div class="qa-split">
+              <div class="qa-bad">
+                <span class="qa-label">60 分踩坑答法</span>
+                “先换个更强的大模型或者调大 Prompt 里的要求，不行就换个 Embedding 模型再试试。”
+              </div>
+              <div class="qa-good">
+                <span class="qa-label">98 分工业级答法</span>
+                “先<strong>把故障解耦成「召回失败」「排序失败」「切片上下文残缺」「生成幻觉」四段漏斗</strong>，顺着 trace 查：① 看原始文档在不在库里、有没有因为旧版本未删产生幽灵冲突或被 ACL 误拦；② 看三路粗排 Top-30 里有没有正确文档（没有 = 召回问题，查分词/同义词/缺 BM25 或多跳图谱）；③ Top-30 有但 Top-5 没有（排序问题，查 RRF 权重与 Reranker）；④ Top-5 有完整证据但模型答偏（生成/上下文问题，查是否缺 Contextual 前缀、切片截断或 Prompt 约束不足）。所有改动必须跑 <code>Recall@K / MRR / NDCG</code> 回归集验证，绝不凭感觉调参。”
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <nav class="series-nav" aria-label="系列导航">
+          <a class="series-card is-current" href="rag-industrial-ts-guide.html">
+            <small>第 1 篇 · 当前正在阅读</small>
+            <strong>工业级 RAG 实战（TS 版）：三路召回、Contextual Retrieval 与 Agentic RAG</strong>
+          </a>
+          <a class="series-card" href="pi-agent-runtime-dsh-guide.html">
+            <small>第 2 篇 · 下一篇</small>
+            <strong>Agent Runtime 实战：Pi-Agent、DeepSeek Harness (DSH) 与业务会话任务拆分</strong>
+          </a>
+          <a class="series-card" href="agent-memory-hub-ts-guide.html">
+            <small>第 3 篇</small>
+            <strong>Agent Memory 实战：遗忘曲线、Hopfield、ContextFirewall 与 MemoryHub</strong>
+          </a>
+          <a class="series-card" href="recursive-self-improvement-ts-guide.html">
+            <small>第 4 篇</small>
+            <strong>RSI 深度实战：狭义 vs 广义、Google 闭环与「模型为何能改自己和 Harness」</strong>
+          </a>
+        </nav>
+      </section>
+    </main>
+  </article>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" defer></script>
+  <script>
+    (function () {
+      // ===== Desk Theme & Iframe Bridge =====
+      const embedded = window.self !== window.top;
+      if (embedded) document.documentElement.classList.add("dz-embedded");
+
+      function applyDeskLight(light) {
+        const theme = light === "night" || light === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("btn-standalone-theme");
+        if (btn) btn.textContent = theme === "dark" ? "☾" : "☀";
+      }
+      applyDeskLight(new URLSearchParams(location.search).get("theme") || localStorage.getItem("dz_desk_light") || "day");
+
+      window.addEventListener("message", (e) => {
+        if (e.data && e.data.type === "dz-theme") applyDeskLight(e.data.light);
+      });
+      document.getElementById("btn-standalone-theme")?.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "day" : "night";
+        localStorage.setItem("dz_desk_light", next);
+        applyDeskLight(next);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && embedded) window.parent.postMessage({ type: "dz-close-reader" }, "*");
+      });
+
+      const prog = document.getElementById("read-progress");
+      const updateProg = () => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0).toFixed(1) + "%";
+      };
+      window.addEventListener("scroll", updateProg, { passive: true });
+      updateProg();
+
+      // Copy code buttons
+      document.querySelectorAll(".code-copy").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const code = btn.closest(".code-wrap")?.querySelector("pre code")?.textContent || "";
+          navigator.clipboard?.writeText(code);
+          btn.textContent = "已复制 ✓";
+          setTimeout(() => (btn.textContent = "复制"), 1400);
+        });
+      });
+
+      // KaTeX auto-render
+      window.addEventListener("DOMContentLoaded", () => {
+        if (typeof window.renderMathInElement === "function") {
+          window.renderMathInElement(document.body, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+            ],
+            throwOnError: false,
+          });
+        }
+      });
+
+      // ===== Interactive Lab 1: Live Three-Way Recall + RRF + Rerank Engine =====
+      const DOCS = [
+        {
+          id: "d1",
+          title: "线上服务异常通用排查手册",
+          roles: ["eng", "sre", "finance"],
+          context: "[上下文] 来源：通用排查手册｜主题：5xx 与服务异常排查流程。",
+          raw: "当线上服务出现报错、下单失败、异常怎么处理或接口超时时，优先检查监控 QPS、链路 TraceId 与数据库连接池。",
+          concepts: ["error", "latency", "gateway", "sre"],
+          entities: [],
+        },
+        {
+          id: "d2",
+          title: "支付网关错误码速查 · ERR-50304",
+          roles: ["eng", "sre"],
+          context: "[上下文] 来源：支付网关错误码手册｜组件：PaymentGateway、RedisCluster-B(幂等缓存集群)｜错误码：ERR-50304。",
+          raw: "当 RedisCluster-B 内存满且为 noeviction 时抛出 ERR-50304。应急：将淘汰策略切为 volatile-lru 并 rebalance，切勿重启网关。",
+          concepts: ["error", "payment", "redis", "gateway"],
+          entities: ["PaymentGateway", "RedisCluster-B", "ERR-50304"],
+        },
+        {
+          id: "d3",
+          title: "核心交易下单链路架构",
+          roles: ["eng", "sre"],
+          context: "[上下文] 来源：下单链路架构｜服务：OrderService -> PaymentGateway。",
+          raw: "用户下单后 OrderService 先扣减库存再同步调用 PaymentGateway；OrderService 本身不直连任何缓存集群。",
+          concepts: ["order", "payment", "gateway"],
+          entities: ["OrderService", "PaymentGateway"],
+        },
+        {
+          id: "d5",
+          title: "青云零售集团 2026 Q3 财报",
+          roles: ["eng", "finance"],
+          context: "[上下文] 归属主体：青云零售集团｜统计周期：2026年Q3｜核心财务表现。",
+          raw: "本季度整体营收同比增长 14.8%，达到 42.6 亿元；毛利率受生鲜履约补贴影响回落至 22.1%。",
+          concepts: ["finance", "revenue", "qingyun"],
+          entities: ["青云零售集团"],
+          contextOnlyEntity: true,
+        },
+        {
+          id: "d4",
+          title: "星辰云科技 2026 Q3 财报",
+          roles: ["eng", "finance"],
+          context: "[上下文] 归属主体：星辰云科技｜统计周期：2026年Q3｜核心财务表现。",
+          raw: "本季度整体营收同比增长 3.2%，达到 18.4 亿元；毛利率维持在 64.5%，受益于提示词缓存成本下降。",
+          concepts: ["finance", "revenue", "xingchen"],
+          entities: ["星辰云科技"],
+          contextOnlyEntity: true,
+        },
+        {
+          id: "d6",
+          title: "2026 研发职级薪酬带宽（HR 机密）",
+          roles: ["hr_admin"],
+          confidential: true,
+          context: "[上下文] 机密文件：HR 薪酬委员会｜仅限 hr_admin 访问。",
+          raw: "P7 架构师年度现金总包区间为 95万-130万，调薪窗口每年 4 月，严禁对普通研发与客服暴露。",
+          concepts: ["hr", "salary"],
+          entities: ["P7"],
+        },
+      ];
+
+      const GRAPH_EDGES = [
+        { from: "OrderService", to: "PaymentGateway", rel: "invokes_sync" },
+        { from: "PaymentGateway", to: "RedisCluster-B", rel: "depends_on_cache" },
+        { from: "RedisCluster-B", to: "ERR-50304", rel: "triggers_oom" },
+      ];
+
+      const CONCEPT_KEYWORDS = {
+        error: ["报错", "异常", "处理", "排查", "故障", "err", "失败"],
+        latency: ["超时", "慢", "卡顿", "延迟"],
+        payment: ["支付", "网关", "payment", "扣款"],
+        redis: ["缓存", "redis", "集群", "oom"],
+        gateway: ["网关", "服务", "线上"],
+        order: ["下单", "订单", "order"],
+        finance: ["财报", "毛利", "季度", "q3", "2026"],
+        revenue: ["营收", "增长", "同比", "收入"],
+        xingchen: ["星辰", "星辰云"],
+        qingyun: ["青云", "零售"],
+        hr: ["薪酬", "薪资", "调薪", "架构师", "p7", "带宽"],
+        salary: ["年薪", "总包", "薪资", "薪酬"],
+        sre: ["应急", "修复", "处理", "线上"],
+      };
+
+      let activeRole = "eng";
+
+      function tokenize(str) {
+        const lower = str.toLowerCase();
+        const toks = new Set();
+        (lower.match(/[a-z][a-z0-9]*(?:[-_][a-z0-9]+)+/g) || []).forEach((t) => toks.add(t));
+        (lower.match(/[a-z0-9]{2,}/g) || []).forEach((t) => toks.add(t));
+        (lower.match(/[\u4e00-\u9fff]+/g) || []).forEach((run) => {
+          for (let i = 0; i < run.length - 1; i++) toks.add(run.slice(i, i + 2));
+        });
+        return Array.from(toks);
+      }
+
+      function runPlayground() {
+        const query = (document.getElementById("rag-query-input").value || "").trim();
+        const useDense = document.getElementById("chk-dense").checked;
+        const useBm25 = document.getElementById("chk-bm25").checked;
+        const useGraph = document.getElementById("chk-graph").checked;
+        const useCtx = document.getElementById("chk-context").checked;
+        const useRerank = document.getElementById("chk-rerank").checked;
+        const useAcl = document.getElementById("chk-acl").checked;
+        const useBadSum = document.getElementById("chk-bad-sum").checked;
+        const useParallel = document.getElementById("chk-parallel").checked;
+
+        document.getElementById("lbl-role").textContent = activeRole;
+
+        const pool = useAcl ? DOCS.filter((d) => d.roles.includes(activeRole)) : DOCS.slice();
+        const qLower = query.toLowerCase();
+        const qToks = tokenize(query);
+        const exactCodes = qLower.match(/[a-z]{2,}[-_]\d{2,}/g) || [];
+
+        // Query concept profile
+        const qConcepts = new Set();
+        for (const [c, words] of Object.entries(CONCEPT_KEYWORDS)) {
+          if (words.some((w) => qLower.includes(w))) qConcepts.add(c);
+        }
+
+        // Channel 1: Dense semantic
+        const denseHits = [];
+        if (useDense) {
+          for (const d of pool) {
+            const text = (useCtx ? d.context + " " : "") + d.raw;
+            const dLower = text.toLowerCase();
+            let overlap = 0;
+            d.concepts.forEach((c) => {
+              if (qConcepts.has(c)) {
+                // Without contextual prefix, company-specific concepts aren't present in raw financial text!
+                if (!useCtx && (c === "xingchen" || c === "qingyun")) return;
+                overlap += 1;
+              }
+            });
+            // Dense is strong on generic semantics (e.g. d1) and weaker on opaque digits
+            const genericBoost = d.id === "d1" && qConcepts.has("error") ? 0.24 : 0;
+            const sim = Math.min(0.95, overlap * 0.23 + genericBoost + (dLower.includes("营收") && qLower.includes("营收") ? 0.28 : 0));
+            if (sim > 0.12) denseHits.push({ id: d.id, score: Number(sim.toFixed(3)) });
+          }
+          denseHits.sort((a, b) => b.score - a.score);
+        }
+
+        // Channel 2: BM25 lexical
+        const bm25Hits = [];
+        if (useBm25) {
+          for (const d of pool) {
+            const text = ((useCtx ? d.context + " " : "") + d.raw).toLowerCase();
+            let score = 0;
+            for (const t of qToks) {
+              if (text.includes(t)) {
+                const isCode = /^[a-z]+-\d+$/.test(t);
+                score += isCode ? 14.5 : 2.3;
+              }
+            }
+            if (score > 0) bm25Hits.push({ id: d.id, score: Number(score.toFixed(2)) });
+          }
+          bm25Hits.sort((a, b) => b.score - a.score);
+        }
+
+        // Channel 3: Graph 2-hop
+        const graphHits = [];
+        if (useGraph) {
+          const seedEnts = new Set();
+          for (const d of DOCS) {
+            for (const e of d.entities) {
+              if (qLower.includes(e.toLowerCase())) seedEnts.add(e);
+            }
+          }
+          const reached = new Map();
+          seedEnts.forEach((e) => reached.set(e, { hop: 0, path: e }));
+          for (let hop = 1; hop <= 2; hop++) {
+            for (const [ent, info] of Array.from(reached.entries())) {
+              if (info.hop !== hop - 1) continue;
+              for (const edge of GRAPH_EDGES) {
+                if (edge.from === ent && !reached.has(edge.to)) {
+                  reached.set(edge.to, { hop, path: info.path + " -> " + edge.to });
+                } else if (edge.to === ent && !reached.has(edge.from)) {
+                  reached.set(edge.from, { hop, path: info.path + " <- " + edge.from });
+                }
+              }
+            }
+          }
+          for (const d of pool) {
+            // Without Anthropic Contextual Prefix, isolated financial chunks lose company entity identity!
+            if (d.contextOnlyEntity && !useCtx) continue;
+            let totalScore = 0;
+            let bestPath = "";
+            let bestHop = -1;
+            for (const e of d.entities) {
+              const r = reached.get(e);
+              if (r) {
+                const s = r.hop === 0 ? 1.0 : Math.pow(0.78, r.hop);
+                totalScore += totalScore === 0 ? s : s * 0.45;
+                if (r.hop >= bestHop) {
+                  bestHop = r.hop;
+                  bestPath = r.hop + "-hop: " + r.path;
+                }
+              }
+            }
+            if (totalScore > 0) graphHits.push({ id: d.id, score: Number(totalScore.toFixed(3)), path: bestPath });
+          }
+          graphHits.sort((a, b) => b.score - a.score);
+        }
+
+        // Render left channels pane
+        const docById = Object.fromEntries(DOCS.map((d) => [d.id, d]));
+        const renderChanList = (label, badgeCls, hits) => {
+          if (!hits.length) return `<div class="hit-row"><div class="hit-meta">${label}：无命中或已关闭</div></div>`;
+          return hits
+            .slice(0, 3)
+            .map(
+              (h, i) => `
+              <div class="hit-row ${docById[h.id].confidential ? "is-leak" : ""}">
+                <div class="hit-top">
+                  <span><span class="badge ${badgeCls}" style="margin:0 6px 0 0">${label} #${i + 1}</span>${docById[h.id].title}</span>
+                  <span class="hit-meta">raw=${h.score}</span>
+                </div>
+                ${h.path ? `<div class="hit-meta">路径：${h.path}</div>` : ""}
+              </div>`,
+            )
+            .join("");
+        };
+
+        document.getElementById("rag-channels-view").innerHTML =
+          renderChanList("Dense", "blue", denseHits) +
+          renderChanList("BM25", "accent", bm25Hits) +
+          renderChanList("Graph", "sage", graphHits);
+        document.getElementById("rag-chan-summary").textContent =
+          `D:${denseHits.length} · B:${bm25Hits.length} · G:${graphHits.length}`;
+
+        // Fuse
+        const acc = new Map();
+        const addHit = (id, ch, rank, rawScore, w) => {
+          if (!acc.has(id)) acc.set(id, { id, score: 0, ranks: {}, raws: {} });
+          const item = acc.get(id);
+          item.ranks[ch] = rank;
+          item.raws[ch] = rawScore;
+          if (useBadSum) {
+            item.score += rawScore;
+          } else {
+            item.score += w / (60 + rank);
+          }
+        };
+
+        const wBm25 = exactCodes.length > 0 ? 1.45 : 1.0;
+        const wGraph = /关系|依赖|集群|链路/.test(query) ? 1.4 : 1.0;
+        denseHits.forEach((h, i) => addHit(h.id, "dense", i + 1, h.score, 1.0));
+        bm25Hits.forEach((h, i) => addHit(h.id, "bm25", i + 1, h.score, wBm25));
+        graphHits.forEach((h, i) => addHit(h.id, "graph", i + 1, h.score, wGraph));
+
+        let finalList = Array.from(acc.values());
+
+        if (useRerank && !useBadSum) {
+          finalList = finalList.map((item) => {
+            const d = docById[item.id];
+            const text = ((useCtx ? d.context + " " : "") + d.raw).toLowerCase();
+            let cov = 0;
+            qToks.forEach((t) => {
+              if (text.includes(t)) cov += 1;
+            });
+            const covRatio = qToks.length ? cov / qToks.length : 0;
+            const codeBonus = exactCodes.some((c) => text.includes(c)) ? 0.42 : 0;
+            const multiChan = (Object.keys(item.ranks).length - 1) * 0.08;
+            const ctxBonus = useCtx && qToks.some((t) => d.context.toLowerCase().includes(t)) ? 0.14 : 0;
+            const rawCe = covRatio * 0.55 + codeBonus + multiChan + ctxBonus + item.score * 6;
+            const ce = 1 / (1 + Math.exp(-(rawCe * 3.2 - 1.3)));
+            return { ...item, finalScore: Number(ce.toFixed(4)) };
+          });
+        } else {
+          finalList = finalList.map((item) => ({ ...item, finalScore: Number(item.score.toFixed(4)) }));
+        }
+
+        finalList.sort((a, b) => b.finalScore - a.finalScore);
+
+        const maxScore = Math.max(0.0001, ...finalList.map((x) => x.finalScore));
+        const finalView = document.getElementById("rag-final-view");
+        if (!finalList.length) {
+          finalView.innerHTML = `<div class="hit-row is-gold"><div class="hit-top"><span>安全空召回（无越权文档）</span></div><div class="hit-meta">所有无权机密文档已在 Pre-Filter 阶段被完全拦截，不会泄露给大模型。</div></div>`;
+        } else {
+          finalView.innerHTML = finalList
+            .slice(0, 4)
+            .map((item, idx) => {
+              const d = docById[item.id];
+              const pct = Math.min(100, Math.round((item.finalScore / maxScore) * 100));
+              const rankTags = Object.entries(item.ranks)
+                .map(([k, v]) => `${k}#${v}(${item.raws[k]})`)
+                .join(" · ");
+              const cls = d.confidential ? "is-leak" : idx === 0 ? "is-gold" : "";
+              return `
+                <div class="hit-row ${cls}">
+                  <div class="hit-top">
+                    <span>#${idx + 1} ${d.title} ${d.confidential ? "⚠️ 越权泄露！" : ""}</span>
+                    <span class="hit-meta">${useRerank && !useBadSum ? "rerank" : useBadSum ? "rawSum" : "RRF"}=${item.finalScore}</span>
+                  </div>
+                  <div class="hit-meta">命中通道：${rankTags}</div>
+                  <div class="hit-meta" style="margin-top:4px;color:var(--ink-soft)">${useCtx ? d.context + " " : ""}${d.raw}</div>
+                  <div class="score-bar"><i style="width:${pct}%"></i></div>
+                </div>`;
+            })
+            .join("");
+        }
+
+        // KPIs
+        const lat = [useDense ? 28 : 0, useBm25 ? 14 : 0, useGraph ? 42 : 0];
+        const recallLat = useParallel ? Math.max(0, ...lat) : lat.reduce((a, b) => a + b, 0);
+        const totalLat = recallLat + (useRerank && !useBadSum ? 35 : 0);
+        document.getElementById("kpi-latency").textContent = `${totalLat} ms ${useParallel ? "(并发)" : "(串行)"}`;
+        document.getElementById("kpi-fusion").textContent = useBadSum ? "原始分相加 ⚠️" : useRerank ? "RRF + 精排" : "仅 RRF";
+        document.getElementById("rag-final-title").textContent = useBadSum
+          ? "最终排序（反模式：原始分直接相加）"
+          : useRerank
+            ? "最终排序结果（加权 RRF + Cross-Encoder 精排）"
+            : "最终排序结果（加权 RRF 融合）";
+        document.getElementById("rag-formula-note").textContent = useBadSum
+          ? "BM25(14.5) 碾压 Cosine(0.8)"
+          : `w=[1.0, ${wBm25}, ${wGraph}]`;
+
+        const leaked = finalList.some((x) => docById[x.id].confidential);
+        const aclEl = document.getElementById("kpi-acl");
+        aclEl.textContent = leaked ? "严重越权泄露!" : "0 越权 (安全)";
+        aclEl.style.color = leaked ? "var(--bad)" : "var(--sage)";
+
+        const top = finalList[0] ? docById[finalList[0].id] : null;
+        let verdict = top ? top.title.slice(0, 10) : "已安全拦截";
+        if (qLower.includes("50304")) verdict = top?.id === "d2" ? "命中 ERR-50304 ✓" : "漏召错误码 ✗";
+        else if (qLower.includes("星辰")) verdict = top?.id === "d4" ? "精准消歧星辰云 ✓" : "主语混淆 ✗";
+        else if (qLower.includes("orderservice")) verdict = finalList.slice(0, 2).some((x) => x.id === "d2") ? "2-hop 命中 Redis-B ✓" : "多跳断链 ✗";
+        else if (qLower.includes("薪酬")) verdict = !leaked ? "越权拦截成功 ✓" : "泄露机密薪资 ✗";
+        document.getElementById("kpi-verdict").textContent = verdict;
+      }
+
+      document.querySelectorAll("#rag-presets .btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#rag-presets .btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById("rag-query-input").value = btn.dataset.q;
+          activeRole = btn.dataset.role || "eng";
+          runPlayground();
+        });
+      });
+      document.getElementById("rag-query-input").addEventListener("input", runPlayground);
+      document.querySelectorAll(".toggle-grid input").forEach((el) => el.addEventListener("change", runPlayground));
+      runPlayground();
+
+      // ===== Interactive Lab 2: Chunking Diff + Anthropic Prompt Caching Calculator =====
+      const CHUNK_VIEWS = {
+        naive: `
+          <div class="pane-h"><span>Naive 定长切块（300 字硬截断）</span><span class="badge red" style="margin:0">丢失主体与时间</span></div>
+          <p style="font-size:14.2px;margin:0 0 8px"><strong>送入向量库 & BM25 的切片原文：</strong></p>
+          <pre style="background:var(--card);border:1px solid var(--ln);border-radius:8px">本季度整体营收同比增长 3.2%，达到 18.4 亿元；毛利率维持在 64.5%，主要受益于 GPU 推理集群利用率提升与提示词缓存成本下降。</pre>
+          <p style="font-size:13.5px;color:var(--bad);margin:10px 0 0">❌ 致命缺陷：既没有“星辰云科技”，也没有“2026 年 Q3”。当用户搜“星辰云 2026 Q3 营收”时，BM25 零命中，向量与青云零售财报高度混叠。</p>`,
+        parent: `
+          <div class="pane-h"><span>Small-to-Big 父子切片（无上下文前缀）</span><span class="badge gold" style="margin:0">阅读完整但检索仍易混淆</span></div>
+          <p style="font-size:14.2px;margin:0 0 8px"><strong>Child（检索粒度）：</strong>仍只有孤立段落“本季度整体营收同比增长 3.2%...”；命中后通过 <code>parentId</code> 还原整个大章节给 LLM。</p>
+          <p style="font-size:13.5px;color:var(--gold);margin:8px 0 0">⚠️ 改善了 LLM 阅读完整性，但如果 Child 阶段因为缺少主语压根没被召回进 Top-30，Parent 再完整也救不回来！</p>`,
+        contextual: `
+          <div class="pane-h"><span>Anthropic Contextual Retrieval + Small-to-Big</span><span class="badge sage" style="margin:0">检索精准 + 阅读完整</span></div>
+          <p style="font-size:14.2px;margin:0 0 8px"><strong>送入向量库 & BM25 的上下文增强切片：</strong></p>
+          <pre style="background:var(--card);border:1px solid var(--sage);border-radius:8px"><span style="color:var(--sage);font-weight:600">[文档上下文] 来源：《星辰云科技 2026 年 Q3 季度财报摘要》（2026-11-02）｜章节：核心财务表现 > 季度增长指标；归属主体：星辰云科技；统计周期：2026年Q3。</span>
+本季度整体营收同比增长 3.2%，达到 18.4 亿元；毛利率维持在 64.5%，主要受益于 GPU 推理集群利用率提升与提示词缓存成本下降。</pre>
+          <p style="font-size:13.5px;color:var(--sage);margin:10px 0 0">✔ 同时喂给 Dense 向量与 BM25，再用 <code>parentId</code> 还原完整章节——主体、时间、数值三维完全对齐！</p>`,
+      };
+
+      const previewPane = document.getElementById("chunk-preview-pane");
+      previewPane.innerHTML = CHUNK_VIEWS.naive;
+      document.querySelectorAll("#chunk-mode-btns .btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#chunk-mode-btns .btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          previewPane.innerHTML = CHUNK_VIEWS[btn.dataset.mode];
+        });
+      });
+
+      function updateCostCalc() {
+        const docTok = Number(document.getElementById("rng-doc-tok").value);
+        const chunks = Number(document.getElementById("rng-chunks").value);
+        document.getElementById("val-doc-tok").textContent = `${docTok.toLocaleString()} tokens`;
+        document.getElementById("val-chunks").textContent = `${chunks} chunks`;
+
+        const chunkTok = 220;
+        const outTok = 75;
+        const inPrice = 0.8; // $/1M (Haiku-tier)
+        const outPrice = 4.0;
+        const docsBatch = 100;
+
+        const rawUsd = docsBatch * (((chunks * (docTok + chunkTok)) / 1e6) * inPrice + ((chunks * outTok) / 1e6) * outPrice);
+        const cacheWrite = (docTok / 1e6) * inPrice * 1.25;
+        const cacheRead = ((chunks - 1) * docTok / 1e6) * inPrice * 0.1;
+        const uncached = ((chunks * chunkTok) / 1e6) * inPrice;
+        const outCost = ((chunks * outTok) / 1e6) * outPrice;
+        const cachedUsd = docsBatch * (cacheWrite + cacheRead + uncached + outCost);
+        const savePct = ((rawUsd - cachedUsd) / rawUsd) * 100;
+
+        document.getElementById("cost-raw").textContent = `$${rawUsd.toFixed(2)}`;
+        document.getElementById("cost-cached").textContent = `$${cachedUsd.toFixed(2)}`;
+        document.getElementById("cost-save").textContent = `-${savePct.toFixed(1)}%`;
+      }
+      document.getElementById("rng-doc-tok").addEventListener("input", updateCostCalc);
+      document.getElementById("rng-chunks").addEventListener("input", updateCostCalc);
+      updateCostCalc();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Agent Runtime 深度实战（TS 版）：Pi-Agent、DeepSeek Harness (DSH) 与真实业务的会话任务拆分</title>
+  <!-- seo:start -->
+  <meta name="description" content="深挖 2026 最具代表性的两代开源 TS Runtime——Pi-Agent (pi-mono) 与 DeepSeek Harness (Cordis) 的血缘、桥接与设计哲学分野，彻底纠偏「真实业务会话任务拆分」误区，附 steer()/followUp()/JSONL 分叉树交互模拟器、业务诊断台与可运行 TS Runtime 源码。" />
+  <meta name="author" content="Zhe Dong" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://dongzhex.github.io/posts/pi-agent-runtime-dsh-guide.html" />
+  <link rel="alternate" type="application/rss+xml" title="Zhe Dong · 董喆 — RSS" href="https://dongzhex.github.io/feed.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Zhe Dong · 董喆" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:title" content="Agent Runtime 深度实战（TS 版）：Pi-Agent、DeepSeek Harness (DSH) 与真实业务的会话任务拆分" />
+  <meta property="og:description" content="深挖 2026 最具代表性的两代开源 TS Runtime——Pi-Agent (pi-mono) 与 DeepSeek Harness (Cordis) 的血缘、桥接与设计哲学分野，彻底纠偏「真实业务会话任务拆分」误区，附 steer()/followUp()/JSONL 分叉树交互模拟器、业务诊断台与可运行 TS Runtime 源码。" />
+  <meta property="og:url" content="https://dongzhex.github.io/posts/pi-agent-runtime-dsh-guide.html" />
+  <meta property="og:image" content="https://dongzhex.github.io/assets/avatar.webp" />
+  <meta property="article:published_time" content="2026-12-25" />
+  <meta property="article:modified_time" content="2026-12-25" />
+  <meta property="article:author" content="Zhe Dong" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Agent Runtime 深度实战（TS 版）：Pi-Agent、DeepSeek Harness (DSH) 与真实业务的会话任务拆分" />
+  <meta name="twitter:description" content="深挖 2026 最具代表性的两代开源 TS Runtime——Pi-Agent (pi-mono) 与 DeepSeek Harness (Cordis) 的血缘、桥接与设计哲学分野，彻底纠偏「真实业务会话任务拆分」误区，附 steer()/followUp()/JSONL 分叉树交互模拟器、业务诊断台与可运行 TS Runtime 源码。" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Agent Runtime 深度实战（TS 版）：Pi-Agent、DeepSeek Harness (DSH) 与真实业务的会话任务拆分", "description": "深挖 2026 最具代表性的两代开源 TS Runtime——Pi-Agent (pi-mono) 与 DeepSeek Harness (Cordis) 的血缘、桥接与设计哲学分野，彻底纠偏「真实业务会话任务拆分」误区，附 steer()/followUp()/JSONL 分叉树交互模拟器、业务诊断台与可运行 TS Runtime 源码。", "inLanguage": "zh-CN", "datePublished": "2026-12-25", "dateModified": "2026-12-25", "url": "https://dongzhex.github.io/posts/pi-agent-runtime-dsh-guide.html", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://dongzhex.github.io/posts/pi-agent-runtime-dsh-guide.html"}, "author": {"@type": "Person", "name": "Zhe Dong", "url": "https://dongzhex.github.io/"}, "publisher": {"@type": "Person", "name": "Zhe Dong", "url": "https://dongzhex.github.io/"}, "image": "https://dongzhex.github.io/assets/avatar.webp", "articleSection": "Agent 教程 · Runtime & DSH"}</script>
+  <!-- seo:end -->
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f4ee;
+      --pn: #eeeae0;
+      --card: #fbf9f4;
+      --ink: #1e1d1a;
+      --ink-soft: #4e4b43;
+      --sl: #736f65;
+      --ln: #ddd7c9;
+      --accent: #b84a2c;
+      --accent-soft: rgba(184, 74, 44, 0.11);
+      --sage: #3f6a4e;
+      --sage-soft: rgba(63, 106, 78, 0.11);
+      --blue: #3c6d96;
+      --blue-soft: rgba(60, 109, 150, 0.11);
+      --gold: #a67b1f;
+      --gold-soft: rgba(212, 166, 64, 0.16);
+      --bad: #b83232;
+      --bad-soft: rgba(184, 50, 50, 0.10);
+      --serif: "Noto Serif SC", "Instrument Serif", Georgia, serif;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --measure: 760px;
+    }
+    :root[data-theme="dark"] {
+      --bg: #171613;
+      --pn: #1f1e1a;
+      --card: #22201c;
+      --ink: #ece8dc;
+      --ink-soft: #bab4a6;
+      --sl: #8f897b;
+      --ln: #312f29;
+      --accent: #df7451;
+      --accent-soft: rgba(223, 116, 81, 0.16);
+      --sage: #7fb892;
+      --sage-soft: rgba(127, 184, 146, 0.16);
+      --blue: #7db4de;
+      --blue-soft: rgba(125, 180, 222, 0.16);
+      --gold: #e2be67;
+      --gold-soft: rgba(226, 190, 103, 0.16);
+      --bad: #f07b7b;
+      --bad-soft: rgba(240, 123, 123, 0.15);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; min-width: 0; }
+    html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+    html.dz-embedded { scroll-padding-top: 20px; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font-family: var(--sans); font-size: 16.2px; line-height: 1.84;
+      -webkit-font-smoothing: antialiased; overflow-x: hidden;
+    }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    a:hover { opacity: 0.86; }
+
+    .read-progress { position: fixed; top: 0; left: 0; height: 2.5px; width: 0%; background: var(--sage); z-index: 60; transition: width 0.08s linear; }
+    .standalone-bar {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 20px; background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(10px); border-bottom: 1px solid var(--ln);
+    }
+    .dz-embedded .standalone-bar { display: none; }
+    .bar-group { display: flex; align-items: center; gap: 8px; }
+    .bar-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink);
+      font: 500 12.2px/1.2 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .bar-pill:hover { border-color: var(--sage); color: var(--sage); }
+
+    .col { max-width: var(--measure); margin: 0 auto; padding: 0 22px; }
+    .wide { max-width: min(980px, calc(100% - 28px)); margin: 24px auto 30px; }
+
+    .masthead { padding: 44px 0 26px; border-bottom: 1px solid var(--ln); }
+    .dz-embedded .masthead { padding-top: 26px; }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      font: 500 12px/1.3 var(--mono); letter-spacing: 0.04em; text-transform: uppercase;
+      color: var(--sage); margin-bottom: 12px;
+    }
+    h1 {
+      font-family: var(--serif); font-size: clamp(29px, 4.3vw, 42px);
+      font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; margin: 0 0 14px;
+    }
+    .subtitle { font-size: 17px; color: var(--ink-soft); margin: 0 0 18px; line-height: 1.72; }
+    .meta-strip {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+      font: 400 12.6px/1.5 var(--mono); color: var(--sl); margin-bottom: 18px;
+    }
+    .toc { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; }
+    .toc a {
+      text-decoration: none; font: 500 12.8px/1.2 var(--sans); color: var(--sl);
+      padding: 5px 9px; border-radius: 6px; border: 1px solid var(--ln); background: var(--card);
+    }
+    .toc a:hover { border-color: var(--sage); color: var(--sage); }
+
+    main { padding: 24px 0 80px; }
+    h2 {
+      font-family: var(--serif); font-size: clamp(23px, 2.9vw, 30px);
+      font-weight: 700; line-height: 1.28; margin: 54px 0 18px; padding-bottom: 9px; border-bottom: 1px solid var(--ln);
+    }
+    h3 { font-family: var(--serif); font-size: 20px; font-weight: 700; line-height: 1.35; margin: 34px 0 12px; }
+    p { margin: 0 0 1.12em; }
+    ul, ol { margin: 0 0 1.2em; padding-left: 1.35em; }
+    li { margin-bottom: 0.52em; }
+    code:not(pre code) {
+      font-family: var(--mono); font-size: 0.85em; padding: 1.5px 6px; border-radius: 4px;
+      background: var(--pn); border: 1px solid var(--ln); color: var(--accent);
+    }
+
+    .callout {
+      margin: 20px 0 24px; padding: 15px 18px; border-radius: 9px;
+      background: var(--card); border: 1px solid var(--ln); border-left: 3.5px solid var(--sage);
+      font-size: 15px; line-height: 1.76;
+    }
+    .callout.is-accent { border-left-color: var(--accent); background: var(--accent-soft); }
+    .callout.is-blue { border-left-color: var(--blue); background: var(--blue-soft); }
+    .callout.is-bad { border-left-color: var(--bad); background: var(--bad-soft); }
+    .callout-title { font: 600 13px/1.3 var(--mono); letter-spacing: 0.02em; text-transform: uppercase; margin-bottom: 6px; color: var(--ink); }
+    .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 18px 0 24px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0 24px; }
+    @media (max-width: 740px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--ln); border-radius: 10px; padding: 16px 18px; }
+    .card h4 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; }
+    .card p { margin: 0; font-size: 14.3px; color: var(--ink-soft); line-height: 1.68; }
+    .badge { display: inline-block; font: 600 11px/1.2 var(--mono); padding: 3px 8px; border-radius: 999px; margin-bottom: 8px; }
+    .badge.red { background: var(--bad-soft); color: var(--bad); }
+    .badge.sage { background: var(--sage-soft); color: var(--sage); }
+    .badge.blue { background: var(--blue-soft); color: var(--blue); }
+    .badge.gold { background: var(--gold-soft); color: var(--gold); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+
+    .tbl-wrap { overflow-x: auto; margin: 18px 0 24px; border: 1px solid var(--ln); border-radius: 10px; background: var(--card); }
+    table { width: 100%; border-collapse: collapse; font-size: 14.2px; line-height: 1.62; }
+    th, td { padding: 11px 13px; text-align: left; border-bottom: 1px solid var(--ln); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    th { background: var(--pn); font-weight: 600; font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
+
+    .code-wrap { position: relative; margin: 18px 0 24px; border: 1px solid var(--ln); border-radius: 10px; overflow: hidden; background: var(--card); }
+    .code-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 14px; background: var(--pn); border-bottom: 1px solid var(--ln);
+      font: 500 12px/1 var(--mono); color: var(--sl);
+    }
+    .code-copy {
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink-soft);
+      border-radius: 6px; padding: 4px 10px; font: 500 11.5px/1 var(--mono); cursor: pointer;
+    }
+    .code-copy:hover { border-color: var(--sage); color: var(--sage); }
+    pre { margin: 0; padding: 15px 16px; overflow-x: auto; font: 13.2px/1.64 var(--mono); color: var(--ink); tab-size: 2; }
+
+    .diagram-plate { background: var(--card); border: 1px solid var(--ln); border-radius: 12px; padding: 18px; margin: 22px 0 28px; }
+    .diagram-plate svg { width: 100%; height: auto; display: block; }
+    .diagram-cap { margin-top: 10px; font-size: 13.4px; color: var(--sl); line-height: 1.6; }
+
+    .lab-box {
+      background: var(--card); border: 1.5px solid var(--ln); border-radius: 14px;
+      padding: 20px 22px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.04);
+    }
+    .lab-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--ln);
+    }
+    .lab-title { font-family: var(--serif); font-size: 21px; font-weight: 700; margin: 0; }
+    .lab-sub { font-size: 13.5px; color: var(--sl); margin: 4px 0 0; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+    .btn {
+      padding: 7px 13px; border-radius: 8px; border: 1px solid var(--ln);
+      background: var(--bg); color: var(--ink); font: 500 13px/1.2 var(--sans);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--sage); color: var(--sage); }
+    .btn.active, .btn.pri { background: var(--sage); border-color: var(--sage); color: #fff; }
+    .btn.warn { border-color: var(--accent); color: var(--accent); }
+    .btn.warn:hover, .btn.warn.active { background: var(--accent); color: #fff; }
+    .btn.blue { border-color: var(--blue); color: var(--blue); }
+    .btn.blue:hover, .btn.blue.active { background: var(--blue); color: #fff; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .pane { background: var(--bg); border: 1px solid var(--ln); border-radius: 10px; padding: 13px 15px; }
+    .pane-h {
+      font: 600 12px/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.03em;
+      color: var(--sl); margin-bottom: 10px; display: flex; justify-content: space-between; gap: 8px;
+    }
+    .sim-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; }
+    @media (max-width: 840px) { .sim-grid { grid-template-columns: 1fr; } }
+
+    .ev-list { max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; }
+    .ev-item {
+      padding: 8px 11px; border-radius: 8px; border: 1px solid var(--ln);
+      border-left: 3.5px solid var(--sl); background: var(--card); font-size: 13.2px; line-height: 1.55;
+    }
+    .ev-item.is-tool { border-left-color: var(--blue); }
+    .ev-item.is-steer { border-left-color: var(--accent); background: var(--accent-soft); }
+    .ev-item.is-follow { border-left-color: var(--sage); background: var(--sage-soft); }
+    .ev-item.is-skip { border-left-color: var(--gold); background: var(--gold-soft); }
+    .ev-item.is-sub { border-left-color: var(--sage); }
+    .ev-item.is-hitl { border-left-color: var(--bad); background: var(--bad-soft); }
+    .ev-tag { font: 600 11.2px/1 var(--mono); margin-right: 6px; color: var(--sl); }
+
+    .tree-box {
+      font: 12.2px/1.62 var(--mono); white-space: pre-wrap; word-break: break-word;
+      background: var(--card); border: 1px solid var(--ln); border-radius: 8px;
+      padding: 11px 12px; max-height: 360px; overflow-y: auto; color: var(--ink);
+    }
+    .kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    @media (max-width: 680px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg); border: 1px solid var(--ln); border-radius: 8px; padding: 10px 12px; }
+    .kpi small { display: block; font: 500 11.5px/1.3 var(--mono); color: var(--sl); }
+    .kpi b { font: 700 17px/1.3 var(--mono); color: var(--ink); }
+
+    .diff-split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+    @media (max-width: 800px) { .diff-split { grid-template-columns: 1fr; } }
+
+    details.qa { background: var(--card); border: 1px solid var(--ln); border-radius: 10px; padding: 14px 17px; margin-bottom: 12px; }
+    details.qa summary { cursor: pointer; font-weight: 700; font-size: 15.6px; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    details.qa summary::after { content: "+"; font: 600 18px/1 var(--mono); color: var(--sage); }
+    details.qa[open] summary::after { content: "−"; }
+    .qa-body { margin-top: 13px; padding-top: 13px; border-top: 1px solid var(--ln); font-size: 14.6px; }
+    .qa-split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+    @media (max-width: 700px) { .qa-split { grid-template-columns: 1fr; } }
+    .qa-bad { background: var(--bad-soft); border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); border-radius: 8px; padding: 11px 13px; }
+    .qa-good { background: var(--sage-soft); border: 1px solid color-mix(in srgb, var(--sage) 35%, transparent); border-radius: 8px; padding: 11px 13px; }
+    .qa-label { font: 600 11.8px/1.2 var(--mono); margin-bottom: 6px; display: block; }
+    .qa-bad .qa-label { color: var(--bad); }
+    .qa-good .qa-label { color: var(--sage); }
+
+    .series-nav { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--ln); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 720px) { .series-nav { grid-template-columns: 1fr; } }
+    .series-card { display: block; text-decoration: none; background: var(--card); border: 1px solid var(--ln); border-radius: 10px; padding: 14px 16px; color: var(--ink); }
+    .series-card:hover { border-color: var(--sage); }
+    .series-card.is-current { border-color: var(--sage); background: var(--sage-soft); }
+    .series-card small { display: block; font: 500 11.5px/1.2 var(--mono); color: var(--sl); margin-bottom: 5px; }
+    .series-card strong { display: block; font-size: 14.5px; line-height: 1.45; }
+
+    .vc-wrap { max-width: min(980px, calc(100% - 28px)); margin: 16px auto 34px; }
+    .vc-shell { background: var(--card); border: 1.5px solid var(--ln); border-radius: 14px; padding: 18px 20px; }
+    .vc-shell > summary { cursor: pointer; font-family: var(--serif); font-size: 20px; font-weight: 700; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .vc-shell > summary::after { content: "收起 ▴"; font: 500 12px/1 var(--mono); color: var(--sl); padding: 4px 10px; border: 1px solid var(--ln); border-radius: 999px; background: var(--bg); }
+    .vc-shell:not([open]) > summary::after { content: "展开图解 ▾"; }
+    .vc-lead { margin: 8px 0 16px; font-size: 14.3px; color: var(--ink-soft); }
+    .vc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 780px) { .vc-grid { grid-template-columns: 1fr; } }
+    .vc-card { background: var(--bg); border: 1px solid var(--ln); border-radius: 11px; padding: 13px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .vc-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .vc-title { font: 700 14.3px/1.3 var(--sans); color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
+    .vc-num { font: 700 11px/1 var(--mono); padding: 2px 6px; border-radius: 5px; background: var(--pn); border: 1px solid var(--ln); color: var(--sl); }
+    .vc-java { font: 600 10.8px/1.2 var(--mono); padding: 3px 7px; border-radius: 999px; background: var(--sage-soft); color: var(--sage); }
+    .vc-fig { background: var(--card); border: 1px solid var(--ln); border-radius: 8px; padding: 6px; }
+    .vc-fig svg { width: 100%; height: auto; display: block; }
+    .vc-plain { font-size: 13.3px; line-height: 1.56; color: var(--ink); margin: 0; }
+    .vc-map { font-size: 12.5px; line-height: 1.5; color: var(--ink-soft); margin: 0; padding-top: 6px; border-top: 1px dashed var(--ln); }
+  </style>
+</head>
+<body>
+  <div class="read-progress" id="read-progress"></div>
+
+  <header class="standalone-bar">
+    <div class="bar-group">
+      <a class="bar-pill" href="../index.html">← 返回书桌</a>
+      <a class="bar-pill" href="https://github.com/dongZheX/dongZheX.github.io/tree/main/labs/pi-dsh-runtime-ts" target="_blank" rel="noopener noreferrer">配套 TS 源码 · pi-dsh-runtime-ts ↗</a>
+    </div>
+    <div class="bar-group">
+      <button class="bar-pill" id="btn-standalone-theme" type="button" title="切换日夜主题">☀</button>
+    </div>
+  </header>
+
+  <article>
+    <header class="masthead">
+      <div class="col">
+        <div class="kicker">TS 工程师的 AI 基础设施四部曲 · 第 2 篇</div>
+        <h1>Agent Runtime 深度实战（TS 版）：Pi-Agent、DeepSeek Harness (DSH) 与真实业务的会话任务拆分</h1>
+        <p class="subtitle">
+          为什么教科书里的“静态 Plan-and-Execute + 滥用 Multi-Agent”一进真实业务就翻车？本文用 TypeScript 工程师最熟悉的视角，深度拆解 2026 最具代表性的两代开源 Runtime——<strong>Pi-Agent (<code>pi-mono</code>)</strong> 与 <strong>DeepSeek Harness (<code>dsh</code> / Cordis)</strong> 的联系与哲学分野，手把手纠偏<strong>真实业务场景的会话任务拆分</strong>，并附带 3 个交互沙盘与零依赖可运行 TS Runtime。
+        </p>
+        <div class="meta-strip">
+          <span>2026-12-25</span>
+          <span>·</span>
+          <span>阅读约 28 分钟</span>
+          <span>·</span>
+          <span>配套实战项目：<code>labs/pi-dsh-runtime-ts</code></span>
+        </div>
+        <nav class="toc" aria-label="目录">
+          <a href="#sec-visual-concepts">0. 概念可视化图解 (9张)</a>
+          <a href="#sec-accidents">1. 任务拆分的 4 个线上惨案</a>
+          <a href="#sec-mental">2. TS/前端 Runtime 心智映射</a>
+          <a href="#sec-pi">3. 拆解 Pi-Agent 极简内核</a>
+          <a href="#sec-dsh">4. DeepSeek Harness 与 Cordis</a>
+          <a href="#lab-runtime">5. 交互沙盘：steer / followUp / Tree</a>
+          <a href="#lab-compare">6. 交互透视：Pi vs DSH 源码级对比</a>
+          <a href="#sec-decomp">7. 纠偏：真实业务的会话任务拆分</a>
+          <a href="#sec-ts-lab">8. 工业级 TS 项目拆解</a>
+          <a href="#sec-interview">9. 面试实战诊所 (6题)</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <!-- SECTION 0: ROADMAP + VISUAL CONCEPT ATLAS -->
+      <div class="col">
+        <div class="callout is-blue">
+          <div class="callout-title">零基础 30 分钟上手学习路径（写给 Java 后端 / 前端转 TS 工程师）</div>
+          <ol style="margin:6px 0 0;padding-left:1.3em">
+            <li><strong>第 0–8 分钟（先看 9 张概念微图）</strong>：把下面 9 张概念原理图扫一遍，把 Agent Runtime 直接映射到 Spring IoC、协作式中断、Git DAG 与 Saga 补偿；</li>
+            <li><strong>第 8–18 分钟（亲手操盘 Runtime）</strong>：读完第 3–4 节后，在<strong>交互实验室 1</strong>点 3 下 Step 后立刻点 <code>⚡ steer()</code> + <code>📥 followUp()</code>，观察工具边界拦截、Saga 对账、隔离 Sub-Agent 和 JSONL 分叉树；</li>
+            <li><strong>第 18–25 分钟（纠偏业务拆分 + 跑真代码）</strong>：精读第 7 节“5 个层级 + 4 条 Sub-Agent 铁律”，本地执行 <code>cd labs/pi-dsh-runtime-ts &amp;&amp; npm test &amp;&amp; npm run demo</code>；</li>
+            <li><strong>第 25–30 分钟（模拟大厂拷打）</strong>：用第 9 节的 6 道深挖题做闭卷口述复盘。</li>
+          </ol>
+        </div>
+      </div>
+
+      <section class="vc-wrap" id="sec-visual-concepts">
+        <details class="vc-shell" open>
+          <summary>🎨 零前置概念可视化图解墙（9 张原理微图 · Java 后端 → TS 秒懂）</summary>
+          <p class="vc-lead">Agent Runtime 剥开外壳全是后端工程师最熟悉的容器、状态机、队列和分布式事务——下面 9 张图逐个画透！</p>
+          <div class="vc-grid">
+            <!-- 01 Agent Runtime / Harness -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">01</span> Agent Runtime / Harness</span><span class="vc-java">≈ Spring 容器 + 编排循环</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <rect x="8" y="8" width="344" height="100" rx="10" fill="var(--sage-soft)" stroke="var(--sage)" stroke-width="1.5" stroke-dasharray="5 3"/>
+                <text x="18" y="24" font-size="10" font-weight="700" fill="var(--sage)">外层 TS Runtime / Harness（状态管理 · while 循环 · 熔断重试）</text>
+                <rect x="22" y="36" width="84" height="58" rx="6" fill="var(--card)" stroke="var(--blue)"/>
+                <text x="64" y="60" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--blue)">LLM 接口</text>
+                <text x="64" y="76" text-anchor="middle" font-size="9" fill="var(--sl)">无状态单次推理</text>
+                <path d="M 108 54 L 146 54" stroke="var(--ink)" stroke-width="1.6"/>
+                <path d="M 146 76 L 108 76" stroke="var(--sage)" stroke-width="1.6"/>
+                <rect x="148" y="36" width="90" height="58" rx="6" fill="var(--card)" stroke="var(--gold)"/>
+                <text x="193" y="60" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--gold)">Tool 执行器</text>
+                <text x="193" y="76" text-anchor="middle" font-size="9" fill="var(--sl)">查库/调API/读文件</text>
+                <path d="M 240 65 L 264 65" stroke="var(--ink)" stroke-width="1.6"/>
+                <rect x="266" y="36" width="76" height="58" rx="6" fill="var(--card)" stroke="var(--ink)"/>
+                <text x="304" y="58" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink)">Session 树</text>
+                <text x="304" y="75" text-anchor="middle" font-size="9" fill="var(--sl)">持久化历史</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：大模型本身只是“问一句答一句”的无状态接口，外层负责循环调工具、存记忆、管权限的框架就是 Runtime。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：像 <strong>Spring Boot 容器 + 编排引擎</strong>，LLM 只是其中被调的一个 RPC 推理节点。</p>
+            </div>
+
+            <!-- 02 Tool Calling -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">02</span> Tool Calling 工具调用</span><span class="vc-java">≈ 模型发 JSON RPC 请求</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <rect x="8" y="14" width="92" height="88" rx="7" fill="var(--blue-soft)" stroke="var(--blue)"/>
+                <text x="54" y="42" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--blue)">LLM（纯大脑）</text>
+                <text x="54" y="62" text-anchor="middle" font-size="9" fill="var(--ink-soft)">不会自己连 MySQL</text>
+                <text x="54" y="78" text-anchor="middle" font-size="9" fill="var(--ink-soft)">只吐结构化 JSON</text>
+                <path d="M 102 36 L 236 36" stroke="var(--accent)" stroke-width="1.8"/>
+                <rect x="106" y="14" width="126" height="19" rx="4" fill="var(--accent-soft)"/><text x="169" y="27" text-anchor="middle" font-size="8.4" font-family="var(--mono)" fill="var(--accent)">call: queryOrder(101)</text>
+                <path d="M 236 80 L 102 80" stroke="var(--sage)" stroke-width="1.8"/>
+                <rect x="106" y="84" width="126" height="19" rx="4" fill="var(--sage-soft)"/><text x="169" y="97" text-anchor="middle" font-size="8.2" font-family="var(--mono)" fill="var(--sage)">res: {status:"已发货"}</text>
+                <rect x="238" y="14" width="114" height="88" rx="7" fill="var(--card)" stroke="var(--ink)"/>
+                <text x="295" y="44" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink)">外层 TS 代码</text>
+                <text x="295" y="64" text-anchor="middle" font-size="9.2" fill="var(--ink-soft)">真去调接口/查库</text>
+                <text x="295" y="80" text-anchor="middle" font-size="9.2" fill="var(--ink-soft)">把结果塞回消息流</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：模型没有手脚，它只输出 JSON 喊话“帮我调某函数”，真正执行和鉴权都在你的 TS/Java 代码里完成。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：相当于模型发一条结构化 <strong>RPC 指令</strong>，由你的 Dispatcher 路由执行并回填返回值。</p>
+            </div>
+
+            <!-- 03 KV Prefix Cache -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">03</span> KV Prefix Cache 前缀缓存</span><span class="vc-java">≈ Redis 严格前缀命中</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <text x="10" y="20" font-size="9.8" font-weight="700" fill="var(--sage)">✔ 单主会话追加（前缀纹丝不动 → 87% Cache Hit）：</text>
+                <rect x="10" y="26" width="236" height="24" rx="4" fill="var(--sage-soft)" stroke="var(--sage)" stroke-width="1.5"/>
+                <text x="128" y="42" text-anchor="middle" font-size="9.3" font-weight="700" fill="var(--sage)">System + Tools + 历史消息 ⚡ 显存直接复用</text>
+                <rect x="250" y="26" width="100" height="24" rx="4" fill="var(--card)" stroke="var(--ln)"/><text x="300" y="42" text-anchor="middle" font-size="9.2" fill="var(--ink)">新追加 1 句</text>
+                <text x="10" y="70" font-size="9.8" font-weight="700" fill="var(--bad)">❌ 滥拆 4 个 Sub-Agent（每次换前缀 → 0% 命中）：</text>
+                <rect x="10" y="76" width="80" height="24" rx="4" fill="var(--bad-soft)" stroke="var(--bad)"/><text x="50" y="92" text-anchor="middle" font-size="9" fill="var(--bad)">子Agent1 冷算</text>
+                <rect x="96" y="76" width="80" height="24" rx="4" fill="var(--bad-soft)" stroke="var(--bad)"/><text x="136" y="92" text-anchor="middle" font-size="9" fill="var(--bad)">子Agent2 冷算</text>
+                <rect x="182" y="76" width="80" height="24" rx="4" fill="var(--bad-soft)" stroke="var(--bad)"/><text x="222" y="92" text-anchor="middle" font-size="9" fill="var(--bad)">子Agent3 冷算</text>
+                <rect x="268" y="76" width="82" height="24" rx="4" fill="var(--bad-soft)" stroke="var(--bad)"/><text x="309" y="92" text-anchor="middle" font-size="9" fill="var(--bad)">费用暴涨 5×</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：前面历史消息和 Tool 列表只要一字不改，GPU 就不必重算；滥用子 Agent 等于每步都清缓存重算。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：像 <strong>Redis Key 前缀缓存</strong>，这就是为什么真实业务优先用“单主循环”而非瞎拆 Multi-Agent。</p>
+            </div>
+
+            <!-- 04 Context Rot -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">04</span> Context Rot 上下文腐烂</span><span class="vc-java">≈ 日志撑爆内存淹没信号</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <text x="12" y="20" font-size="9.8" font-weight="700" fill="var(--bad)">❌ 15KB 原始堆栈直接塞主会话：</text>
+                <rect x="12" y="26" width="38" height="22" rx="3" fill="var(--sage)"/><text x="31" y="41" text-anchor="middle" font-size="9" fill="#fff">指令</text>
+                <rect x="52" y="26" width="276" height="22" rx="3" fill="var(--bad-soft)" stroke="var(--bad)"/><text x="190" y="41" text-anchor="middle" font-size="9.2" fill="var(--bad)">200 行无用 HTTP Header + 报错堆栈噪声（稀释注意力!）</text>
+                <rect x="330" y="26" width="20" height="22" rx="3" fill="var(--blue)"/>
+                <text x="12" y="70" font-size="9.8" font-weight="700" fill="var(--sage)">✔ 隔离消化后只保留精炼摘要：</text>
+                <rect x="12" y="76" width="60" height="24" rx="3" fill="var(--sage)"/><text x="42" y="92" text-anchor="middle" font-size="9.2" fill="#fff">核心指令</text>
+                <rect x="76" y="76" width="136" height="24" rx="3" fill="var(--sage-soft)" stroke="var(--sage)"/><text x="144" y="92" text-anchor="middle" font-size="9.3" font-weight="700" fill="var(--sage)">328 字根因摘要（高信噪比）</text>
+                <rect x="216" y="76" width="134" height="24" rx="3" fill="var(--card)" stroke="var(--ln)" stroke-dasharray="4 3"/><text x="283" y="92" text-anchor="middle" font-size="9" fill="var(--sl)">剩余干净思考空间</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：虽然模型号称支持 128K 长度，但塞满原始脏日志后注意力会被彻底稀释，推理质量断崖暴跌。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：千万别把 <code>err.stack</code> 或 5000 行 DB 查询全返给主模型，数据库聚合下推 + 只回精简 DTO。</p>
+            </div>
+
+            <!-- 05 steer vs followUp -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">05</span> steer() vs followUp()</span><span class="vc-java">≈ 中断标志 vs 阻塞队列</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <text x="10" y="19" font-size="9.8" font-weight="700" fill="var(--accent)">⚡ steer() 运行中安全边界急停转向：</text>
+                <rect x="10" y="24" width="68" height="22" rx="4" fill="var(--sage-soft)" stroke="var(--sage)"/><text x="44" y="39" text-anchor="middle" font-size="9" fill="var(--sage)">Tool 1 完</text>
+                <line x1="86" y1="20" x2="86" y2="52" stroke="var(--accent)" stroke-width="2.2"/>
+                <rect x="94" y="24" width="90" height="22" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="139" y="39" text-anchor="middle" font-size="9" font-weight="700" fill="var(--accent)">用户喊停:别退A!</text>
+                <rect x="192" y="24" width="74" height="22" rx="4" fill="var(--pn)" stroke="var(--ln)" stroke-dasharray="3 2"/><text x="229" y="39" text-anchor="middle" font-size="9" fill="var(--sl)" text-decoration="line-through">Tool 2 跳过</text>
+                <rect x="272" y="24" width="78" height="22" rx="4" fill="var(--blue-soft)" stroke="var(--blue)"/><text x="311" y="39" text-anchor="middle" font-size="9" fill="var(--blue)">立刻转向新任务</text>
+                <text x="10" y="70" font-size="9.8" font-weight="700" fill="var(--sage)">📥 followUp() 不打断，收敛后排队执行：</text>
+                <rect x="10" y="76" width="84" height="22" rx="4" fill="var(--sage-soft)" stroke="var(--sage)"/><text x="52" y="91" text-anchor="middle" font-size="9" fill="var(--sage)">Tool 1 完</text>
+                <rect x="100" y="76" width="84" height="22" rx="4" fill="var(--sage-soft)" stroke="var(--sage)"/><text x="142" y="91" text-anchor="middle" font-size="9" fill="var(--sage)">Tool 2 完</text>
+                <path d="M 186 87 L 208 87" stroke="var(--ink)" stroke-width="1.5"/>
+                <rect x="210" y="76" width="140" height="22" rx="4" fill="var(--gold-soft)" stroke="var(--gold)"/><text x="280" y="91" text-anchor="middle" font-size="9.2" font-weight="700" fill="var(--gold)">再出队执行“顺便写话术”</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：不粗暴杀进程，而是在每个工具跑完的“安全边界”检查有没有紧急喊停（<code>steer</code>）；普通补充排在后面（<code>followUp</code>）。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：就是 <strong>协作式 <code>Thread.interrupted()</code> 边界检查</strong> vs <strong><code>BlockingQueue.offer()</code> 排队</strong>。</p>
+            </div>
+
+            <!-- 06 Cordis -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">06</span> Cordis（DSH 插件元框架）</span><span class="vc-java">= Spring IoC + @PreDestroy</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <rect x="10" y="14" width="108" height="40" rx="6" fill="var(--blue-soft)" stroke="var(--blue)"/>
+                <text x="64" y="31" text-anchor="middle" font-size="9.8" font-weight="700" fill="var(--blue)">ctx.provide('db')</text>
+                <text x="64" y="46" text-anchor="middle" font-size="9" fill="var(--ink-soft)">注册服务 Bean</text>
+                <path d="M 120 34 L 154 34" stroke="var(--ink)" stroke-width="1.6"/>
+                <rect x="156" y="14" width="194" height="40" rx="6" fill="var(--sage-soft)" stroke="var(--sage)"/>
+                <text x="253" y="31" text-anchor="middle" font-size="9.8" font-weight="700" fill="var(--sage)">ctx.inject(['db'], plugin)</text>
+                <text x="253" y="46" text-anchor="middle" font-size="9" fill="var(--ink-soft)">依赖就绪自动注入（无视加载顺序）</text>
+                <rect x="10" y="66" width="340" height="36" rx="6" fill="var(--gold-soft)" stroke="var(--gold)"/>
+                <text x="180" y="82" text-anchor="middle" font-size="9.8" font-weight="700" fill="var(--gold)">ctx.effect(() =&gt; { open(); return () =&gt; close(); })</text>
+                <text x="180" y="96" text-anchor="middle" font-size="9" fill="var(--ink-soft)">插件卸载或抛异常 → 自动逆序回收所有连接/定时器和子插件</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：DeepSeek Harness 的核心底座——把工具、记忆、网关都做成可热插拔插件，依赖自动装、卸载自动清理。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：<code>provide/inject</code> 就是 <strong>Spring IoC</strong>；<code>ctx.effect</code> 就是带自动释放的 <strong>Bean 生命周期 / React <code>useEffect</code></strong>！</p>
+            </div>
+
+            <!-- 07 JSONL DAG -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">07</span> JSONL 分叉树 (/tree /fork)</span><span class="vc-java">= Git Commit 树 + Binlog</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <line x1="42" y1="36" x2="292" y2="36" stroke="var(--ink)" stroke-width="2"/>
+                <path d="M 122 36 C 148 36, 152 82, 188 82 L 292 82" fill="none" stroke="var(--sage)" stroke-width="2.2"/>
+                <circle cx="42" cy="36" r="11" fill="var(--card)" stroke="var(--ink)" stroke-width="1.8"/><text x="42" y="40" text-anchor="middle" font-size="9" font-weight="700" fill="var(--ink)">n1</text>
+                <circle cx="122" cy="36" r="11" fill="var(--gold-soft)" stroke="var(--gold)" stroke-width="2"/><text x="122" y="40" text-anchor="middle" font-size="9" font-weight="700" fill="var(--gold)">n2</text>
+                <circle cx="206" cy="36" r="11" fill="var(--bad-soft)" stroke="var(--bad)" stroke-width="1.8"/><text x="206" y="40" text-anchor="middle" font-size="9" fill="var(--bad)">n3</text>
+                <text x="256" y="39" font-size="9.5" fill="var(--bad)">走岔路(保留)</text>
+                <circle cx="206" cy="82" r="11" fill="var(--sage-soft)" stroke="var(--sage)" stroke-width="2"/><text x="206" y="86" text-anchor="middle" font-size="9" font-weight="700" fill="var(--sage)">n4'</text>
+                <circle cx="292" cy="82" r="11" fill="var(--sage)"/><text x="292" y="86" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">HEAD</text>
+                <text x="122" y="17" text-anchor="middle" font-size="9" font-weight="700" fill="var(--gold)">/fork 分叉点</text>
+                <text x="90" y="96" font-size="9" font-family="var(--mono)" fill="var(--sl)">每行追加 {id, parentId}</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：对话不存成覆盖写的数组，而是每行追加一条带 <code>parentId</code> 的 JSON，随时回退到任意节点另开新路。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：就是 <strong>Git 分支树 + Append-Only 日志</strong>，大重构或高危试错前 1 秒保存无损回滚点。</p>
+            </div>
+
+            <!-- 08 HITL & Saga -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">08</span> HITL 审批 &amp; Saga 补偿</span><span class="vc-java">= 审批挂起 + 分布式事务冲正</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <rect x="10" y="14" width="90" height="36" rx="6" fill="var(--sage-soft)" stroke="var(--sage)"/><text x="55" y="36" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--sage)">A: 拦截物流 ✔</text>
+                <path d="M 102 32 L 130 32" stroke="var(--ink)" stroke-width="1.6"/>
+                <rect x="132" y="10" width="100" height="44" rx="6" fill="var(--bad-soft)" stroke="var(--bad)" stroke-width="1.6"/>
+                <text x="182" y="29" text-anchor="middle" font-size="9.8" font-weight="700" fill="var(--bad)">⏸ HITL 暂停</text>
+                <text x="182" y="45" text-anchor="middle" font-size="8.8" fill="var(--ink-soft)">打款前等人点批准</text>
+                <path d="M 234 32 L 260 32" stroke="var(--bad)" stroke-width="1.6" stroke-dasharray="3 2"/>
+                <rect x="262" y="14" width="88" height="36" rx="6" fill="var(--pn)" stroke="var(--ln)"/><text x="306" y="36" text-anchor="middle" font-size="9.3" fill="var(--sl)">B: 退款(取消)</text>
+                <path d="M 182 56 L 182 86 L 104 86" fill="none" stroke="var(--gold)" stroke-width="2"/>
+                <rect x="10" y="68" width="186" height="34" rx="6" fill="var(--gold-soft)" stroke="var(--gold)"/><text x="103" y="89" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--gold)">↺ Saga 补偿: 撤销已提交拦截 A</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：花钱/删库等高危动作必须先挂起等人审批（HITL）；用户中途反悔时，已提交的前置外部单据发逆向单冲正（Saga）。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：你在 Java 电商/支付系统里最熟的 <strong>工作流审批节点 + Seata/Saga 最终一致补偿</strong>！</p>
+            </div>
+
+            <!-- 09 Sub-Agent Isolation -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">09</span> Sub-Agent 上下文隔离</span><span class="vc-java">≈ 独立 Worker 防主线程 OOM</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <rect x="10" y="18" width="124" height="80" rx="7" fill="var(--sage-soft)" stroke="var(--sage)" stroke-width="1.5"/>
+                <text x="72" y="42" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--sage)">主会话（保持干净）</text>
+                <text x="72" y="62" text-anchor="middle" font-size="9.2" fill="var(--ink-soft)">KV Cache 87% 命中</text>
+                <text x="72" y="80" text-anchor="middle" font-size="9.2" fill="var(--ink-soft)">仅收 328 字摘要</text>
+                <path d="M 136 42 L 208 42" stroke="var(--ink)" stroke-width="1.6"/>
+                <text x="172" y="35" text-anchor="middle" font-size="8.8" fill="var(--sl)">派发脏活</text>
+                <path d="M 208 76 L 136 76" stroke="var(--sage)" stroke-width="2"/>
+                <text x="172" y="92" text-anchor="middle" font-size="8.8" font-weight="700" fill="var(--sage)">回传 328 字结论</text>
+                <rect x="210" y="14" width="140" height="88" rx="7" fill="var(--gold-soft)" stroke="var(--gold)" stroke-dasharray="4 3"/>
+                <text x="280" y="36" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--gold)">隔离 Sub-Agent 沙箱</text>
+                <text x="280" y="58" text-anchor="middle" font-size="9.2" fill="var(--ink)">吞下 13KB 网关原始日志</text>
+                <text x="280" y="76" text-anchor="middle" font-size="9" fill="var(--sl)">干完即销毁 · 不污染主窗</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：不是为了“显得高级”才拆子 Agent，而是专用来消化大体积脏日志/隔离高危沙箱，只带回精简结论。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：像把吃内存的离线大报表丢给<strong>独立异步 Worker / 微服务</strong>，主进程只收精简 DTO。</p>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- SECTION 1 -->
+      <section class="col" id="sec-accidents">
+
+        <h2>1. 为什么“教科书式 Agent 任务拆分”上线第一天就翻车？</h2>
+        <p>
+          如果你之前没在生产环境写过 Agent Runtime，面试被问到“如何设计一个复杂业务的 Agent 会话与任务拆分”，大脑很容易条件反射地搬出网上最流行的教程模板：“先让 Planner Agent 生成一个 6 步 JSON 计划，再把每一步派发给不同 Sub-Agent 执行，最后汇总。”
+        </p>
+        <p>
+          <strong>面试官一听就会皱眉</strong>——因为真实业务世界和教科书 Demo 截然不同，这套死板拆分会在上线第一天触发 4 个灾难：
+        </p>
+
+        <div class="grid-2">
+          <div class="card">
+            <span class="badge red">惨案 #1 · 静态规划遇变就碎</span>
+            <h4>用户不会在第一句话就把需求说全</h4>
+            <p>
+              真实客服/研发会话中，用户说“帮我查订单 A 并退款”，Agent 查完发现包裹已揽收、且用户紧接着插嘴“哎等等！别退 A 了，改拦截 B 订单！”。写死的 Plan-and-Execute 无法中途转向，要么继续把错的订单退了，要么整体推倒重算浪费数万 Token。
+            </p>
+          </div>
+          <div class="card">
+            <span class="badge gold">惨案 #2 · 滥用 Sub-Agent 打穿缓存</span>
+            <h4>把“查订单/查物流/写话术”拆给 4 个 Agent</h4>
+            <p>
+              每新开一个 Sub-Agent，就是一个全新的空上下文——<strong>KV Prefix Cache 命中率瞬间从 85% 掉到 0%</strong>，成本暴涨 5×、TTFT 叠加翻倍，且上下文在“传话游戏”中层层失真（写话术的 Agent 根本不知道用户刚刚语气很焦急）。
+            </p>
+          </div>
+          <div class="card">
+            <span class="badge blue">惨案 #3 · 缺少中途干预语义</span>
+            <h4>运行中收到新消息：硬 Kill 还是干等？</h4>
+            <p>
+              前端同学常犯的错误是直接把用户输入塞进一个无状态的 <code>while</code> 循环：要么正在跑工具时禁止输入（体验僵硬），要么粗暴 <code>abort()</code> 把已执行一半的写操作留在脏状态。真正工业级 Runtime 必须区分 <strong><code>steer()</code>（安全工具边界急停转向）</strong> 与 <strong><code>followUp()</code>（收敛后排队）</strong>。
+            </p>
+          </div>
+          <div class="card">
+            <span class="badge red">惨案 #4 · 该隔离的大脏输出没隔离</span>
+            <h4>15KB 原始日志直接糊进主会话</h4>
+            <p>
+              相反地，当业务需要扫描 200 行网关错误日志或翻遍 30 个源码文件时，如果全部工具输出原样塞进主会话 <code>messages[]</code>，注意力瞬间被噪声淹没（Context Rot），后面 5 轮对话全部开始胡言乱语。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2 -->
+      <section class="col" id="sec-mental">
+        <h2>2. TS / 前端工程师的 Agent Runtime 心智映射表</h2>
+        <p>
+          好消息是：<strong>2026 年最前沿的两个开源 Agent Runtime——<code>Pi-Agent</code> 与 <code>DeepSeek Harness (dsh)</code>——全都是纯 TypeScript 写的！</strong>前端工程师学 Agent Runtime 不仅没有劣势，反而拥有天然主场优势：
+        </p>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Agent Runtime 核心机制</th>
+                <th>TS / 前端 / 工程等价模型</th>
+                <th>解决的底层工程问题</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Event-Driven Agent Loop</strong></td>
+                <td>React <code>useReducer</code> + <code>AsyncGenerator&lt;Event&gt;</code> 状态机</td>
+                <td>把 LLM 流式输出、工具执行、错误处理解耦成可订阅的标准事件流。</td>
+              </tr>
+              <tr>
+                <td><strong><code>steer()</code> vs <code>followUp()</code></strong></td>
+                <td><code>AbortController</code> 安全边界转向 vs 串行 Promise Queue</td>
+                <td>区分“立刻改方向停掉过时步骤”与“等当前任务做完再接着做下一件”。</td>
+              </tr>
+              <tr>
+                <td><strong>JSONL Branchable Tree</strong></td>
+                <td><strong>Git Commit DAG</strong>（每个节点存 <code>id</code> + <code>parentId</code>）</td>
+                <td>物理只追加不丢数据，逻辑任意 <code>/fork</code> 回溯分叉、无损压缩。</td>
+              </tr>
+              <tr>
+                <td><strong>DSH Cordis 空间/时间组合性</strong></td>
+                <td>React Context 依赖注入 + Vue <code>effectScope</code> 自动卸载</td>
+                <td>插件无视加载顺序自动拓扑启动；热重载/卸载自动撤销全部副作用。</td>
+              </tr>
+              <tr>
+                <td><strong>Pi <code>--mode rpc</code> (JSON-Lines)</strong></td>
+                <td>Web Worker / VS Code <strong>LSP</strong>（stdin/stdout 双向协议）</td>
+                <td>让极简无头 Runtime 能被任何 Web UI、桌面端或网关（如 DSH/OpenClaw）驱动。</td>
+              </tr>
+              <tr>
+                <td><strong>Append-Only Trajectory</strong></td>
+                <td>Redux Event Sourcing / 不可变日志流</td>
+                <td>不篡改历史前缀保住 KV Prefix Cache，且支持堆栈级确定性回放。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 3: PI-AGENT -->
+      <section class="col" id="sec-pi">
+        <h2>3. 拆解 Pi-Agent (<code>pi-mono</code>)：极简主义 Runtime 的教科书设计</h2>
+        <p>
+          在 2025–2026 年，由 Mario Zechner 打造的开源 TypeScript Agent 框架 <strong>Pi（仓库 <code>pi-mono</code>）</strong> 成了整个 Agent 工程圈的“反重型框架”灯塔——连爆火的多通道网关 <strong>OpenClaw</strong> 都直接把 Pi 当默认嵌入式 Runtime，而 <strong>DeepSeek Harness (<code>dsh</code>)</strong> 也直接复用了它的底层模型网关 <code>pi-ai</code>。
+        </p>
+
+        <h3>3.1 核心哲学：把 <code>Agent = Model + Harness</code> 削到只剩骨头</h3>
+        <p>
+          当市面上很多商业工具堆砌上万 Token 的提示词、几十个内置工具和写死的多 Agent 编排时，Pi 反其道而行之：
+        </p>
+        <ul>
+          <li><strong>不到 1,000 Token 的极简系统提示词</strong>：不给前沿模型套臃肿的脚手架；</li>
+          <li><strong>默认只有 4 个原子核心工具</strong>：<code>read</code>、<code>write</code>、<code>edit</code>、<code>bash</code>；</li>
+          <li><strong>不硬编码 Sub-Agent、Plan Mode 或 MCP</strong>：这些能力全部做成按需加载的 <strong>Typed TypeScript Extensions</strong>，甚至可以在 Pi 内部让模型自己给自己写扩展再 <code>/reload</code> 热生效。</li>
+        </ul>
+
+        <h3>3.2 四层严格单向依赖架构</h3>
+        <p>
+          前端同学看 <code>pi-mono</code> 的 Monorepo 分层会倍感亲切——它严格禁止循环依赖，底座零内部依赖：
+        </p>
+        <ol>
+          <li><strong><code>pi-ai</code>（统一线协议网关）</strong>：不给 30 家厂商写 30 个零散 Adapter，而是抽象为 <strong>4 条基础线协议</strong>（OpenAI Completions、OpenAI Responses、Anthropic Messages、Google GenerateContent），自动生成 300+ 模型目录，切模型零侵入。</li>
+          <li><strong><code>pi-agent-core</code>（~400 行纯运行时内核）</strong>：只管一件事——驱动“发消息 → 接流式事件 → 调工具 → 喂结果 → 发射生命周期钩子”的纯循环。它<strong>完全不关心</strong>你是存 SQLite 还是 JSONL，也不关心前端是终端还是浏览器。</li>
+          <li><strong><code>AgentSession</code>（位于 <code>pi-coding-agent</code> 内的会话与状态编排桥）</strong>：监听 <code>pi-agent-core</code> 事件流，接管持久化（JSONL 树）、Context Compaction（超窗压缩）与 TypeScript 扩展挂载。</li>
+          <li><strong><code>pi-coding-agent</code> &amp; 三大运行模式</strong>：同一套 <code>AgentSession</code> 支撑三种外壳——交互终端（Interactive TUI）、单次管道输出（Print <code>-p</code>）、以及最具架构杀伤力的 <strong>无头 RPC 模式（<code>--mode rpc</code>）</strong>：通过 <code>stdin/stdout</code> 双向收发 JSON-Lines 指令（<code>{"type":"prompt"|"steer"|"follow_up"|"fork", "message":...}</code>），瞬间变身可被任意 Web 后端或测试框架编程驱动的微服务！</li>
+        </ol>
+
+        <h3>3.3 两个必须内化进肌肉记忆的原语：JSONL 分叉树 &amp; <code>steer / followUp</code></h3>
+        <ul>
+          <li>
+            <strong>物理 Append-Only JSONL + 逻辑 Tree（<code>id</code> + <code>parentId</code>）</strong>：
+            传统框架把会话存成线性数组 <code>messages[]</code>，一旦想撤回重试就只能删元素或复制整份数组。Pi 每条记录只往 <code>.jsonl</code> 文件末尾追加一行，通过 <code>parentId</code> 构成类似 <strong>Git Commit DAG</strong> 的树。送给 LLM 的 Active Context 永远是从 Root 编译到当前 <code>leafId</code> 的路径！你可以随时 <code>/tree</code> 切回 5 步前 <code>/fork</code> 新分支试另一套解法，原分支毫发无损，且 Compaction 也只是追加一个摘要节点而非篡改旧历史。
+          </li>
+          <li>
+            <strong><code>steer()</code> vs <code>followUp()</code> 双通道干预</strong>：
+            在 Agent 正在执行多步工具循环时，用户敲下新消息有两种截然不同的业务意图：
+            <ul>
+              <li><strong><code>steer()</code>（中断转向，交互中按 Enter）</strong>：不等整轮结束！Runtime 在<strong>当前正在执行的这个 Tool Call 结束的瞬间</strong>安全检查队列，跳过同轮剩余过时的 Tool Call，立刻把用户的转向消息注入会话让模型重新决策。</li>
+              <li><strong><code>followUp()</code>（收敛后追问，按 Alt+Enter）</strong>：严格挂起等待，直到当前任务彻底收敛（<code>end_turn</code>）后才自动拉起下一轮，绝不在复杂写操作中途搅局。</li>
+            </ul>
+          </li>
+        </ul>
+      </section>
+
+      <!-- SECTION 4: DSH & CORDIS -->
+      <section class="col" id="sec-dsh">
+        <h2>4. DeepSeek Harness (<code>dsh</code>) 及其与 Pi-Agent 的联系与思想碰撞</h2>
+        <p>
+          开源的 <strong>DeepSeek Harness（简称 <code>dsh</code>）</strong> 同样高举 <code>Agent = Model + Harness</code> 大旗，且在底层模型路由上<strong>直接复用了 <code>pi-ai</code></strong>，社区更涌现出 <strong><code>dsh-pi-agent</code></strong>（让 DSH Web UI 通过 <code>pi --mode rpc</code> 驱动 Pi 内核）与 <strong><code>pi2dsh</code></strong>（让 Pi 扩展无缝跑在 DSH 上）两座生态桥梁。
+        </p>
+        <p>
+          但如果你在面试里能精准点破 <strong>Pi-Agent 和 DSH 在架构最深层的哲学分野</strong>，面试官一定会刮目相看：
+        </p>
+        <ul>
+          <li><strong>Pi-Agent 的哲学是「极薄稳态内核 + 外围 Extensions」</strong>：核心 <code>AgentSession</code> 与主循环相对稳定保守，适合做可靠、确定性高的日常主力工具与快速 SDK 集成；</li>
+          <li><strong>DSH 的哲学是「无特权核心 · 万物皆插件（Everything is a Plugin）」</strong>：它直接引入了源于 Koishi 生态的元框架 <strong>Cordis</strong>——在 DSH 里，不仅工具和 Web UI 是插件，<strong>连 Agent Loop 自身、模型适配器、沙盒策略、会话存储全都是平等挂载的 Cordis 插件</strong>！你可以不改一行核心源码，直接写插件把整套推理循环替换掉（这也是它提供 <code>Creator Mode</code> 允许 Agent 审视并改造自身运行时的根基）。</li>
+        </ul>
+
+        <h3>4.1 深度拆解 Cordis 的两大组合性（TS 架构师必学）</h3>
+        <div class="grid-2">
+          <div class="card">
+            <span class="badge sage">特性 1 · 空间可组合性 (Spatial)</span>
+            <h4>声明式依赖图：<code>ctx.provide</code> + <code>ctx.inject</code></h4>
+            <p>
+              无论配置文件里谁先加载、谁后加载，消费插件只要声明 <code>inject: ['llm', 'tools', 'session']</code>，Cordis 就会把它挂在 <code>PENDING</code> 状态，等所有依赖服务通过 <code>ctx.provide()</code> 就绪后再自动拓扑激活。配合 TypeScript <code>declare module</code> 声明合并，<code>ctx.llm</code> 全程类型安全。
+            </p>
+          </div>
+          <div class="card">
+            <span class="badge accent">特性 2 · 时间可组合性 (Temporal)</span>
+            <h4>可逆副作用：<code>ctx.effect(setup)</code> 自动反向回滚</h4>
+            <p>
+              真实 Cordis 的 <code>ctx.effect(() =&gt; { /* setup */; return () =&gt; { /* cleanup */ }; })</code> 与 React <code>useEffect</code> 完全同构：挂载时立刻执行 setup 并收集返回的 disposer。一旦插件热重载（HMR）、卸载，或其依赖的上游服务下线，Cordis 自动按 LIFO 逆序执行全部 cleanup，<strong>彻底消灭幽灵监听器与工具残留</strong>！
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ARCHITECTURE SVG DIAGRAM -->
+      <section class="wide">
+        <div class="diagram-plate">
+          <svg viewBox="0 0 920 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pi-Agent 与 DeepSeek Harness (Cordis) 架构对比与桥接图">
+            <!-- Left: Pi-Agent -->
+            <rect x="18" y="18" width="405" height="314" rx="12" fill="var(--bg)" stroke="var(--sage)" stroke-width="1.6"/>
+            <text x="36" y="46" font-size="14.5" font-weight="700" fill="var(--sage)">Pi-Agent (pi-mono)：极薄稳态内核 + Extensions</text>
+
+            <rect x="36" y="64" width="369" height="48" rx="8" fill="var(--pn)" stroke="var(--ln)"/>
+            <text x="50" y="85" font-size="12.8" font-weight="700" fill="var(--ink)">外壳层：pi-tui / Print (-p) / Headless RPC (--mode rpc)</text>
+            <text x="50" y="102" font-size="11.2" fill="var(--sl)" font-family="var(--mono)">stdin/stdout JSON-Lines · 支撑 OpenClaw / dsh-pi-agent 嵌入</text>
+
+            <rect x="36" y="124" width="369" height="58" rx="8" fill="var(--sage-soft)" stroke="var(--sage)"/>
+            <text x="50" y="146" font-size="12.8" font-weight="700" fill="var(--sage)">核心编排：AgentSession + JSONL Tree (/tree /fork)</text>
+            <text x="50" y="166" font-size="11.2" fill="var(--ink-soft)">外围挂载 Typed TS Extensions · 统一管理 Compaction &amp; steer/followUp</text>
+
+            <rect x="36" y="194" width="369" height="52" rx="8" fill="var(--card)" stroke="var(--ink)"/>
+            <text x="50" y="216" font-size="12.8" font-weight="700" fill="var(--ink)">pi-agent-core（~400 行纯事件循环 + 4 核心原语工具）</text>
+            <text x="50" y="234" font-size="11.2" fill="var(--sl)" font-family="var(--mono)">read / write / edit / bash · 不绑定存储与 UI</text>
+
+            <rect x="36" y="260" width="369" height="52" rx="8" fill="var(--gold-soft)" stroke="var(--gold)"/>
+            <text x="50" y="282" font-size="12.8" font-weight="700" fill="var(--ink)">共享底座：pi-ai（4 大线协议统一网关）</text>
+            <text x="50" y="300" font-size="11.2" fill="var(--ink-soft)">OpenAI Completions / Responses · Anthropic Messages · Google</text>
+
+            <!-- Bridge Middle -->
+            <rect x="434" y="104" width="52" height="148" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-dasharray="4 3"/>
+            <text x="460" y="152" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)" font-family="var(--mono)">pi-ai</text>
+            <text x="460" y="176" text-anchor="middle" font-size="10.5" fill="var(--ink-soft)" font-family="var(--mono)">共用</text>
+            <text x="460" y="206" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)" font-family="var(--mono)">RPC</text>
+            <text x="460" y="226" text-anchor="middle" font-size="10" fill="var(--ink-soft)" font-family="var(--mono)">pi2dsh</text>
+
+            <!-- Right: DSH / Cordis -->
+            <rect x="497" y="18" width="405" height="314" rx="12" fill="var(--bg)" stroke="var(--blue)" stroke-width="1.6"/>
+            <text x="515" y="46" font-size="14.5" font-weight="700" fill="var(--blue)">DeepSeek Harness (dsh)：Cordis 万物皆插件</text>
+
+            <rect x="515" y="64" width="369" height="54" rx="8" fill="var(--blue-soft)" stroke="var(--blue)"/>
+            <text x="529" y="86" font-size="12.8" font-weight="700" fill="var(--blue)">Cordis 元框架总线（无特权核心）</text>
+            <text x="529" y="105" font-size="11.2" fill="var(--ink-soft)">空间可组合 (provide/inject 自动拓扑) · 时间可组合 (effect 可逆清理)</text>
+
+            <!-- Equal plugin grid -->
+            <rect x="515" y="130" width="116" height="54" rx="7" fill="var(--card)" stroke="var(--ln)"/>
+            <text x="573" y="153" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">Loop 插件</text>
+            <text x="573" y="171" text-anchor="middle" font-size="10.5" fill="var(--sl)">可整体替换!</text>
+
+            <rect x="641" y="130" width="116" height="54" rx="7" fill="var(--card)" stroke="var(--ln)"/>
+            <text x="699" y="153" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">Tools / MCP</text>
+            <text x="699" y="171" text-anchor="middle" font-size="10.5" fill="var(--sl)">26+ 工具/热拔插</text>
+
+            <rect x="767" y="130" width="117" height="54" rx="7" fill="var(--card)" stroke="var(--ln)"/>
+            <text x="825" y="153" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">沙盒 &amp; 审批</text>
+            <text x="825" y="171" text-anchor="middle" font-size="10.5" fill="var(--sl)">策略独立插件</text>
+
+            <rect x="515" y="196" width="179" height="52" rx="7" fill="var(--card)" stroke="var(--ln)"/>
+            <text x="604" y="218" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">Web UI / Desktop 插件</text>
+            <text x="604" y="236" text-anchor="middle" font-size="10.5" fill="var(--sl)">Trajectory 实时观测面板</text>
+
+            <rect x="705" y="196" width="179" height="52" rx="7" fill="var(--card)" stroke="var(--ln)"/>
+            <text x="794" y="218" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">Subagent / Profile 插件</text>
+            <text x="794" y="236" text-anchor="middle" font-size="10.5" fill="var(--sl)">Minimal / Standard / Creator</text>
+
+            <rect x="515" y="260" width="369" height="52" rx="8" fill="var(--gold-soft)" stroke="var(--gold)"/>
+            <text x="529" y="282" font-size="12.8" font-weight="700" fill="var(--ink)">Append-Only Trajectory 事件源 + 复用 pi-ai 路由</text>
+            <text x="529" y="300" font-size="11.2" fill="var(--ink-soft)">全链路回放 · 高 KV 前缀缓存命中 · 可通过 dsh-pi-agent 挂载 Pi</text>
+          </svg>
+          <div class="diagram-cap">
+            图 1：Pi-Agent 与 DeepSeek Harness (<code>dsh</code>) 并非水火不容，而是互补的两种 TS Agent 工程典范——共享 <code>pi-ai</code> 底座，并能通过 JSON-Lines RPC 与 <code>pi2dsh</code> 双向桥接。
+          </div>
+        </div>
+      </section>
+
+      <!-- INTERACTIVE LAB 1: LIVE RUNTIME & STEER/FOLLOWUP SIMULATOR -->
+      <section class="wide" id="lab-runtime">
+        <div class="lab-box">
+          <div class="lab-head">
+            <div>
+              <h3 class="lab-title">交互实验室 1 · Pi-Agent Loop × <code>steer()</code> / <code>followUp()</code> × JSONL 分叉树模拟器</h3>
+              <p class="lab-sub">逐步推演真实电商售后排障会话！随时点击注入 <code>steer()</code> 中途急停转向、排队 <code>followUp()</code>、或从历史节点 <code>/fork</code> 分叉测试 HITL 审批。</p>
+            </div>
+            <span class="badge sage">Live Runtime State Machine</span>
+          </div>
+
+          <div class="pill-row">
+            <button class="btn pri" id="sim-step" type="button">▶ 执行下一步 (Step)</button>
+            <button class="btn warn" id="sim-steer" type="button">⚡ 注入 steer()（别退 A，改拦 B + 隔离扫日志）</button>
+            <button class="btn blue" id="sim-follow" type="button">📥 排队 followUp()（整理客服话术）</button>
+            <button class="btn" id="sim-fork" type="button">🌿 从 n3 节点 /fork 分叉测试 HITL 退款</button>
+            <button class="btn" id="sim-reset" type="button">↺ 重置</button>
+          </div>
+
+          <div class="sim-grid">
+            <div class="pane">
+              <div class="pane-h">
+                <span>Runtime Event Stream &amp; Trajectory</span>
+                <span id="sim-phase">就绪 (Step 0)</span>
+              </div>
+              <div class="ev-list" id="sim-events"></div>
+            </div>
+            <div class="pane">
+              <div class="pane-h">
+                <span>Append-Only JSONL Session Tree (<code>/tree</code>)</span>
+                <span id="sim-leaf">leaf = n2</span>
+              </div>
+              <div class="tree-box" id="sim-tree"></div>
+            </div>
+          </div>
+
+          <div class="kpi-strip">
+            <div class="kpi"><small>活跃分支路径长度</small><b id="sim-kpi-path">2 nodes</b></div>
+            <div class="kpi"><small>KV Prefix Cache 命中率</small><b id="sim-kpi-cache" style="color:var(--sage)">--</b></div>
+            <div class="kpi"><small>Sub-Agent 隔离脏日志</small><b id="sim-kpi-iso">0 chars</b></div>
+            <div class="kpi"><small>高危误操作拦截</small><b id="sim-kpi-guard">待触发</b></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- INTERACTIVE LAB 2: PI VS DSH INSPECTOR -->
+      <section class="wide" id="lab-compare">
+        <div class="lab-box">
+          <div class="lab-head">
+            <div>
+              <h3 class="lab-title">交互实验室 2 · Pi-Agent vs DeepSeek Harness (Cordis) 源码级透视器</h3>
+              <p class="lab-sub">点击下方任意子系统，左右对照两种 TS 架构的实现风格与取舍边界。</p>
+            </div>
+            <span class="badge blue">Architecture Diff</span>
+          </div>
+
+          <div class="pill-row" id="cmp-tabs">
+            <button class="btn active" type="button" data-k="loop">Agent Loop 扩展性</button>
+            <button class="btn" type="button" data-k="di">插件依赖与热重载</button>
+            <button class="btn" type="button" data-k="session">会话与轨迹存储</button>
+            <button class="btn" type="button" data-k="bridge">dsh-pi-agent &amp; pi2dsh 桥接</button>
+          </div>
+
+          <div class="diff-split" id="cmp-body"></div>
+        </div>
+      </section>
+
+      <!-- SECTION 7: REAL-WORLD BUSINESS SESSION & TASK DECOMPOSITION -->
+      <section class="col" id="sec-decomp">
+        <h2>7. 深度纠偏：真实业务场景下的「Agent 会话与任务拆分」</h2>
+        <p>
+          这是面试官专门点出的薄弱项：<strong>“Agent 会话任务拆分，不符合实际业务场景”</strong>。之所以总答偏，根本原因在于没把<strong>层级概念</strong>厘清，以及把“学术论文里的 Multi-Agent 演示”当成了“生产业务默认架构”。
+        </p>
+
+        <h3>7.1 先厘清总被混为一谈的 5 个层级</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>层级</th>
+                <th>职责与生命周期</th>
+                <th>典型错误混淆</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. Workspace / Tenant</strong></td>
+                <td>项目/租户隔离边界（权限、工具集、知识库 Scope）。</td>
+                <td>不同租户共用一套 Memory 或工具缓存导致数据串线。</td>
+              </tr>
+              <tr>
+                <td><strong>2. Session（会话树）</strong></td>
+                <td>跨多轮的用户连续对话容器（物理 JSONL，逻辑可 <code>/fork</code>）。</td>
+                <td>每换一个小问题就开新 Session，丢失业务上下文；或永不 Compaction 直到爆窗。</td>
+              </tr>
+              <tr>
+                <td><strong>3. Task / Goal（业务目标）</strong></td>
+                <td>用户要达成的一件业务事（如“处理订单退款与物流拦截”），可能跨越多个 Turn 并中途变更。</td>
+                <td>把 Task 当成静态不可变的 JSON 步骤数组，用户一改需求整个流程崩溃。</td>
+              </tr>
+              <tr>
+                <td><strong>4. Turn（单轮收敛）</strong></td>
+                <td>从一次 <code>prompt()</code> 或 <code>followUp()</code> 到模型给出 <code>end_turn</code> 结论（中途可被 <code>steer()</code> 重定向）。</td>
+                <td>把所有步骤挤在没有中途反馈的黑盒长 Turn 里，用户以为卡死了。</td>
+              </tr>
+              <tr>
+                <td><strong>5. Step（单步推理+工具）</strong></td>
+                <td>一次 LLM 调用 + 本步产出的 1~N 个 Tool Call（只读可并发，写操作需串行/HITL）。</td>
+                <td>把 3 个无依赖只读查询拆成 3 个 Sub-Agent，其实在 <strong>1 个 Step 内 Parallel Tool Calls</strong> 就够了！</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>7.2 工业级任务拆分的「四大 Sub-Agent 判定铁律」</h3>
+        <p>
+          真实生产中（参考 Claude Code、Pi-Agent、Anthropic <em>Building Effective Agents</em>），<strong>默认法则永远是：优先用「单 Agent Loop + Dynamic Todo List + 单轮并行 Tool Calls」</strong>！只有当你撞上以下 <strong>4 条硬边界之一</strong> 时，才值得拆出 Sub-Agent：
+        </p>
+
+        <div class="grid-2">
+          <div class="card">
+            <span class="badge sage">铁律 1 · 上下文隔离 (Context Isolation)</span>
+            <h4>脏输出会污染主会话 → 必拆！</h4>
+            <p>
+              比如扫描 18KB 支付网关原始日志、在 200 个代码文件里搜调用链、抓取 10 个竞品网页。让临时 Sub-Agent 在独立窗口里把脏活干完，<strong>只把 300 字结构化根因摘要回传主会话</strong>，保护主会话注意力。
+            </p>
+          </div>
+          <div class="card">
+            <span class="badge blue">铁律 2 · 多步独立并行探索 (Parallel Fan-Out)</span>
+            <h4>多条多跳支线互不依赖 → 可拆！</h4>
+            <p>
+              注意区分：如果只是并行调 3 个 API（查订单/物流/风控），主循环内一次发 3 个 <code>tool_call</code> + <code>Promise.all</code> 就能搞定，<strong>千万别开 Sub-Agent</strong>！只有每条支线都需要多轮推理探索（如同时调研 3 个独立微服务代码库）才并发派 Sub-Agent。
+            </p>
+          </div>
+          <div class="card">
+            <span class="badge gold">铁律 3 · 异构模型成本路由 (Model Tiering)</span>
+            <h4>杀鸡不用牛刀 → 可拆！</h4>
+            <p>
+              主会话用高智商旗舰推理模型把控业务决策，把机械化的日志解析、合同字段批量抽取交给便宜 10 倍的轻量 Flash Worker Sub-Agent 执行。
+            </p>
+          </div>
+          <div class="card">
+            <span class="badge red">铁律 4 · 权限与沙盒边界 (Privilege Boundary)</span>
+            <h4>最小权限隔离 → 必拆！</h4>
+            <p>
+              主会话有用户写权限，但某个子步骤需要读取不可信外部网页或跑不受信任的 SQL/脚本。拆到只读受限沙盒 Sub-Agent，就算遭遇 Prompt Injection 也无法触发主会话里的资金退款工具！
+            </p>
+          </div>
+        </div>
+
+        <div class="callout is-bad">
+          <div class="callout-title">三大反例：绝对不要拆 Sub-Agent 的业务场景</div>
+          <ul>
+            <li><strong>强依赖实时用户多轮对话确认</strong>（如售后协商改地址、分步澄清需求）：拆子 Agent 会导致“传话失真”和上下文割裂（注：若中途出现不可信网页/超大日志，仅把那个子步骤拆给隔离 Sub-Agent，对话主导权仍留在主循环！）。</li>
+            <li><strong>强耦合的连续状态编辑</strong>（如连续改 3 个相互 import 的 TS 文件）：共享上下文被截断，反而反复改出类型错误。</li>
+            <li><strong>1–2 次短输出工具调用</strong>：白白损失 KV Prefix Cache（~80% 命中率归零）并增加额外编排延迟。</li>
+          </ul>
+        </div>
+
+        <div class="callout is-accent">
+          <div class="callout-title">大厂高频加分追问：<code>steer()</code> 中途叫停后的「已提交写操作 Saga 补偿」</div>
+          <p>
+            假设用户发起 <code>steer("别退 ORD-A101 了，改拦 ORD-B902")</code> 时，前一步 <code>intercept_shipment(ORD-A101)</code> <strong>已经在仓库侧提交成功</strong>。此时 Runtime 不仅要跳过未执行的 <code>issue_refund(ORD-A101)</code>（以及在 HITL 审批挂起返回后二次校验 <code>steerQueue</code> 防资金竞态），还必须把已提交工单号（<code>INT-ORD-A101-09</code>）如实暴露给模型，由模型主动提示业务方：<strong>“ORD-A101 此前已下发拦截，是否调用 <code>cancel_intercept</code> 执行 Saga 反向补偿恢复派送？”</strong>——答出这一点，面试官立刻知道你做过真实写业务！
+          </p>
+        </div>
+      </section>
+
+      <!-- INTERACTIVE LAB 3: BUSINESS SCENARIO DECOMPOSITION WORKBENCH -->
+      <section class="wide">
+        <div class="lab-box">
+          <div class="lab-head">
+            <div>
+              <h3 class="lab-title">交互实验室 3 · 真实业务会话任务拆分诊断台（错误拆法 vs 工业拆法）</h3>
+              <p class="lab-sub">切换 3 个高频面试真实业务场景，对比“静态 Plan / 滥用 Multi-Agent”与“工业级务实拆分”在 Token、缓存、延迟和抗变更能力上的巨大差距。</p>
+            </div>
+            <span class="badge accent">Business Architecture Workbench</span>
+          </div>
+
+          <div class="pill-row" id="biz-tabs">
+            <button class="btn active" type="button" data-s="ecom">场景 1：电商多轮售后（退款+物流+风控+中途反悔）</button>
+            <button class="btn" type="button" data-s="fe">场景 2：前端 Monorepo React 18→19 升级排障</button>
+            <button class="btn" type="button" data-s="bi">场景 3：企业跨库 BI 营收异常归因分析</button>
+          </div>
+
+          <div class="diff-split" id="biz-body"></div>
+        </div>
+      </section>
+
+      <!-- SECTION 8: TS LAB WALKTHROUGH -->
+      <section class="col" id="sec-ts-lab">
+        <h2>8. 工业级 TypeScript 实战项目拆解：<code>labs/pi-dsh-runtime-ts</code></h2>
+        <p>
+          为了让你从“看懂概念”彻底跨到“亲手跑通工业级 Runtime”，我们在仓库 <code>labs/pi-dsh-runtime-ts</code>（<a href="https://github.com/dongZheX/dongZheX.github.io/tree/main/labs/pi-dsh-runtime-ts" target="_blank" rel="noopener noreferrer">在 GitHub 浏览完整源码 ↗</a>）里用纯 TypeScript（Node &gt;= 22.18 原生直跑）实现了一套融合 <strong>Pi-Agent + DeepSeek Harness (Cordis)</strong> 精华的可运行引擎，零外部依赖，直接 <code>npm test &amp;&amp; npm run demo</code> 即可观摩全过程：
+        </p>
+
+        <div class="code-wrap">
+          <div class="code-head">
+            <span>labs/pi-dsh-runtime-ts/src/agent-loop.ts · 安全工具边界 + HITL 审批返回二次 steer 竞态守卫</span>
+            <button class="code-copy" type="button">复制</button>
+          </div>
+          <pre><code>// 1. 只读工具组并发执行，再按 toolCalls 声明顺序确定性落盘（保住 KV Prefix Cache 稳定！）
+if (allReadOnly &amp;&amp; toolCalls.length &gt; 1 &amp;&amp; this.steerQueue.length === 0) {
+  const results = await Promise.all(
+    toolCalls.map((call) =&gt; this.executeToolOnly(call, tools, session, toolCalls.length)),
+  );
+  for (const r of results) this.recordToolOutcome(r.call, r.output, r.durationMs, session);
+}
+
+// 2. 高危写工具在 await approvalHandler 人工审批返回后，必须二次校验 abort &amp; steerQueue！
+const approved = await this.approvalHandler({ toolName: call.name, args: call.arguments, reason });
+this.abortController?.signal.throwIfAborted();
+if (this.steerQueue.length &gt; 0) {
+  // 哪怕审批员点了同意，但等待期间用户已 steer 转向 -> 坚决取消资金写操作！
+  return "[SKIPPED_BY_STEER] 审批等待期间收到用户中途转向指令，已安全取消敏感操作。";
+}</code></pre>
+        </div>
+
+        <div class="code-wrap">
+          <div class="code-head">
+            <span>实测运行核心日志（节选） · `cd labs/pi-dsh-runtime-ts &amp;&amp; npm test &amp;&amp; npm run demo`</span>
+            <button class="code-copy" type="button">复制</button>
+          </div>
+          <pre><code>[Cordis Boot] dsh-pi-agent-runtime &amp; ecommerce-after-sales-tools: pending -&gt; active (无视加载顺序自动激活)
+  [Tool Start] get_order_detail / check_logistics_status / check_risk_control (parallelGroup=3 并发完成)
+  [Tool Start] intercept_shipment({"orderId":"ORD-A101"})
+  &gt;&gt;&gt; [USER STEER MID-FLIGHT] 别退 ORD-A101 了，改拦截 ORD-B902 并查支付超时日志！
+  [Skipped by Steer] 安全跳过过时写操作: issue_refund({"orderId":"ORD-A101","amountCny":1299})
+  [Isolated Sub-Agent] 13047 chars 脏日志隔离 -&gt; 仅回传 328 chars 摘要
+  [Turn #1 Converged] ... ⚠️ Saga 半提交对账提醒：ORD-A101 已提交物流拦截 (INT-ORD-A101-09)，是否 cancel_intercept？
+  [KV Prefix Cache] 0.0% -&gt; 16.2% -&gt; 60.7% -&gt; 62.3% -&gt; 86.7% hit (followUp 收敛后执行)
+[Temporal Composability] Unloading ecommerce plugin -&gt; Tools: 7 -&gt; 0 (零泄漏!)
+✔ 7/7 unit tests passed (Cordis real effect/rollback/rebind、JSONL 持久化、HITL 审批竞态守卫、Pi 真实 RPC)</code></pre>
+        </div>
+      </section>
+
+      <!-- SECTION 9: INTERVIEW CLINIC -->
+      <section class="col" id="sec-interview">
+        <h2>9. 面试实战诊所：6 道高频压轴追问（60 分 vs 98 分答法）</h2>
+
+        <details class="qa" open>
+          <summary>Q1：给一个复杂业务场景（比如电商多轮售后或前端项目排障），你怎么设计 Agent 的会话和任务拆分？</summary>
+          <div class="qa-body">
+            <div class="qa-split">
+              <div class="qa-bad">
+                <span class="qa-label">60 分踩坑答法</span>
+                “我先做一个 Planner Agent，把用户问题静态拆解成 5 个子任务，然后分别派给订单 Agent、物流 Agent、风控 Agent 和总结 Agent 依次执行。”
+              </div>
+              <div class="qa-good">
+                <span class="qa-label">98 分工业级答法</span>
+                “真实业务不能用静态 Plan-and-Execute，也不能按接口盲目拆 Multi-Agent——前者一遇中途变更或工具报错就碎，后者会把 KV Prefix Cache 打穿到 0% 且丢对话语境。我会按<strong>「单主循环 + Dynamic Todo + 并行只读工具 + 四条 Sub-Agent 判定边界」</strong>来拆：① 查订单/物流/风控这类短输出无依赖查询，在主循环单步用 <strong>Parallel Tool Calls (<code>Promise.all</code>)</strong> 并发做掉，保住 ~85% 前缀缓存；② 只有撞到<strong>上下文隔离（如 15KB 原始日志扫描）、多步独立探索、异构模型降本、或只读沙盒权限边界</strong>时才派临时 Sub-Agent 并只回传摘要；③ 写操作（退款）串行并加 <strong>HITL 人工审批门禁</strong>；④ 支持 <code>steer()</code> 中途急停转向与 <code>followUp()</code> 收敛后排队。”
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="qa">
+          <summary>Q2：Pi-Agent 和 DeepSeek Harness (dsh) 有什么联系与本质区别？你怎么选型？</summary>
+          <div class="qa-body">
+            <div class="qa-split">
+              <div class="qa-bad">
+                <span class="qa-label">60 分踩坑答法</span>
+                “Pi 是个命令行写代码工具，dsh 是 DeepSeek 的桌面客户端，俩都是开源 Agent 框架。”
+              </div>
+              <div class="qa-good">
+                <span class="qa-label">98 分工业级答法</span>
+                “两者血缘很深：都奉行 <code>Agent = Model + Harness</code> 且都是 TS 生态，<code>dsh</code> 底层模型层直接复用了 Pi 的 <code>pi-ai</code>，且可通过 <code>dsh-pi-agent</code>（基于 Pi <code>--mode rpc</code>）与 <code>pi2dsh</code> 互操作。本质区别在<strong>核心抽象</strong>：Pi 是<strong>极薄稳态内核 + 外围 Extensions</strong>（核心 Loop 保守确定、JSONL 分叉树 + <code>steer/followUp</code> 极其克制，适合做高稳定日常驱动或嵌入式 Runtime 如 OpenClaw）；DSH 基于 <strong>Cordis 元框架实现「无特权核心·万物皆插件」</strong>，靠空间可组合性（<code>provide/inject</code> 拓扑启动）与时间可组合性（<code>effect</code> 自动撤销）做到连 Agent Loop 和沙盒都能热替换，适合平台级底座与前沿算法实验。”
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="qa">
+          <summary>Q3：Agent 正在跑一串工具调用时，用户又发了一条消息过来，后端 Runtime 该怎么处理？</summary>
+          <div class="qa-body">
+            <div class="qa-split">
+              <div class="qa-bad">
+                <span class="qa-label">60 分踩坑答法</span>
+                “前端把输入框禁用掉不让发，或者直接把上一次请求 abort 掉重头开始跑。”
+              </div>
+              <div class="qa-good">
+                <span class="qa-label">98 分工业级答法</span>
+                “借鉴 Pi-Agent 的双通道并发语义，把用户运行时输入明确拆成 <strong><code>steer</code></strong> 和 <strong><code>followUp</code></strong>：若用户要纠偏/叫停（<code>steer</code>），绝不粗暴杀掉正在执行的数据库写操作（防半截脏状态），而是在<strong>当前 Tool Call 结束的安全边界</strong>拦截队列，把同轮剩余过时 Tool Call 标记为 <code>[SKIPPED_BY_STEER]</code>，把转向消息追加到会话树继续推理；若用户只是顺便提个后续需求（<code>followUp</code>），则挂入延迟队列等当前 Turn 收敛后再无缝拉起下一轮。”
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="qa">
+          <summary>Q4：为什么工业级 Agent 会话要强调 Append-Only（只追加），而不是随时修改/删除前面的消息？</summary>
+          <div class="qa-body">
+            <div class="qa-split">
+              <div class="qa-bad">
+                <span class="qa-label">60 分踩坑答法</span>
+                “只追加写文件速度比较快，不容易出并发冲突。”
+              </div>
+              <div class="qa-good">
+                <span class="qa-label">98 分工业级答法</span>
+                “背后有三大硬工程收益：① <strong>保住 KV Prefix Cache 命中率</strong>：大模型推理缓存严格依赖 token 前缀逐字节一致，只要修改了 System Prompt 里的动态时间戳或删除了中间某条消息，后面所有 token 全部缓存失效（成本和首字延迟立刻暴涨 5–10 倍）；② <strong>支持树形分叉回溯</strong>：配合 <code>id/parentId</code>，<code>/fork</code> 与 <code>compaction</code> 都是无损追加新分支或新检查点；③ <strong>确定性轨迹回放审计</strong>：类似 Event Sourcing，线上出了 Bad Case 可以 100% 复现当时模型的完整视角。”
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="qa">
+          <summary>Q5：什么是 Cordis 的“空间可组合性”和“时间可组合性”？在 Agent 插件系统里有什么实际价值？</summary>
+          <div class="qa-body">
+            <div class="qa-split">
+              <div class="qa-bad">
+                <span class="qa-label">60 分踩坑答法</span>
+                “就是一个依赖注入框架，方便写插件。”
+              </div>
+              <div class="qa-good">
+                <span class="qa-label">98 分工业级答法</span>
+                “<strong>空间可组合性</strong>指插件只需声明依赖的服务键（<code>inject: ['tools', 'sandbox']</code>），Cordis 自动管理 <code>PENDING → ACTIVE</code> 拓扑启动，彻底解耦模块初始化顺序；<strong>时间可组合性</strong>指插件挂载期间产生的一切副作用（工具注册、事件订阅、MCP 连接、钩子）都通过 <code>ctx.effect()</code> 绑定在作用域内，当插件热重载或上游服务下线时自动 LIFO 逆序销毁，杜绝热更新后出现重复注册工具或内存泄漏——这对支持动态装卸工具/技能的长生命周期 Agent Runtime 至关重要。”
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="qa">
+          <summary>Q6：为什么 Pi 要专门做一个 <code>--mode rpc</code>（JSON-Lines over stdin/stdout）？前端或 Node 后端怎么用它？</summary>
+          <div class="qa-body">
+            <div class="qa-split">
+              <div class="qa-bad">
+                <span class="qa-label">60 分踩坑答法</span>
+                “方便在命令行用脚本批处理跑一下。”
+              </div>
+              <div class="qa-good">
+                <span class="qa-label">98 分工业级答法</span>
+                “它本质上是 Agent 领域的 <strong>LSP（Language Server Protocol）思想</strong>——把有状态推理引擎与前端展示层彻底进程解耦！宿主机（比如 DeepSeek Harness Web UI、Electron 桌面端或企业 IM 机器人网关）通过 <code>child_process.spawn</code> 启动无头 Runtime，向 <code>stdin</code> 写 JSON-Lines 发 <code>prompt / steer / follow_up / fork</code>，从 <code>stdout</code> 实时消费流式事件并转 SSE/WebSocket 推给浏览器。这样换 UI、做进程级沙盒隔离、甚至把底层 Runtime 从 Pi 切换成 Codex/Claude CLI，上层业务代码几乎零改动。”
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <nav class="series-nav" aria-label="系列导航">
+          <a class="series-card" href="rag-industrial-ts-guide.html">
+            <small>第 1 篇 · 上一篇</small>
+            <strong>工业级 RAG 实战（TS 版）：三路召回、Contextual Retrieval 与 Agentic RAG</strong>
+          </a>
+          <a class="series-card is-current" href="pi-agent-runtime-dsh-guide.html">
+            <small>第 2 篇 · 当前正在阅读</small>
+            <strong>Agent Runtime 实战：Pi-Agent、DeepSeek Harness (DSH) 与业务会话任务拆分</strong>
+          </a>
+          <a class="series-card" href="agent-memory-hub-ts-guide.html">
+            <small>第 3 篇 · 下一篇</small>
+            <strong>Agent Memory 实战：遗忘曲线、Hopfield、ContextFirewall 与 MemoryHub</strong>
+          </a>
+          <a class="series-card" href="recursive-self-improvement-ts-guide.html">
+            <small>第 4 篇</small>
+            <strong>RSI 深度实战：狭义 vs 广义、Google 闭环与「模型为何能改自己和 Harness」</strong>
+          </a>
+        </nav>
+      </section>
+    </main>
+  </article>
+
+  <script>
+    (function () {
+      const embedded = window.self !== window.top;
+      if (embedded) document.documentElement.classList.add("dz-embedded");
+
+      function applyDeskLight(light) {
+        const theme = light === "night" || light === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("btn-standalone-theme");
+        if (btn) btn.textContent = theme === "dark" ? "☾" : "☀";
+      }
+      applyDeskLight(new URLSearchParams(location.search).get("theme") || localStorage.getItem("dz_desk_light") || "day");
+      window.addEventListener("message", (e) => {
+        if (e.data && e.data.type === "dz-theme") applyDeskLight(e.data.light);
+      });
+      document.getElementById("btn-standalone-theme")?.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "day" : "night";
+        localStorage.setItem("dz_desk_light", next);
+        applyDeskLight(next);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && embedded) window.parent.postMessage({ type: "dz-close-reader" }, "*");
+      });
+
+      const prog = document.getElementById("read-progress");
+      const updateProg = () => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0).toFixed(1) + "%";
+      };
+      window.addEventListener("scroll", updateProg, { passive: true });
+      updateProg();
+
+      document.querySelectorAll(".code-copy").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const code = btn.closest(".code-wrap")?.querySelector("pre code")?.textContent || "";
+          navigator.clipboard?.writeText(code);
+          btn.textContent = "已复制 ✓";
+          setTimeout(() => (btn.textContent = "复制"), 1400);
+        });
+      });
+
+      const escHtml = (s) =>
+        String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+      // ===== Interactive Lab 1: Explicit Finite State Machine (zero out-of-order bugs!) =====
+      // Phases: INIT -> PROMPTED -> READ_DONE -> MUTATING_1 -> STEER_BOUNDARY_DONE -> TURN1_DONE -> FOLLOWUP_DONE
+      let sim = null;
+
+      function resetSim() {
+        sim = {
+          phase: "INIT",
+          steered: false,
+          steeredApplied: false,
+          followQueued: false,
+          followDone: false,
+          forked: false,
+          isolatedChars: 0,
+          cacheHit: "--",
+          guardText: "待触发",
+          seq: 2,
+          leafId: "n2",
+          mainLeafId: "n2",
+          nodes: [
+            { id: "n1", parentId: null, type: "header", label: "session_header [main]" },
+            { id: "n2", parentId: "n1", type: "system", label: "system: 极简售后排障 Harness (<800 tok)" },
+          ],
+          events: [
+            { cls: "", tag: "BOOT", text: "Cordis 拓扑启动完成：pi-ai / tools / session / runtime 全部 ACTIVE。点击「执行下一步」启动 Turn #1。" },
+          ],
+        };
+        renderSim();
+      }
+
+      function appendNode(type, label, parentOverride, updateMain = true) {
+        const id = "n" + ++sim.seq;
+        const parentId = parentOverride !== undefined ? parentOverride : sim.leafId;
+        sim.nodes.push({ id, parentId, type, label });
+        sim.leafId = id;
+        if (updateMain) sim.mainLeafId = id;
+        return id;
+      }
+
+      function renderAsciiTree() {
+        const children = new Map();
+        sim.nodes.forEach((n) => {
+          const arr = children.get(n.parentId) || [];
+          arr.push(n);
+          children.set(n.parentId, arr);
+        });
+        const lines = [];
+        function walk(node, prefix, isLast) {
+          const mark = node.id === sim.leafId ? "  ◀ ACTIVE LEAF *" : "";
+          const conn = prefix === "" ? "" : isLast ? "└─ " : "├─ ";
+          lines.push(`${prefix}${conn}${node.id} (${node.type}): ${node.label}${mark}`);
+          const kids = children.get(node.id) || [];
+          const nextP = prefix === "" ? "  " : prefix + (isLast ? "   " : "│  ");
+          kids.forEach((k, i) => walk(k, nextP, i === kids.length - 1));
+        }
+        (children.get(null) || []).forEach((r, i, arr) => walk(r, "", i === arr.length - 1));
+        return lines.join("\n");
+      }
+
+      function getActivePathLength() {
+        const byId = Object.fromEntries(sim.nodes.map((n) => [n.id, n]));
+        let cur = sim.leafId;
+        let len = 0;
+        while (cur && byId[cur]) {
+          len += 1;
+          cur = byId[cur].parentId;
+        }
+        return len;
+      }
+
+      function renderSim() {
+        const canSteer = !sim.steered && ["PROMPTED", "READ_DONE", "MUTATING_1"].includes(sim.phase);
+        const canFollow = !sim.followQueued && !sim.followDone && sim.phase !== "INIT" && !sim.forked;
+        const canFork = !sim.forked && ["TURN1_DONE", "FOLLOWUP_DONE"].includes(sim.phase);
+        const canStep = !sim.forked && (sim.phase !== "FOLLOWUP_DONE") && !(sim.phase === "TURN1_DONE" && !sim.followQueued);
+
+        document.getElementById("sim-phase").textContent =
+          `${sim.phase}${sim.steered ? " · STEERED" : ""}${sim.followQueued && !sim.followDone ? " · FOLLOW-UP QUEUED" : ""}`;
+        document.getElementById("sim-leaf").textContent = `leaf = ${sim.leafId}`;
+        document.getElementById("sim-events").innerHTML = sim.events
+          .map((e) => `<div class="ev-item ${e.cls}"><span class="ev-tag">${e.tag}</span>${e.text}</div>`)
+          .join("");
+        document.getElementById("sim-tree").textContent = renderAsciiTree();
+        document.getElementById("sim-kpi-path").textContent = `${getActivePathLength()} nodes`;
+        document.getElementById("sim-kpi-cache").textContent = sim.cacheHit;
+        document.getElementById("sim-kpi-iso").textContent = sim.isolatedChars > 0 ? `${sim.isolatedChars.toLocaleString()} → 328 chars` : "0 chars";
+        document.getElementById("sim-kpi-guard").textContent = sim.guardText;
+
+        document.getElementById("sim-steer").disabled = !canSteer;
+        document.getElementById("sim-follow").disabled = !canFollow;
+        document.getElementById("sim-fork").disabled = !canFork;
+        document.getElementById("sim-step").disabled = !canStep;
+      }
+
+      document.getElementById("sim-step").addEventListener("click", () => {
+        if (sim.forked) return;
+        if (sim.phase === "INIT") {
+          appendNode("user", "帮我查 ORD-A101 物流和风控，没问题就拦截并退款");
+          sim.events.push({ cls: "", tag: "TURN_START", text: "收到用户 prompt，编译 Root→n3 路径送入 pi-ai 网关。" });
+          sim.cacheHit = "0.0% (冷启动)";
+          sim.phase = "PROMPTED";
+        } else if (sim.phase === "PROMPTED") {
+          appendNode("tool×3", "Promise.all 并行只读：订单(¥1299) + 物流(可拦) + 风控(低)");
+          sim.events.push({ cls: "is-tool", tag: "PARALLEL_READ", text: "不拆 Sub-Agent！单步并行执行 3 个无依赖只读 Tool Calls，按声明顺序确定性落盘。" });
+          sim.cacheHit = "16.2% hit";
+          sim.phase = "READ_DONE";
+        } else if (sim.phase === "READ_DONE") {
+          appendNode("tool", "intercept_shipment(ORD-A101) -> 工单 INT-ORD-A101-09");
+          sim.events.push({ cls: "is-tool", tag: "MUTATING_1", text: "写操作串行执行：已拦截 ORD-A101；下一待执行调用为高危 issue_refund(¥1299)。💡 此时点击「⚡ 注入 steer()」即可体验安全边界截断！" });
+          sim.cacheHit = "60.7% hit";
+          sim.phase = "MUTATING_1";
+        } else if (sim.phase === "MUTATING_1") {
+          if (sim.steered) {
+            sim.steeredApplied = true;
+            appendNode("tool_skip", "[SKIPPED_BY_STEER] 跳过 issue_refund(ORD-A101)");
+            appendNode("steer", "[STEER] 别退 A，改拦 ORD-B902 并查支付超时日志");
+            sim.events.push({ cls: "is-skip", tag: "STEER_BOUNDARY", text: "在工具边界检测到 steerQueue 非空！安全跳过过时的 issue_refund(ORD-A101)，零误退款！" });
+            sim.guardText = "steer 拦截误退款 ✓";
+            sim.cacheHit = "62.3% hit";
+            sim.phase = "STEER_BOUNDARY_DONE";
+          } else {
+            appendNode("hitl", "HITL 审批门禁触发：issue_refund(¥1299) 需人工确认");
+            appendNode("assistant", "Turn #1 收敛：等待人工审批确认后方可放行退款。");
+            sim.events.push({ cls: "is-hitl", tag: "HITL_GATE", text: "未触发 steer，高危资金工具 issue_refund(¥1299) 自动挂起等待人工审批（审批返回后也会二次校验 steerQueue）。" });
+            sim.guardText = "HITL 门禁拦截 ✓";
+            sim.cacheHit = "64.8% hit";
+            sim.phase = "TURN1_DONE";
+          }
+        } else if (sim.phase === "STEER_BOUNDARY_DONE") {
+          appendNode("subagent", "Sub-Agent 隔离扫描 13,047B 支付日志 -> 328B 摘要(ERR-50304)");
+          appendNode("assistant", "Turn #1 收敛：已拦截 ORD-B902 + 提醒 Saga 对账(ORD-A101 可 cancel_intercept)");
+          sim.isolatedChars = 13047;
+          sim.events.push({ cls: "is-sub", tag: "SUBAGENT_ISOLATED", text: "触发铁律 1：13,047 字符原始日志绝不进主会话，仅回传 328 字符摘要，并提醒对已提交的 ORD-A101 拦截执行 Saga 对账！" });
+          sim.cacheHit = "62.3% hit";
+          sim.phase = "TURN1_DONE";
+        } else if (sim.phase === "TURN1_DONE" && sim.followQueued && !sim.followDone) {
+          sim.followDone = true;
+          appendNode("follow_up", "[FOLLOW-UP] 把处理结论与 Saga 确认话术整理发我");
+          appendNode("assistant", "Turn #2 收敛：已生成带工单号、根因与 ORD-A101 撤销确认的客服话术");
+          sim.events.push({ cls: "is-follow", tag: "FOLLOW_UP_RUN", text: "Turn #1 彻底收敛后自动弹出 followUpQueue 启动 Turn #2，KV Prefix Cache 飙升至 86.7%！" });
+          sim.cacheHit = "86.7% hit";
+          sim.phase = "FOLLOWUP_DONE";
+        }
+        renderSim();
+      });
+
+      document.getElementById("sim-steer").addEventListener("click", () => {
+        if (sim.steered || !["PROMPTED", "READ_DONE", "MUTATING_1"].includes(sim.phase)) return;
+        sim.steered = true;
+        sim.events.push({ cls: "is-steer", tag: "STEER_QUEUED", text: "用户中途发送 steer()！挂入高优转向队列并取消过时 Pending Todo，将在下一工具边界生效。" });
+        renderSim();
+      });
+
+      document.getElementById("sim-follow").addEventListener("click", () => {
+        if (sim.followQueued || sim.followDone) return;
+        sim.followQueued = true;
+        sim.events.push({ cls: "is-follow", tag: "FOLLOW_UP_QUEUED", text: "用户排队 followUp()：严格挂起等待当前 Turn 收敛后再自动执行。" });
+        renderSim();
+      });
+
+      document.getElementById("sim-fork").addEventListener("click", () => {
+        if (sim.forked || !["TURN1_DONE", "FOLLOWUP_DONE"].includes(sim.phase)) return;
+        sim.forked = true;
+        appendNode("fork_user", "[/fork from n3] 直接测试 ORD-A101 人工拒批分支", "n3", false);
+        appendNode("hitl", "[HITL_DENIED] 人工拒绝退款 -> 资金零变动", sim.leafId, false);
+        sim.events.push({ cls: "is-hitl", tag: "TREE_FORK", text: "Turn 收敛后安全从历史节点 n3 切出平行分支！原主分支完好无损，Active Context 自动编译 Root → 新 Leaf。" });
+        sim.guardText = "分支拒批零变动 ✓";
+        renderSim();
+      });
+
+      document.getElementById("sim-reset").addEventListener("click", resetSim);
+      resetSim();
+
+      // ===== Interactive Lab 2: Pi vs DSH Architecture Inspector =====
+      const CMP_DATA = {
+        loop: {
+          piTitle: "Pi-Agent：保守稳态的核心循环 (~400 行)",
+          piDesc: "Agent Loop 固化在 <code>pi-agent-core</code> 内核中，行为高度确定，开发者通过外围 Hooks / Tools / Extensions 扩展，不轻易重写主循环。",
+          piCode: `// Pi 风格：围绕固定 AgentSession 挂载外围扩展
+session.registerTool(myCustomTool);
+session.on("tool_call_before", (ev) => {
+  if (ev.tool === "bash") audit(ev.args);
+});`,
+          dshTitle: "DeepSeek Harness (Cordis)：连 Loop 自身也是可替换插件！",
+          dshDesc: "无特权核心设计。标准 ReAct Loop、Tree-of-Thought Loop 甚至通过 RPC 桥接的 Pi Loop，在 Cordis 眼里都是提供 <code>runtime</code> 服务的平等插件。",
+          dshCode: `// DSH / Cordis 风格：Agent Loop 本身作为插件声明依赖并可热替换
+export const name = "custom-agent-loop";
+export const inject = ["llm", "tools", "session"];
+export function apply(ctx: Context) {
+  ctx.provide("runtime", new ExperimentalLoop(ctx));
+}`,
+        },
+        di: {
+          piTitle: "Pi-Agent：集中式扩展加载 + /reload",
+          piDesc: "扩展直接导出给 <code>AgentSession</code> 注册，上手心智负担极低，写一个小工具扩展只需 20 行 TS，非常适合业务团队快速上手。",
+          piCode: `// 20 行即可写完一个 Pi TypeScript 扩展
+export default function (pi: ExtensionAPI) {
+  pi.registerCommand("audit", async (ctx) => {
+    await ctx.sendUserMessage("检查最近 3 次提交");
+  });
+}`,
+          dshTitle: "DeepSeek Harness (Cordis)：空间 + 时间双重可组合性",
+          dshDesc: "真实 Cordis <code>ctx.effect(setup)</code> 类似 React <code>useEffect</code>：挂载时立刻执行 setup，卸载或热重载时自动 LIFO 调用其返回的 disposer，零泄漏。",
+          dshCode: `// 真实 Cordis 语义：effect() 立即执行注册并收集返回的 disposer！
+ctx.inject(["tools"], (c) => {
+  c.effect(() => c.tools.register(refundTool));
+});`,
+        },
+        session: {
+          piTitle: "Pi-Agent：物理 JSONL + 逻辑 id/parentId 分叉树",
+          piDesc: "单文件 append-only <code>.jsonl</code>，原生支持 <code>/tree</code> 浏览与 <code>/fork</code> 分叉试错，Active Prompt 只编译 Root → Leaf 路径。",
+          piCode: `{"id":"n3","parentId":"n2","type":"message","role":"user",...}
+{"id":"n4","parentId":"n3","type":"message","role":"assistant",...}
+// /fork n3 后追加的新分支节点，完全不破坏 n4：
+{"id":"n9","parentId":"n3","type":"message","role":"user",...}`,
+          dshTitle: "DeepSeek Harness：Append-Only Trajectory 事件源",
+          dshDesc: "把每一次推理状态、提示词修改、工具入参/出参、子代理派发全部记入统一只追加轨迹流，驱动 Web UI 的堆栈式 Trajectory 观测与高前缀缓存审计。",
+          dshCode: `export class TrajectoryService extends Service {
+  append(type: string, payload: unknown) {
+    const ev = { seq: ++this.seq, ts: Date.now(), type, payload };
+    this.log.push(ev); // 严格 Append-Only 不变量
+    this.ctx.emit("trajectory/appended", ev);
+  }
+}`,
+        },
+        bridge: {
+          piTitle: "dsh-pi-agent：通过 Pi 真实 Headless RPC 驱动",
+          piDesc: "DSH 作为富 Web UI / 审批宿主，拉起 <code>pi --mode rpc</code>，用真实 <code>{ id, type, message }</code> JSON-Lines 协议双向驱动 Pi 内核。",
+          piCode: `// 宿主向真实 pi --mode rpc 子进程 stdin 写入 JSON-Lines 指令
+child.stdin.write(JSON.stringify({
+  id: "cmd-2",
+  type: "steer",
+  message: "先只跑单元测试，别改数据库脚本"
+}) + "\\n");`,
+          dshTitle: "pi2dsh：生态反哺，让 Pi 扩展直跑 DSH",
+          dshDesc: "用适配层把 Pi 的 <code>ExtensionAPI</code> 映射到 Cordis Context，实现“DSH 底座 + Pi 扩展生态”双赢。",
+          dshCode: `// pi2dsh 桥接思想：把 Pi Extension 注册翻译成真实 Cordis effect
+ctx.inject(["tools", "runtime"], (c) => {
+  mountPiExtension(piExt, {
+    registerTool: (t) => c.effect(() => c.tools.register(t)),
+  });
+});`,
+        },
+      };
+
+      function renderCmp(key) {
+        const d = CMP_DATA[key];
+        document.getElementById("cmp-body").innerHTML = `
+          <div class="pane">
+            <div class="pane-h"><span style="color:var(--sage)">Pi-Agent (pi-mono)</span></div>
+            <h4 style="margin:0 0 6px;font-size:15.5px">${d.piTitle}</h4>
+            <p style="font-size:13.8px;color:var(--ink-soft);margin:0 0 10px">${d.piDesc}</p>
+            <pre style="background:var(--card);border:1px solid var(--ln);border-radius:8px;font-size:12.4px">${escHtml(d.piCode)}</pre>
+          </div>
+          <div class="pane">
+            <div class="pane-h"><span style="color:var(--blue)">DeepSeek Harness (dsh / Cordis)</span></div>
+            <h4 style="margin:0 0 6px;font-size:15.5px">${d.dshTitle}</h4>
+            <p style="font-size:13.8px;color:var(--ink-soft);margin:0 0 10px">${d.dshDesc}</p>
+            <pre style="background:var(--card);border:1px solid var(--ln);border-radius:8px;font-size:12.4px">${escHtml(d.dshCode)}</pre>
+          </div>`;
+      }
+      renderCmp("loop");
+      document.querySelectorAll("#cmp-tabs .btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#cmp-tabs .btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderCmp(btn.dataset.k);
+        });
+      });
+
+      // ===== Interactive Lab 3: Business Task Decomposition Workbench =====
+      const BIZ_DATA = {
+        ecom: {
+          badSteps: [
+            "1. Planner Agent 一次性生成固定 5 步 JSON 计划",
+            "2. 派发「查单 Agent」→ 新开上下文查订单",
+            "3. 派发「物流 Agent」→ 新开上下文查物流",
+            "4. 派发「风控+退款 Agent」→ 无视用户中途喊停直接提交退款",
+            "5. 派发「话术 Agent」→ 丢失前期情绪语境，生成冰冷模板",
+          ],
+          badStats: "KV Cache 命中：0% · Token：~24,000 · 中途反悔恢复：需整链推倒重跑 · 资金误操作风险：高",
+          goodSteps: [
+            "1. 单主循环 + Dynamic Todo：单步 Parallel Tool Calls (Promise.all) 并发查订单/物流/风控",
+            "2. 写操作串行 + steer() 边界守卫 + HITL 二次校验：用户喊停立刻跳过退款，并对已提交拦截主动提议 Saga 补偿",
+            "3. 仅对「13KB 支付网关原始日志」触发上下文隔离 Sub-Agent，主会话仅收 328 字摘要",
+            "4. 敏感退款挂 HITL 审批门禁；用户追问走 followUp() 复用主会话 ~87% 缓存直接出话术",
+          ],
+          goodStats: "KV Cache 命中：~87% · Token：~7,200 (-70%) · 中途反悔恢复：毫秒级安全转向+Saga对账 · 资金风险：受控",
+        },
+        fe: {
+          badSteps: [
+            "1. 上来让 Planner 拆出 12 个文件修改清单（但还没读 package.json 和 tsconfig！）",
+            "2. 把 12 个文件并行派给 12 个 Sub-Agent 同时改代码",
+            "3. 公共 types.ts 被 3 个子 Agent 互相覆盖，类型系统全红",
+            "4. 全量 `pnpm test` 800 行报错直接塞进主上下文，模型彻底晕头转向",
+          ],
+          badStats: "并发写冲突：严重 · 返工轮次：4+ 轮 · 800 行报错直接触发 Context Rot",
+          goodSteps: [
+            "1. 探索阶段：派 1–2 个「只读 Explore Sub-Agent」隔离扫描破坏性 API 变更，回传精简迁移清单",
+            "2. 公共层收敛：回归「单主循环 + Dynamic Todo」，先改共享 types 与核心契约，保住跨文件连贯",
+            "3. 叶子包并行：公共 types 收敛后，互不依赖的叶子 package 可用独立 Git Worktree Sub-Agent 并行迁移",
+            "4. 验证阶段：测试输出只截取失败用例尾部摘要；大迁移前用 JSONL /fork 保存无损回滚点",
+          ],
+          goodStats: "零并发写冲突 · KV Cache 命中：~82% · 上下文干净不衰减 · 支持 Worktree 隔离与 /fork 回退",
+        },
+        bi: {
+          badSteps: [
+            "1. 试图在一个超大 Prompt 里一次性生成 4 张表的复杂嵌套 SQL 并画图表",
+            "2. 查出 5,000 行原始订单明细 JSON 直接返回给主模型做“肉眼求和”",
+            "3. 用户追问“剔除异常刷单再看一眼”，模型重新从零拼 SQL 且口径不一致",
+          ],
+          badStats: "原始数据爆窗：直接溢出 128K · 数值幻觉率：极高 · 口径漂移严重",
+          goodSteps: [
+            "1. Schema 探查：若企业数仓含数百张表 DDL 超窗，仅在探表阶段派只读 Sub-Agent 返回核心 4 张表结构",
+            "2. 权限边界：SQL 执行放进「只读受限沙盒工具」，强制 LIMIT 与聚合下推数据库计算（严禁原始明细进上下文）",
+            "3. 多维度并行归因（渠道/区域/客群）：用 1 步 Parallel Tool Calls 并发跑 3 条聚合 SQL",
+            "4. 用户追加口径过滤走同 Session 多轮对话（延续已校验表结构与口径），图表代码在沙盒跑通后交付",
+          ],
+          goodStats: "零原始行爆窗 · 100% 数据库精确聚合 · 多轮追问口径严格一致 · KV Cache ~86%",
+        },
+      };
+
+      function renderBiz(key) {
+        const d = BIZ_DATA[key];
+        document.getElementById("biz-body").innerHTML = `
+          <div class="qa-bad">
+            <span class="qa-label">❌ 面试常见错误拆法（不符合真实业务）</span>
+            <ul style="margin:6px 0 10px;padding-left:1.2em;font-size:13.8px">${d.badSteps.map((s) => `<li>${s}</li>`).join("")}</ul>
+            <div style="font:600 12px/1.5 var(--mono);color:var(--bad)">${d.badStats}</div>
+          </div>
+          <div class="qa-good">
+            <span class="qa-label">✔ 工业级务实拆法（主循环优先 + 精准边界）</span>
+            <ul style="margin:6px 0 10px;padding-left:1.2em;font-size:13.8px">${d.goodSteps.map((s) => `<li>${s}</li>`).join("")}</ul>
+            <div style="font:600 12px/1.5 var(--mono);color:var(--sage)">${d.goodStats}</div>
+          </div>`;
+      }
+      renderBiz("ecom");
+      document.querySelectorAll("#biz-tabs .btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#biz-tabs .btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderBiz(btn.dataset.s);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

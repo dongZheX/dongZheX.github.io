@@ -1,0 +1,26 @@
+{
+  "name": "memory-hub-ts",
+  "version": "1.1.0",
+  "description": "High-Availability Industrial Local-First Agent MemoryHub in strict TypeScript: Crash-Safe Atomic Markdown SoT, SQLite WAL FTS5 + Vector + Refs Graph, Pre-Filtered Modern Hopfield Expansion, Cognitive Forgetting Curves, True Bi-Temporal Conflict Resolution, Write/Read ContextFirewall, Circuit Breakers, SHA-256 Snapshots, HTTP /healthz+/readyz+/metrics, and MCP JSON-RPC 2.0 Server.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "demo": "node src/demo.ts",
+    "mcp": "node src/mcp-cli.ts",
+    "serve": "node src/http-cli.ts",
+    "test": "node --test test/hub.test.ts"
+  },
+  "keywords": [
+    "agent-memory",
+    "memoryhub",
+    "high-availability",
+    "mcp",
+    "hopfield",
+    "forgetting-curve",
+    "context-firewall",
+    "typescript"
+  ],
+  "license": "MIT"
+}

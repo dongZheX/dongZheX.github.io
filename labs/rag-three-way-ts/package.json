@@ -1,0 +1,25 @@
+{
+  "name": "rag-three-way-ts",
+  "version": "1.0.0",
+  "description": "Industrial Three-Way Recall RAG Engine in strict TypeScript: Anthropic Contextual Retrieval, Dense Vector, SQLite FTS5 BM25, Entity Graph, ACL Pre-Filtering, RRF, Cross-Encoder Rerank, and Eval Harness.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "demo": "node src/demo.ts",
+    "eval": "node src/eval.ts",
+    "test": "node --test test/engine.test.ts"
+  },
+  "keywords": [
+    "rag",
+    "three-way-recall",
+    "contextual-retrieval",
+    "rrf",
+    "rerank",
+    "bm25",
+    "fts5",
+    "typescript"
+  ],
+  "license": "MIT"
+}

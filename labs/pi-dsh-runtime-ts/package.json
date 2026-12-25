@@ -1,0 +1,24 @@
+{
+  "name": "pi-dsh-runtime-ts",
+  "version": "1.0.0",
+  "description": "Industrial Agent Runtime in strict TypeScript combining Pi-Agent (pi-ai, JSONL tree session, steer/followUp, RPC JSON-Lines) and DeepSeek Harness / Cordis (spatial & temporal plugin composability, append-only trajectory) + real business task decomposition.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "demo": "node src/demo.ts",
+    "rpc": "node src/rpc-cli.ts",
+    "test": "node --test test/runtime.test.ts"
+  },
+  "keywords": [
+    "pi-agent",
+    "deepseek-harness",
+    "dsh",
+    "cordis",
+    "agent-runtime",
+    "jsonl-tree",
+    "typescript"
+  ],
+  "license": "MIT"
+}

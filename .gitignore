@@ -3,3 +3,9 @@ ku-doc-manage.zip
 .ipynb_checkpoints/
 .DS_Store
 editor/
+
+# TypeScript lab runtime artifacts
+node_modules/
+dist/
+*.tsbuildinfo
+.tmp-test-*/

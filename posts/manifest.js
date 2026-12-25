@@ -3,7 +3,7 @@
  *
  * Add new posts here (Markdown `.md` or interactive `.html`).
  * Cover tones: "terracotta" | "oat" | "sage" | "ochre" | "slate"
- * Cover art  : "agent-loop" | "system-one" | "coder-strata" | "visual-think" | "dynamics-curve" | "blocks" | "strata" | "compass" (or set `cover: "posts/assets/..."`)
+ * Cover art  : "agent-loop" | "rag-three-way" | "runtime-mesh" | "memory-hub-graph" | "rsi-spiral" | "system-one" | "coder-strata" | "visual-think" | "dynamics-curve" | "blocks" | "strata" | "compass" (or set `cover: "posts/assets/..."`)
  */
 
 window.BLOG_POSTS = [
@@ -26,6 +26,90 @@ window.BLOG_POSTS = [
       en: "A 20-chapter interactive guide covering agent loops, tool protocols, MCP, context & KV cache, multi-agent, evals, and production streams.",
     },
     file: "posts/agent-dev-handbook.html",
+  },
+  {
+    slug: "rag-industrial-ts-guide",
+    shelf: "tutorials",
+    date: "2026-12-25",
+    type: "html",
+    category: { zh: "Agent 教程 · 工业级 RAG", en: "Tutorial · Industrial RAG" },
+    lang: "zh",
+    readTime: 25,
+    featured: false,
+    tone: "terracotta",
+    art: "rag-three-way",
+    title: {
+      zh: "工业级 RAG 实战教程（TS 版）：从传统检索、三路召回到 Anthropic 上下文检索与 Agentic RAG",
+      en: "Industrial RAG in TypeScript: Three-Way Recall, Anthropic Contextual Retrieval & Agentic RAG",
+    },
+    excerpt: {
+      zh: "面向 TypeScript / 前端背景工程师的工业级 RAG 深度学习手册：用 4 个真实翻车现场彻底纠偏「知识库三路召回」设计误区，讲透 Dense + SQLite FTS5 BM25 + 2-hop 图谱、ACL Pre-Filter、RRF、Cross-Encoder 精排与 Prompt Caching，附 2 个浏览器交互沙盘与零依赖 TS 实战项目。",
+      en: "An industrial RAG guide tailored for TypeScript/frontend engineers: fixing common three-way recall misconceptions, Dense + SQLite FTS5 BM25 + Entity Graph, ACL pre-filtering, RRF, Cross-Encoder reranking, and Anthropic Contextual Retrieval, backed by interactive playgrounds and a zero-Python TS lab.",
+    },
+    file: "posts/rag-industrial-ts-guide.html",
+  },
+  {
+    slug: "pi-agent-runtime-dsh-guide",
+    shelf: "tutorials",
+    date: "2026-12-25",
+    type: "html",
+    category: { zh: "Agent 教程 · Runtime & DSH", en: "Tutorial · Agent Runtime" },
+    lang: "zh",
+    readTime: 28,
+    featured: false,
+    tone: "sage",
+    art: "runtime-mesh",
+    title: {
+      zh: "Agent Runtime 深度实战（TS 版）：Pi-Agent、DeepSeek Harness (DSH) 与真实业务的会话任务拆分",
+      en: "Agent Runtime in TypeScript: Pi-Agent, DeepSeek Harness (DSH) & Business Task Decomposition",
+    },
+    excerpt: {
+      zh: "深挖 2026 最具代表性的两代开源 TS Runtime——Pi-Agent (pi-mono) 与 DeepSeek Harness (Cordis) 的血缘、桥接与设计哲学分野，彻底纠偏「真实业务会话任务拆分」误区，附 steer()/followUp()/JSONL 分叉树交互模拟器、业务诊断台与可运行 TS Runtime 源码。",
+      en: "Deep dive into Pi-Agent (pi-mono) and DeepSeek Harness (dsh / Cordis), comparing thin-core extensions vs. everything-is-a-plugin composability, plus production session/task decomposition patterns, steer/followUp/JSONL tree simulator, and a runnable TypeScript runtime lab.",
+    },
+    file: "posts/pi-agent-runtime-dsh-guide.html",
+  },
+  {
+    slug: "agent-memory-hub-ts-guide",
+    shelf: "tutorials",
+    date: "2026-12-25",
+    type: "html",
+    category: { zh: "Agent 教程 · MemoryHub", en: "Tutorial · Agent Memory" },
+    lang: "zh",
+    readTime: 26,
+    featured: false,
+    tone: "slate",
+    art: "memory-hub-graph",
+    title: {
+      zh: "Agent Memory 工业级实战（TS 版）：从短期上下文、遗忘曲线到 MemoryHub 与 MCP 记忆中枢",
+      en: "Industrial Agent Memory in TypeScript: Forgetting Curves, Hopfield Recall & MemoryHub MCP",
+    },
+    excerpt: {
+      zh: "讲透 Agent Memory 与 RAG 的本质边界，横评 Mem0、Letta、Zep 与 2026 高可用 MemoryHub 范式：原子落盘 Markdown、SQLite WAL 自愈、双时间轴冲突覆盖、Hopfield 联想、认知遗忘曲线、写/读双检 ContextFirewall 与熔断降级，附 2 个交互沙盘与高可用 HTTP + MCP TS 源码。",
+      en: "Production High-Availability Agent Memory guide for TypeScript engineers: contrasting RAG vs Memory, auditing Mem0/Letta/Zep/MemoryHub, atomic Markdown SoT, SQLite WAL self-healing, bi-temporal superseding, Hopfield expansion, forgetting curves, write/read ContextFirewall, circuit breakers, and a runnable HA HTTP + MCP MemoryHub lab.",
+    },
+    file: "posts/agent-memory-hub-ts-guide.html",
+  },
+  {
+    slug: "recursive-self-improvement-ts-guide",
+    shelf: "tutorials",
+    date: "2026-12-25",
+    type: "html",
+    category: { zh: "Agent 教程 · RSI 实战", en: "Tutorial · RSI & Harness" },
+    lang: "zh",
+    readTime: 26,
+    featured: false,
+    tone: "ochre",
+    art: "rsi-spiral",
+    title: {
+      zh: "Recursive Self-Improvement 深度实战（TS 版）：狭义 vs 广义 RSI、Google 闭环演进与「模型为何能改自己和 Harness」",
+      en: "Recursive Self-Improvement in TypeScript: Narrow vs. Broad RSI, Google's Closed Loops & Self-Modifying Harnesses",
+    },
+    excerpt: {
+      zh: "面向 TypeScript / 前端工程师的 RSI 零基础实战手册：用 4 层物理模型彻底解答“权重冻结的模型凭什么改自己和改 Harness”，拆清狭义二阶递归 vs 广义系统闭环，复盘 Google DeepMind（ReST^EM、AlphaEvolve、AlphaChip、AutoHarness/SIM）真实飞轮，附 Harness 攻防沙盘、ReST^EM 坍塌曲线与零依赖 TS 实战项目。",
+      en: "A practical TypeScript guide to Recursive Self-Improvement (RSI): demystifying how frozen-weight models modify their own harness across 4 physical layers, strict second-order vs. broad system RSI, Google DeepMind's ReST^EM/AlphaEvolve/AlphaChip/AutoHarness flywheel, Reward-Hacking defenses, interactive labs, and a runnable TS lab.",
+    },
+    file: "posts/recursive-self-improvement-ts-guide.html",
   },
   {
     slug: "agentic-eval-atlas",

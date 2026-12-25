@@ -6,7 +6,7 @@
     <atom:link href="https://dongzhex.github.io/feed.xml" rel="self" type="application/rss+xml" />
     <description>Multimodal LLM, Coding Agents, RSI, Post-Training &amp; interactive technical essays.</description>
     <language>zh-cn</language>
-    <lastBuildDate>Tue, 15 Dec 2026 12:00:00 +0000</lastBuildDate>
+    <lastBuildDate>Fri, 25 Dec 2026 12:00:00 +0000</lastBuildDate>
     <item>
       <title>Agent 开发学习手册：Agent 是怎么跑起来的</title>
       <link>https://dongzhex.github.io/posts/agent-dev-handbook.html</link>
@@ -14,6 +14,46 @@
       <pubDate>Sun, 13 Dec 2026 12:00:00 +0000</pubDate>
       <category>Agent 工程</category>
       <description>20 章交互式原理读本，涵盖 Agent 循环、工具协议、MCP、上下文与缓存工程、多 Agent、评估与生产事件流。</description>
+    </item>
+    <item>
+      <title>工业级 RAG 实战教程（TS 版）：从传统检索、三路召回到 Anthropic 上下文检索与 Agentic RAG</title>
+      <link>https://dongzhex.github.io/posts/rag-industrial-ts-guide.html</link>
+      <guid isPermaLink="true">https://dongzhex.github.io/posts/rag-industrial-ts-guide.html</guid>
+      <pubDate>Fri, 25 Dec 2026 12:00:00 +0000</pubDate>
+      <category>Agent 教程 · 工业级 RAG</category>
+      <description>面向 TypeScript / 前端背景工程师的工业级 RAG 深度学习手册：用 4 个真实翻车现场彻底纠偏「知识库三路召回」设计误区，讲透 Dense + SQLite FTS5 BM25 + 2-hop 图谱、ACL Pre-Filter、RRF、Cross-Encoder 精排与 Prompt Caching，附 2 个浏览器交互沙盘与零依赖 TS 实战项目。</description>
+    </item>
+    <item>
+      <title>Agent Runtime 深度实战（TS 版）：Pi-Agent、DeepSeek Harness (DSH) 与真实业务的会话任务拆分</title>
+      <link>https://dongzhex.github.io/posts/pi-agent-runtime-dsh-guide.html</link>
+      <guid isPermaLink="true">https://dongzhex.github.io/posts/pi-agent-runtime-dsh-guide.html</guid>
+      <pubDate>Fri, 25 Dec 2026 12:00:00 +0000</pubDate>
+      <category>Agent 教程 · Runtime &amp; DSH</category>
+      <description>深挖 2026 最具代表性的两代开源 TS Runtime——Pi-Agent (pi-mono) 与 DeepSeek Harness (Cordis) 的血缘、桥接与设计哲学分野，彻底纠偏「真实业务会话任务拆分」误区，附 steer()/followUp()/JSONL 分叉树交互模拟器、业务诊断台与可运行 TS Runtime 源码。</description>
+    </item>
+    <item>
+      <title>Agent Memory 工业级实战（TS 版）：从短期上下文、遗忘曲线到 MemoryHub 与 MCP 记忆中枢</title>
+      <link>https://dongzhex.github.io/posts/agent-memory-hub-ts-guide.html</link>
+      <guid isPermaLink="true">https://dongzhex.github.io/posts/agent-memory-hub-ts-guide.html</guid>
+      <pubDate>Fri, 25 Dec 2026 12:00:00 +0000</pubDate>
+      <category>Agent 教程 · MemoryHub</category>
+      <description>讲透 Agent Memory 与 RAG 的本质边界，横评 Mem0、Letta、Zep 与 2026 高可用 MemoryHub 范式：原子落盘 Markdown、SQLite WAL 自愈、双时间轴冲突覆盖、Hopfield 联想、认知遗忘曲线、写/读双检 ContextFirewall 与熔断降级，附 2 个交互沙盘与高可用 HTTP + MCP TS 源码。</description>
+    </item>
+    <item>
+      <title>Recursive Self-Improvement 深度实战（TS 版）：狭义 vs 广义 RSI、Google 闭环演进与「模型为何能改自己和 Harness」</title>
+      <link>https://dongzhex.github.io/posts/recursive-self-improvement-ts-guide.html</link>
+      <guid isPermaLink="true">https://dongzhex.github.io/posts/recursive-self-improvement-ts-guide.html</guid>
+      <pubDate>Fri, 25 Dec 2026 12:00:00 +0000</pubDate>
+      <category>Agent 教程 · RSI 实战</category>
+      <description>面向 TypeScript / 前端工程师的 RSI 零基础实战手册：用 4 层物理模型彻底解答“权重冻结的模型凭什么改自己和改 Harness”，拆清狭义二阶递归 vs 广义系统闭环，复盘 Google DeepMind（ReST^EM、AlphaEvolve、AlphaChip、AutoHarness/SIM）真实飞轮，附 Harness 攻防沙盘、ReST^EM 坍塌曲线与零依赖 TS 实战项目。</description>
+    </item>
+    <item>
+      <title>Agentic Eval Atlas：44 大基准、Harbor 与轨迹观测工作台</title>
+      <link>https://dongzhex.github.io/agentic-eval-hub/index.html</link>
+      <guid isPermaLink="true">https://dongzhex.github.io/agentic-eval-hub/index.html</guid>
+      <pubDate>Tue, 22 Dec 2026 12:00:00 +0000</pubDate>
+      <category>Agent 评测 · 基准图谱</category>
+      <description>覆盖 SWE-bench 至 GPT-Ada / AA v5.1 的 44 个前沿基准独立详情页、8,017 道英中对照公开题目、19 条公开执行轨迹日志表工作台，以及数据驱动的 Harbor 3D 沙箱剖面回放。</description>
     </item>
     <item>
       <title>精读《语言本能》：十三章里的思维秘密、无语言思考与 2026 大模型</title>

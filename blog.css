@@ -311,6 +311,64 @@
   }
 }
 
+/* Third Tucked Slipcase Spine: Tutorials (warm terracotta bookcloth accent) */
+.shelf-folio-spine.is-tutorials {
+  top: 482px;
+  min-height: 196px;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(92, 36, 20, 0.14) 0px,
+      rgba(92, 36, 20, 0.04) 5px,
+      transparent 11px
+    ),
+    repeating-linear-gradient(
+      180deg,
+      rgba(148, 62, 36, 0.038) 0px,
+      rgba(148, 62, 36, 0.038) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    #ebd8ce;
+  color: #3f2820;
+  border-color: rgba(148, 62, 36, 0.28);
+}
+
+[data-light="night"] .shelf-folio-spine.is-tutorials {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.45) 0px,
+      rgba(0, 0, 0, 0.14) 6px,
+      transparent 12px
+    ),
+    #2e221d;
+  color: #e6d1c6;
+  border-color: rgba(223, 116, 81, 0.24);
+}
+
+.shelf-folio-spine.is-tutorials .folio-spine-dot {
+  background: #b84a2c;
+  box-shadow: 0 0 0 2.5px rgba(184, 74, 44, 0.24);
+}
+
+[data-light="night"] .shelf-folio-spine.is-tutorials .folio-spine-dot {
+  background: #df7451;
+  box-shadow: 0 0 0 2.5px rgba(223, 116, 81, 0.26);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .shelf-folio-spine.is-tutorials:hover {
+    border-color: rgba(184, 74, 44, 0.62);
+  }
+  .shelf-folio-spine.is-tutorials:hover .folio-inspect-mark {
+    color: #b84a2c;
+  }
+  [data-light="night"] .shelf-folio-spine.is-tutorials:hover .folio-inspect-mark {
+    color: #df7451;
+  }
+}
+
 /* While lifted into hands for inspection, the resting slipcase slot dims softly */
 .card-blog.is-inspecting .shelf-folio-spine {
   opacity: 0.2;
@@ -1964,7 +2022,8 @@
     padding: 14px 13px 14px;
   }
   .shelf-folio-spine,
-  .shelf-folio-spine.is-books {
+  .shelf-folio-spine.is-books,
+  .shelf-folio-spine.is-tutorials {
     position: relative;
     top: auto;
     left: auto;

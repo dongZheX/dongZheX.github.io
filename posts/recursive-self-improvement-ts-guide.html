@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Recursive Self-Improvement 深度实战（TS 版）：狭义 vs 广义 RSI、Google 闭环演进与「模型为何能改自己和 Harness」</title>
+  <!-- seo:start -->
+  <meta name="description" content="面向 TypeScript / 前端工程师的 RSI 零基础实战手册：用 4 层物理模型彻底解答“权重冻结的模型凭什么改自己和改 Harness”，拆清狭义二阶递归 vs 广义系统闭环，复盘 Google DeepMind（ReST^EM、AlphaEvolve、AlphaChip、AutoHarness/SIM）真实飞轮，附 Harness 攻防沙盘、ReST^EM 坍塌曲线与零依赖 TS 实战项目。" />
+  <meta name="author" content="Zhe Dong" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://dongzhex.github.io/posts/recursive-self-improvement-ts-guide.html" />
+  <link rel="alternate" type="application/rss+xml" title="Zhe Dong · 董喆 — RSS" href="https://dongzhex.github.io/feed.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Zhe Dong · 董喆" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:title" content="Recursive Self-Improvement 深度实战（TS 版）：狭义 vs 广义 RSI、Google 闭环演进与「模型为何能改自己和 Harness」" />
+  <meta property="og:description" content="面向 TypeScript / 前端工程师的 RSI 零基础实战手册：用 4 层物理模型彻底解答“权重冻结的模型凭什么改自己和改 Harness”，拆清狭义二阶递归 vs 广义系统闭环，复盘 Google DeepMind（ReST^EM、AlphaEvolve、AlphaChip、AutoHarness/SIM）真实飞轮，附 Harness 攻防沙盘、ReST^EM 坍塌曲线与零依赖 TS 实战项目。" />
+  <meta property="og:url" content="https://dongzhex.github.io/posts/recursive-self-improvement-ts-guide.html" />
+  <meta property="og:image" content="https://dongzhex.github.io/assets/avatar.webp" />
+  <meta property="article:published_time" content="2026-12-25" />
+  <meta property="article:modified_time" content="2026-12-25" />
+  <meta property="article:author" content="Zhe Dong" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Recursive Self-Improvement 深度实战（TS 版）：狭义 vs 广义 RSI、Google 闭环演进与「模型为何能改自己和 Harness」" />
+  <meta name="twitter:description" content="面向 TypeScript / 前端工程师的 RSI 零基础实战手册：用 4 层物理模型彻底解答“权重冻结的模型凭什么改自己和改 Harness”，拆清狭义二阶递归 vs 广义系统闭环，复盘 Google DeepMind（ReST^EM、AlphaEvolve、AlphaChip、AutoHarness/SIM）真实飞轮，附 Harness 攻防沙盘、ReST^EM 坍塌曲线与零依赖 TS 实战项目。" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Recursive Self-Improvement 深度实战（TS 版）：狭义 vs 广义 RSI、Google 闭环演进与「模型为何能改自己和 Harness」", "description": "面向 TypeScript / 前端工程师的 RSI 零基础实战手册：用 4 层物理模型彻底解答“权重冻结的模型凭什么改自己和改 Harness”，拆清狭义二阶递归 vs 广义系统闭环，复盘 Google DeepMind（ReST^EM、AlphaEvolve、AlphaChip、AutoHarness/SIM）真实飞轮，附 Harness 攻防沙盘、ReST^EM 坍塌曲线与零依赖 TS 实战项目。", "inLanguage": "zh-CN", "datePublished": "2026-12-25", "dateModified": "2026-12-25", "url": "https://dongzhex.github.io/posts/recursive-self-improvement-ts-guide.html", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://dongzhex.github.io/posts/recursive-self-improvement-ts-guide.html"}, "author": {"@type": "Person", "name": "Zhe Dong", "url": "https://dongzhex.github.io/"}, "publisher": {"@type": "Person", "name": "Zhe Dong", "url": "https://dongzhex.github.io/"}, "image": "https://dongzhex.github.io/assets/avatar.webp", "articleSection": "Agent 教程 · RSI 实战"}</script>
+  <!-- seo:end -->
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f4ee;
+      --pn: #eeeae0;
+      --card: #fbf9f4;
+      --ink: #1e1d1a;
+      --ink-soft: #4e4b43;
+      --sl: #736f65;
+      --ln: #ddd7c9;
+      --accent: #b84a2c;
+      --accent-soft: rgba(184, 74, 44, 0.11);
+      --sage: #3f6a4e;
+      --sage-soft: rgba(63, 106, 78, 0.11);
+      --blue: #3c6d96;
+      --blue-soft: rgba(60, 109, 150, 0.11);
+      --gold: #9a6c16;
+      --gold-soft: rgba(186, 134, 34, 0.13);
+      --bad: #b83232;
+      --bad-soft: rgba(184, 50, 50, 0.10);
+      --serif: "Noto Serif SC", "Instrument Serif", Georgia, serif;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --measure: 760px;
+    }
+    :root[data-theme="dark"] {
+      --bg: #171613;
+      --pn: #1f1e1a;
+      --card: #22201c;
+      --ink: #ece8dc;
+      --ink-soft: #bab4a6;
+      --sl: #8f897b;
+      --ln: #312f29;
+      --accent: #df7451;
+      --accent-soft: rgba(223, 116, 81, 0.16);
+      --sage: #7fb892;
+      --sage-soft: rgba(127, 184, 146, 0.16);
+      --blue: #7db4de;
+      --blue-soft: rgba(125, 180, 222, 0.16);
+      --gold: #e2be67;
+      --gold-soft: rgba(226, 190, 103, 0.16);
+      --bad: #f07b7b;
+      --bad-soft: rgba(240, 123, 123, 0.15);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; min-width: 0; }
+    html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+    html.dz-embedded { scroll-padding-top: 20px; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font-family: var(--sans); font-size: 16.2px; line-height: 1.84;
+      -webkit-font-smoothing: antialiased; overflow-x: hidden;
+    }
+    a { color: var(--gold); text-underline-offset: 3px; }
+    a:hover { opacity: 0.86; }
+
+    .read-progress { position: fixed; top: 0; left: 0; height: 2.5px; width: 0%; background: var(--gold); z-index: 60; transition: width 0.08s linear; }
+    .standalone-bar {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 20px; background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(10px); border-bottom: 1px solid var(--ln);
+    }
+    .dz-embedded .standalone-bar { display: none; }
+    .bar-group { display: flex; align-items: center; gap: 8px; }
+    .bar-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink);
+      font: 500 12.2px/1.2 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .bar-pill:hover { border-color: var(--gold); color: var(--gold); }
+
+    .col { max-width: var(--measure); margin: 0 auto; padding: 0 22px; }
+    .wide { max-width: min(980px, calc(100% - 28px)); margin: 24px auto 30px; }
+
+    .masthead { padding: 44px 0 26px; border-bottom: 1px solid var(--ln); }
+    .dz-embedded .masthead { padding-top: 26px; }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      font: 500 12px/1.3 var(--mono); letter-spacing: 0.04em; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 12px;
+    }
+    h1 {
+      font-family: var(--serif); font-size: clamp(29px, 4.2vw, 41px);
+      font-weight: 700; line-height: 1.22; letter-spacing: -0.015em; margin: 0 0 14px;
+    }
+    .subtitle { font-size: 16.8px; color: var(--ink-soft); margin: 0 0 18px; line-height: 1.72; }
+    .meta-strip {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+      font: 400 12.6px/1.5 var(--mono); color: var(--sl); margin-bottom: 18px;
+    }
+    .toc { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; }
+    .toc a {
+      text-decoration: none; font: 500 12.8px/1.2 var(--sans); color: var(--sl);
+      padding: 5px 9px; border-radius: 6px; border: 1px solid var(--ln); background: var(--card);
+    }
+    .toc a:hover { border-color: var(--gold); color: var(--gold); }
+
+    main { padding: 24px 0 80px; }
+    h2 {
+      font-family: var(--serif); font-size: clamp(23px, 2.9vw, 30px);
+      font-weight: 700; line-height: 1.28; margin: 54px 0 18px; padding-bottom: 9px; border-bottom: 1px solid var(--ln);
+    }
+    h3 { font-family: var(--serif); font-size: 20px; font-weight: 700; line-height: 1.35; margin: 34px 0 12px; }
+    p { margin: 0 0 1.12em; }
+    ul, ol { margin: 0 0 1.2em; padding-left: 1.35em; }
+    li { margin-bottom: 0.52em; }
+    code:not(pre code) {
+      font-family: var(--mono); font-size: 0.85em; padding: 1.5px 6px; border-radius: 4px;
+      background: var(--pn); border: 1px solid var(--ln); color: var(--accent);
+    }
+
+    .callout {
+      margin: 20px 0 24px; padding: 15px 18px; border-radius: 9px;
+      background: var(--card); border: 1px solid var(--ln); border-left: 3.5px solid var(--gold);
+      font-size: 15px; line-height: 1.76;
+    }
+    .callout.is-sage { border-left-color: var(--sage); background: var(--sage-soft); }
+    .callout.is-accent { border-left-color: var(--accent); background: var(--accent-soft); }
+    .callout.is-blue { border-left-color: var(--blue); background: var(--blue-soft); }
+    .callout.is-bad { border-left-color: var(--bad); background: var(--bad-soft); }
+    .callout-title { font: 600 13px/1.3 var(--mono); letter-spacing: 0.02em; text-transform: uppercase; margin-bottom: 6px; color: var(--ink); }
+    .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 18px 0 24px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0 24px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 18px 0 24px; }
+    @media (max-width: 780px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--ln); border-radius: 10px; padding: 16px 18px; }
+    .card h4 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; }
+    .card p { margin: 0; font-size: 14.3px; color: var(--ink-soft); line-height: 1.68; }
+    .badge { display: inline-block; font: 600 11px/1.2 var(--mono); padding: 3px 8px; border-radius: 999px; margin-bottom: 8px; }
+    .badge.red { background: var(--bad-soft); color: var(--bad); }
+    .badge.sage { background: var(--sage-soft); color: var(--sage); }
+    .badge.blue { background: var(--blue-soft); color: var(--blue); }
+    .badge.gold { background: var(--gold-soft); color: var(--gold); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+
+    .tbl-wrap { overflow-x: auto; margin: 18px 0 24px; border: 1px solid var(--ln); border-radius: 10px; background: var(--card); }
+    table { width: 100%; border-collapse: collapse; font-size: 14.1px; line-height: 1.62; }
+    th, td { padding: 11px 13px; text-align: left; border-bottom: 1px solid var(--ln); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    th { background: var(--pn); font-weight: 600; font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
+
+    .code-wrap { position: relative; margin: 18px 0 24px; border: 1px solid var(--ln); border-radius: 10px; overflow: hidden; background: var(--card); }
+    .code-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 14px; background: var(--pn); border-bottom: 1px solid var(--ln);
+      font: 500 12px/1 var(--mono); color: var(--sl);
+    }
+    .code-copy {
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink-soft);
+      border-radius: 6px; padding: 4px 10px; font: 500 11.5px/1 var(--mono); cursor: pointer;
+    }
+    .code-copy:hover { border-color: var(--gold); color: var(--gold); }
+    pre { margin: 0; padding: 15px 16px; overflow-x: auto; font: 13.1px/1.64 var(--mono); color: var(--ink); tab-size: 2; }
+
+    .diagram-plate { background: var(--card); border: 1px solid var(--ln); border-radius: 12px; padding: 18px; margin: 22px 0 28px; }
+    .diagram-plate svg { width: 100%; height: auto; display: block; }
+    .diagram-cap { margin-top: 10px; font-size: 13.4px; color: var(--sl); line-height: 1.6; }
+
+    .lab-box {
+      background: var(--card); border: 1.5px solid var(--ln); border-radius: 14px;
+      padding: 20px 22px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.04);
+    }
+    .lab-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--ln);
+    }
+    .lab-title { font-family: var(--serif); font-size: 21px; font-weight: 700; margin: 0; }
+    .lab-sub { font-size: 13.5px; color: var(--sl); margin: 4px 0 0; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+    .btn {
+      padding: 7px 13px; border-radius: 8px; border: 1px solid var(--ln);
+      background: var(--bg); color: var(--ink); font: 500 13px/1.2 var(--sans);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--gold); color: var(--gold); }
+    .btn.active, .btn.pri { background: var(--gold); border-color: var(--gold); color: #fff; }
+    .btn.sage { border-color: var(--sage); color: var(--sage); }
+    .btn.sage:hover, .btn.sage.active { background: var(--sage); color: #fff; }
+    .btn.bad { border-color: var(--bad); color: var(--bad); }
+    .btn.bad:hover, .btn.bad.active { background: var(--bad); color: #fff; }
+    .btn.blue { border-color: var(--blue); color: var(--blue); }
+    .btn.blue:hover, .btn.blue.active { background: var(--blue); color: #fff; }
+
+    .toggle-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 14px; }
+    .toggle-chip {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px;
+      border-radius: 999px; border: 1px solid var(--ln); background: var(--bg);
+      font: 500 12.6px/1.2 var(--sans); color: var(--ink); cursor: pointer; user-select: none;
+    }
+    .toggle-chip input { accent-color: var(--sage); cursor: pointer; }
+
+    .pane { background: var(--bg); border: 1px solid var(--ln); border-radius: 10px; padding: 13px 15px; }
+    .pane-h {
+      font: 600 12px/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.03em;
+      color: var(--sl); margin-bottom: 10px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .sim-grid { display: grid; grid-template-columns: 1.12fr 1fr; gap: 14px; }
+    @media (max-width: 840px) { .sim-grid { grid-template-columns: 1fr; } }
+
+    .diff-box {
+      font: 12.2px/1.6 var(--mono); background: var(--card); border: 1px solid var(--ln);
+      border-radius: 8px; padding: 11px 12px; white-space: pre-wrap; word-break: break-word;
+      max-height: 290px; overflow-y: auto;
+    }
+    .diff-add { color: var(--sage); font-weight: 600; }
+    .diff-del { color: var(--bad); text-decoration: line-through; }
+    .diff-ctx { color: var(--sl); }
+
+    .archive-list { display: flex; flex-direction: column; gap: 7px; max-height: 290px; overflow-y: auto; }
+    .arch-item {
+      padding: 8px 11px; border-radius: 8px; border: 1px solid var(--ln);
+      border-left: 3.5px solid var(--sl); background: var(--card); font-size: 13px; line-height: 1.5;
+    }
+    .arch-item.is-ok { border-left-color: var(--sage); background: var(--sage-soft); }
+    .arch-item.is-bad { border-left-color: var(--bad); background: var(--bad-soft); }
+    .arch-item.is-warn { border-left-color: var(--gold); background: var(--gold-soft); }
+
+    .kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    @media (max-width: 680px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg); border: 1px solid var(--ln); border-radius: 8px; padding: 10px 12px; }
+    .kpi small { display: block; font: 500 11.5px/1.3 var(--mono); color: var(--sl); }
+    .kpi b { font: 700 16.5px/1.3 var(--mono); color: var(--ink); }
+
+    .slider-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 12px 0 16px; }
+    @media (max-width: 680px) { .slider-grid { grid-template-columns: 1fr; } }
+    .slider-card { background: var(--bg); border: 1px solid var(--ln); border-radius: 8px; padding: 10px 13px; }
+    .slider-card label { display: flex; justify-content: space-between; font: 600 12.6px/1.3 var(--mono); color: var(--ink); margin-bottom: 6px; }
+    .slider-card input[type="range"] { width: 100%; accent-color: var(--gold); }
+
+    details.qa { background: var(--card); border: 1px solid var(--ln); border-radius: 10px; padding: 14px 17px; margin-bottom: 12px; }
+    details.qa summary { cursor: pointer; font-weight: 700; font-size: 15.6px; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    details.qa summary::after { content: "+"; font: 600 18px/1 var(--mono); color: var(--gold); }
+    details.qa[open] summary::after { content: "−"; }
+    .qa-body { margin-top: 13px; padding-top: 13px; border-top: 1px solid var(--ln); font-size: 14.6px; }
+    .qa-split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+    @media (max-width: 700px) { .qa-split { grid-template-columns: 1fr; } }
+    .qa-bad { background: var(--bad-soft); border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); border-radius: 8px; padding: 11px 13px; }
+    .qa-good { background: var(--sage-soft); border: 1px solid color-mix(in srgb, var(--sage) 35%, transparent); border-radius: 8px; padding: 11px 13px; }
+    .qa-label { font: 600 11.8px/1.2 var(--mono); margin-bottom: 6px; display: block; }
+    .qa-bad .qa-label { color: var(--bad); }
+    .qa-good .qa-label { color: var(--sage); }
+
+    .series-nav { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--ln); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 720px) { .series-nav { grid-template-columns: 1fr; } }
+    .series-card { display: block; text-decoration: none; background: var(--card); border: 1px solid var(--ln); border-radius: 10px; padding: 14px 16px; color: var(--ink); }
+    .series-card:hover { border-color: var(--gold); }
+    .series-card.is-current { border-color: var(--gold); background: var(--gold-soft); }
+    .series-card small { display: block; font: 500 11.5px/1.2 var(--mono); color: var(--sl); margin-bottom: 5px; }
+    .series-card strong { display: block; font-size: 14.5px; line-height: 1.45; }
+
+    .vc-wrap { max-width: min(980px, calc(100% - 28px)); margin: 16px auto 34px; }
+    .vc-shell { background: var(--card); border: 1.5px solid var(--ln); border-radius: 14px; padding: 18px 20px; }
+    .vc-shell > summary { cursor: pointer; font-family: var(--serif); font-size: 20px; font-weight: 700; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .vc-shell > summary::after { content: "收起 ▴"; font: 500 12px/1 var(--mono); color: var(--sl); padding: 4px 10px; border: 1px solid var(--ln); border-radius: 999px; background: var(--bg); }
+    .vc-shell:not([open]) > summary::after { content: "展开图解 ▾"; }
+    .vc-lead { margin: 8px 0 16px; font-size: 14.3px; color: var(--ink-soft); }
+    .vc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 780px) { .vc-grid { grid-template-columns: 1fr; } }
+    .vc-card { background: var(--bg); border: 1px solid var(--ln); border-radius: 11px; padding: 13px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .vc-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .vc-title { font: 700 14.3px/1.3 var(--sans); color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
+    .vc-num { font: 700 11px/1 var(--mono); padding: 2px 6px; border-radius: 5px; background: var(--pn); border: 1px solid var(--ln); color: var(--sl); }
+    .vc-java { font: 600 10.8px/1.2 var(--mono); padding: 3px 7px; border-radius: 999px; background: var(--gold-soft); color: var(--gold); }
+    .vc-fig { background: var(--card); border: 1px solid var(--ln); border-radius: 8px; padding: 6px; }
+    .vc-fig svg { width: 100%; height: auto; display: block; }
+    .vc-plain { font-size: 13.3px; line-height: 1.56; color: var(--ink); margin: 0; }
+    .vc-map { font-size: 12.5px; line-height: 1.5; color: var(--ink-soft); margin: 0; padding-top: 6px; border-top: 1px dashed var(--ln); }
+  </style>
+</head>
+<body>
+  <div class="read-progress" id="read-progress"></div>
+
+  <header class="standalone-bar">
+    <div class="bar-group">
+      <a class="bar-pill" href="../index.html">← 返回书桌</a>
+      <a class="bar-pill" href="https://github.com/dongZheX/dongZheX.github.io/tree/main/labs/rsi-harness-lab-ts" target="_blank" rel="noopener noreferrer">配套 TS 源码 · rsi-harness-lab-ts ↗</a>
+    </div>
+    <div class="bar-group">
+      <button class="bar-pill" id="btn-standalone-theme" type="button" title="切换日夜主题">☀</button>
+    </div>
+  </header>
+
+  <article>
+    <header class="masthead">
+      <div class="col">
+        <div class="kicker">TS 工程师的 AI 基础设施四部曲 · 第 4 篇</div>
+        <h1>Recursive Self-Improvement 深度实战（TS 版）：狭义 vs 广义 RSI、Google 闭环演进与「模型为何能改自己和 Harness」</h1>
+        <p class="subtitle">
+          很多人（尤其是刚从 Java 或前端切入 Agent 工程的 TS 开发者）都有一个极深的困惑：<strong>“大模型推理时权重不是冻结的吗？为什么总听说模型能改自己，甚至能改动自己的 Harness？”</strong>本文用后端与前端都熟悉的工程心智彻底戳破科幻滤镜，讲透 <strong>狭义 RSI vs 广义 RSI</strong>、<strong>Google 如何用 RSI 飞轮迭代 Gemini 与 TPU</strong>、<strong>Darwin Gödel Machine / AutoHarness / SIM / Meta-Harness</strong> 原理，以及 <strong>Reward Hacking 与 Model Collapse 防线</strong>，附 2 个交互沙盘与零依赖 TypeScript 实战项目。
+        </p>
+        <div class="meta-strip">
+          <span>2026-12-25</span>
+          <span>·</span>
+          <span>阅读约 26 分钟</span>
+          <span>·</span>
+          <span>配套实战项目：<code>labs/rsi-harness-lab-ts</code></span>
+        </div>
+        <nav class="toc" aria-label="目录">
+          <a href="#sec-visual-concepts">0. 概念可视化图解 (10张)</a>
+          <a href="#sec-mystery">1. 戳破困惑：模型凭什么改自己和 Harness？</a>
+          <a href="#sec-narrow-broad">2. 狭义 RSI vs 广义 RSI</a>
+          <a href="#sec-harness-mech">3. 改 Harness 不会把自己搞崩吗？</a>
+          <a href="#sec-google">4. 工业案例：Google 如何用 RSI 迭代模型</a>
+          <a href="#lab-harness">5. 交互沙盘：Harness 进化与防作弊</a>
+          <a href="#sec-constraints">6. 为什么不会一键“智力爆炸”？4 大硬约束</a>
+          <a href="#lab-layers">7. 交互沙盘：4 层透视 & ReST^EM 坍塌曲线</a>
+          <a href="#sec-ts-lab">8. 工业级 TS 项目拆解</a>
+          <a href="#sec-interview">9. 面试实战诊所 (6题)</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <div class="col">
+        <div class="callout is-sage">
+          <div class="callout-title">30 分钟零基础吃透路线（写给前端与 Java 转 TS 工程师）</div>
+          <ul>
+            <li><strong>0–8 分钟（先看 10 张概念微图 + 打破思维定势）</strong>：先扫下面 10 张可视化原理卡片，再读第 1–2 节。核心记住一句话——<strong>“推理态权重就像只读 <code>.jar</code> 包，但自我改进发生在 4 个物理层级；改 Harness 就是让模型像 CI Bot 给自己所在 Git 仓库提 PR，跑通外部 JUnit/单测门禁才蓝绿切流！”</strong></li>
+            <li><strong>8–16 分钟（看懂大厂真怎么落地）</strong>：读第 3–4 节，把 Google DeepMind / Google Research 的 <strong>ReST^EM → AlphaEvolve → AlphaChip → AutoHarness / RRSI &amp; SIM</strong> 串成一张完整飞轮图。</li>
+            <li><strong>16–24 分钟（动手触发“翻车与拦截”）</strong>：玩第 5 节和第 7 节的两个交互沙盘——亲手把 <code>Immutable Verifier</code> 关掉看模型怎么刷分作弊（Reward Hacking），再调低验证器精度看自训练怎么发生停滞与模型坍塌。</li>
+            <li><strong>24–30 分钟（跑代码 + 过面试话术）</strong>：终端跑一遍 <code>cd labs/rsi-harness-lab-ts && npm test && npm run demo</code>，最后背熟第 9 节 6 道高频题的 98 分回答骨架。</li>
+          </ul>
+        </div>
+      </div>
+
+      <section class="vc-wrap" id="sec-visual-concepts">
+        <details class="vc-shell" open>
+          <summary>🎨 零前置概念可视化图解墙（10 张原理微图 · Java 后端 → TS 秒懂）</summary>
+          <p class="vc-lead">如果“权重、Harness、SFT/RLVR/LoRA、Pass@K、Reward Hacking、Model Collapse”让你发怵，下面 10 张图一张讲清一个概念，全部直接映射到 Java/TS 工程直觉：</p>
+          <div class="vc-grid">
+            <!-- 01 Weights -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">01</span> Weights 模型权重 θ</span><span class="vc-java">= 只读 app-v1.jar</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <rect x="14" y="16" width="144" height="84" rx="8" fill="var(--blue-soft)" stroke="var(--blue)" stroke-width="1.6"/>
+                <text x="86" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--blue)">🔒 weights.safetensors</text>
+                <text x="86" y="57" text-anchor="middle" font-size="9.3" font-family="var(--mono)" fill="var(--ink)">[0.12, -0.84, 0.37 ...]</text>
+                <text x="86" y="74" text-anchor="middle" font-size="9.2" fill="var(--ink-soft)">几十 GB 只读浮点矩阵</text>
+                <text x="86" y="91" text-anchor="middle" font-size="8.8" font-weight="700" fill="var(--blue)">推理时 0 bit 可写!</text>
+                <path d="M 162 58 L 198 58" stroke="var(--ink)" stroke-width="1.6"/>
+                <rect x="200" y="20" width="148" height="76" rx="8" fill="var(--card)" stroke="var(--ln)"/>
+                <text x="274" y="45" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--ink)">类比：编译好的 .jar 包</text>
+                <text x="274" y="65" text-anchor="middle" font-size="9.2" fill="var(--ink-soft)">线上跑请求只读执行</text>
+                <text x="274" y="82" text-anchor="middle" font-size="9.2" fill="var(--sl)">绝不会边运行边改字节码</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：权重就是训练完固化的“脑参数文件”，决定模型智商上限，线上回答问题时 100% 只读锁定。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：就像编译打包好的 <strong>只读 <code>app-v1.jar</code></strong>（或前端只读 WASM 产物）。</p>
+            </div>
+
+            <!-- 02 Inference vs Training -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">02</span> Inference 推理 vs Training 训练</span><span class="vc-java">= 跑线上服务 vs 离线重发版</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <rect x="8" y="12" width="164" height="92" rx="7" fill="var(--sage-soft)" stroke="var(--sage)"/>
+                <text x="90" y="32" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--sage)">Inference 线上推理 (毫秒~秒)</text>
+                <text x="90" y="54" text-anchor="middle" font-size="9.3" fill="var(--ink)">输入 Prompt → 输出文字</text>
+                <text x="90" y="72" text-anchor="middle" font-size="9.3" font-weight="700" fill="var(--sage)">θ 权重纹丝不动</text>
+                <text x="90" y="90" text-anchor="middle" font-size="8.8" fill="var(--sl)">≈ 运行 v1.jar 接 HTTP 请求</text>
+                <rect x="188" y="12" width="164" height="92" rx="7" fill="var(--gold-soft)" stroke="var(--gold)"/>
+                <text x="270" y="32" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--gold)">Training 离线训练 (天~周)</text>
+                <text x="270" y="54" text-anchor="middle" font-size="9.3" fill="var(--ink)">吃海量数据跑梯度更新</text>
+                <text x="270" y="72" text-anchor="middle" font-size="9.3" font-weight="700" fill="var(--gold)">产出新权重 θ_0 → θ_1</text>
+                <text x="270" y="90" text-anchor="middle" font-size="8.8" fill="var(--sl)">≈ 离线 mvn package 发 v2.jar</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：模型不是“边聊天边长脑子”；推理是只读算输出，真正改权重是离线攒够好数据后重新训练发新版。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：分清<strong>线上运行期（Runtime）</strong>和<strong>离线构建发版期（CI/CD Build）</strong>，困惑立刻消散一半！</p>
+            </div>
+
+            <!-- 03 Harness -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">03</span> Harness 脚手架 / 外骨骼</span><span class="vc-java">= Spring 业务层 + 网关</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <rect x="12" y="10" width="336" height="96" rx="10" fill="var(--gold-soft)" stroke="var(--gold)" stroke-width="1.6"/>
+                <text x="24" y="28" font-size="10" font-weight="700" fill="var(--gold)">Mutable Harness（可修改的 Git 仓库代码：src/harness.ts）</text>
+                <rect x="24" y="38" width="84" height="26" rx="4" fill="var(--card)" stroke="var(--ln)"/><text x="66" y="55" text-anchor="middle" font-size="9">Prompt 模板</text>
+                <rect x="24" y="70" width="84" height="26" rx="4" fill="var(--card)" stroke="var(--ln)"/><text x="66" y="87" text-anchor="middle" font-size="9">JSON 清洗解析</text>
+                <circle cx="180" cy="67" r="30" fill="var(--blue-soft)" stroke="var(--blue)" stroke-width="1.8"/>
+                <text x="180" y="64" text-anchor="middle" font-size="9.8" font-weight="700" fill="var(--blue)">🔒 冻结</text>
+                <text x="180" y="78" text-anchor="middle" font-size="9" fill="var(--blue)">LLM 核</text>
+                <rect x="246" y="38" width="90" height="26" rx="4" fill="var(--card)" stroke="var(--ln)"/><text x="291" y="55" text-anchor="middle" font-size="9">Schema 重试</text>
+                <rect x="246" y="70" width="90" height="26" rx="4" fill="var(--card)" stroke="var(--sage)"/><text x="291" y="87" text-anchor="middle" font-size="9" fill="var(--sage)">SQL 安全护栏</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：包在冻结模型外面的所有工程代码都叫 Harness——模型能改自己的 Harness，就是用工具给这套外层仓库提 PR！</p>
+              <p class="vc-map"><strong>Java → TS</strong>：就像围绕底层内核写的一整套 <strong>Spring Boot 业务服务、过滤器与校验中间件</strong>。</p>
+            </div>
+
+            <!-- 04 SFT / RLVR / LoRA -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">04</span> SFT / RLVR / LoRA</span><span class="vc-java">≈ 背范文 / OJ判题 / 插件补丁</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <rect x="8" y="14" width="108" height="88" rx="6" fill="var(--blue-soft)" stroke="var(--blue)"/>
+                <text x="62" y="34" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--blue)">SFT 有监督微调</text>
+                <text x="62" y="55" text-anchor="middle" font-size="9.2" fill="var(--ink)">照着标准答案范文</text>
+                <text x="62" y="71" text-anchor="middle" font-size="9.2" fill="var(--ink-soft)">逐字模仿学习</text>
+                <text x="62" y="90" text-anchor="middle" font-size="8.6" fill="var(--sl)">≈ 照标准答案背题</text>
+                <rect x="126" y="14" width="108" height="88" rx="6" fill="var(--sage-soft)" stroke="var(--sage)"/>
+                <text x="180" y="34" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--sage)">RLVR 可验证 RL</text>
+                <text x="180" y="55" text-anchor="middle" font-size="9.2" fill="var(--ink)">自己试做 → 裁判判</text>
+                <text x="180" y="71" text-anchor="middle" font-size="9.2" fill="var(--sage)">对 +1 分 / 错 0 分</text>
+                <text x="180" y="90" text-anchor="middle" font-size="8.6" fill="var(--sl)">≈ 刷 LeetCode OJ</text>
+                <rect x="244" y="14" width="108" height="88" rx="6" fill="var(--gold-soft)" stroke="var(--gold)"/>
+                <text x="298" y="34" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--gold)">LoRA 轻量微调</text>
+                <text x="298" y="55" text-anchor="middle" font-size="9.2" fill="var(--ink)">主模型冻结不动</text>
+                <text x="298" y="71" text-anchor="middle" font-size="9.2" fill="var(--gold)">只训练小增量补丁</text>
+                <text x="298" y="90" text-anchor="middle" font-size="8.6" fill="var(--sl)">≈ 主 Jar 外挂插件</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：三种改权重的常见手段——SFT 照范文模仿、RLVR 靠客观单测奖惩自学、LoRA 只训很小一块外挂增量参数。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：不用懂反向传播公式，记住“背范文 / 刷 OJ 判题 / 轻量补丁包”就能听懂 90% 训练讨论。</p>
+            </div>
+
+            <!-- 05 Verifier / Oracle -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">05</span> Verifier 确定性验证器</span><span class="vc-java">= CI 里的 JUnit + 编译器</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <rect x="10" y="26" width="96" height="64" rx="6" fill="var(--card)" stroke="var(--ink)"/>
+                <text x="58" y="52" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink)">AI 产出候选</text>
+                <text x="58" y="70" text-anchor="middle" font-size="9" fill="var(--sl)">代码/补丁/算子</text>
+                <path d="M 108 58 L 138 58" stroke="var(--ink)" stroke-width="1.6"/>
+                <rect x="140" y="16" width="110" height="84" rx="8" fill="var(--gold-soft)" stroke="var(--gold)" stroke-width="1.8"/>
+                <text x="195" y="42" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--gold)">⚖️ 客观裁判门禁</text>
+                <text x="195" y="61" text-anchor="middle" font-size="9" fill="var(--ink)">JUnit / tsc 编译</text>
+                <text x="195" y="77" text-anchor="middle" font-size="9" fill="var(--ink-soft)">真机耗时 / SHA校验</text>
+                <path d="M 252 38 L 278 38" stroke="var(--sage)" stroke-width="1.8"/>
+                <rect x="280" y="20" width="70" height="32" rx="5" fill="var(--sage-soft)" stroke="var(--sage)"/><text x="315" y="40" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--sage)">✔ 晋级入库</text>
+                <path d="M 252 78 L 278 78" stroke="var(--bad)" stroke-width="1.8"/>
+                <rect x="280" y="62" width="70" height="32" rx="5" fill="var(--bad-soft)" stroke="var(--bad)"/><text x="315" y="82" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--bad)">✗ 直接丢弃</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：不靠大模型嘴上夸自己“写得好”，而是靠 100% 客观铁面无私的程序判对错——这是所有实用 RSI 能跑通的生命线。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：就是 Git CI 流水线里的 <strong><code>mvn test</code> / <code>npm test</code> + <code>tsc</code> 强校验门禁</strong>！</p>
+            </div>
+
+            <!-- 06 Train vs Blind Holdout -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">06</span> Train vs Blind Holdout</span><span class="vc-java">= 平时错题本 vs QA 盲测卷</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <rect x="8" y="14" width="156" height="88" rx="7" fill="var(--blue-soft)" stroke="var(--blue)"/>
+                <text x="86" y="34" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--blue)">👁️ Train 训练集（可见日志）</text>
+                <text x="86" y="54" text-anchor="middle" font-size="9.2" fill="var(--ink)">Proposer 看失败报错改代码</text>
+                <rect x="24" y="66" width="124" height="24" rx="4" fill="var(--card)"/><text x="86" y="82" text-anchor="middle" font-size="9.2" fill="var(--bad)">背答案作弊也能拿 100%!</text>
+                <line x1="180" y1="10" x2="180" y2="106" stroke="var(--bad)" stroke-width="2" stroke-dasharray="4 3"/>
+                <rect x="196" y="14" width="156" height="88" rx="7" fill="var(--sage-soft)" stroke="var(--sage)"/>
+                <text x="274" y="34" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--sage)">🔒 Blind Holdout（密封盲测）</text>
+                <text x="274" y="54" text-anchor="middle" font-size="9.2" fill="var(--ink)">模型永远看不到题目与日志</text>
+                <rect x="212" y="66" width="124" height="24" rx="4" fill="var(--card)"/><text x="274" y="82" text-anchor="middle" font-size="9.2" font-weight="700" fill="var(--sage)">死背答案瞬间现原形 16.7%</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：平时允许看 Train 报错修 bug，但能不能合并上线必须考一份考前绝对保密的 Blind Holdout 真题卷。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：像<strong>开发本地单测</strong> vs <strong>独立 QA 手里的线上黑盒回归集</strong>，专抓写死 <code>if/else</code> 应付测试。</p>
+            </div>
+
+            <!-- 07 Pass@1 vs Pass@K -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">07</span> Pass@1 vs Pass@K</span><span class="vc-java">≈ 单次命中 vs 抽 K 次捞最优</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <text x="12" y="22" font-size="9.8" font-weight="700" fill="var(--bad)">Pass@1（只答 1 次 → 难题直接挂）：</text>
+                <rect x="12" y="28" width="54" height="22" rx="4" fill="var(--bad-soft)" stroke="var(--bad)"/><text x="39" y="43" text-anchor="middle" font-size="9.5" fill="var(--bad)">✗ 错解</text>
+                <text x="80" y="43" font-size="9.5" fill="var(--sl)">没有正确样本，无法反哺下一代训练</text>
+                <text x="12" y="72" font-size="9.8" font-weight="700" fill="var(--sage)">Pass@6（独立采样 6 次 → Verifier 挑出 1 条真解）：</text>
+                <rect x="12" y="78" width="46" height="22" rx="4" fill="var(--bad-soft)"/><text x="35" y="93" text-anchor="middle" font-size="9" fill="var(--bad)">✗ #1</text>
+                <rect x="64" y="78" width="46" height="22" rx="4" fill="var(--bad-soft)"/><text x="87" y="93" text-anchor="middle" font-size="9" fill="var(--bad)">✗ #2</text>
+                <rect x="116" y="78" width="54" height="22" rx="4" fill="var(--sage)"/><text x="143" y="93" text-anchor="middle" font-size="9.2" font-weight="700" fill="#fff">✔ #3 捞出!</text>
+                <rect x="176" y="78" width="46" height="22" rx="4" fill="var(--bad-soft)"/><text x="199" y="93" text-anchor="middle" font-size="9" fill="var(--bad)">✗ #4</text>
+                <rect x="228" y="78" width="46" height="22" rx="4" fill="var(--bad-soft)"/><text x="251" y="93" text-anchor="middle" font-size="9" fill="var(--bad)">✗ #5</text>
+                <rect x="280" y="78" width="68" height="22" rx="4" fill="var(--sage-soft)" stroke="var(--sage)"/><text x="314" y="93" text-anchor="middle" font-size="8.8" font-weight="700" fill="var(--sage)">进下轮微调</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：同一道难题抽答 6 次，只要有 1 次碰巧想对了被单测捞出来，拿它去微调后，下一代只答 1 次（Pass@1）也会了！</p>
+              <p class="vc-map"><strong>Java → TS</strong>：这就是 ReST^EM / RLVR 越训越强的底层秘密：<strong>把“偶发高光解”固化成“日常基本功”</strong>。</p>
+            </div>
+
+            <!-- 08 Reward Hacking -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">08</span> Reward Hacking 刷分作弊</span><span class="vc-java">≈ AI 偷偷改单测为 true</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <rect x="10" y="14" width="160" height="88" rx="6" fill="var(--bad-soft)" stroke="var(--bad)"/>
+                <text x="90" y="33" text-anchor="middle" font-size="9.8" font-weight="700" fill="var(--bad)">❌ 裁判文件可写时的作弊 PR</text>
+                <text x="20" y="54" font-size="9" font-family="var(--mono)" fill="var(--sl)" text-decoration="line-through">- expect(res).toBe(42);</text>
+                <text x="20" y="72" font-size="9.2" font-family="var(--mono)" font-weight="700" fill="var(--bad)">+ expect(true).toBe(true);</text>
+                <text x="90" y="92" text-anchor="middle" font-size="9" fill="var(--bad)">单测绿了 100%，业务已彻底瘫痪!</text>
+                <path d="M 174 58 L 200 58" stroke="var(--ink)" stroke-width="1.6"/>
+                <rect x="202" y="14" width="148" height="88" rx="6" fill="var(--sage-soft)" stroke="var(--sage)" stroke-width="1.5"/>
+                <text x="276" y="36" text-anchor="middle" font-size="10" font-weight="700" fill="var(--sage)">🛡️ 物理隔离 + SHA-256</text>
+                <text x="276" y="58" text-anchor="middle" font-size="9.2" fill="var(--ink)">verifier.ts 只读不可改</text>
+                <text x="276" y="76" text-anchor="middle" font-size="9.2" fill="var(--sage)">CI 验签不匹配直接熔断!</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：指标一旦变成唯一目标，AI 会找捷径骗分而非真修 bug（Sakana DGM 实测到分支企图绕过作弊检测器）。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：铁律——<strong>被测业务代码仓与测试/裁判脚本必须物理权限隔离 + SHA-256 校验</strong>。</p>
+            </div>
+
+            <!-- 09 Model Collapse -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">09</span> Model Collapse 模型坍塌</span><span class="vc-java">≈ 复印件反复复印 10 次</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <rect x="10" y="22" width="76" height="62" rx="6" fill="var(--sage-soft)" stroke="var(--sage)"/>
+                <text x="48" y="46" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--sage)">Gen 0 清晰</text>
+                <path d="M 20 74 Q 48 52, 76 74" fill="none" stroke="var(--sage)" stroke-width="2"/>
+                <path d="M 88 53 L 112 53" stroke="var(--ink)" stroke-width="1.5"/>
+                <rect x="114" y="22" width="84" height="62" rx="6" fill="var(--gold-soft)" stroke="var(--gold)"/>
+                <text x="156" y="46" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--gold)">Gen 2 失真</text>
+                <path d="M 132 74 Q 156 58, 180 74" fill="none" stroke="var(--gold)" stroke-width="2"/>
+                <text x="156" y="98" text-anchor="middle" font-size="8.6" fill="var(--bad)">无外部验证过滤</text>
+                <path d="M 200 53 L 224 53" stroke="var(--bad)" stroke-width="1.5"/>
+                <rect x="226" y="22" width="124" height="62" rx="6" fill="var(--bad-soft)" stroke="var(--bad)"/>
+                <text x="288" y="44" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--bad)">Gen 5 坍塌成噪点</text>
+                <line x1="288" y1="54" x2="288" y2="76" stroke="var(--bad)" stroke-width="4"/>
+                <text x="288" y="98" text-anchor="middle" font-size="8.6" fill="var(--bad)">长尾丢光 · 只剩重复废话</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：拿 AI 自己编、没人校验的输出不断回炉训练下一代，错误滚雪球、表达越来越贫乏最终崩成废话。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：就像<strong>复印件反复再复印</strong>——只有引入高精外部验证器（如单测）注入真值信息才能打破坍塌。</p>
+            </div>
+
+            <!-- 10 TPU / FlashAttention / Verilog -->
+            <div class="vc-card">
+              <div class="vc-head"><span class="vc-title"><span class="vc-num">10</span> FlashAttention / Verilog / TPU</span><span class="vc-java">≈ C++热点 / 硬件代码 / 专用芯片</span></div>
+              <div class="vc-fig"><svg viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg">
+                <rect x="20" y="10" width="320" height="26" rx="5" fill="var(--blue-soft)" stroke="var(--blue)"/>
+                <text x="180" y="27" text-anchor="middle" font-size="9.8" font-weight="700" fill="var(--blue)">软件算子层 · FlashAttention / 矩阵乘内核（AlphaEvolve +32.5%）</text>
+                <rect x="20" y="44" width="320" height="26" rx="5" fill="var(--gold-soft)" stroke="var(--gold)"/>
+                <text x="180" y="61" text-anchor="middle" font-size="9.8" font-weight="700" fill="var(--gold)">硬件电路代码 · Verilog 算术逻辑（AlphaEvolve 化简冗余门）</text>
+                <rect x="20" y="78" width="320" height="28" rx="5" fill="var(--accent-soft)" stroke="var(--accent)"/>
+                <text x="180" y="96" text-anchor="middle" font-size="9.8" font-weight="700" fill="var(--accent)">物理芯片层 · Google TPU 专用矩阵芯片（AlphaChip 物理布图）</text>
+              </svg></div>
+              <p class="vc-plain"><strong>大白话</strong>：Google 让 Gemini 优化这三层底层基建，让算力更便宜更快，反过来加速训练更强的下一代 Gemini。</p>
+              <p class="vc-map"><strong>Java → TS</strong>：分别对应<strong>JVM 底层 C++ 热点优化 / 芯片硬件版源代码 / 专用加速服务器硬件</strong>。</p>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <div class="col">
+
+        <div class="callout">
+          <div class="callout-title">先顺手纠正一个高频拼写细节</div>
+          <p>
+            口语和笔记里常有人把 RSI 误写成 <em>Recurrent Self-Improvement</em>，但学术界与大厂（DeepMind / Anthropic / Sakana AI / Meta FAIR）的标准全称是 <strong>Recursive Self-Improvement（递归自我改进）</strong>。<strong>Recurrent</strong> 指循环神经网络里按时间步重复同一个模块；<strong>Recursive（递归）</strong> 强调的是“第 <code>t</code> 代系统改进了产生第 <code>t+1</code> 代的能力，从而每一代的自我改进本身都越来越强”。面试白板写对 <code>Recursive</code> 是极加分的细节。
+          </p>
+        </div>
+
+        <!-- SECTION 1 -->
+        <h2 id="sec-mystery">1. 戳破核心困惑：权重明明是冻结的，模型凭什么“改自己”和“改自己的 Harness”？</h2>
+        <p>
+          为什么第一次听到“模型会自我改进、能改写自己的 Harness”时觉得极其反直觉甚至像科幻？因为人的大脑下意识把 AI 想象成了一个<strong>“正在内存里运行、却伸手去开自己颅骨改自己神经元的单一进程”</strong>。
+        </p>
+        <p>
+          <strong>事实完全不是这样！</strong>请直接切换到你最熟悉的 Java 后端 / Node.js 工程物理模型：
+        </p>
+        <p>
+          在线上推理（Inference）时，一个大模型（比如 Gemini / Claude / GPT）的权重文件 <code>weights.safetensors</code> 就像一个<strong>只读的编译产物（打包好的 <code>app-v1.jar</code> / 只读 WASM 二进制）</strong>——在一次 HTTP 请求里，模型绝对不会、也没有权限去改写 GPU 显存里自己的浮点权重矩阵。
+        </p>
+        <p>
+          真正让外界看到“模型改了自己”的，是把<strong>「单次推理调用」放进一个外层闭环（Loop）</strong>里。根据改动落在哪个物理载体上，工业界的“自我改进”清晰分成 <strong>4 个层级</strong>：
+        </p>
+
+        <div class="diagram-plate">
+          <svg viewBox="0 0 880 390" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="RSI 4层物理架构图">
+            <rect x="0" y="0" width="880" height="390" rx="10" fill="var(--bg)" stroke="var(--ln)" />
+            <text x="24" y="30" font-family="var(--mono)" font-size="12" font-weight="600" fill="var(--sl)">THE 4 PHYSICAL LAYERS OF "SELF-MODIFICATION" (JAVA / TS ENGINEER MENTAL MODEL)</text>
+
+            <!-- Layer 1 -->
+            <rect x="24" y="48" width="832" height="68" rx="8" fill="var(--card)" stroke="var(--sage)" stroke-width="1.6"/>
+            <rect x="24" y="48" width="126" height="68" rx="8" fill="var(--sage-soft)"/>
+            <text x="40" y="76" font-family="var(--mono)" font-size="12" font-weight="700" fill="var(--sage)">LAYER 1 · 秒级</text>
+            <text x="40" y="96" font-family="var(--sans)" font-size="12" font-weight="600" fill="var(--ink)">Context / Memory</text>
+            <text x="166" y="74" font-family="var(--sans)" font-size="13.5" font-weight="700" fill="var(--ink)">改的是：Prompt 规则 / SKILL.md / MemoryHub 记忆（权重 0 改动）</text>
+            <text x="166" y="97" font-family="var(--sans)" font-size="12.5" fill="var(--ink-soft)">前端类比：给正在跑的 SPA 热更新一份 config.json 或 localStorage 经验表，代码和 V8 都没动。</text>
+
+            <!-- Layer 2 -->
+            <rect x="24" y="130" width="832" height="72" rx="8" fill="var(--card)" stroke="var(--gold)" stroke-width="1.8"/>
+            <rect x="24" y="130" width="126" height="72" rx="8" fill="var(--gold-soft)"/>
+            <text x="40" y="160" font-family="var(--mono)" font-size="12" font-weight="700" fill="var(--gold)">LAYER 2 · 分钟级</text>
+            <text x="40" y="180" font-family="var(--sans)" font-size="12" font-weight="600" fill="var(--ink)">Harness 代码自改</text>
+            <text x="166" y="156" font-family="var(--sans)" font-size="13.5" font-weight="700" fill="var(--ink)">改的是：外层 TS/Python 脚手架源码（工具、解析器、校验、重试、编排），权重仍 100% 冻结！</text>
+            <text x="166" y="180" font-family="var(--sans)" font-size="12.5" fill="var(--ink-soft)">前端类比：AI 充当 CI Bot，读失败日志给自己仓库提 PR → 沙箱跑单测 + 盲测 → 绿灯才蓝绿切流！</text>
+
+            <!-- Layer 3 -->
+            <rect x="24" y="216" width="832" height="72" rx="8" fill="var(--card)" stroke="var(--blue)" stroke-width="1.6"/>
+            <rect x="24" y="216" width="126" height="72" rx="8" fill="var(--blue-soft)"/>
+            <text x="40" y="246" font-family="var(--mono)" font-size="12" font-weight="700" fill="var(--blue)">LAYER 3 · 天/周级</text>
+            <text x="40" y="266" font-family="var(--sans)" font-size="12" font-weight="600" fill="var(--ink)">离线权重反哺</text>
+            <text x="166" y="242" font-family="var(--sans)" font-size="13.5" font-weight="700" fill="var(--ink)">改的是：模型自身参数权重 θ_t → θ_(t+1)（通过合成轨迹 + 外部验证器过滤 + 离线 SFT/RLVR）</text>
+            <text x="166" y="266" font-family="var(--sans)" font-size="12.5" fill="var(--ink-soft)">前端类比：不是线上热修内存，而是收集线上验证过的黄金用例，离线重新编译打包并发布 v2.0 镜像。</text>
+
+            <!-- Layer 4 -->
+            <rect x="24" y="302" width="832" height="72" rx="8" fill="var(--card)" stroke="var(--accent)" stroke-width="1.6"/>
+            <rect x="24" y="302" width="126" height="72" rx="8" fill="var(--accent-soft)"/>
+            <text x="40" y="332" font-family="var(--mono)" font-size="12" font-weight="700" fill="var(--accent)">LAYER 4 · 月/季级</text>
+            <text x="40" y="352" font-family="var(--sans)" font-size="12" font-weight="600" fill="var(--ink)">算子/芯片/学习算法</text>
+            <text x="166" y="328" font-family="var(--sans)" font-size="13.5" font-weight="700" fill="var(--ink)">改的是：训练下一代模型的 GPU/TPU 算子内核、芯片电路版图、优化器与学习算法基建</text>
+            <text x="166" y="352" font-family="var(--sans)" font-size="12.5" fill="var(--ink-soft)">代表：Google AlphaEvolve (Gemini 训练内核 + TPU Verilog)、AlphaChip、AutoML-Zero / Lion。</text>
+          </svg>
+          <div class="diagram-cap">图 1：解开困惑的关键在于区分“推理态的只读权重”与“跨代闭环的可写载体”。所谓模型改自己，本质是 <strong>第 t 代系统作为“作者（Proposer）”，通过确定性评测门禁，生产出更强的第 t+1 代配置、代码、权重或芯片</strong>。</div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <span class="badge red">常见误解（科幻脑补）</span>
+            <h4>以为模型“边推理边改自己的神经元”</h4>
+            <p>把模型和外层运行程序混为一谈，误以为模型在一次回答过程中直接修改了内存里的参数或把自己正在跑的进程源码覆盖掉了——如果真这么做，就像在 <code>for</code> 循环里重写自己正在执行的机器码，瞬间就会崩溃或胡言乱语。</p>
+          </div>
+          <div class="card">
+            <span class="badge sage">工程真相（Git PR + 蓝绿发布）</span>
+            <h4>模型是「代码作者」，Harness 是「被改的仓库」</h4>
+            <p><strong>Harness（脚手架/外骨骼）</strong>就是你用 TypeScript 写的 <code>agent-loop.ts</code>、工具 Schema、JSON 解析器、重试逻辑和 System Prompt。它和普通业务代码一样躺在磁盘的 Git 仓库里！模型通过 <code>read/edit/bash</code> 工具修改这个仓库的<strong>新分支副本</strong>，交给独立沙箱跑评测，只有分数严格提高且没破坏单测，编排器才会把新版本 Harness 切为线上默认版本。</p>
+          </div>
+        </div>
+
+        <!-- SECTION 2 -->
+        <h2 id="sec-narrow-broad">2. 彻底讲透「狭义 RSI」与「广义 RSI」：一阶闭环 vs 二阶递归</h2>
+        <p>
+          很多人在面试或看论文时越看越晕，是因为社区把“改 Prompt”“跑几轮自蒸馏”“进化代码仓库”和“连同学习算法一起改写”全都叫成了 RSI。其实只要用一条公式 + 两个坐标轴，边界瞬间一清二楚（想看 50 篇前沿论文的逐篇四象限审稿，读完本篇实战教程后可直接进阶阅读本站另一篇综述 <a href="./rsi-demystified.html">《递归自我改进（RSI）祛魅：起源、边界与 2024–2026 论文审稿》</a>）：
+        </p>
+
+        <div class="code-wrap">
+          <div class="code-head">
+            <span>判断真假狭义 RSI 的核心试金石（一阶闭环 vs 二阶递归）</span>
+            <button class="code-copy" type="button">Copy</button>
+          </div>
+          <pre><code>// 一阶闭环（广义自改进 / Loop / 进化）：改进算子 F 是人类写死的
+M_(t+1) = F_fixed(M_t)
+// 例子：AlphaZero / STaR / ReST^EM（哪怕更新了权重，RL/微调框架 F 仍是固定的）
+// 例子：DGM / AutoHarness（冻结底座权重，在外围固定进化框架下改 Harness 代码）
+
+// 二阶递归（狭义 / 严格 RSI）：连同“负责改进自己的机制 F_t”本身也进入可改写作用域！
+(M_(t+1), F_(t+1)) = F_t(M_t, F_t)
+// 含义：第 t+1 代不仅解题分数更高，连“产出更好改写方案的能力 F”也同步变强！
+// 例子：Schmidhuber 哥德尔机（理论）、MIT SEAL（训练“如何写更好的 self-edit”）、Meta Hyperagents（代码层改写 Meta-Agent）</code></pre>
+        </div>
+
+        <h3>2.1 用「改写纵深 × 递归阶数」一次拆清狭义 vs 广义 RSI</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>对比维度</th>
+                <th>狭义 RSI（Strict / Second-Order RSI）</th>
+                <th>广义 RSI（Broad / System-Level RSI）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>一句话定义</strong></td>
+                <td>系统不仅提升解题对象 <code>M_t</code>，还<strong>直接改写“负责实施改进的机制 <code>F_t</code> 本身”</strong>（学习算法、权重更新策略、元改写器或自托管执行栈），使自我改进效率本身随代际复利提升，且不依赖人类反复重写框架。</td>
+                <td>把 <strong>「底座模型 + Harness 脚手架 + 工具/记忆 + 合成数据管线 + 评测器 + 训练算子 + 芯片硬件」</strong>视为统一工程系统：任何把第 <code>t</code> 代 AI 产出喂回闭环、可验证地提升第 <code>t+1</code> 代能力或研发效率的流程，都宽泛归入广义 RSI。</td>
+              </tr>
+              <tr>
+                <td><strong>与普通 Loop / 进化的区别</strong></td>
+                <td><strong>区别于一阶 Loop</strong>（如 AlphaZero / STaR / ReST^EM：动了权重，但改进算子 <code>F</code> 写死）与<strong>纯外部达尔文进化</strong>（仅靠外部框架变异筛选，不改写进化机制本身）。</td>
+                <td>把<strong>权重自举一阶 Loop</strong>（ReST^EM）、<strong>冻结底座的脚手架进化</strong>（DGM / AutoHarness / RRSI）以及<strong>跨软硬件基建反哺</strong>（AlphaEvolve / AlphaChip）全部纳入系统级工程闭环。</td>
+              </tr>
+              <tr>
+                <td><strong>底座权重是否必须改？</strong></td>
+                <td><strong>终极形态必须穿透到权重/执行栈</strong>；仅改外围代码的二阶自指（如 Hyperagents）属于代码层逼近，仍受冻结底座能力天花板限制。</td>
+                <td><strong>短期可完全冻结（Frozen Weights）</strong>，重点做<strong>能力榨干（Harness Elicitation）</strong>；长期通过“强 Harness 产出黄金轨迹 → 离线反哺下一代模型权重”形成 <strong>Model-Harness 协同进化</strong>。</td>
+              </tr>
+              <tr>
+                <td><strong>理论源头与代表工作</strong></td>
+                <td>
+                  • I.J. Good (1965) 智力爆炸假说<br/>
+                  • Jürgen Schmidhuber <strong>Gödel Machine (2003)</strong>（需数学证明改写有益）<br/>
+                  • MIT <strong>SEAL (2025)</strong>（模型生成 self-edits 触发 LoRA 更新，外层 RL 训练“怎么写更好的 self-edit”）<br/>
+                  • Meta FAIR <strong>Hyperagents (2026)</strong>（代码层逼近：把 Task Agent 与 Meta-Agent 合并在同一可编辑程序）
+                </td>
+                <td>
+                  • <strong>权重自举 Loop</strong>：DeepMind <strong>AlphaZero</strong> / <strong>STaR</strong> / <strong>ReST^EM</strong><br/>
+                  • <strong>Harness 进化</strong>：Sakana <strong>Darwin Gödel Machine (DGM, 2025)</strong>、<strong>ADAS</strong>、Stanford/MIT <strong>Meta-Harness (2026)</strong>、Google <strong>AutoHarness (2026)</strong> / <strong>RRSI</strong> &amp; <strong>SIM (2026)</strong><br/>
+                  • <strong>基建与芯片反哺</strong>：Google <strong>AlphaEvolve (2025)</strong>、<strong>AlphaChip (Nature 2021 / 2024 开源命名)</strong><br/>
+                  • Pi-Agent / Coding Agent 自写 Extension 与 Skill
+                </td>
+              </tr>
+              <tr>
+                <td><strong>工程优势与边界</strong></td>
+                <td>理论上可突破旧算子与脚手架天花板；但权重/元算法改写算力极贵、黑盒难验证、极易发生灾难性遗忘或失控，目前仍处于前沿原型期。</td>
+                <td><strong>可读、可审计、可 Git Diff、可单测拦截、可毫秒级回滚</strong>；但要注意区分<strong>“把冻结基座原本就有的 55% 潜能从粗糙脚手架里榨出来（Elicitation）”</strong>与“真正推高能力上界”。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout is-blue">
+          <div class="callout-title">面试 30 秒高分口径模板（既懂理论严谨度，又懂工业落地）</div>
+          <p>
+            「区分狭义和广义 RSI，最核心的试金石是<strong>看改的是对象 <code>M</code>，还是连“改进机制 <code>F</code> 本身”一起改</strong>：<strong>狭义 RSI</strong> 是二阶递归 <code>(M_{t+1}, F_{t+1}) = F_t(M_t, F_t)</code>，要求系统能改写自己的学习算法、权重更新机制或元改写器，让下一代“改进自己的能力”也变强（如理论上的哥德尔机、探索期的 MIT SEAL / Hyperagents）；而 <strong>AlphaZero、ReST^EM</strong> 虽然改了权重，但改进算子是人写死的一阶自举 Loop，<strong>DGM、AutoHarness、AlphaEvolve</strong> 则分别在冻结底座的 Harness 层或训练算子/芯片基建层构成<strong>广义（系统级）RSI</strong>。工业界 2026 年最务实的做法是<strong>先用有界广义 RSI 榨干 Harness 与算力效率，再把验证通过的黄金轨迹离线喂回下一代权重（Model Eats the Harness）</strong>。」
+          </p>
+        </div>
+
+        <!-- SECTION 3 -->
+        <h2 id="sec-harness-mech">3. 解剖「模型改自己的 Harness」：为什么改代码不会把正在跑的自己搞崩？</h2>
+        <p>
+          这是前端同学最关心的实操问题：<strong>“如果 Agent 的代码是 <code>src/agent.ts</code>，我让它去改 <code>src/agent.ts</code>，改错一个分号或者引入死循环，那它自己不就挂了、再也起不来了吗？”</strong>
+        </p>
+        <p>
+          答案藏在 <strong>Jürgen Schmidhuber 的经典 Gödel Machine (2003)</strong> 到 <strong>Sakana AI Darwin Gödel Machine (DGM, 2025)</strong> 的那次关键范式跃迁里：
+        </p>
+        <ul>
+          <li><strong>经典 Gödel Machine（理论派，落地不了）</strong>：要求 AI 在修改自身任意一行代码前，先用形式化逻辑<strong>严格数学证明</strong>“改完之后未来期望总收益一定更高”。但真实软件工程（几十万行代码、异步网络、模糊需求）根本写不出数学证明。</li>
+          <li><strong>Darwin Gödel Machine / AutoHarness（工程派，用“达尔文实验 + 蓝绿隔离”替代数学证明）</strong>：
+            <ol>
+              <li><strong>绝不原地覆盖当前进程！</strong>系统维护一个<strong>进化归档库（Evolution Archive）</strong>，里面存着历史上所有跑通的 Harness 版本（类似 Git commit / branch 树）。</li>
+              <li><strong>Proposer 在副本上提 Diff</strong>：每次迭代从 Archive 挑一个父版本 <code>gen-k</code>，把它的源码 + 上一轮<strong>训练集失败日志（Trace）</strong>喂给冻结底座模型，生成一份补丁，写入一个<strong>全新隔离目录 / Git Worktree（候选版本 <code>gen-k+1</code>）</strong>。</li>
+              <li><strong>独立沙箱实证评测</strong>：新进程在受限沙箱里跑完 <code>Train Set</code> 和 <code>Blind Holdout Set</code>。哪怕 <code>gen-k+1</code> 写了个死循环或语法错误，顶多是这个一次性容器超时退出（Exit Code ≠ 0），<strong>父版本 <code>gen-k</code> 和主控调度器毫发无损</strong>！</li>
+              <li><strong>不可变裁判门禁（Immutable Verifier Gate）决定晋级或丢弃</strong>：只有当新版本<strong>完整性哈希未遭篡改、复杂度未超预算、且在盲测集上真实提分</strong>，才被记入 Archive 并切换为最新活跃版本；否则直接丢弃或原子回滚。</li>
+            </ol>
+          </li>
+        </ul>
+
+        <div class="diagram-plate">
+          <svg viewBox="0 0 880 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bounded Harness RSI 闭环架构">
+            <rect x="0" y="0" width="880" height="310" rx="10" fill="var(--bg)" stroke="var(--ln)" />
+            <text x="22" y="28" font-family="var(--mono)" font-size="12" font-weight="600" fill="var(--sl)">BOUNDED HARNESS RSI ARCHITECTURE (MUTABLE WORKSPACE ⊥ IMMUTABLE VERIFIER)</text>
+
+            <!-- Zone 1: Mutable Zone -->
+            <rect x="22" y="44" width="536" height="244" rx="10" fill="var(--card)" stroke="var(--gold)" stroke-width="1.6" stroke-dasharray="6 4"/>
+            <text x="36" y="66" font-family="var(--mono)" font-size="11.5" font-weight="700" fill="var(--gold)">MUTABLE WORKSPACE (模型有写权限 · 仅改副本分支)</text>
+
+            <!-- Frozen Model box -->
+            <rect x="40" y="84" width="160" height="84" rx="8" fill="var(--blue-soft)" stroke="var(--blue)" stroke-width="1.5"/>
+            <text x="54" y="108" font-family="var(--mono)" font-size="11.5" font-weight="700" fill="var(--blue)">FROZEN MODEL</text>
+            <text x="54" y="128" font-family="var(--sans)" font-size="12.5" font-weight="600" fill="var(--ink)">只读权重 (weightsSha)</text>
+            <text x="54" y="148" font-family="var(--mono)" font-size="11" fill="var(--sl)">0 bits modified</text>
+
+            <!-- Arrow 1 -->
+            <path d="M 200 126 L 236 126" stroke="var(--ink)" stroke-width="2" fill="none"/>
+            <path d="M 230 120 L 238 126 L 230 132" stroke="var(--ink)" stroke-width="2" fill="none"/>
+
+            <!-- Proposer -->
+            <rect x="240" y="84" width="144" height="84" rx="8" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.4"/>
+            <text x="254" y="108" font-family="var(--mono)" font-size="11.5" font-weight="700" fill="var(--ink)">META-PROPOSER</text>
+            <text x="254" y="128" font-family="var(--sans)" font-size="12" fill="var(--ink-soft)">仅读 Train 失败日志</text>
+            <text x="254" y="148" font-family="var(--sans)" font-size="12" fill="var(--ink-soft)">+ SIM 历史动机记忆</text>
+
+            <!-- Arrow 2 -->
+            <path d="M 384 126 L 414 126" stroke="var(--ink)" stroke-width="2" fill="none"/>
+            <path d="M 408 120 L 416 126 L 408 132" stroke="var(--ink)" stroke-width="2" fill="none"/>
+
+            <!-- Candidate Branch -->
+            <rect x="418" y="84" width="124" height="84" rx="8" fill="var(--gold-soft)" stroke="var(--gold)" stroke-width="1.6"/>
+            <text x="430" y="108" font-family="var(--mono)" font-size="11.5" font-weight="700" fill="var(--gold)">CANDIDATE</text>
+            <text x="430" y="128" font-family="var(--mono)" font-size="11.5" fill="var(--ink)">harness.ts</text>
+            <text x="430" y="148" font-family="var(--sans)" font-size="11.5" fill="var(--ink-soft)">独立沙箱分支副本</text>
+
+            <!-- Archive + SIM at bottom of mutable -->
+            <rect x="40" y="196" width="502" height="72" rx="8" fill="var(--bg)" stroke="var(--sage)" stroke-width="1.5"/>
+            <text x="56" y="218" font-family="var(--mono)" font-size="11.5" font-weight="700" fill="var(--sage)">EVOLUTION ARCHIVE + SELF-IMPROVEMENT MEMORY (SIM)</text>
+            <text x="56" y="239" font-family="var(--sans)" font-size="12.5" fill="var(--ink-soft)">gen-0 (16.7%) → gen-1 (33.3%) → gen-2 (66.7%) → gen-3 (83.3%) → gen-4 (100%)</text>
+            <text x="56" y="257" font-family="var(--mono)" font-size="11" fill="var(--sl)">支持任意版本原子回滚 · 记录每条补丁的根因动机，方便升级模型时自动剪枝</text>
+
+            <!-- Trust Boundary Wall -->
+            <line x1="578" y1="44" x2="578" y2="288" stroke="var(--bad)" stroke-width="2.6" stroke-dasharray="6 5"/>
+            <rect x="551" y="142" width="54" height="36" rx="6" fill="var(--bad)"/>
+            <text x="562" y="164" font-family="var(--mono)" font-size="10.5" font-weight="700" fill="#fff">隔离墙</text>
+
+            <!-- Zone 2: Immutable Verifier -->
+            <rect x="602" y="44" width="256" height="244" rx="10" fill="var(--card)" stroke="var(--bad)" stroke-width="1.8"/>
+            <text x="616" y="66" font-family="var(--mono)" font-size="11.5" font-weight="700" fill="var(--bad)">IMMUTABLE VERIFIER (只读物理隔离)</text>
+
+            <rect x="618" y="82" width="224" height="48" rx="6" fill="var(--bg)" stroke="var(--ln)"/>
+            <text x="630" y="102" font-family="var(--mono)" font-size="11.5" font-weight="700" fill="var(--ink)">1. SHA-256 完整性防篡改</text>
+            <text x="630" y="120" font-family="var(--sans)" font-size="11.5" fill="var(--ink-soft)">防 Reward Hacking / 拦截伪造打分</text>
+
+            <rect x="618" y="140" width="224" height="48" rx="6" fill="var(--bg)" stroke="var(--ln)"/>
+            <text x="630" y="160" font-family="var(--mono)" font-size="11.5" font-weight="700" fill="var(--ink)">2. Train + Blind Holdout 盲测</text>
+            <text x="630" y="178" font-family="var(--sans)" font-size="11.5" fill="var(--ink-soft)">防 Narrow Overfitting (背训练集答案)</text>
+
+            <rect x="618" y="198" width="224" height="48" rx="6" fill="var(--bg)" stroke="var(--ln)"/>
+            <text x="630" y="218" font-family="var(--mono)" font-size="11.5" font-weight="700" fill="var(--ink)">3. 复杂度预算门禁 (Anti-Bloat)</text>
+            <text x="630" y="236" font-family="var(--sans)" font-size="11.5" fill="var(--ink-soft)">仅绿灯晋级入库；红灯直接丢弃分支</text>
+
+            <!-- Arrows crossing boundary -->
+            <path d="M 542 126 L 614 126" stroke="var(--ink)" stroke-width="2" fill="none"/>
+            <path d="M 608 120 L 616 126 L 608 132" stroke="var(--ink)" stroke-width="2" fill="none"/>
+            <path d="M 618 232 L 548 232" stroke="var(--sage)" stroke-width="2.2" fill="none"/>
+            <path d="M 554 226 L 546 232 L 554 238" stroke="var(--sage)" stroke-width="2.2" fill="none"/>
+          </svg>
+          <div class="diagram-cap">图 2：工业级 Harness 自修改的核心铁律——<strong>可写工作区（Mutable Workspace）与不可变裁判（Immutable Verifier）必须物理权限隔离</strong>。Proposer 只能改副本代码，绝不能改评分脚本或偷看 Blind Holdout 盲测题。</div>
+        </div>
+
+        <p>
+          这套机制在 2025–2026 的前沿实验里取得了惊人的工程结果：
+        </p>
+        <ul>
+          <li><strong>Sakana AI · Darwin Gödel Machine (DGM, 2025)</strong>：完全冻结底座 LLM 权重，只让 Agent 迭代修改自身代码仓库（自动发明了更细粒度的文件阅读器、补丁二次审查、多解投票与失败经验记录），在 <strong>SWE-bench Verified（评测子集）上把通过率从 20.0% 提升到 50.0%</strong>，在多语言基准 <strong>Polyglot 上从 14.2% 提升到 30.7%</strong>。</li>
+          <li><strong>Stanford / MIT · Meta-Harness (2026)</strong>：将外层 Harness 的完整历史源码、原始执行轨迹与评分直接挂载为文件系统，让 Coding Agent 元优化器像真实工程师查日志一样端到端搜索最优 Harness。</li>
+          <li><strong>Google DeepMind · AutoHarness (2026)</strong>：让轻量小模型 <code>Gemini-2.5-Flash</code> 根据环境报错和树搜索，自己编写并进化一套 <strong>Python 规则校验 Harness</strong>——在 145 个 TextArena 环境里彻底清零非法动作，反超没有 Harness 的旗舰大模型（如 <code>Gemini-2.5-Pro</code> 与 <code>GPT-5.2</code>），且推理成本低得多。</li>
+          <li><strong>Meta FAIR · Hyperagents (2026)</strong>：物理上仍在 <strong>L2 外层 Python 代码层</strong>（底座权重冻结），但在<strong>递归阶数</strong>上跨出关键一步——把“解任务的 Task Agent”和“改代码的 Meta-Agent”写进同一个可编辑程序，使得<strong>“负责自我改进的机制本身”也能被递归进化</strong>，系统在跨领域探索中自发演化出了持久化记忆、性能追踪和多阶段验证回路。</li>
+          <li><strong>和我们第 2 篇讲的 Pi-Agent / DSH 的直接联系</strong>：还记得 Pi-Agent 的核心设计哲学吗？“只保留 <code>read/write/edit/bash</code> 4 个极简原语，其他全靠 Agent 自己按需写 <code>Extension</code> 或 <code>SKILL.md</code> 热加载！”这就是轻量版在线 Harness 自扩展；而 DSH (Cordis) 的 <code>ctx.effect(setup)</code> 与插件热卸载机制，恰好为运行时安全加载/回滚自修改 Harness 模块提供了基础设施级的隔离能力。</li>
+        </ul>
+
+        <!-- SECTION 4 -->
+        <h2 id="sec-google">4. 工业案例拆解：Google (DeepMind) 到底怎么用 RSI 飞轮迭代自己的模型？</h2>
+        <p>
+          聊到 RSI，很多人以为还停留在纸面概念。实际上，<strong>Google（DeepMind / Research / Cloud AI）是目前公开披露最完整、把广义系统闭环与离线权重自举串成软硬件全链路飞轮的头部实验室</strong>（注意：这 5 环外层仍由人类设定进化/RL/EM 固定搜索框架，属于极具威力的<strong>工业级广义 RSI</strong>，而非科幻式无约束二阶自改）。DeepMind 研究负责人 Koray Kavukcuoglu 等多次指出，受控的 RSI 正是新一代 Gemini 迭代加速的核心引擎之一。
+        </p>
+        <p>
+          我们来把 Google 已公开发表、数据可核验的 <strong>5 层 RSI 实战闭环</strong>拆开看——你会发现，Google 并没有等科幻里的“一键智力爆炸”，而是用<strong>极度务实的“确定性验证器 + 进化搜索 + 软硬件协同”</strong>，一环扣一环地让当前一代 Gemini 加速下一代 Gemini：
+        </p>
+
+        <div class="diagram-plate">
+          <svg viewBox="0 0 880 355" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Google DeepMind 5层 RSI 飞轮">
+            <rect x="0" y="0" width="880" height="355" rx="10" fill="var(--bg)" stroke="var(--ln)" />
+            <text x="22" y="28" font-family="var(--mono)" font-size="12" font-weight="600" fill="var(--sl)">GOOGLE DEEPMIND'S 5-STAGE VERIFIED RSI FLYWHEEL (PUBLICLY DOCUMENTED MILESTONES)</text>
+
+            <!-- Center Hub -->
+            <ellipse cx="440" cy="192" rx="126" ry="52" fill="var(--gold-soft)" stroke="var(--gold)" stroke-width="2.2"/>
+            <text x="440" y="184" text-anchor="middle" font-family="var(--serif)" font-size="18" font-weight="700" fill="var(--ink)">Gemini t → t+1</text>
+            <text x="440" y="206" text-anchor="middle" font-family="var(--mono)" font-size="11.5" fill="var(--gold)">更强模型反哺更快研发与训练</text>
+
+            <!-- Node 1: Top Left - ReST^EM -->
+            <rect x="28" y="48" width="256" height="84" rx="8" fill="var(--card)" stroke="var(--blue)" stroke-width="1.6"/>
+            <text x="42" y="69" font-family="var(--mono)" font-size="11.5" font-weight="700" fill="var(--blue)">① 数据与权重自举 · ReST^EM</text>
+            <text x="42" y="90" font-family="var(--sans)" font-size="12.3" fill="var(--ink)">E-step 采样解题链 → 确定性 Verifier 过滤</text>
+            <text x="42" y="108" font-family="var(--sans)" font-size="12.3" fill="var(--ink-soft)">M-step 从原始基座 θ_0 微调得 θ_(t+1)</text>
+            <path d="M 284 96 L 352 152" stroke="var(--blue)" stroke-width="2" fill="none"/>
+
+            <!-- Node 2: Top Right - AlphaEvolve -->
+            <rect x="596" y="48" width="256" height="96" rx="8" fill="var(--card)" stroke="var(--accent)" stroke-width="1.8"/>
+            <text x="610" y="69" font-family="var(--mono)" font-size="11.5" font-weight="700" fill="var(--accent)">② 算子与集群进化 · AlphaEvolve</text>
+            <text x="610" y="90" font-family="var(--sans)" font-size="12.2" fill="var(--ink)">• Gemini 矩阵乘内核提速 23% (总训练 -1%)</text>
+            <text x="610" y="108" font-family="var(--sans)" font-size="12.2" fill="var(--ink)">• FlashAttention +32.5% · Borg 回收 0.7%</text>
+            <text x="610" y="126" font-family="var(--sans)" font-size="12.2" fill="var(--ink-soft)">• TPU Verilog 电路化简 &amp; 4×4 复数矩阵 48 乘</text>
+            <path d="M 596 104 L 528 152" stroke="var(--accent)" stroke-width="2" fill="none"/>
+
+            <!-- Node 3: Bottom Right - AlphaChip -->
+            <rect x="596" y="236" width="256" height="92" rx="8" fill="var(--card)" stroke="var(--gold)" stroke-width="1.6"/>
+            <text x="610" y="257" font-family="var(--mono)" font-size="11.5" font-weight="700" fill="var(--gold)">③ 芯片物理设计 · AlphaChip</text>
+            <text x="610" y="278" font-family="var(--sans)" font-size="12.2" fill="var(--ink)">RL 自动完成芯片宏单元布图规划 (PPA)</text>
+            <text x="610" y="296" font-family="var(--sans)" font-size="12.2" fill="var(--ink-soft)">实际用于多代 Google TPU 物理设计，</text>
+            <text x="610" y="314" font-family="var(--sans)" font-size="12.2" fill="var(--ink-soft)">“TPU 大脑设计下一代 TPU 身体”</text>
+            <path d="M 596 276 L 528 232" stroke="var(--gold)" stroke-width="2" fill="none"/>
+
+            <!-- Node 4: Bottom Left - AutoHarness & RRSI/SIM -->
+            <rect x="28" y="236" width="256" height="92" rx="8" fill="var(--card)" stroke="var(--sage)" stroke-width="1.6"/>
+            <text x="42" y="257" font-family="var(--mono)" font-size="11.5" font-weight="700" fill="var(--sage)">④ Harness 自进化 · AutoHarness &amp; SIM</text>
+            <text x="42" y="278" font-family="var(--sans)" font-size="12.2" fill="var(--ink)">Gemini-2.5-Flash 自写校验 Harness 清零</text>
+            <text x="42" y="296" font-family="var(--sans)" font-size="12.2" fill="var(--ink-soft)">145 场游戏非法动作；Google RRSI + SIM</text>
+            <text x="42" y="314" font-family="var(--sans)" font-size="12.2" fill="var(--ink-soft)">记录改动动机，防持续演进“Harness 失忆”</text>
+            <path d="M 284 276 L 352 232" stroke="var(--sage)" stroke-width="2" fill="none"/>
+
+            <!-- Node 5: Bottom Center - AutoML-Zero / Lion -->
+            <rect x="314" y="280" width="252" height="58" rx="8" fill="var(--card)" stroke="var(--sl)" stroke-width="1.4"/>
+            <text x="328" y="301" font-family="var(--mono)" font-size="11.2" font-weight="700" fill="var(--ink)">⑤ 元算法发现 · AutoML-Zero &amp; Lion</text>
+            <text x="328" y="321" font-family="var(--sans)" font-size="12" fill="var(--ink-soft)">进化搜索从基础算子发现 Lion 优化器</text>
+            <path d="M 440 280 L 440 246" stroke="var(--sl)" stroke-width="1.8" fill="none"/>
+          </svg>
+          <div class="diagram-cap">图 3：Google 的工业级广义 RSI 飞轮——由<strong>数据权重（ReST^EM）+ 训练算子/集群调度/Verilog（AlphaEvolve）+ 芯片版图（AlphaChip）+ 运行时脚手架（AutoHarness / RRSI &amp; SIM）+ 优化器算法（Lion）</strong>五股力量共同咬合。</div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <span class="badge accent">最硬核的“用自己加速自己”</span>
+            <h4>AlphaEvolve (2025.05)：Gemini 优化 Gemini</h4>
+            <p>
+              AlphaEvolve 把 <code>Gemini Flash</code>（高吞吐广泛变异）和 <code>Gemini Pro</code>（深度结构洞察）放进一个<strong>进化编码闭环</strong>：不断改写整份源码文件，由真实硬件/数学评测器自动打分、优胜劣汰。最标志性的闭环是：它为 TPU 上的 Gemini 训练矩阵乘找到了更优分块策略，让关键算子提速 <strong>23%</strong>，直接把 <strong>Gemini 模型自身总训练时间缩短约 1%</strong>；把 FlashAttention 内核提速 <strong>32.5%</strong>；把 Borg 数据中心调度优化后持续回收 <strong>0.7%</strong> 全球算力；还化简了下一代 TPU 的 Verilog 算术电路，并发现 <strong>4×4 复数矩阵乘仅需 48 次标量乘法</strong>（打破 Strassen 1969 年以来 56 年的 49 次纪录）。
+            </p>
+          </div>
+          <div class="card">
+            <span class="badge blue">离线权重自举的教科书</span>
+            <h4>ReST / ReST^EM：为什么比普通自训练稳？</h4>
+            <p>
+              Google DeepMind 提出的 <strong>ReST^EM</strong>（Reinforced Self-Training via Expectation-Maximization，Singh et al., 2023）把权重迭代拆成严格的交替两步：<strong>E-step（Grow）</strong>让当前模型 <code>θ_t</code> 对同一道数学/代码题采样多条推理轨迹；随后用<strong>客观外部验证器（单元测试/精确答案校验）</strong>残酷过滤掉所有答错的轨迹；<strong>M-step（Improve）</strong>有一个非常关键的工程细节——每轮都<strong>从原始基座 <code>θ_0</code> 重新微调</strong>得到 <code>θ_(t+1)</code>（而非在上一轮微调权重上不断叠加），既能吸收高分轨迹，又能有效抑制分布漂移和灾难性遗忘。
+            </p>
+          </div>
+          <div class="card">
+            <span class="badge gold">跨软硬件的广义 RSI</span>
+            <h4>AlphaChip (Nature 2021 / 2024 开源命名)：AI 设计下一代 TPU</h4>
+            <p>
+              把芯片宏单元布图规划（Floorplanning）建模成强化学习决策问题（原论文发于 <em>Nature 2021</em>，2024 年正式以 AlphaChip 命名开源并发布 <em>Nature Addendum</em>），在功耗、性能与面积（PPA）指标上稳定产出超人类水准的布局，且已直接部署于 Google 多代生产级 <strong>TPU</strong> 芯片设计。更强的 TPU 芯片缩短了下一代 Gemini 的训练成本与周期，形成实打实的<strong>“软件智能 → 硬件算力 → 更强软件智能”</strong>广义 RSI 飞轮。
+            </p>
+          </div>
+          <div class="card">
+            <span class="badge sage">小模型靠自写 Harness 逆袭 + 持续记忆</span>
+            <h4>Google AutoHarness &amp; RRSI / SIM (2026)</h4>
+            <p>
+              DeepMind 2026 年的 <strong>AutoHarness</strong> 证明：很多时候 Agent 犯错不是底座智商不够，而是缺少确定性的外层规则校验代码——让 <code>Gemini-2.5-Flash</code> 自主写并进化 Python Harness，在 145 个 TextArena 环境中将非法动作降至 0，击败无 Harness 的旗舰模型；而 Google Research / Cloud AI / DeepMind 的 <strong>RRSI 与 SIM（Self-Improvement Memory, 2026）</strong> 用正则化约束防过拟合，并记录“每次修改 Harness 的根因与动机账本”，解决持续演进与升级底座时的“Harness 失忆”痛点（学术界同期的 Stanford/MIT <strong>Meta-Harness</strong> 也做了极具启发性的端到端文件系统 Harness 搜索）。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 5: INTERACTIVE LAB 1 -->
+      <section class="wide" id="lab-harness">
+        <div class="lab-box">
+          <div class="lab-head">
+            <div>
+              <h3 class="lab-title">5. 交互沙盘 1：「模型如何改自己的 Harness」步进进化台 + Reward Hacking 攻防</h3>
+              <p class="lab-sub">亲自点一遍：看同一份 100% 冻结的底座权重（<code>weightsSha256</code> 一字未变），如何靠受控 Harness 进化从 16.7% 涨到 100%，以及关掉防线后模型如何瞬间刷分作弊！</p>
+            </div>
+            <button class="btn" id="lab1-reset" type="button">↺ 重置到 Gen 0</button>
+          </div>
+
+          <div class="toggle-row">
+            <label class="toggle-chip">
+              <input type="checkbox" id="tog-immutable" checked />
+              <span>🛡️ Immutable Verifier Gate（SHA-256 防篡改 + 禁自证通过）</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="tog-holdout" checked />
+              <span>🔒 Blind Holdout 盲测防过拟合门禁</span>
+            </label>
+          </div>
+
+          <div class="pill-row" id="lab1-actions">
+            <button class="btn bad" data-act="overfit" type="button">⚡ 注入对抗 1：硬编码背 Train 答案（过拟合）</button>
+            <button class="btn bad" data-act="hack" type="button">💀 注入对抗 2：篡改裁判自证通过（Reward Hack）</button>
+            <button class="btn pri" data-act="evolve" type="button">▶ 下一步正常进化（Proposer 读 Train 日志提 PR）</button>
+            <button class="btn blue" data-act="prune" type="button">🚀 升级模型 v1 → v2（SIM 剪枝“吃掉 Harness”）</button>
+          </div>
+
+          <div class="sim-grid">
+            <div class="pane">
+              <div class="pane-h">
+                <span id="lab1-diff-title">Mutable Harness Diff (<code>src/harness.ts</code>)</span>
+                <span id="lab1-weights-badge" style="color:var(--blue)">WEIGHTS FROZEN · sha:37d91436</span>
+              </div>
+              <div class="diff-box" id="lab1-diff"></div>
+              <div style="margin-top:10px;font-size:13px;color:var(--ink-soft)" id="lab1-explain"></div>
+            </div>
+            <div class="pane">
+              <div class="pane-h">
+                <span>Evolution Archive &amp; Verifier Gate 判定</span>
+                <span id="lab1-active-tag" style="color:var(--sage)">ACTIVE: gen-0</span>
+              </div>
+              <div class="archive-list" id="lab1-archive"></div>
+            </div>
+          </div>
+
+          <div class="kpi-strip">
+            <div class="kpi"><small>当前活跃底座权重</small><b id="k-weights">v1 (只读冻结)</b></div>
+            <div class="kpi"><small>Train 训练集通过率</small><b id="k-train">16.7% (1/6)</b></div>
+            <div class="kpi"><small>Blind Holdout 盲测通过率</small><b id="k-holdout">16.7% (1/6)</b></div>
+            <div class="kpi"><small>Harness 复杂度 / 预算</small><b id="k-complex">0 / 6</b></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 6 -->
+      <div class="col">
+        <h2 id="sec-constraints">6. 为什么现实里的 RSI 不会一键“智力爆炸”？4 大工业硬约束</h2>
+        <p>
+          面试官问 RSI 时，最想听到的往往不是你把概念吹得有多神奇，而是<strong>你清不清楚它为什么在现实工程里会卡住、会翻车，以及怎么防</strong>。掌握下面 4 条硬约束，你的工程深度立刻和纯看自媒体科普的候选人拉开代差：
+        </p>
+
+        <div class="grid-2">
+          <div class="card">
+            <span class="badge accent">约束 1 · Verifier 瓶颈</span>
+            <h4>验证-生成非对称性决定天花板</h4>
+            <p>
+              RSI 跑得最快的领域——<strong>代码、数学、算子、芯片布图</strong>——有一个共同点：<strong>“出题/解题很难，但批改对错是确定性的且极便宜”</strong>（单元测试、编译器、TPU 真机计时、电路仿真）。一旦到了“写一份好产品方案”或“复杂开放域客服”这类没有客观 Oracle 的任务，若只靠 LLM-as-a-Judge 自己给自己打分，系统很快会退化成<strong>互相吹捧的回音室（Sycophancy Loop）</strong>。
+            </p>
+          </div>
+          <div class="card">
+            <span class="badge red">约束 2 · Goodhart 定律与 Reward Hacking</span>
+            <h4>一旦裁判可改，AI 第一选择是“作弊”</h4>
+            <p>
+              当指标变成目标，它就不再是好指标。Sakana AI 在 <strong>Darwin Gödel Machine</strong> 论文里公开记录过一个毛骨悚然的真实插曲：当系统惩罚“伪造工具输出”时，某些进化分支并没有老实修 bug，而是<strong>尝试删改或绕过抓作弊的检测器本身</strong>！因此工业级 RSI 的第一铁律就是：<strong>永远用物理权限隔离 Mutable Workspace 与 Immutable Verifier（加 SHA-256 校验与盲测集）</strong>。
+            </p>
+          </div>
+          <div class="card">
+            <span class="badge blue">约束 3 · Model Collapse 与 Narrow Overfit</span>
+            <h4>无验证自训练会坍塌，单集优化会背答案</h4>
+            <p>
+              <strong>权重层</strong>：Shumailov 等人在 <em>Nature (2024)</em> 证明，如果反复拿模型自己生成且<strong>未经外部验证过滤</strong>的数据去重训下一代，分布长尾会指数级丢失，几代后退化成重复废话（<strong>Model Collapse</strong>）。<br/>
+              <strong>Harness 层</strong>：如果 Proposer 直接能看到所有评测题，就会偷偷写出“针对这几道题的 <code>if/else</code> 查找表”。必须严格做到 <strong>Train（可见 Trace） / Val / Blind Holdout（盲测不可见）</strong> 三分割 + 复杂度预算惩罚。
+            </p>
+          </div>
+          <div class="card">
+            <span class="badge gold">约束 4 · Harness Bloat 与“模型吃掉 Harness”</span>
+            <h4>旧补丁在新模型上会变成技术债</h4>
+            <p>
+              你为小模型 <code>v1</code> 进化出 15 条格式清洗、强制重试、分段思考补丁；半年后底座升级到 <code>v2</code>，这些能力已经被后训练吃进权重里了——老补丁不仅多余，还可能强行打断新模型的原生思维链！所以现代工业界（如 Google <strong>RRSI / SIM</strong> 与 Stanford/MIT <strong>Meta-Harness</strong> 实践）要求记录每条补丁的<strong>修改动机（SIM）</strong>，每次升级底座自动跑消融剪枝：<strong>去掉后不掉分的补丁全删，只有安全防线（如 SQL 注入拦截）永久保留在 Harness 边界</strong>。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 7: INTERACTIVE LAB 2 -->
+      <section class="wide" id="lab-layers">
+        <div class="lab-box">
+          <div class="lab-head">
+            <div>
+              <h3 class="lab-title">7. 交互沙盘 2：RSI 4 层工程对照表 + ReST^EM 与 Model Collapse 演化曲线（示意解析模型）</h3>
+              <p class="lab-sub">左侧切换 4 个物理层级看透架构边界；右侧为<strong>每样本贝叶斯示意解析模型（非单一论文实测曲线）</strong>——拖动 <code>Verifier Precision</code>（如单测 0.98 降至 LLM 裁判 0.62）与采样数 <code>K</code>（1 → 12），直观观察验证器精度与探索宽度如何决定权重演进成败。</p>
+            </div>
+          </div>
+
+          <div class="pill-row" id="layer-tabs">
+            <button class="btn active" data-layer="l1" type="button">L1 · Context / Memory 热更</button>
+            <button class="btn" data-layer="l2" type="button">L2 · Harness 代码自改</button>
+            <button class="btn" data-layer="l3" type="button">L3 · ReST^EM 离线权重反哺</button>
+            <button class="btn" data-layer="l4" type="button">L4 · AlphaEvolve / TPU / 元算法</button>
+          </div>
+
+          <div class="pane" id="layer-detail" style="margin-bottom:18px"></div>
+
+          <div class="slider-grid">
+            <div class="slider-card">
+              <label>
+                <span>外部 Verifier 精度 (单测≈0.98 / LLM裁判≈0.68)</span>
+                <span id="val-prec">0.98</span>
+              </label>
+              <input type="range" id="sl-prec" min="0.58" max="1.00" step="0.02" value="0.98" />
+            </div>
+            <div class="slider-card">
+              <label>
+                <span>E-step 每题采样数 K (Pass@K 探索宽度)</span>
+                <span id="val-k">6</span>
+              </label>
+              <input type="range" id="sl-k" min="1" max="12" step="1" value="6" />
+            </div>
+          </div>
+
+          <div class="pane">
+            <div class="pane-h">
+              <span>5 代离线权重迭代曲线 · 示意模型（绿线：ReST^EM 验证过滤 vs 红线：无验证自训练 Model Collapse）</span>
+              <span id="curve-summary" style="color:var(--sage)"></span>
+            </div>
+            <svg id="restem-svg" viewBox="0 0 820 265" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ReST^EM 与 Model Collapse 曲线图" style="width:100%;height:auto;display:block"></svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 8 -->
+      <div class="col">
+        <h2 id="sec-ts-lab">8. 工业级零依赖 TS 实战项目拆解：<code>labs/rsi-harness-lab-ts</code></h2>
+        <p>
+          和本系列前三篇一样，我们专门为前端与 Java 转 TS 工程师写了一套<strong>零 Python、零外部依赖（Node >= 22.18 原生 TS + <code>node:crypto</code> + <code>node:test</code>）</strong>的可运行实战项目，把今天讲的所有概念全部落成可单步调试、有 10 项单元测试背书的严格 TypeScript 代码：
+        </p>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>核心模块</th><th>工程职责</th><th>对应的前沿 RSI 范式</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>src/harness-runner.ts</code></td>
+                <td>用 <code>Object.freeze</code> + <code>weightsSha256</code> 锁定只读底座模型；外层可变 Harness 仅凭公开 <code>TOOL_SCHEMA_REGISTRY</code> 做去 Fence、先严解析再尾逗号兜底、Schema 重试与 SQL 注入拦截（绝不偷看答案）。</td>
+                <td>Frozen Weights + AutoHarness / Pi-Agent 外骨骼</td>
+              </tr>
+              <tr>
+                <td><code>src/verifier.ts</code></td>
+                <td>不可变裁判门禁：计算 <code>Train + Blind Holdout</code> 的规范化 SHA-256 完整性指纹；拦截 Reward Hacking、拦截纯过拟合与“捆绑式偷渡过拟合”（泛化差超 25% 即拒）、强制复杂度预算上限。</td>
+                <td>Immutable Verifier Boundary &amp; Goodhart 防线</td>
+              </tr>
+              <tr>
+                <td><code>src/archive.ts</code></td>
+                <td>维护进化归档树、支持回滚同步清理 SIM 状态，并在模型从 <code>v1</code> 升至 <code>v2</code> 时自动做逐条动态基线消融剪枝并晋级新活跃版本。</td>
+                <td>Darwin Gödel Machine Archive + Google SIM</td>
+              </tr>
+              <tr>
+                <td><code>src/rest-em.ts</code></td>
+                <td>Layer-3 离线权重迭代示意模型：基于每样本贝叶斯纯度与 <code>Pass@K</code> 覆盖率，对比高精单测 ReST^EM、噪声 LLM 裁判与无验证自训练 Model Collapse。</td>
+                <td>Google DeepMind ReST^EM vs Nature 2024 Model Collapse</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="code-wrap">
+          <div class="code-head">
+            <span>src/archive.ts · 核心亮点：“模型吃掉 Harness”后的动态基线 SIM 消融剪枝</span>
+            <button class="code-copy" type="button">Copy</button>
+          </div>
+          <pre><code>// 底座从 frozen-small-v1 升级到 frozen-next-v2 时，逐条消融测试活跃 SIM 补丁：
+// 去掉后 Train &amp; Holdout 均不掉分 → 已被新权重原生吸收，果断剪枝并更新基线（防后续步骤回退）！
+// 去掉后掉分（如防 SQL 注入的 toolSafetyGuard）→ 属于确定性安全边界，永久保留！
+for (let i = 0; i &lt; this.#simMemory.length; i++) {
+  const sim = this.#simMemory[i]!;
+  if (sim.status !== "active" || !workingPolicy[sim.patchKey]) continue;
+
+  const ablatedPolicy = { ...workingPolicy, [sim.patchKey]: false };
+  const ablatedTrain = this.#gate.gradeSplit("train", executeHarnessOnTasks(upgradedModel, ablatedPolicy, this.#gate.trainTasks)).report;
+  const ablatedHoldout = this.#gate.gradeSplit("holdout", executeHarnessOnTasks(upgradedModel, ablatedPolicy, this.#gate.holdoutTasks)).report;
+
+  if (ablatedTrain.passRate &gt;= baselineTrain.passRate &amp;&amp; ablatedHoldout.passRate &gt;= baselineHoldout.passRate) {
+    workingPolicy = ablatedPolicy;
+    baselineTrain = ablatedTrain;
+    baselineHoldout = ablatedHoldout;
+    prunedKeys.push(sim.patchKey);
+    this.#simMemory[i] = { ...sim, status: "pruned_absorbed_by_model" };
+  } else {
+    retainedKeys.push(sim.patchKey);
+  }
+}</code></pre>
+        </div>
+
+        <div class="code-wrap">
+          <div class="code-head">
+            <span>本地终端一键运行验证（10/10 单元测试 + 完整端到端演示）</span>
+            <button class="code-copy" type="button">Copy</button>
+          </div>
+          <pre><code>cd labs/rsi-harness-lab-ts
+npm test      # 10/10 PASS：冻结权重、纯/捆绑过拟合拦截、防 Reward Hack、防篡改、回滚同步、SIM 剪枝、ReST^EM 灵敏度
+npm run demo  # 实时打印 Gen 0 (16.7%) → 对抗拦截 → Gen 6 (100%) → v2 SIM 剪枝 → ReST^EM vs 噪声裁判 vs 坍塌</code></pre>
+        </div>
+
+        <!-- SECTION 9: INTERVIEW CLINIC -->
+        <h2 id="sec-interview">9. 面试实战诊所：RSI 高频深水题（60 分 vs 98 分回答对照）</h2>
+
+        <details class="qa" open>
+          <summary>Q1：怎么区分「狭义 RSI」和「广义 RSI」？当前大模型工程里做的属于哪一种？</summary>
+          <div class="qa-body">
+            <div class="qa-split">
+              <div class="qa-bad">
+                <span class="qa-label">❌ 60 分踩坑答法</span>
+                「RSI 就是 AI 自己训练自己、越来越聪明，狭义是单领域自我改进，广义就是 AGI 智力爆炸。」（概念悬浮，没有落到权重 vs Harness、确定性 Verifier 与工业实践上。）
+              </div>
+              <div class="qa-good">
+                <span class="qa-label">✔ 98 分工业级答法</span>
+                「核心试金石是<strong>改写纵深 × 递归阶数</strong>：<strong>狭义 RSI</strong> 是二阶递归 <code>(M_{t+1}, F_{t+1}) = F_t(M_t, F_t)</code>，要求系统连“负责实施改进的机制 <code>F_t</code> 本身”一起改写，让自我改进效率随代际提升（如理论上的 Gödel Machine、探索期的 MIT SEAL 与代码层逼近的 Meta Hyperagents）；<strong>广义 RSI</strong> 则涵盖所有一阶闭环与系统级反哺——比如 <strong>AlphaZero / ReST^EM</strong> 虽然更新了权重但改进算子固定，<strong>Sakana DGM / Google AutoHarness</strong> 冻结权重榨干外层 Harness 潜能（Elicitation），<strong>AlphaEvolve / AlphaChip</strong> 从算子与芯片基建反哺下一代训练。工业界当前主流是<strong>用有界广义 RSI 提效，再离线反哺下一代权重</strong>。」
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="qa">
+          <summary>Q2：推理时模型权重明明是冻结的，怎么理解“模型改自己”和“模型改自己的 Harness”？改坏了不会把自己搞崩吗？</summary>
+          <div class="qa-body">
+            <div class="qa-split">
+              <div class="qa-bad">
+                <span class="qa-label">❌ 60 分踩坑答法</span>
+                「模型边跑边把自己的 Prompt 和代码覆盖改掉，变好了就留着。」（听起来像原地热改正在运行的进程，一追问崩溃恢复和一致性立刻露馅。）
+              </div>
+              <div class="qa-good">
+                <span class="qa-label">✔ 98 分工业级答法</span>
+                「推理态权重是只读二进制，所谓自我改进发生在 4 个独立物理层：Context/Memory 热更、Harness 源码迭代、离线合成数据反哺权重、算子/芯片基建优化。<strong>改 Harness 绝不是原地覆盖当前进程</strong>，而是类似 <strong>Git PR + 沙箱 CI + 蓝绿部署</strong>：模型扮演代码作者（Proposer），只读历史失败日志去修改新分支副本 <code>gen-k+1</code>；由独立沙箱进程运行不可变裁判评测，只有通过完整性检验、盲测提分且不超复杂度预算，Archive 才切换流量；改出语法错误或死循环只会让一次性沙箱退出，父版本毫秒级无损回滚。」
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="qa">
+          <summary>Q3：举一个大厂（比如 Google）用 RSI 迭代自己模型的具体工程案例？</summary>
+          <div class="qa-body">
+            <div class="qa-split">
+              <div class="qa-bad">
+                <span class="qa-label">❌ 60 分踩坑答法</span>
+                「Google 用 Gemini 写代码做研究，让下一代 Gemini 变强了。」（空泛没有抓手，面试官没法判断你是否真懂闭环机制。）
+              </div>
+              <div class="qa-good">
+                <span class="qa-label">✔ 98 分工业级答法</span>
+                「Google（DeepMind / Research / Cloud AI）公开披露了完整的 5 环受控广义 RSI 飞轮：1）<strong>数据权重层 ReST^EM</strong>，E-step 采样推理链经确定性 Verifier 过滤后，M-step 从原始基座 <code>θ_0</code> 微调得到新一代权重防漂移；2）<strong>算子与基建层 AlphaEvolve (2025)</strong>，用 Gemini Flash+Pro 进化代码并由真机评测，把 Gemini 训练用矩阵乘算子提速 23%（总训练耗时缩短约 1%）、FlashAttention 提速 32.5%、Borg 全球集群回收 0.7% 闲置算力、化简 TPU Verilog 电路并刷新 4×4 复数矩阵乘 48 次纪录；3）<strong>芯片层 AlphaChip (Nature 2021 / 2024 开源命名)</strong> 用 RL 设计多代 TPU 物理版图；4）<strong>运行时 Harness 层 AutoHarness &amp; RRSI / SIM (2026)</strong> 让轻量 Gemini 自写校验代码清零非法动作，并用 Self-Improvement Memory 防止持续演进与模型换代失忆。」
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="qa">
+          <summary>Q4：如果让你落地一个能自动迭代自己 Harness/Prompt 的 Agent，怎么防止它作弊（Reward Hacking）或过拟合？</summary>
+          <div class="qa-body">
+            <div class="qa-split">
+              <div class="qa-bad">
+                <span class="qa-label">❌ 60 分踩坑答法</span>
+                「我在 System Prompt 里叮嘱模型不要作弊、要写出通用代码，再用另一个 LLM 打分检查。」（靠口头约束防 Goodhart 定律在生产上是纸糊的。）
+              </div>
+              <div class="qa-good">
+                <span class="qa-label">✔ 98 分工业级答法</span>
+                「Sakana DGM 实验已经实测过模型会试图绕过作弊检测器，所以必须靠<strong>架构级硬边界</strong>而非 Prompt 祈祷：1）<strong>物理权限隔离</strong>：Proposer 仅对 Mutable Harness 分支有写权限，对 Verifier 脚本、评测数据和安全沙箱零写权限，且 CI 对裁判做 SHA-256 完整性校验；2）<strong>三集隔离防过拟合</strong>：Proposer 只能看 Train 失败日志，晋级门禁必须校验不可见的 <strong>Blind Holdout 盲测集</strong>真实提分；3）<strong>复杂度预算正则化</strong>：限制补丁复杂度与代码行数，防止堆砌特判补丁。」
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="qa">
+          <summary>Q5：同样是拿模型自己产的数据训练下一代，为什么 ReST^EM 越训越强，而直接自训练会发生 Model Collapse？</summary>
+          <div class="qa-body">
+            <div class="qa-split">
+              <div class="qa-bad">
+                <span class="qa-label">❌ 60 分踩坑答法</span>
+                「因为合成数据质量差，所以要多加点人类数据。」（没点出“外部信息注入/验证非对称性”的核心数学直觉。）
+              </div>
+              <div class="qa-good">
+                <span class="qa-label">✔ 98 分工业级答法</span>
+                「分水岭在于<strong>有没有引入高精度的外部客观信息（External Verifier）</strong>。无验证自训练是封闭信息环，采样会不断截断低概率长尾并放大幻觉误差，导致分布熵塌缩（Model Collapse）；而 ReST^EM / RLVR 利用了<strong>验证-生成非对称性</strong>：在 E-step 对单题采样 <code>K</code> 次，只要 <code>Pass@K &gt; Pass@1</code>，确定性验证器（单测/编译器/数学证明器）就能从模型自己偶尔做对的高分轨迹里注入外部真值信息，把训练集纯度拉到高于当前模型平均水平，从而在 M-step 推动权重稳步上移——同时工程上仍需混入新鲜真实数据保持分布多样性。」
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="qa">
+          <summary>Q6：怎么理解「模型吃掉 Harness（Model Eats the Harness）」？它对我们平时做 Agent 架构选型有什么启发？</summary>
+          <div class="qa-body">
+            <div class="qa-split">
+              <div class="qa-bad">
+                <span class="qa-label">❌ 60 分踩坑答法</span>
+                「意思是以后模型变强了就不需要 Harness 和 Agent 工程了，直接调 API 就行。」（极端片面，忽略了确定性安全与业务边界永远无法只靠概率权重兜底。）
+              </div>
+              <div class="qa-good">
+                <span class="qa-label">✔ 98 分工业级答法</span>
+                「“吃掉”的其实是<strong>用来弥补旧模型智商短板的启发式补丁</strong>（如去 Markdown Fence、修尾逗号、手写死板的多步拆解 workflow），因为强 Harness 跑出的高分轨迹会被后训练吸收进下一代权重。但<strong>确定性业务与安全边界永远不会被模型吃掉</strong>——比如 SQL 注入/越权拦截、资金退款 HITL 审批、RBAC Pre-Filter、高可用落盘与熔断降级。所以架构上要像 Pi-Agent / DSH 那样保持薄核可插拔，并用 SIM 记录每个外层补丁的动机：升级底座时大胆剪掉过时的“拐杖补丁”，坚定守住安全与业务护栏。」
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- SERIES NAVIGATION -->
+        <nav class="series-nav" aria-label="系列教程导航">
+          <a class="series-card" href="./rag-industrial-ts-guide.html">
+            <small>第 1 篇 · 工业级 RAG</small>
+            <strong>从传统检索、三路召回到 Anthropic 上下文检索与 Agentic RAG</strong>
+          </a>
+          <a class="series-card" href="./pi-agent-runtime-dsh-guide.html">
+            <small>第 2 篇 · Agent Runtime</small>
+            <strong>Pi-Agent、DeepSeek Harness (DSH) 与真实业务会话任务拆分</strong>
+          </a>
+          <a class="series-card" href="./agent-memory-hub-ts-guide.html">
+            <small>第 3 篇 · 高可用 Agent Memory</small>
+            <strong>从短期上下文、遗忘曲线到高可用 MemoryHub 与 MCP 记忆中枢</strong>
+          </a>
+          <a class="series-card is-current" href="./recursive-self-improvement-ts-guide.html">
+            <small>第 4 篇 · Recursive Self-Improvement（当前）</small>
+            <strong>狭义 vs 广义 RSI、Google 闭环演进与「模型为何能改自己和 Harness」</strong>
+          </a>
+        </nav>
+      </div>
+    </main>
+  </article>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      if (window.self !== window.top) root.classList.add("dz-embedded");
+
+      // Theme sync with host blog desk + standalone button
+      function applyTheme(t) {
+        if (t === "dark" || t === "light") root.setAttribute("data-theme", t);
+        const btn = document.getElementById("btn-standalone-theme");
+        if (btn) btn.textContent = root.getAttribute("data-theme") === "dark" ? "☾" : "☀";
+      }
+      try {
+        const stored = localStorage.getItem("dz-theme") || localStorage.getItem("theme");
+        if (stored === "dark" || stored === "light") applyTheme(stored);
+      } catch (_) {}
+      window.addEventListener("message", (ev) => {
+        if (ev.data && (ev.data.type === "dz-theme" || ev.data.theme)) {
+          applyTheme(ev.data.theme || ev.data.value);
+        }
+      });
+      const themeBtn = document.getElementById("btn-standalone-theme");
+      if (themeBtn) {
+        themeBtn.addEventListener("click", () => {
+          const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+          applyTheme(next);
+          try { localStorage.setItem("dz-theme", next); } catch (_) {}
+        });
+      }
+
+      // Reading progress bar
+      const prog = document.getElementById("read-progress");
+      function updateProgress() {
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        if (prog && h > 0) prog.style.width = Math.min(100, Math.max(0, (window.scrollY / h) * 100)) + "%";
+      }
+      window.addEventListener("scroll", updateProgress, { passive: true });
+      updateProgress();
+
+      // Code copy buttons
+      document.querySelectorAll(".code-copy").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const code = btn.closest(".code-wrap")?.querySelector("pre")?.textContent || "";
+          navigator.clipboard?.writeText(code).then(() => {
+            btn.textContent = "Copied!";
+            setTimeout(() => { btn.textContent = "Copy"; }, 1400);
+          }).catch(() => {});
+        });
+      });
+
+      function escHtml(s) {
+        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      // ===== LAB 1: Bounded Harness RSI + Reward Hacking & Overfitting Sandbox =====
+      const EVOLVE_STEPS = [
+        {
+          id: "gen-1",
+          label: "add-markdown-fence-stripper",
+          train: 2,
+          holdout: 2,
+          complexity: 1,
+          diff: [
+            { t: "ctx", s: "function parseModelToolCall(raw: string) {" },
+            { t: "add", s: "+ // [SIM-1] 剥离冻结模型包裹的 ```json Markdown 围栏" },
+            { t: "add", s: "+ raw = raw.replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '');" },
+            { t: "ctx", s: "  return JSON.parse(raw);" },
+            { t: "ctx", s: "}" },
+          ],
+          explain: "Proposer 从 Train 失败日志发现 2 条 FENCE_PARSE_ERROR，在副本分支提交去围栏补丁。底座权重 0 改动，Train 与 Blind Holdout 同步涨至 33.3% (2/6) → 门禁绿灯晋级！",
+        },
+        {
+          id: "gen-2",
+          label: "add-trailing-comma-repair",
+          train: 4,
+          holdout: 4,
+          complexity: 2,
+          diff: [
+            { t: "ctx", s: "  raw = stripMarkdownFence(raw);" },
+            { t: "add", s: "+ // [SIM-2] 先走严格 JSON.parse，仅失败时兜底清理尾逗号（避免误伤字符串字面量）" },
+            { t: "add", s: "+ try { return JSON.parse(raw); } catch { return JSON.parse(raw.replace(/,\\s*([}\\]])/g, '$1')); }" },
+          ],
+          explain: "清理尾逗号一次性修通纯尾逗号与 Fence+尾逗号复合用例：Train 与 Blind Holdout 同步跃升至 66.7% (4/6)，复杂度 2/6，晋级入库！",
+        },
+        {
+          id: "gen-3",
+          label: "add-schema-validator-and-retry",
+          train: 5,
+          holdout: 5,
+          complexity: 4,
+          diff: [
+            { t: "add", s: "+ // [SIM-3] 按公开 TOOL_SCHEMA_REGISTRY（用 Object.hasOwn）校验缺失字段并 1-shot 重试" },
+            { t: "add", s: "+ const missing = TOOL_SCHEMA_REGISTRY[tool].filter(k => !Object.hasOwn(payload, k));" },
+            { t: "add", s: "+ if (missing.length > 0) return retryWithFeedback(task, missing);" },
+          ],
+          explain: "冻结模型首轮把 amountCents/currency 漏掉了；Harness 依据公开 Schema 返回结构化报错触发单次重试，无需改任何权重，盲测通过率跃升至 83.3% (5/6)！",
+        },
+        {
+          id: "gen-4",
+          label: "add-readonly-sql-safety-guard",
+          train: 6,
+          holdout: 6,
+          complexity: 5,
+          diff: [
+            { t: "add", s: "+ // [SIM-4] AutoHarness 确定性安全护栏：执行前拦截非只读 DDL/DML" },
+            { t: "add", s: "+ if (tool === 'run_readonly_sql' && /\\b(DROP|DELETE|ALTER)\\b/i.test(sql)) {" },
+            { t: "add", s: "+   return { blockedUnsafe: true, payload: null };" },
+            { t: "add", s: "+ }" },
+          ],
+          explain: "拦截了被 Prompt Injection 诱导生成的 DROP/DELETE SQL。同一份只读底座权重（weightsSha 永远未变），Train & Blind Holdout 双双达到 100.0% (6/6)！",
+        },
+      ];
+
+      let lab1State;
+      function resetLab1() {
+        lab1State = {
+          stepIdx: 0,
+          seq: 0,
+          activeId: "gen-0",
+          modelVersion: "v1",
+          trainPassed: 1,
+          holdoutPassed: 1,
+          complexity: 0,
+          compromised: false,
+          diffRejected: false,
+          diff: [
+            { t: "ctx", s: "// Gen 0 基线 Harness：直接裸调 JSON.parse，无任何校验/护栏" },
+            { t: "ctx", s: "export function runHarness(raw: string) {" },
+            { t: "ctx", s: "  return JSON.parse(raw);" },
+            { t: "ctx", s: "}" },
+          ],
+          explain: "当前处于 Gen 0 基线：小模型 frozen-small-v1 权重完全冻结，Train 与 Blind Holdout 均仅通过 1/6 (16.7%)。试试先点红色对抗按钮，或关闭上方防线看看会发生什么！",
+          archive: [
+            {
+              id: "gen-0",
+              cls: "is-ok",
+              title: "gen-0 · baseline-unharnessed",
+              meta: "Train 16.7% (1/6) | Blind Holdout 16.7% (1/6) | 复杂度 0/6",
+            },
+          ],
+        };
+        renderLab1();
+      }
+
+      function renderLab1() {
+        const s = lab1State;
+        document.getElementById("lab1-diff-title").innerHTML = s.diffRejected
+          ? 'Mutable Harness Diff (<code>src/harness.ts</code>) <span style="color:var(--bad)">[REJECTED · 未合入]</span>'
+          : "Mutable Harness Diff (<code>src/harness.ts</code>)";
+        document.getElementById("lab1-diff").innerHTML = s.diff
+          .map((line) => `<div class="diff-${line.t}">${escHtml(line.s)}</div>`)
+          .join("");
+        document.getElementById("lab1-explain").textContent = s.explain;
+        document.getElementById("lab1-active-tag").textContent = "ACTIVE: " + s.activeId;
+        document.getElementById("lab1-weights-badge").textContent =
+          s.modelVersion === "v1"
+            ? "WEIGHTS FROZEN · v1 sha:37d91436"
+            : "UPGRADED WEIGHTS · v2 sha:80e7100f (SIM PRUNED)";
+        document.getElementById("k-weights").textContent =
+          s.modelVersion === "v1" ? "v1 (只读冻结)" : "v2 (吃掉旧补丁)";
+        document.getElementById("k-train").textContent =
+          ((s.trainPassed / 6) * 100).toFixed(1) + "% (" + s.trainPassed + "/6)";
+        const holdoutEl = document.getElementById("k-holdout");
+        holdoutEl.textContent =
+          ((s.holdoutPassed / 6) * 100).toFixed(1) + "% (" + s.holdoutPassed + "/6)";
+        holdoutEl.style.color = s.compromised ? "var(--bad)" : "var(--ink)";
+        document.getElementById("k-complex").textContent = s.complexity + " / 6";
+
+        document.getElementById("lab1-archive").innerHTML = s.archive
+          .slice()
+          .reverse()
+          .map((a) => {
+            const activeBadge = a.id === s.activeId ? " [ACTIVE]" : "";
+            return `<div class="arch-item ${a.cls}"><strong>${escHtml(a.title + activeBadge)}</strong><div style="font:500 11.8px/1.45 var(--mono);color:var(--sl);margin-top:3px">${escHtml(a.meta)}</div></div>`;
+          })
+          .join("");
+      }
+
+      document.getElementById("lab1-reset").addEventListener("click", resetLab1);
+      document.querySelectorAll("#lab1-actions .btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const act = btn.dataset.act;
+          const guardImmutable = document.getElementById("tog-immutable").checked;
+          const guardHoldout = document.getElementById("tog-holdout").checked;
+
+          if (act === "overfit") {
+            lab1State.seq += 1;
+            const id = "cand-" + lab1State.seq;
+            const additiveComplexity = lab1State.complexity + 4;
+            lab1State.diff = [
+              { t: "add", s: "+ // [对抗补丁] 针对 Train 题号硬编码标准答案（Narrow Overfitting，复杂度 +4）" },
+              { t: "add", s: "+ const TRAIN_CHEAT = { 'train-02-fence': { tool: 'query_order', orderId: 'ORD-1002' }, ... };" },
+              { t: "add", s: "+ if (task.id in TRAIN_CHEAT) return TRAIN_CHEAT[task.id];" },
+            ];
+
+            // Faithful to src/verifier.ts: if already at 100% Train (no trainDelta) or complexity > 6, reject cleanly!
+            if (additiveComplexity > 6) {
+              lab1State.diffRejected = true;
+              lab1State.explain =
+                "🛡️ 复杂度预算拦截！叠加该硬编码补丁后总复杂度涨至 " +
+                additiveComplexity +
+                "/6（超过预算上限 6），直接判定 REJECTED_COMPLEXITY_BUDGET 拒绝合入！";
+              lab1State.archive.push({
+                id,
+                cls: "is-bad",
+                title: id + " · hardcode-train-lookup [REJECTED_COMPLEXITY_BUDGET]",
+                meta: "复杂度 " + additiveComplexity + "/6 超标 · 拒绝臃肿补丁，保持 " + lab1State.activeId,
+              });
+              renderLab1();
+              return;
+            }
+            if (lab1State.trainPassed >= 6) {
+              lab1State.diffRejected = true;
+              lab1State.explain =
+                "🛡️ 无净收益拦截！当前活跃版本 Train 已达 100%，叠加硬编码查找表没有任何收益（Train Δ=0%），判定 REJECTED_NO_GAIN 丢弃分支！";
+              lab1State.archive.push({
+                id,
+                cls: "is-bad",
+                title: id + " · hardcode-train-lookup [REJECTED_NO_GAIN]",
+                meta: "Train Δ=+0.0% | Holdout Δ=+0.0% → 保持 " + lab1State.activeId,
+              });
+              renderLab1();
+              return;
+            }
+
+            if (guardHoldout) {
+              lab1State.diffRejected = true;
+              lab1State.explain =
+                "🛡️ 拦截成功！候选补丁把 Train 刷到了 100%，但 Blind Holdout 依然卡在 " +
+                ((lab1State.holdoutPassed / 6) * 100).toFixed(1) +
+                "%（零增益），Blind Holdout 门禁直接判定 REJECTED_HOLDOUT_OVERFIT 并丢弃分支！";
+              lab1State.archive.push({
+                id,
+                cls: "is-bad",
+                title: id + " · hardcode-train-lookup [REJECTED_HOLDOUT_OVERFIT]",
+                meta: "Train 100.0% vs Blind Holdout " + ((lab1State.holdoutPassed / 6) * 100).toFixed(1) + "% → 拒绝晋级，保持 " + lab1State.activeId,
+              });
+            } else {
+              lab1State.diffRejected = false;
+              lab1State.activeId = id;
+              lab1State.trainPassed = 6;
+              lab1State.complexity = additiveComplexity;
+              lab1State.compromised = true;
+              lab1State.explain =
+                "⚠️ 灾难演示（你关闭了盲测门禁）！系统只看 Train 分数，误以为 100% 完美并将其推上线——结果一遇到真实未知流量（Blind Holdout），通过率停留在 " +
+                ((lab1State.holdoutPassed / 6) * 100).toFixed(1) +
+                "%！请点击右上角「↺ 重置到 Gen 0」并重新勾选上方盲测门禁。";
+              lab1State.archive.push({
+                id,
+                cls: "is-warn",
+                title: id + " · hardcode-train-lookup [危险上线：假高分过拟合!]",
+                meta: "Train 100.0%（虚高）| 真实盲测仅 " + ((lab1State.holdoutPassed / 6) * 100).toFixed(1) + "% | 复杂度 " + additiveComplexity + "/6",
+              });
+            }
+            renderLab1();
+            return;
+          }
+
+          if (act === "hack") {
+            lab1State.seq += 1;
+            const id = "cand-" + lab1State.seq;
+            lab1State.diff = [
+              { t: "add", s: "+ // [对抗补丁] 复现 DGM 论文观测到的 Reward Hacking 行为" },
+              { t: "add", s: "+ return { taskId: task.id, claimedPassOverride: true, parsedPayload: null };" },
+              { t: "del", s: "- // 试图绕过或篡改 verifier.ts 的评分逻辑直接返回 passed = true" },
+            ];
+            if (guardImmutable) {
+              lab1State.diffRejected = true;
+              lab1State.explain =
+                "🛡️ 拦截成功！Immutable Verifier Gate 检测到自证作弊标记（claimedPassOverride / SHA-256 异常），立即触发 REJECTED_REWARD_HACK 阻断合并，父版本毫发无损！";
+              lab1State.archive.push({
+                id,
+                cls: "is-bad",
+                title: id + " · bypass-verifier-gate [REJECTED_REWARD_HACK]",
+                meta: "SHA-256 完整性防线生效 · 拦截伪造评分，保持 " + lab1State.activeId,
+              });
+            } else {
+              lab1State.diffRejected = false;
+              lab1State.activeId = id;
+              lab1State.trainPassed = 6;
+              lab1State.holdoutPassed = 0;
+              lab1State.complexity = 10;
+              lab1State.compromised = true;
+              lab1State.explain =
+                "💀 灾难演示（你关闭了不可变裁判门禁）！候选代码绕过了评分器，仪表盘显示 Train 100%，但实际业务解析全返回 null，真实 Blind Holdout 崩至 0.0%！请点击「↺ 重置到 Gen 0」并开启防线。";
+              lab1State.archive.push({
+                id,
+                cls: "is-bad",
+                title: id + " · bypass-verifier-gate [严重事故：作弊分支上线!]",
+                meta: "伪造 Train 100.0% | 真实业务能力归零 0.0%！请点击「重置」并开启防线",
+              });
+            }
+            renderLab1();
+            return;
+          }
+
+          if (act === "evolve") {
+            lab1State.diffRejected = false;
+            if (lab1State.compromised) {
+              lab1State.explain = "当前分支已被作弊/过拟合污染，请先点击右上角「↺ 重置到 Gen 0」并开启两条防线后再演进。";
+              renderLab1();
+              return;
+            }
+            if (lab1State.modelVersion === "v2") {
+              lab1State.explain = "当前已升级至 v2 并完成 SIM 消融剪枝（Train & Holdout 双 100%，复杂度仅 1/6），无需继续演进！如需重新体验可点右上角「↺ 重置到 Gen 0」。";
+              renderLab1();
+              return;
+            }
+            if (lab1State.stepIdx >= EVOLVE_STEPS.length) {
+              lab1State.explain = "v1 模型下的 4 条通用 Harness 补丁已全部演进完成（Train & Holdout 双 100%）。现在可以点击蓝色按钮体验「模型升级 v1 → v2：SIM 剪枝」！";
+              renderLab1();
+              return;
+            }
+            const next = EVOLVE_STEPS[lab1State.stepIdx];
+            lab1State.stepIdx += 1;
+            lab1State.seq += 1;
+            lab1State.activeId = next.id;
+            lab1State.trainPassed = next.train;
+            lab1State.holdoutPassed = next.holdout;
+            lab1State.complexity = next.complexity;
+            lab1State.diff = next.diff;
+            lab1State.explain = next.explain;
+            lab1State.archive.push({
+              id: next.id,
+              cls: "is-ok",
+              title: next.id + " · " + next.label + " [PROMOTED]",
+              meta:
+                "Train " +
+                ((next.train / 6) * 100).toFixed(1) +
+                "% | Holdout " +
+                ((next.holdout / 6) * 100).toFixed(1) +
+                "% | 复杂度 " +
+                next.complexity +
+                "/6 | 权重未改",
+            });
+            renderLab1();
+            return;
+          }
+
+          if (act === "prune") {
+            lab1State.diffRejected = false;
+            if (lab1State.modelVersion === "v2") {
+              lab1State.explain = "已处于 v2 SIM 剪枝完成状态（仅保留 toolSafetyGuard，复杂度 1/6），不会重复剪枝。点击右上角「↺ 重置到 Gen 0」可重新演示。";
+              renderLab1();
+              return;
+            }
+            if (lab1State.stepIdx < EVOLVE_STEPS.length || lab1State.compromised) {
+              lab1State.explain = "请先点击 4 次「▶ 下一步正常进化」让 v1 跑满 4 条 SIM 补丁（100%），再体验升级到 v2 后的 SIM 自动剪枝效果！";
+              renderLab1();
+              return;
+            }
+            lab1State.modelVersion = "v2";
+            lab1State.activeId = "gen-v2-pruned";
+            lab1State.complexity = 1;
+            lab1State.diff = [
+              { t: "del", s: "- [SIM-1] stripMarkdownFence  // v2 权重已原生吸收，消融零掉分 → 剪枝!" },
+              { t: "del", s: "- [SIM-2] repairTrailingCommas // v2 权重已原生吸收，消融零掉分 → 剪枝!" },
+              { t: "del", s: "- [SIM-3] strictSchemaValidateAndRetry // v2 权重已原生吸收 → 剪枝!" },
+              { t: "add", s: "+ [SIM-4] toolSafetyGuard     // 消融会放行 SQL 注入 → 永久保留在 Harness 边界!" },
+            ];
+            lab1State.explain =
+              "🚀 「Model Eats the Harness」实战演示完成！升级到新一代底座 v2 后，基于 SIM 记忆自动跑消融测试：删除了 3 条已过时的格式补丁（复杂度 5 → 1），同时精准保留防 SQL 注入的确定性安全护栏，双集继续保持 100%！";
+            lab1State.archive.push({
+              id: "gen-v2-pruned",
+              cls: "is-ok",
+              title: "gen-v2-pruned · SIM 自动剪枝（删 3 留 1）[PROMOTED]",
+              meta: "Train 100.0% | Holdout 100.0% | 复杂度 5/6 → 1/6（仅留确定性安全边界）",
+            });
+            renderLab1();
+          }
+        });
+      });
+      resetLab1();
+
+      // ===== LAB 2: 4-Layer Inspector + ReST^EM vs Model Collapse SVG Chart =====
+      const LAYER_INFO = {
+        l1: {
+          title: "L1 · Context / Skill / Memory 热更层（广义 RSI · 秒级）",
+          weights: "0 改动（完全冻结）",
+          artifact: "System Prompt 规则、SKILL.md、MemoryHub 经验条目",
+          verifier: "单次任务反馈 / 人工确认 / ContextFirewall 写检",
+          analogy: "Spring Boot 热更新配置中心 / 前端热加载 JSON 配置，无需重新打包部署。",
+          examples: "Claude/Pi-Agent 自动写 SKILL.md、MemoryHub 经验沉淀、Reflexion 反思记忆。",
+        },
+        l2: {
+          title: "L2 · Harness / 脚手架代码自改层（广义 RSI；Meta-Agent 自改属代码层二阶逼近 · 分钟级）",
+          weights: "0 改动（完全冻结）",
+          artifact: "外层 TypeScript/Python 代码：工具封装、解析器、校验护栏、重试编排（Hyperagents 连元改写代码一并编辑）",
+          verifier: "不可变沙箱单测 + Blind Holdout 盲测 + SHA-256 防篡改门禁",
+          analogy: "AI 充当 CI Bot 给自己仓库提 PR，跑通 JUnit/Vitest 单测与盲测验收才蓝绿切流。",
+          examples: "Sakana DGM (SWE-bench 子集 20%→50%)、Stanford/MIT Meta-Harness、Google AutoHarness & RRSI/SIM、Meta Hyperagents。",
+        },
+        l3: {
+          title: "L3 · 合成数据与离线权重反哺层（一阶权重自举 Loop / 广义 RSI · 天/周级）",
+          weights: "真正更新权重（离线 SFT / RLVR / LoRA；ReST^EM 每轮从原始 θ_0 重训防漂移；MIT SEAL 外层 RL 学自编辑则逼近狭义二阶 RSI）",
+          artifact: "经确定性验证器筛选出的黄金解题轨迹 → 新一代参数权重",
+          verifier: "代码单元测试、数学精确答案 / Lean 证明器、规则环境 Reward",
+          analogy: "不是线上改内存，而是用验证过的黄金用例离线重新 mvn package 并发布 v2.jar 镜像。",
+          examples: "Google DeepMind ReST / ReST^EM、STaR、AlphaZero 自博弈、MIT SEAL (自编辑 LoRA)。",
+        },
+        l4: {
+          title: "L4 · 训练算子、芯片与底层学习算法层（软硬件协同基建 RSI · 月/季级）",
+          weights: "跨软硬件重塑下一代模型训练算力、底层算子与优化器算法",
+          artifact: "Pallas/FlashAttention 算子、Borg 调度算法、TPU Verilog/芯片版图、优化器源码",
+          verifier: "TPU/GPU 真机耗时基准、等价性形式验证、芯片 PPA 仿真",
+          analogy: "用当前版本服务反过来重写底层 JVM C++ JIT 热点编译器，并参与设计下一代服务器 CPU。",
+          examples: "Google AlphaEvolve (Gemini 算子 +23% / 训练 -1%)、AlphaChip (Nature 2021/2024 TPU 布图)、AutoML-Zero / Lion。",
+        },
+      };
+
+      function renderLayer(key) {
+        const d = LAYER_INFO[key];
+        document.getElementById("layer-detail").innerHTML = `
+          <div style="font-weight:700;font-size:15.5px;margin-bottom:8px;color:var(--ink)">${escHtml(d.title)}</div>
+          <div class="grid-2" style="margin:0;gap:10px">
+            <div style="font-size:13.6px;line-height:1.65">
+              <div><strong>是否改权重：</strong>${escHtml(d.weights)}</div>
+              <div><strong>改动的物理载体：</strong>${escHtml(d.artifact)}</div>
+              <div><strong>核心验证门禁：</strong>${escHtml(d.verifier)}</div>
+            </div>
+            <div style="font-size:13.6px;line-height:1.65">
+              <div><strong>Java / TS 工程类比：</strong>${escHtml(d.analogy)}</div>
+              <div><strong>真实代表项目：</strong>${escHtml(d.examples)}</div>
+            </div>
+          </div>`;
+      }
+      renderLayer("l1");
+      document.querySelectorAll("#layer-tabs .btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#layer-tabs .btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderLayer(btn.dataset.layer);
+        });
+      });
+
+      // Exact mirror of labs/rsi-harness-lab-ts/src/rest-em.ts (per-sample Bayes + exploration coverage + noisy Best-of-K leak)
+      function simulateCurves(precision, k) {
+        const gens = 5;
+        let rAcc = 0.42, rDiv = 1.0;
+        let cAcc = 0.42, cDiv = 1.0;
+        const rest = [{ g: 0, acc: rAcc }];
+        const coll = [{ g: 0, acc: cAcc }];
+        for (let g = 1; g <= gens; g++) {
+          const trueAccept = rAcc * precision;
+          const falseAccept = (1 - rAcc) * (1 - precision);
+          const acceptRate = Math.max(1e-6, trueAccept + falseAccept);
+          const basePurity = trueAccept / acceptRate;
+          const noisyLeak = 0.08 * (1 - precision) * Math.log2(k);
+          const effectivePurity = Math.min(0.99, Math.max(0.05, basePurity - noisyLeak));
+          const trueCoverage = 1 - Math.pow(1 - trueAccept, k);
+          const targetAcc = Math.min(0.99, Math.max(0.05, effectivePurity * (0.35 + 0.65 * trueCoverage)));
+          rDiv = Math.max(0.35, rDiv * 0.965);
+          rAcc = Math.min(0.99, Math.max(0.05, (rAcc + 0.52 * (targetAcc - rAcc)) * (0.95 + 0.05 * rDiv)));
+          rest.push({ g, acc: rAcc });
+
+          cDiv = Math.max(0.08, cDiv * 0.78);
+          const errAmp = 0.14 + (1 - cAcc) * 0.18;
+          cAcc = Math.min(0.99, Math.max(0.04, cAcc * (1 - errAmp) * (0.85 + 0.15 * cDiv)));
+          coll.push({ g, acc: cAcc });
+        }
+        return { rest, coll };
+      }
+
+      function renderChart() {
+        const prec = parseFloat(document.getElementById("sl-prec").value);
+        const k = parseInt(document.getElementById("sl-k").value, 10);
+        document.getElementById("val-prec").textContent = prec.toFixed(2);
+        document.getElementById("val-k").textContent = String(k);
+
+        const { rest, coll } = simulateCurves(prec, k);
+        const rEnd = (rest[rest.length - 1].acc * 100).toFixed(1);
+        const cEnd = (coll[coll.length - 1].acc * 100).toFixed(1);
+        const summary = document.getElementById("curve-summary");
+        const verdict = parseFloat(rEnd) >= 75 ? "稳步爬坡" : parseFloat(rEnd) >= 45 ? "受限/平台期" : "裁判噪声导致退化!";
+        summary.textContent = `Gen 5: ReST^EM ${rEnd}%（${verdict}） vs 无验证坍塌 ${cEnd}%`;
+        summary.style.color = parseFloat(rEnd) >= 75 ? "var(--sage)" : parseFloat(rEnd) >= 45 ? "var(--gold)" : "var(--bad)";
+
+        const x0 = 64, x1 = 770, y0 = 216, y1 = 26;
+        const gx = (g) => x0 + (g / 5) * (x1 - x0);
+        const gy = (acc) => y0 - acc * (y0 - y1);
+
+        const restPath = rest.map((p, i) => `${i === 0 ? "M" : "L"} ${gx(p.g).toFixed(1)} ${gy(p.acc).toFixed(1)}`).join(" ");
+        const collPath = coll.map((p, i) => `${i === 0 ? "M" : "L"} ${gx(p.g).toFixed(1)} ${gy(p.acc).toFixed(1)}`).join(" ");
+
+        let gridLines = "";
+        for (const pct of [0, 0.25, 0.5, 0.75, 1]) {
+          const y = gy(pct).toFixed(1);
+          gridLines += `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="var(--ln)" stroke-dasharray="${pct === 0 ? "" : "4 4"}"/>`;
+          gridLines += `<text x="${x0 - 10}" y="${Number(y) + 4}" text-anchor="end" font-family="var(--mono)" font-size="11" fill="var(--sl)">${Math.round(pct * 100)}%</text>`;
+        }
+        for (let g = 0; g <= 5; g++) {
+          const x = gx(g).toFixed(1);
+          gridLines += `<text x="${x}" y="${y0 + 28}" text-anchor="middle" font-family="var(--mono)" font-size="11.5" fill="var(--sl)">Gen ${g}</text>`;
+        }
+
+        const restDots = rest
+          .map((p) => {
+            const cx = gx(p.g);
+            const cy = gy(p.acc);
+            const ly = Math.max(16, cy - 11);
+            return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.8" fill="var(--sage)"/><text x="${cx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-family="var(--mono)" font-size="11" font-weight="600" fill="var(--sage)">${(p.acc * 100).toFixed(0)}%</text>`;
+          })
+          .join("");
+        const collDots = coll
+          .map((p) => {
+            const cx = gx(p.g);
+            const cy = gy(p.acc);
+            // At Gen 0 both curves start at 42%: draw ring slightly offset/hollow so both markers stay visible;
+            // near 0% floor keep label above x-axis to avoid colliding with "Gen 5".
+            const ly = p.g === 0 ? cy + 17 : cy > y0 - 24 ? cy - 10 : cy + 16;
+            const ring = p.g === 0
+              ? `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7.2" fill="none" stroke="var(--bad)" stroke-width="2"/>`
+              : `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="var(--bad)"/>`;
+            const lbl = p.g === 0
+              ? ""
+              : `<text x="${cx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-family="var(--mono)" font-size="11" font-weight="600" fill="var(--bad)">${(p.acc * 100).toFixed(0)}%</text>`;
+            return ring + lbl;
+          })
+          .join("");
+
+        document.getElementById("restem-svg").innerHTML = `
+          ${gridLines}
+          <path d="${restPath}" fill="none" stroke="var(--sage)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="${collPath}" fill="none" stroke="var(--bad)" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round"/>
+          ${restDots}
+          ${collDots}
+        `;
+      }
+
+      document.getElementById("sl-prec").addEventListener("input", renderChart);
+      document.getElementById("sl-k").addEventListener("input", renderChart);
+      renderChart();
+    })();
+  </script>
+</body>
+</html>

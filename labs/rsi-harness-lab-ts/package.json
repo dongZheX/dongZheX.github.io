@@ -1,0 +1,24 @@
+{
+  "name": "rsi-harness-lab-ts",
+  "version": "1.0.0",
+  "description": "Industrial Bounded Recursive Self-Improvement (RSI) Lab in strict TypeScript: Frozen Model + Mutable Harness Evolution (DGM / AutoHarness), Immutable SHA-256 Verifier Gate, Blind Holdout Anti-Overfitting, Reward-Hacking Defense, Self-Improvement Memory (SIM) + Model-Eats-Harness Pruning, and ReST^EM vs Model Collapse Simulator.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "demo": "node src/demo.ts",
+    "test": "node --test test/rsi.test.ts"
+  },
+  "keywords": [
+    "recursive-self-improvement",
+    "rsi",
+    "agent-harness",
+    "darwin-godel-machine",
+    "autoharness",
+    "meta-harness",
+    "rest-em",
+    "typescript"
+  ],
+  "license": "MIT"
+}

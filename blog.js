@@ -690,6 +690,154 @@
           <path d="M 450 266 L 450 274 L 442 274"/>
         </g>
       `;
+    } else if (art === "rag-three-way") {
+      // Modernist editorial illustration for Industrial Three-Way Recall RAG:
+      // Three orthogonal channels (semantic wave, lexical brackets, graph nodes) -> RRF funnel -> Cross-Encoder prism
+      artwork = `
+        <!-- Left ACL Pre-Filter vertical dashed gate -->
+        <line x1="72" y1="54" x2="72" y2="246" stroke="${cream}" stroke-width="2.4" stroke-dasharray="5 5"/>
+        <!-- Channel 1 (Top): Dense semantic wave -->
+        <path d="M 88 88 C 122 66, 152 108, 188 88 C 212 76, 224 114, 256 138" fill="none" stroke="${cream}" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="114" cy="84" r="7" fill="${cream}" stroke="${ink}" stroke-width="2.4"/>
+        <!-- Channel 2 (Mid): BM25 lexical token blocks -->
+        <rect x="92" y="138" width="28" height="24" rx="4" fill="${ink}"/>
+        <rect x="128" y="138" width="28" height="24" rx="4" fill="${cream}" stroke="${ink}" stroke-width="2.4"/>
+        <rect x="164" y="138" width="28" height="24" rx="4" fill="${accent}" stroke="${ink}" stroke-width="2.4"/>
+        <line x1="194" y1="150" x2="256" y2="150" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>
+        <!-- Channel 3 (Bottom): Entity Graph 2-hop chain -->
+        <line x1="104" y1="212" x2="150" y2="196" stroke="${ink}" stroke-width="2.4"/>
+        <line x1="150" y1="196" x2="196" y2="216" stroke="${ink}" stroke-width="2.4"/>
+        <path d="M 196 216 C 220 206, 232 178, 256 162" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="104" cy="212" r="9" fill="${cream}" stroke="${ink}" stroke-width="2.4"/>
+        <circle cx="150" cy="196" r="10" fill="${accent}" stroke="${ink}" stroke-width="2.4"/>
+        <circle cx="196" cy="216" r="9" fill="${ink}"/>
+
+        <!-- Center RRF Convergence Funnel -->
+        <polygon points="256,112 316,132 316,168 256,188" fill="${cream}" stroke="${ink}" stroke-width="2.8" stroke-linejoin="round"/>
+        <line x1="274" y1="138" x2="300" y2="138" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>
+        <line x1="274" y1="150" x2="304" y2="150" stroke="${bg}" stroke-width="3" stroke-linecap="round"/>
+        <line x1="274" y1="162" x2="296" y2="162" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>
+
+        <!-- Right Cross-Encoder Rerank Medallion + Golden Top-1 Card -->
+        <line x1="316" y1="150" x2="348" y2="150" stroke="${ink}" stroke-width="2.8"/>
+        <g transform="translate(382, 150)">
+          <rect x="-34" y="-44" width="68" height="88" rx="10" fill="${ink}"/>
+          <rect x="-24" y="-32" width="48" height="22" rx="5" fill="${accent}"/>
+          <line x1="-22" y1="6" x2="22" y2="6" stroke="${cream}" stroke-width="2.6" stroke-linecap="round"/>
+          <line x1="-22" y1="20" x2="14" y2="20" stroke="${cream}" stroke-opacity="0.7" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M 0 -27 L 2 -22 L 7 -20 L 2 -18 L 0 -13 L -2 -18 L -7 -20 L -2 -22 Z" fill="${ink}"/>
+        </g>
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
+    } else if (art === "runtime-mesh") {
+      // Modernist editorial illustration for Pi-Agent + DSH (Cordis) Runtime & Session Branching:
+      // Left: JSONL branching session tree; Center: minimalist core loop; Right: Cordis plug-in sockets
+      artwork = `
+        <!-- Left: Branching JSONL Session Tree -->
+        <line x1="112" y1="66" x2="112" y2="228" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M 112 128 C 146 128, 158 148, 158 178 L 158 214" fill="none" stroke="${cream}" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="112" cy="72" r="9" fill="${cream}" stroke="${ink}" stroke-width="2.4"/>
+        <circle cx="112" cy="128" r="10" fill="${ink}"/>
+        <circle cx="112" cy="182" r="9" fill="${cream}" stroke="${ink}" stroke-width="2.4"/>
+        <circle cx="112" cy="226" r="9" fill="${accent}" stroke="${ink}" stroke-width="2.4"/>
+        <circle cx="158" cy="214" r="10" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+
+        <!-- Center: Pi-Agent minimal event loop + steer arrow -->
+        <circle cx="252" cy="150" r="52" fill="none" stroke="${ink}" stroke-width="2.8"/>
+        <circle cx="252" cy="150" r="26" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+        <path d="M 252 136 L 255 147 L 266 150 L 255 153 L 252 164 L 249 153 L 238 150 L 249 147 Z" fill="${ink}"/>
+        <!-- Steer mid-flight redirect pulse (symmetric arrow head) -->
+        <path d="M 218 80 L 244 102" fill="none" stroke="${cream}" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M 239 90 L 245 103 L 232 103" fill="none" stroke="${cream}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- Right: Cordis modular plugin sockets -->
+        <line x1="304" y1="126" x2="344" y2="100" stroke="${ink}" stroke-width="2.2" stroke-dasharray="5 4"/>
+        <line x1="304" y1="150" x2="344" y2="150" stroke="${ink}" stroke-width="2.6"/>
+        <line x1="304" y1="174" x2="344" y2="200" stroke="${ink}" stroke-width="2.2" stroke-dasharray="5 4"/>
+        <rect x="346" y="78" width="56" height="36" rx="7" fill="${cream}" stroke="${ink}" stroke-width="2.5"/>
+        <rect x="346" y="132" width="56" height="36" rx="7" fill="${ink}"/>
+        <rect x="346" y="186" width="56" height="36" rx="7" fill="${accent}" stroke="${ink}" stroke-width="2.5"/>
+        <circle cx="374" cy="150" r="6" fill="${cream}"/>
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
+    } else if (art === "memory-hub-graph") {
+      // Modernist editorial illustration for Industrial Agent MemoryHub:
+      // Concentric forgetting rings + Markdown SoT hub + Hopfield attractor links + ContextFirewall shield
+      artwork = `
+        <!-- Concentric cognitive retention rings -->
+        <circle cx="222" cy="150" r="98" fill="none" stroke="${cream}" stroke-opacity="0.38" stroke-width="1.8" stroke-dasharray="6 6"/>
+        <circle cx="222" cy="150" r="64" fill="none" stroke="${ink}" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="5 4"/>
+
+        <!-- Hopfield associative edges -->
+        <line x1="138" y1="104" x2="222" y2="150" stroke="${ink}" stroke-width="2.4"/>
+        <line x1="142" y1="198" x2="222" y2="150" stroke="${cream}" stroke-width="2.4"/>
+        <line x1="222" y1="150" x2="294" y2="96" stroke="${ink}" stroke-width="2.4"/>
+        <line x1="222" y1="150" x2="348" y2="150" stroke="${ink}" stroke-width="2.8"/>
+
+        <!-- Orbiting memory nodes (active, reinforced, decaying) -->
+        <circle cx="138" cy="104" r="14" fill="${cream}" stroke="${ink}" stroke-width="2.5"/>
+        <circle cx="142" cy="198" r="11" fill="${accent}" stroke="${ink}" stroke-width="2.2"/>
+        <circle cx="294" cy="96" r="12" fill="${ink}"/>
+
+        <!-- Center Markdown Source-of-Truth Ledger -->
+        <g transform="translate(192, 118)">
+          <rect x="0" y="0" width="60" height="64" rx="9" fill="${cream}" stroke="${ink}" stroke-width="2.8"/>
+          <line x1="12" y1="18" x2="48" y2="18" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>
+          <line x1="12" y1="32" x2="42" y2="32" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>
+          <line x1="12" y1="46" x2="34" y2="46" stroke="${bg}" stroke-width="3.2" stroke-linecap="round"/>
+        </g>
+
+        <!-- Right ContextFirewall Shield + MCP Socket -->
+        <g transform="translate(374, 150)">
+          <path d="M 0 -46 L 34 -32 L 34 6 C 34 28, 16 42, 0 48 C -16 42, -34 28, -34 6 L -34 -32 Z" fill="${ink}" stroke="${cream}" stroke-width="2.4"/>
+          <path d="M -12 2 L -3 12 L 15 -10" fill="none" stroke="${accent}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
+    } else if (art === "rsi-spiral") {
+      // Modernist editorial illustration for Recursive Self-Improvement (RSI):
+      // Frozen core medallion + concentric recursive self-improvement arcs + immutable verifier gate shield
+      artwork = `
+        <!-- Outer recursive evolution orbit (dashed cream) -->
+        <circle cx="206" cy="150" r="96" fill="none" stroke="${cream}" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="6 5"/>
+        <!-- Inner expanding recursive spiral arcs -->
+        <path d="M 206 86 A 64 64 0 1 1 142 150" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>
+        <path d="M 134 156 L 142 146 L 150 156" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 206 54 A 96 96 0 0 1 298 124" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M 290 118 L 299 126 L 304 114" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- Center Frozen Weights Core (locked square inside cream medallion) -->
+        <circle cx="206" cy="150" r="34" fill="${cream}" stroke="${ink}" stroke-width="2.8"/>
+        <rect x="193" y="137" width="26" height="26" rx="5" fill="${ink}"/>
+        <circle cx="206" cy="150" r="5" fill="${bg}"/>
+
+        <!-- Generation stepping nodes along spiral -->
+        <circle cx="206" cy="86" r="9" fill="${cream}" stroke="${ink}" stroke-width="2.4"/>
+        <circle cx="270" cy="150" r="10" fill="${accent}" stroke="${ink}" stroke-width="2.4"/>
+        <circle cx="206" cy="214" r="9" fill="${ink}"/>
+
+        <!-- Right-side Immutable Verifier Gate pillar -->
+        <line x1="330" y1="74" x2="330" y2="226" stroke="${ink}" stroke-width="2.4" stroke-dasharray="5 4"/>
+        <g transform="translate(382, 150)">
+          <rect x="-32" y="-44" width="64" height="88" rx="10" fill="${ink}" stroke="${cream}" stroke-width="2.4"/>
+          <path d="M -14 2 L -4 13 L 16 -12" fill="none" stroke="${cream}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <line x1="-18" y1="28" x2="18" y2="28" stroke="${bg}" stroke-width="3" stroke-linecap="round"/>
+        </g>
+
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
     } else if (art === "blocks") {
       // Stacked modernist editorial blocks / architecture
       artwork = `
@@ -801,13 +949,14 @@
      ======================================================================== */
   const inspectState = {
     open: false,
-    scope: "papers", // "papers" | "books" | "all"
+    scope: "papers", // "papers" | "books" | "tutorials" | "all"
     query: "",
     index: 0,
-    lastSlugByScope: { papers: null, books: null },
+    lastSlugByScope: { papers: null, books: null, tutorials: null },
     allPosts: [],
     paperPosts: [],
     bookPosts: [],
+    tutorialPosts: [],
     filteredPosts: [],
     cardMap: new Map(), // slug -> <a> element (pre-rendered once, zero SVG re-parse on search)
     triggerEl: null,
@@ -895,9 +1044,11 @@
                   <span class="inspect-card-cta">${
                     p.shelf === "books"
                       ? isZh ? "拆阅笔记" : "Read Book Note"
-                      : p.shelf === "papers"
-                        ? isZh ? "拆阅全文" : "Read Paper"
-                        : isZh ? "拆阅全文" : "Read Essay"
+                      : p.shelf === "tutorials"
+                        ? isZh ? "开始实战教程" : "Start Tutorial"
+                        : p.shelf === "papers"
+                          ? isZh ? "拆阅全文" : "Read Paper"
+                          : isZh ? "拆阅全文" : "Read Essay"
                   } ↗</span>
                 </div>
               </div>
@@ -942,7 +1093,9 @@
         ? inspectState.paperPosts
         : inspectState.scope === "books"
           ? inspectState.bookPosts
-          : inspectState.allPosts;
+          : inspectState.scope === "tutorials"
+            ? inspectState.tutorialPosts
+            : inspectState.allPosts;
     const filtered = filterPostsByQuery(pool, inspectState.query);
     inspectState.filteredPosts = filtered;
 
@@ -1016,6 +1169,8 @@
     $("#btn-scope-papers")?.setAttribute("aria-selected", inspectState.scope === "papers" ? "true" : "false");
     $("#btn-scope-books")?.classList.toggle("active", inspectState.scope === "books");
     $("#btn-scope-books")?.setAttribute("aria-selected", inspectState.scope === "books" ? "true" : "false");
+    $("#btn-scope-tutorials")?.classList.toggle("active", inspectState.scope === "tutorials");
+    $("#btn-scope-tutorials")?.setAttribute("aria-selected", inspectState.scope === "tutorials" ? "true" : "false");
     $("#btn-scope-all")?.classList.toggle("active", inspectState.scope === "all");
     $("#btn-scope-all")?.setAttribute("aria-selected", inspectState.scope === "all" ? "true" : "false");
 
@@ -1030,9 +1185,21 @@
         const msgEl = $("#inspect-empty-msg");
         if (msgEl) {
           const scopeNounZh =
-            inspectState.scope === "papers" ? "论文" : inspectState.scope === "books" ? "书籍笔记" : "文章";
+            inspectState.scope === "papers"
+              ? "论文"
+              : inspectState.scope === "books"
+                ? "书籍笔记"
+                : inspectState.scope === "tutorials"
+                  ? "实战教程"
+                  : "文章";
           const scopeNounEn =
-            inspectState.scope === "papers" ? "papers" : inspectState.scope === "books" ? "book notes" : "essays";
+            inspectState.scope === "papers"
+              ? "papers"
+              : inspectState.scope === "books"
+                ? "book notes"
+                : inspectState.scope === "tutorials"
+                  ? "tutorials"
+                  : "essays";
           msgEl.textContent = isZh
             ? `未找到匹配「${qClean}」的${scopeNounZh}`
             : `No ${scopeNounEn} matching "${qClean}"`;
@@ -1138,7 +1305,11 @@
     });
 
     const activePost = filtered[active];
-    if (activePost && (inspectState.scope === "papers" || inspectState.scope === "books") && !inspectState.query) {
+    if (
+      activePost &&
+      (inspectState.scope === "papers" || inspectState.scope === "books" || inspectState.scope === "tutorials") &&
+      !inspectState.query
+    ) {
       inspectState.lastSlugByScope[inspectState.scope] = activePost.slug;
     }
     if (counterEl) {
@@ -1164,11 +1335,13 @@
   }
 
   function setInspectScope(nextScope) {
-    if (nextScope !== "papers" && nextScope !== "books" && nextScope !== "all") return;
+    if (nextScope !== "papers" && nextScope !== "books" && nextScope !== "tutorials" && nextScope !== "all") return;
     if (inspectState.scope === nextScope) return;
     inspectState.scope = nextScope;
     applyInspectFilter({ preserveSlug: true });
-    bridge().playClick(nextScope === "all" ? 720 : nextScope === "books" ? 680 : 640);
+    bridge().playClick(
+      nextScope === "all" ? 720 : nextScope === "tutorials" ? 700 : nextScope === "books" ? 680 : 640,
+    );
   }
 
   function setInspectQuery(nextQuery) {
@@ -1183,11 +1356,18 @@
     const box = $("#inspect-box");
     const paperSpineBtn = $("#btn-paper-folio");
     const bookSpineBtn = $("#btn-book-folio");
+    const tutorialSpineBtn = $("#btn-tutorial-folio");
     const cardBlog = $("#card-blog");
     if (!overlay || !box || !inspectState.allPosts.length) return;
 
-    const validScope = scope === "all" || scope === "books" ? scope : "papers";
-    const defaultTrigger = validScope === "books" ? bookSpineBtn : paperSpineBtn;
+    const validScope =
+      scope === "all" || scope === "books" || scope === "tutorials" ? scope : "papers";
+    const defaultTrigger =
+      validScope === "books"
+        ? bookSpineBtn
+        : validScope === "tutorials"
+          ? tutorialSpineBtn
+          : paperSpineBtn;
 
     inspectState.token += 1;
     inspectState.open = true;
@@ -1205,6 +1385,7 @@
     cardBlog?.classList.add("is-inspecting");
     paperSpineBtn?.setAttribute("aria-expanded", validScope === "papers" ? "true" : "false");
     bookSpineBtn?.setAttribute("aria-expanded", validScope === "books" ? "true" : "false");
+    tutorialSpineBtn?.setAttribute("aria-expanded", validScope === "tutorials" ? "true" : "false");
     overlay.hidden = false;
 
     box.style.transition = "none";
@@ -1244,6 +1425,7 @@
     const box = $("#inspect-box");
     const spineBtn = $("#btn-paper-folio");
     const bookSpineBtn = $("#btn-book-folio");
+    const tutorialSpineBtn = $("#btn-tutorial-folio");
     const cardBlog = $("#card-blog");
     if (!overlay || !box || !inspectState.open) return;
 
@@ -1254,6 +1436,7 @@
     cardBlog?.classList.remove("is-inspecting");
     spineBtn?.setAttribute("aria-expanded", "false");
     bookSpineBtn?.setAttribute("aria-expanded", "false");
+    tutorialSpineBtn?.setAttribute("aria-expanded", "false");
     overlay.classList.remove("open");
 
     if (immediate || prefersReducedMotion()) {
@@ -1299,6 +1482,7 @@
     const isZh = lang() === "zh";
     const paperCount = inspectState.paperPosts.length;
     const bookCount = inspectState.bookPosts.length;
+    const tutorialCount = inspectState.tutorialPosts.length;
     const allCount = inspectState.allPosts.length;
     const spineBtn = $("#btn-paper-folio");
     const spineLabel = $("#folio-spine-label");
@@ -1318,6 +1502,15 @@
       bookSpineBtn.hidden = bookCount === 0;
       bookSpineBtn.title = isZh ? "取出书籍检视" : "Inspect Books";
     }
+    const tutorialSpineBtn = $("#btn-tutorial-folio");
+    const tutorialSpineLabel = $("#tutorial-spine-label");
+    if (tutorialSpineLabel) {
+      tutorialSpineLabel.textContent = `${isZh ? "教程" : "TUTORIALS"} · ${tutorialCount}`;
+    }
+    if (tutorialSpineBtn) {
+      tutorialSpineBtn.hidden = tutorialCount === 0;
+      tutorialSpineBtn.title = isZh ? "取出实战教程检视" : "Inspect Tutorials";
+    }
     const shelfSearchBtn = $("#btn-shelf-search");
     if (shelfSearchBtn) {
       shelfSearchBtn.title = isZh ? "搜索全部文章 ( / )" : "Search all posts ( / )";
@@ -1328,7 +1521,9 @@
           ? isZh ? "检视 · 论文匣" : "INSPECT · PAPER ARCHIVE"
           : inspectState.scope === "books"
             ? isZh ? "检视 · 书籍" : "INSPECT · BOOKS"
-            : isZh ? "检视 · 全部文章" : "INSPECT · ALL ESSAYS";
+            : inspectState.scope === "tutorials"
+              ? isZh ? "检视 · 实战教程" : "INSPECT · TUTORIALS"
+              : isZh ? "检视 · 全部文章" : "INSPECT · ALL ESSAYS";
     }
     if ($("#inspect-close-label")) {
       $("#inspect-close-label").textContent = isZh ? "放回书架" : "Return";
@@ -1339,6 +1534,10 @@
     if ($("#btn-scope-books")) {
       $("#btn-scope-books").hidden = bookCount === 0;
       $("#btn-scope-books").textContent = `${isZh ? "书籍" : "Books"} · ${bookCount}`;
+    }
+    if ($("#btn-scope-tutorials")) {
+      $("#btn-scope-tutorials").hidden = tutorialCount === 0;
+      $("#btn-scope-tutorials").textContent = `${isZh ? "教程" : "Tutorials"} · ${tutorialCount}`;
     }
     if ($("#btn-scope-all")) {
       $("#btn-scope-all").textContent = `${isZh ? "全部" : "All"} · ${allCount}`;
@@ -1362,9 +1561,12 @@
 
   function renderBlogList() {
     const posts = getPosts().map((p) => ({ ...p, _haystack: buildSearchHaystack(p) }));
-    const mainPosts = posts.filter((p) => p.shelf !== "papers" && p.shelf !== "books");
+    const mainPosts = posts.filter(
+      (p) => p.shelf !== "papers" && p.shelf !== "books" && p.shelf !== "tutorials",
+    );
     const paperPosts = posts.filter((p) => p.shelf === "papers");
     const bookPosts = posts.filter((p) => p.shelf === "books");
+    const tutorialPosts = posts.filter((p) => p.shelf === "tutorials");
     const listEl = $("#blog-list");
     const labelEl = $("#label-blog");
     if (!listEl) return;
@@ -1380,6 +1582,7 @@
     inspectState.allPosts = posts;
     inspectState.paperPosts = paperPosts;
     inspectState.bookPosts = bookPosts;
+    inspectState.tutorialPosts = tutorialPosts;
     syncInspectLabels();
     renderInspectCardsPool();
 
@@ -1889,6 +2092,10 @@
       e.stopPropagation();
       openInspect({ scope: "books", focusSearch: false, triggerEl: e.currentTarget });
     });
+    $("#btn-tutorial-folio")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openInspect({ scope: "tutorials", focusSearch: false, triggerEl: e.currentTarget });
+    });
     $("#btn-shelf-search")?.addEventListener("click", (e) => {
       e.stopPropagation();
       openInspect({ scope: "all", focusSearch: true, triggerEl: e.currentTarget });
@@ -1905,6 +2112,7 @@
     });
     $("#btn-scope-papers")?.addEventListener("click", () => setInspectScope("papers"));
     $("#btn-scope-books")?.addEventListener("click", () => setInspectScope("books"));
+    $("#btn-scope-tutorials")?.addEventListener("click", () => setInspectScope("tutorials"));
     $("#btn-scope-all")?.addEventListener("click", () => setInspectScope("all"));
 
     const searchInput = $("#inspect-search-input");

@@ -1,0 +1,10 @@
+# AI Infrastructure TypeScript Labs (`dongZheX.github.io/labs`)
+
+面向 **TypeScript / 前端背景工程师** 的四套工业级、零 Python、零外部依赖（基于 Node >= 22.18 原生 TypeScript + `node:sqlite` WAL FTS5 + `node:test`；Node 22.6–22.17 加 `--experimental-strip-types` 同样可跑）AI 基础设施实战项目，与博客四部曲教程一一对应：
+
+| 实战项目 | 对应教程 | 核心工业与高可用能力 | 快速体验 |
+| :--- | :--- | :--- | :--- |
+| [`rag-three-way-ts`](./rag-three-way-ts/) | [工业级 RAG 与三路召回实战（TS 版）](../posts/rag-industrial-ts-guide.html) | Small-to-Big 父子切片、Anthropic Contextual Retrieval + Prompt Cache 成本测算、Dense + SQLite FTS5 BM25（SQL `json_each` RBAC Pre-Filter）+ 2-hop Entity Graph 三路并发召回、RRF、Cross-Encoder 精排兜底、XML 防逃逸、`Recall@1/3 / MRR / NDCG` 消融评测 | `cd labs/rag-three-way-ts && npm test && npm run demo` |
+| [`pi-dsh-runtime-ts`](./pi-dsh-runtime-ts/) | [Pi-Agent、DSH 与真实业务会话任务拆分（TS 版）](../posts/pi-agent-runtime-dsh-guide.html) | 真实 Cordis 插件元框架（`ctx.effect(setup)` 空间/时间可组合 + 异常回滚 + 服务热重绑）、`pi-ai` 网关 + 含 Tool Schema 的 KV Prefix Cache 追踪、Pi JSONL 分叉树持久化、`steer()` vs `followUp()` + HITL 审批返回竞态守卫 + 电商 Saga 补偿、真实 Pi `--mode rpc` 协议 | `cd labs/pi-dsh-runtime-ts && npm test && npm run demo` |
+| [`memory-hub-ts`](./memory-hub-ts/) | [Agent Memory 与高可用 MemoryHub 实战（TS 版）](../posts/agent-memory-hub-ts-guide.html) | **高可用（HA）本地优先记忆中枢**：原子落盘 Markdown 唯一真理源（`.tmp + fsync + rename`）、乐观锁 CAS (`409 Conflict`)、幂等键、SQLite WAL + `/readyz` 自动自愈、跨租户 Pre-Filter 无饥饿、写/读双检 ContextFirewall（防投毒覆盖 + 落盘前脱敏）、真双时间轴、归一化 MMR、分路熔断器、SHA-256 快照恢复、HTTP HA API (`/healthz` `/readyz` `/metrics`) + 加固版 MCP JSON-RPC 2.0 Server | `cd labs/memory-hub-ts && npm test && npm run demo` |
+| [`rsi-harness-lab-ts`](./rsi-harness-lab-ts/) | [Recursive Self-Improvement (RSI) 深度实战（TS 版）](../posts/recursive-self-improvement-ts-guide.html) | **有界递归自我改进（Bounded RSI）闭环**：冻结权重 `FrozenModelEngine` (`weightsSha256` 不可变) + 可变 TS Harness 自动演进（16.7% → 100%）、SHA-256 不可变 Verifier Gate（防 Reward Hacking）、Blind Holdout 盲测防窄过拟合、复杂度预算正则化、Evolution Archive 原子回滚、Self-Improvement Memory (SIM) + 升级 v2 自动消融剪枝（Model Eats the Harness）、ReST^EM vs Model Collapse 离线权重迭代模拟 | `cd labs/rsi-harness-lab-ts && npm test && npm run demo` |
