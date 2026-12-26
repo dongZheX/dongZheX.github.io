@@ -207,8 +207,6 @@ def build_post_seo_block(pg: dict) -> str:
         ld["articleSection"] = pg["category"]
     ld_json = json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")
     lines.append(f'  <script type="application/ld+json">{ld_json}</script>')
-    if pg["rel"].startswith("posts/"):
-        lines.append('  <script src="../annotator.js?v=3" defer></script>')
     lines.append("  <!-- seo:end -->")
     return "\n".join(lines)
 
@@ -237,7 +235,7 @@ def inject_post_seo(pages: list[dict]) -> None:
             s = s[: m.end()] + block + "\n" + s[m.end() :]
         fp.write_text(s, encoding="utf-8")
         injected += 1
-    print(f"Injected SEO head + annotator into {injected} post HTML files.")
+    print(f"Injected SEO head into {injected} post HTML files.")
 
 
 def write_robots() -> None:
