@@ -86,6 +86,8 @@
           top: 0;
           right: 0;
           bottom: 0;
+          height: 100vh;
+          height: 100dvh;
           width: min(48vw, 760px);
           z-index: 2147483006;
           display: none;
@@ -228,8 +230,9 @@
           <span id="dzb-save-state" style="font:500 11px/1 ui-monospace,monospace;color:var(--b-sl);">就绪</span>
         </div>
         <div class="dzb-ops">
+          <button class="dzb-btn" id="dzb-fit" type="button" title="跨端一键居中适配全部笔迹">⌖ 适配</button>
           <button class="dzb-btn" id="dzb-layout" type="button" title="切换分屏对照 / 全屏书写">◧ 分屏</button>
-          <button class="dzb-btn" id="dzb-paper" type="button" title="切换方格纸 / 空白暖纸">▦ 方格</button>
+          <button class="dzb-btn" id="dzb-paper" type="button" title="切换暖白方格纸 / 暖白纯纸 / 深色方格纸">▦ 方格</button>
           <button class="dzb-btn" id="dzb-svg" type="button" title="导出矢量 SVG">SVG</button>
           <button class="dzb-btn" id="dzb-png" type="button" title="导出 2× 高清 PNG">PNG</button>
           <button class="dzb-btn is-danger" id="dzb-clear" type="button" title="清空当前文章白板">清空</button>
@@ -248,9 +251,9 @@
     const paperBtn = root.querySelector("#dzb-paper");
 
     function applyTheme() {
+      // Only update chrome UI theme; NEVER force-invert paper background over existing dark/light strokes!
       const dark = bridge.isDark();
       root.setAttribute("data-dark", dark ? "1" : "0");
-      applyPaperStyle();
     }
 
     function applyLayout() {
@@ -261,18 +264,23 @@
       layoutBtn.classList.toggle("is-active", isFull);
     }
 
+    function updatePaperButtonLabel() {
+      const map = { grid: "▦ 暖白格", solid: "▢ 暖白纸", "dark-grid": "▦ 深色格" };
+      paperBtn.textContent = map[prefs.paper] || "▦ 暖白格";
+      paperBtn.classList.toggle("is-active", prefs.paper !== "solid");
+    }
+
     function applyPaperStyle() {
-      paperBtn.textContent = prefs.paper === "grid" ? "▦ 方格" : "▢ 空白";
-      paperBtn.classList.toggle("is-active", prefs.paper === "grid");
+      updatePaperButtonLabel();
       if (!editor || !window.jsdraw) return;
       const jd = window.jsdraw;
-      const dark = bridge.isDark();
-      const bg = dark ? jd.Color4.fromHex("#1e1c19") : jd.Color4.fromHex("#fffdf8");
-      const gridColor = dark ? jd.Color4.fromHex("#36312b") : jd.Color4.fromHex("#e7dfd3");
+      const isDarkPaper = prefs.paper === "dark-grid";
+      const bg = isDarkPaper ? jd.Color4.fromHex("#1e1c19") : jd.Color4.fromHex("#fffdf8");
+      const gridColor = isDarkPaper ? jd.Color4.fromHex("#38322c") : jd.Color4.fromHex("#e7dfd3");
       const bgType =
-        prefs.paper === "grid"
-          ? jd.BackgroundComponentBackgroundType.Grid
-          : jd.BackgroundComponentBackgroundType.SolidColor;
+        prefs.paper === "solid"
+          ? jd.BackgroundComponentBackgroundType.SolidColor
+          : jd.BackgroundComponentBackgroundType.Grid;
       try {
         editor.dispatchNoAnnounce(
           editor.setBackgroundStyle({
@@ -283,6 +291,16 @@
           }),
           false
         );
+      } catch (_) {}
+    }
+
+    function fitBoardToContent() {
+      if (!editor || !editor.viewport || !editor.image) return;
+      try {
+        const rect = editor.image.getImportExportRect();
+        if (rect && rect.w > 0 && rect.h > 0) {
+          editor.dispatchNoAnnounce(editor.viewport.zoomTo(rect, true, true), false);
+        }
       } catch (_) {}
     }
 
@@ -319,13 +337,16 @@
           wheelEventsEnabled: "only-if-focused",
         });
         editor.addToolbar();
-        applyPaperStyle();
+        updatePaperButtonLabel();
 
-        // Load saved SVG from localStorage / synced Jianguoyun store
+        // Load saved SVG from localStorage / synced Jianguoyun store (preserve original paper bg!)
         const savedSvg = bridge.getStore().drawingSvg || "";
         if (savedSvg) {
           lastLoadedSvg = savedSvg;
           await editor.loadFromSVG(savedSvg, true);
+          fitBoardToContent();
+        } else {
+          applyPaperStyle();
         }
 
         // Auto-save whenever a stroke/command completes or undoes
@@ -354,16 +375,24 @@
     }
 
     // Header Actions
+    root.querySelector("#dzb-fit").addEventListener("click", () => {
+      fitBoardToContent();
+      bridge.showToast("已居中适配全部笔迹");
+    });
+
     layoutBtn.addEventListener("click", () => {
       prefs.layout = prefs.layout === "full" ? "split" : "full";
       savePrefs(prefs);
       applyLayout();
+      setTimeout(fitBoardToContent, 240);
     });
 
     paperBtn.addEventListener("click", () => {
-      prefs.paper = prefs.paper === "grid" ? "solid" : "grid";
+      const order = ["grid", "solid", "dark-grid"];
+      prefs.paper = order[(order.indexOf(prefs.paper) + 1) % order.length];
       savePrefs(prefs);
       applyPaperStyle();
+      persistCurrentDrawing(false);
     });
 
     root.querySelector("#dzb-svg").addEventListener("click", () => {
@@ -403,8 +432,10 @@
       if (!confirm("确定清空当前文章的手写白板吗？（可通过白板撤销或备份恢复）")) return;
       await editor.loadFromSVG('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600"></svg>', true);
       applyPaperStyle();
-      persistCurrentDrawing(true);
-      bridge.showToast("已清空当前白板");
+      lastLoadedSvg = "";
+      bridge.saveDrawingSvg("");
+      saveStateEl.textContent = "已清空 ✓";
+      bridge.showToast("已清空当前白板并同步");
     });
 
     root.querySelector("#dzb-close").addEventListener("click", () => {
@@ -418,6 +449,8 @@
       applyTheme();
       applyLayout();
       await ensureEditorMounted();
+      // Pull any newer remote iPad/Mac strokes when opening the board
+      if (bridge.pullIfStale) bridge.pullIfStale();
     }
 
     function close() {
@@ -427,13 +460,22 @@
       document.documentElement.classList.remove("dz-board-split");
     }
 
-    // Reload board if a newer SVG arrived from Jianguoyun sync!
+    // Reload board if a newer SVG (or cleared state) arrived from Jianguoyun sync!
     bridge.onRemoteSync(async (st) => {
-      if (!editor || !st.drawingSvg || st.drawingSvg === lastLoadedSvg) return;
-      lastLoadedSvg = st.drawingSvg;
+      if (!editor) return;
+      const incoming = st.drawingSvg || "";
+      if (incoming === lastLoadedSvg) return;
+      lastLoadedSvg = incoming;
       try {
-        await editor.loadFromSVG(st.drawingSvg, true);
-        saveStateEl.textContent = "已同步云端最新笔迹 ✓";
+        if (incoming) {
+          await editor.loadFromSVG(incoming, true);
+          fitBoardToContent();
+          saveStateEl.textContent = "已同步云端最新笔迹 ✓";
+        } else {
+          await editor.loadFromSVG('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600"></svg>', true);
+          applyPaperStyle();
+          saveStateEl.textContent = "远端已清空 ✓";
+        }
       } catch (_) {}
     });
 

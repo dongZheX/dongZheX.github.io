@@ -236,6 +236,7 @@
   let syncTimer = null;
   let syncInFlight = false;
   let pendingSync = false;
+  let lastSyncAt = 0;
 
   // Strict Single-Active-Panel State ("notes" | "board" | "sync" | null)
   let activePanel = null;
@@ -660,7 +661,7 @@
         });
       }
 
-      const hasAnyData = mergedItems.length > 0 || Boolean(mergedSvg);
+      const hasAnyData = mergedItems.length > 0 || Boolean(mergedSvg) || mergedSvgTs > 0;
       if ((hasAnyData && mergedSig !== remoteSig) || opts.forcePush) {
         await ensureDir(jsonDir);
         await davPutText(jsonPath, JSON.stringify(store, null, 2), "application/json; charset=utf-8", jsonDir);
@@ -674,7 +675,8 @@
         }
       }
 
-      setSyncState("ok", `已同步 · ${fmtTime(Date.now()).slice(11)}`);
+      lastSyncAt = Date.now();
+      setSyncState("ok", `已同步 · ${fmtTime(lastSyncAt).slice(11)}`);
       return {
         ok: true,
         count: store.items.filter((x) => !x.deleted).length,
@@ -1925,6 +1927,21 @@
       clearTimeout(syncTimer);
       syncTimer = null;
       syncWithWebDAV();
+    } else if (!document.hidden && !IS_HOME && isSyncConfigured(cfg) && cfg.autoSync) {
+      // Returning to an already-open Mac/iPad tab -> pull latest remote changes (15s throttle)
+      if (Date.now() - lastSyncAt > 15000) {
+        syncWithWebDAV();
+      }
+    }
+  });
+
+  // Propagate global sync config changes across open tabs & homepage <-> iframe
+  window.addEventListener("storage", (e) => {
+    if (e.key === CFG_KEY) {
+      cfg = loadCfg();
+      ensuredDirs.clear();
+      setSyncState(isSyncConfigured(cfg) ? "idle" : "local", isSyncConfigured(cfg) ? "已同步配置" : "仅本地保存");
+      if (activePanel === "sync") renderGlobalSyncModal();
     }
   });
 
@@ -1941,6 +1958,19 @@
       window.addEventListener("load", () => setTimeout(renderAllHighlights, 450));
       if (isSyncConfigured(cfg) && cfg.autoSync) {
         setTimeout(() => syncWithWebDAV(), 800);
+      }
+    } else {
+      // Hide homepage outer sync dock whenever an article iframe is open (zero corner overlap!)
+      const syncHomeDockVis = () => {
+        const iv = document.getElementById("blog-iframe-view");
+        const iframeOpen = Boolean(iv && !iv.hidden);
+        fabDock.style.display = iframeOpen ? "none" : "";
+      };
+      syncHomeDockVis();
+      const ivEl = document.getElementById("blog-iframe-view");
+      if (ivEl) {
+        const ivMo = new MutationObserver(syncHomeDockVis);
+        ivMo.observe(ivEl, { attributes: true, attributeFilter: ["hidden", "style", "class"] });
       }
     }
 
@@ -1959,6 +1989,12 @@
         scheduleSync();
       },
       syncNow: (opts) => syncWithWebDAV(opts),
+      pullIfStale: () => {
+        if (!IS_HOME && isSyncConfigured(cfg) && cfg.autoSync && Date.now() - lastSyncAt > 10000) {
+          return syncWithWebDAV();
+        }
+        return Promise.resolve({ ok: true, skipped: true });
+      },
       showToast,
       isDark: () => host.getAttribute("data-dark") === "1" || isDark(),
       onThemeChange: (fn) => themeListeners.push(fn),
@@ -1981,6 +2017,12 @@
       getDrawingSvg: () => store.drawingSvg || "",
       buildPairingUrl: () => buildPairingUrl(cfg),
       syncNow: (opts) => syncWithWebDAV(opts),
+      pullIfStale: () => {
+        if (!IS_HOME && isSyncConfigured(cfg) && cfg.autoSync && Date.now() - lastSyncAt > 10000) {
+          return syncWithWebDAV();
+        }
+        return Promise.resolve({ ok: true, skipped: true });
+      },
       exportMarkdown: () => buildMarkdown(store),
     };
 
