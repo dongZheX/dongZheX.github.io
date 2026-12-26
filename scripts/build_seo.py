@@ -207,12 +207,17 @@ def build_post_seo_block(pg: dict) -> str:
         ld["articleSection"] = pg["category"]
     ld_json = json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")
     lines.append(f'  <script type="application/ld+json">{ld_json}</script>')
+    if pg["rel"].startswith("posts/"):
+        lines.append('  <script src="../annotator.js?v=1" defer></script>')
     lines.append("  <!-- seo:end -->")
     return "\n".join(lines)
 
 
 def inject_post_seo(pages: list[dict]) -> None:
+    injected = 0
     for pg in pages:
+        if not pg["rel"].startswith("posts/"):
+            continue
         fp = ROOT / pg["rel"]
         if not fp.exists():
             raise FileNotFoundError(f"Missing post file: {fp}")
@@ -231,7 +236,8 @@ def inject_post_seo(pages: list[dict]) -> None:
                 raise ValueError(f"No </title> found in {fp}")
             s = s[: m.end()] + block + "\n" + s[m.end() :]
         fp.write_text(s, encoding="utf-8")
-    print(f"Injected SEO head into {len(pages)} post HTML files.")
+        injected += 1
+    print(f"Injected SEO head + annotator into {injected} post HTML files.")
 
 
 def write_robots() -> None:

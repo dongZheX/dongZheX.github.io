@@ -3,7 +3,7 @@
  *
  * Add new posts here (Markdown `.md` or interactive `.html`).
  * Cover tones: "terracotta" | "oat" | "sage" | "ochre" | "slate"
- * Cover art  : "agent-loop" | "rag-three-way" | "runtime-mesh" | "memory-hub-graph" | "rsi-spiral" | "system-one" | "coder-strata" | "visual-think" | "dynamics-curve" | "blocks" | "strata" | "compass" (or set `cover: "posts/assets/..."`)
+ * Cover art  : "agent-loop" | "rag-three-way" | "runtime-mesh" | "memory-hub-graph" | "rsi-spiral" | "chunk-compute" | "dist-mesh" | "rope-clock" | "multimodal-prism" | "attn-matrix" | "hc-lanes" | "muon-ortho" | "system-one" | "coder-strata" | "visual-think" | "dynamics-curve" | "blocks" | "strata" | "compass" (or set `cover: "posts/assets/..."`)
  */
 
 window.BLOG_POSTS = [
@@ -26,6 +26,153 @@ window.BLOG_POSTS = [
       en: "A 20-chapter interactive guide covering agent loops, tool protocols, MCP, context & KV cache, multi-agent, evals, and production streams.",
     },
     file: "posts/agent-dev-handbook.html",
+  },
+  {
+    slug: "linear-sparse-attention-guide",
+    shelf: "tutorials",
+    date: "2026-12-26",
+    type: "html",
+    category: { zh: "LLM 架构教程 · 高效注意力", en: "Tutorial · Linear & Sparse Attn" },
+    lang: "zh",
+    readTime: 40,
+    featured: false,
+    tone: "terracotta",
+    art: "chunk-compute",
+    title: {
+      zh: "长上下文记忆与高效注意力演进（超长精讲）：从 GPT-2、Linear Attention、Chunkwise 并行到 Sparse Attention 与 Kimi K3",
+      en: "Long-Context Memory & Efficient Attention: Linear Attention, Chunkwise Compute, WY Transform & Sparse Routing",
+    },
+    excerpt: {
+      zh: "从 GPT-2 到 Kimi K3 的记忆架构演化超长精讲：彻底推导 Softmax 无穷维核、Linear Attention 结合律、白板串扰、Gated Decay、DeltaNet 擦旧写新、Chunkwise 分块并行计算与 WY/UT 变换，以及 SWA/Sink、NSA、MoBA、DSA 到 DeepSeek-V4 CSA 稀疏路线，附 10 张零前置微图与 2 个动态计算动画实验室。",
+      en: "From GPT-2 to Kimi K3 through the lens of memory architecture: Softmax infinite kernel, Linear Attention associativity, crosstalk, Gated Decay, DeltaNet online SGD, Chunkwise parallel compute & WY/UT transform, plus SWA/Sink, NSA, MoBA, DSA, and CSA with interactive animated labs.",
+    },
+    file: "posts/linear-sparse-attention-guide.html",
+  },
+  {
+    slug: "distributed-training-parallelism-guide",
+    shelf: "tutorials",
+    date: "2026-12-26",
+    type: "html",
+    category: { zh: "LLM 架构教程 · 分布式并行", en: "Tutorial · 5D Distributed Training" },
+    lang: "zh",
+    readTime: 38,
+    featured: false,
+    tone: "slate",
+    art: "dist-mesh",
+    title: {
+      zh: "分布式训练与推理并行全景（超长精讲）：通信原语、ZeRO/FSDP、TP+SP、PP 气泡消除、CP、MoE EP 折叠与 PD 分离",
+      en: "5D Distributed LLM Training & Inference: Collectives, ZeRO/FSDP, TP+SP, PP Bubbles, CP Ring/Ulysses, MoE EP & PD Disaggregation",
+    },
+    excerpt: {
+      zh: "一次打通千卡大模型训练与推理底层数学：NVLink/IB 带宽阶梯、Ring AllReduce、16Φ 显存与 ZeRO-1/2/3/FSDP/HSDP、Megatron TP+SP、GPipe/1F1B/Interleaved/ZeroBubble/DualPipe 气泡离散事件调度动画、Ring/Zigzag/Ulysses 长序列 CP、MoE Parallel Folding（含 DeepSeek-V3 2048 卡真机账本）与 PD 分离，附 3 个交互动画实验室。",
+      en: "Complete mathematical and systems guide to distributed LLM training & serving: Ring AllReduce, ZeRO/FSDP/HSDP, Megatron TP+SP, discrete-event PP bubble simulator (GPipe/1F1B/VPP/ZeroBubble/DualPipe), Zigzag Ring vs Ulysses CP, MoE Parallel Folding, and PD Disaggregation.",
+    },
+    file: "posts/distributed-training-parallelism-guide.html",
+  },
+  {
+    slug: "positional-encoding-rope-yarn-nope-guide",
+    shelf: "tutorials",
+    date: "2026-12-26",
+    type: "html",
+    category: { zh: "LLM 架构教程 · 位置编码", en: "Tutorial · RoPE, YaRN & NoPE" },
+    lang: "zh",
+    readTime: 32,
+    featured: false,
+    tone: "ochre",
+    art: "rope-clock",
+    title: {
+      zh: "位置编码从 0 到 1 彻底吃透：Sinusoidal、ALiBi、RoPE 推导、PI/NTK/YaRN 长文外推、M-RoPE 与 NoPE / iRoPE",
+      en: "Positional Encoding from 0 to 1: Sinusoidal, ALiBi, RoPE, PI/NTK/YaRN Length Extrapolation, M-RoPE & NoPE/iRoPE",
+    },
+    excerpt: {
+      zh: "从置换等变性证明出发，手推 Sinusoidal、ALiBi、RoPE 2D 复数旋转、Half-Split vs Interleaved 权重转换暗坑、Abel 远程衰减、MLA Decoupled RoPE 冲突、YaRN 分频手术与温度锐化（√(1/t)=0.1 ln s + 1），直达 NoPE 因果掩码计数与 Llama 4 iRoPE / Kimi K3 无位置编码混合层，附多频时钟与 YaRN 手术台动画。",
+      en: "From permutation equivariance to 2026 frontier hybrid positional strategies: Sinusoidal, ALiBi, RoPE complex rotations, Half-Split vs Interleaved conversion, MLA Decoupled RoPE, exact YaRN frequency ramp & temperature sharpening, NoPE causal counting, and Llama 4 iRoPE / Kimi K3.",
+    },
+    file: "posts/positional-encoding-rope-yarn-nope-guide.html",
+  },
+  {
+    slug: "vit-multimodal-native-architecture-guide",
+    shelf: "tutorials",
+    date: "2026-12-26",
+    type: "html",
+    category: { zh: "LLM 架构教程 · 多模态与原生统一", en: "Tutorial · ViT & Native Multimodal" },
+    lang: "zh",
+    readTime: 32,
+    featured: false,
+    tone: "sage",
+    art: "multimodal-prism",
+    title: {
+      zh: "多模态架构全景指南（面试精讲）：ViT、AnyRes、Qwen2.5-VL 自适应动态分辨率、SigLIP 2 到原生多模态大一统",
+      en: "Vision Encoders & Native Multimodal Architectures: ViT, AnyRes, Qwen2.5-VL Adaptive ViT, SigLIP 2, Chameleon, Transfusion & BAGEL MoT",
+    },
+    excerpt: {
+      zh: "从一张像素图切成 Patch 说起，彻底讲透固定分辨率失真、AnyRes / InternVL Pixel Shuffle、NaViT Patch n' Pack、Qwen2.5-VL 8×8 Window Attention + M-RoPE、CLIP vs SigLIP / SigLIP 2、2×2 空间折叠 + MLP 连接器共识，到 Chameleon / Transfusion / Janus-Pro / BAGEL MoT 理解生成大一统，附 2 个实时动画实验室。",
+      en: "End-to-end multimodal LLM interview guide covering ViT patchification, AnyRes/InternVL Pixel Shuffle, NaViT, Qwen2.5-VL Window Attention & M-RoPE, CLIP vs SigLIP/SigLIP 2, connector consensus, and native unified understanding+generation (Chameleon, Transfusion, Janus-Pro, BAGEL MoT).",
+    },
+    file: "posts/vit-multimodal-native-architecture-guide.html",
+  },
+  {
+    slug: "attention-variants-mha-gqa-mla-csa-guide",
+    shelf: "tutorials",
+    date: "2026-12-26",
+    type: "html",
+    category: { zh: "LLM 架构教程 · Attention 大百科", en: "Tutorial · MHA to MLA & CSA" },
+    lang: "zh",
+    readTime: 32,
+    featured: false,
+    tone: "oat",
+    art: "attn-matrix",
+    title: {
+      zh: "Attention 演进全解（伪代码 + 维度追踪 + 动画）：MHA、MQA、GQA、MLA 双模式矩阵吸收到 DeepSeek-V4 CSA / HCA",
+      en: "Attention Variants Encyclopedia: Dimension-Traced Pseudocode & Animations for MHA, MQA, GQA, MLA Matrix Absorption & DeepSeek-V4 CSA/HCA",
+    },
+    excerpt: {
+      zh: "从 H100 Roofline 算术强度与 KV Cache 显存账本切入，为 MHA / MQA / GQA / MLA / CSA / HCA 六大结构配齐逐行张量维度追踪伪代码与 KV 字节公式，彻底讲透 MLA Prefill 展开 vs Decode 矩阵吸收、Decoupled RoPE 代数必然性与 DeepSeek-V4 4× 重叠压缩 + FP4 闪电索引，附矩阵吸收动画与 1M KV 计算器。",
+      en: "First-principles KV Cache & H100 Roofline guide with line-by-line dimension-traced pseudocode for MHA, MQA, GQA, dual-mode MLA matrix absorption, and DeepSeek-V4 CSA/HCA, backed by an animated matrix-absorption visualizer and a 1M KV Cache calculator.",
+    },
+    file: "posts/attention-variants-mha-gqa-mla-csa-guide.html",
+  },
+  {
+    slug: "hyper-connections-mhc-ohc-ihc-guide",
+    shelf: "tutorials",
+    date: "2026-12-26",
+    type: "html",
+    category: { zh: "LLM 架构教程 · 残差流革命", en: "Tutorial · Hyper-Connections & mHC/oHC" },
+    lang: "zh",
+    readTime: 34,
+    featured: false,
+    tone: "terracotta",
+    art: "hc-lanes",
+    title: {
+      zh: "残差流革命全景（超长精讲）：从 ResNet 跷跷板、HC、iHC、mHC、mHC-lite、KromHC、oHC（四元数 SO(4)）到 AttnRes",
+      en: "The Residual Stream Revolution: ResNet Seesaw, HC, iHC, DeepSeek mHC, mHC-lite, KromHC, oHC (Quaternion SO(4)) & Kimi AttnRes",
+    },
+    excerpt: {
+      zh: "过目不忘的残差流拓扑进化史：破解 HC vs mHC 记号地狱，手推串并联二象性与 3000× 爆炸机制，讲透 DeepSeek mHC Birkhoff 双随机流形（行和防爆+列和守恒）与 24 维确定性 Kernel、mHC-lite / KromHC 满射参数化、oHC 双四元数 SO(4) 根治流间多样性塌缩，以及 Kimi Block AttnRes，附 61 层信号动力学与 Sinkhorn/四元数双实验室。",
+      en: "Deep-dive into modern residual stream topologies: ResNet seesaw, HC sequential-parallel duality & 3000× instability, iHC, DeepSeek mHC Birkhoff polytope & deterministic 24-dim kernel, mHC-lite/KromHC, oHC closed-form quaternion SO(4) solving diversity collapse, and Kimi Block AttnRes.",
+    },
+    file: "posts/hyper-connections-mhc-ohc-ihc-guide.html",
+  },
+  {
+    slug: "muon-distributed-stiefel-guide",
+    shelf: "tutorials",
+    date: "2026-12-26",
+    type: "html",
+    category: { zh: "LLM 架构教程 · Muon 与分布式优化", en: "Tutorial · Muon, DistMuon & Stiefel" },
+    lang: "zh",
+    readTime: 36,
+    featured: false,
+    tone: "slate",
+    art: "muon-ortho",
+    title: {
+      zh: "Muon 优化器与分布式 Muon 前沿全解（超长精讲）：Newton-Schulz、Polar Express、Moonlight/Kimi K2、Dion/MatrixFSDP 与苏剑林 Stiefel 解析解（11864）",
+      en: "Muon Optimizer & Distributed Muon Frontier: Newton-Schulz, Polar Express, Moonlight/MuonClip, Dion/MatrixFSDP & Stiefel Closed-Form Update",
+    },
+    excerpt: {
+      zh: "从谱范数最速下降与 50% 优化器显存腰斩出发，讲透 Newton-Schulz 五步正交化、Polar Express 极小极大最优多项式、Moonlight RMS 对齐与 Kimi K2 万亿级 QK-Clip、苏剑林科学空间 #11864 非方阵 Stiefel 流形闭式解析解（Skewon + 2p×2p QR 坍缩），以及 ZeRO-1 Owner、TP 分布式 Gram、MatrixFSDP 与微软 Dion 四大分布式 Muon 架构，附奇异值拉平与 4 卡通信动画。",
+      en: "Comprehensive guide to matrix-orthogonalized optimization at scale: Spectral steepest descent, Newton-Schulz vs Polar Express, Moonlight RMS scaling & Kimi K2 QK-Clip, Su Jianlin's #11864 closed-form Stiefel Skewon derivation, and Distributed Muon (ZeRO-1 Owner, TP Gram, MatrixFSDP, Microsoft Dion).",
+    },
+    file: "posts/muon-distributed-stiefel-guide.html",
   },
   {
     slug: "rag-industrial-ts-guide",

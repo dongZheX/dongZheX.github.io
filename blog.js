@@ -803,6 +803,233 @@
           <path d="M 450 266 L 450 274 L 442 274"/>
         </g>
       `;
+    } else if (art === "chunk-compute") {
+      // Modernist editorial illustration for Linear & Sparse Attention + Chunkwise Parallel Compute:
+      // 3 parallel triangular intra-chunk blocks feeding an inter-chunk state matrix relay S_[n]
+      artwork = `
+        <!-- Top row: 3 parallel Chunkwise lower-triangular GEMM blocks -->
+        <g transform="translate(76, 62)">
+          <rect x="0" y="0" width="76" height="76" rx="8" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+          <polygon points="12,12 12,64 64,64" fill="${accent}" stroke="${ink}" stroke-width="2.2" stroke-linejoin="round"/>
+          <rect x="126" y="0" width="76" height="76" rx="8" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+          <polygon points="138,12 138,64 190,64" fill="${ink}"/>
+          <rect x="252" y="0" width="76" height="76" rx="8" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+          <polygon points="264,12 264,64 316,64" fill="${accent}" stroke="${ink}" stroke-width="2.2" stroke-linejoin="round"/>
+        </g>
+        <!-- Vertical drops from chunks into recurrent state relay -->
+        <g stroke="${ink}" stroke-width="2.4" stroke-linecap="round">
+          <line x1="114" y1="142" x2="114" y2="180"/>
+          <line x1="240" y1="142" x2="240" y2="180"/>
+          <line x1="366" y1="142" x2="366" y2="180"/>
+        </g>
+        <!-- Bottom row: Inter-chunk state matrix relay S_[1] -> S_[2] -> S_[3] -->
+        <line x1="144" y1="210" x2="206" y2="210" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>
+        <polygon points="200,204 210,210 200,216" fill="${ink}"/>
+        <line x1="270" y1="210" x2="332" y2="210" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>
+        <polygon points="326,204 336,210 326,216" fill="${ink}"/>
+        <rect x="86" y="184" width="56" height="52" rx="8" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+        <rect x="212" y="184" width="56" height="52" rx="8" fill="${ink}"/>
+        <rect x="338" y="184" width="56" height="52" rx="8" fill="${accent}" stroke="${ink}" stroke-width="2.6"/>
+        <circle cx="240" cy="210" r="8" fill="${cream}"/>
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
+    } else if (art === "dist-mesh") {
+      // Modernist editorial illustration for 5D Distributed Parallelism (DP/TP/PP/CP/EP):
+      // 4 GPU nodes linked in a Ring-AllReduce torus + diagonal All-to-All MoE routing chords
+      artwork = `
+        <!-- Outer CP/DP Ring Torus -->
+        <ellipse cx="240" cy="150" rx="136" ry="74" fill="none" stroke="${cream}" stroke-width="2.6" stroke-dasharray="6 5"/>
+        <!-- Inner All-to-All / TP Cross-Mesh -->
+        <line x1="146" y1="98" x2="334" y2="202" stroke="${ink}" stroke-width="2.4"/>
+        <line x1="334" y1="98" x2="146" y2="202" stroke="${ink}" stroke-width="2.4"/>
+        <line x1="146" y1="98" x2="334" y2="98" stroke="${ink}" stroke-width="2.6"/>
+        <line x1="146" y1="202" x2="334" y2="202" stroke="${ink}" stroke-width="2.6"/>
+        <line x1="146" y1="98" x2="146" y2="202" stroke="${cream}" stroke-width="2.6"/>
+        <line x1="334" y1="98" x2="334" y2="202" stroke="${cream}" stroke-width="2.6"/>
+        <!-- 4 GPU Compute Nodes -->
+        <rect x="114" y="72" width="64" height="52" rx="9" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+        <rect x="302" y="72" width="64" height="52" rx="9" fill="${ink}"/>
+        <rect x="114" y="176" width="64" height="52" rx="9" fill="${accent}" stroke="${ink}" stroke-width="2.6"/>
+        <rect x="302" y="176" width="64" height="52" rx="9" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+        <!-- Center NVSwitch / DualPipe Sync Core -->
+        <circle cx="240" cy="150" r="24" fill="${cream}" stroke="${ink}" stroke-width="2.8"/>
+        <path d="M 240 136 L 243 147 L 254 150 L 243 153 L 240 164 L 237 153 L 226 150 L 237 147 Z" fill="${ink}"/>
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
+    } else if (art === "rope-clock") {
+      // Modernist editorial illustration for Positional Encoding (RoPE / YaRN / NoPE):
+      // Concentric multi-frequency phase clocks rotating q and k vectors + YaRN ramp wave
+      artwork = `
+        <!-- Left & Center: Concentric multi-frequency RoPE phase circles -->
+        <circle cx="196" cy="150" r="92" fill="none" stroke="${cream}" stroke-opacity="0.5" stroke-width="2" stroke-dasharray="5 5"/>
+        <circle cx="196" cy="150" r="64" fill="${cream}" stroke="${ink}" stroke-width="2.8"/>
+        <circle cx="196" cy="150" r="34" fill="none" stroke="${ink}" stroke-width="2.2" stroke-dasharray="4 4"/>
+        <!-- Rotating q (angle m) and k (angle n) hands -->
+        <line x1="196" y1="150" x2="246" y2="108" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>
+        <line x1="196" y1="150" x2="254" y2="168" stroke="${bg}" stroke-width="3.4" stroke-linecap="round"/>
+        <!-- Relative angle arc (n - m)θ -->
+        <path d="M 224 126 A 36 36 0 0 1 230 160" fill="none" stroke="${ink}" stroke-width="2.6"/>
+        <circle cx="196" cy="150" r="7" fill="${ink}"/>
+        <circle cx="246" cy="108" r="6" fill="${ink}"/>
+        <circle cx="254" cy="168" r="6" fill="${accent}" stroke="${ink}" stroke-width="2.2"/>
+        <!-- Right: YaRN frequency spectrum bars & ramp -->
+        <rect x="316" y="180" width="16" height="44" rx="4" fill="${cream}" stroke="${ink}" stroke-width="2.2"/>
+        <rect x="342" y="142" width="16" height="82" rx="4" fill="${accent}" stroke="${ink}" stroke-width="2.2"/>
+        <rect x="368" y="106" width="16" height="118" rx="4" fill="${ink}"/>
+        <rect x="394" y="84" width="16" height="140" rx="4" fill="${cream}" stroke="${ink}" stroke-width="2.2"/>
+        <path d="M 314 196 L 348 158 L 382 106 L 414 84" fill="none" stroke="${ink}" stroke-width="2.6" stroke-dasharray="5 4" stroke-linecap="round"/>
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
+    } else if (art === "multimodal-prism") {
+      // Modernist editorial illustration for ViT, Dynamic Resolution & Native Multimodal:
+      // Left dynamic aspect-ratio patch grid -> central fusion prism -> unified text + image streams
+      artwork = `
+        <!-- Left: Dynamic Resolution ViT Patch Grid (non-square native ratio!) -->
+        <g transform="translate(68, 86)">
+          <rect x="0" y="0" width="108" height="128" rx="8" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+          <line x1="36" y1="0" x2="36" y2="128" stroke="${ink}" stroke-width="1.8"/>
+          <line x1="72" y1="0" x2="72" y2="128" stroke="${ink}" stroke-width="1.8"/>
+          <line x1="0" y1="42" x2="108" y2="42" stroke="${ink}" stroke-width="1.8"/>
+          <line x1="0" y1="86" x2="108" y2="86" stroke="${ink}" stroke-width="1.8"/>
+          <rect x="36" y="42" width="36" height="44" fill="${accent}"/>
+          <rect x="72" y="0" width="36" height="42" fill="${ink}"/>
+        </g>
+        <!-- Center: Native Early-Fusion / MoT Triangular Prism -->
+        <polygon points="214,218 266,76 318,218" fill="${ink}" stroke="${cream}" stroke-width="2.6" stroke-linejoin="round"/>
+        <circle cx="266" cy="162" r="18" fill="${cream}" stroke="${ink}" stroke-width="2.4"/>
+        <path d="M 266 151 L 269 159 L 277 162 L 269 165 L 266 173 L 263 165 L 255 162 L 263 159 Z" fill="${ink}"/>
+        <!-- Connector beams -->
+        <line x1="176" y1="126" x2="236" y2="148" stroke="${ink}" stroke-width="2.6"/>
+        <line x1="176" y1="178" x2="226" y2="180" stroke="${cream}" stroke-width="2.6"/>
+        <!-- Right: Unified AR Text Tokens + Continuous Diffusion Latent -->
+        <line x1="300" y1="132" x2="352" y2="108" stroke="${ink}" stroke-width="2.6"/>
+        <line x1="308" y1="176" x2="352" y2="196" stroke="${cream}" stroke-width="2.6"/>
+        <rect x="352" y="88" width="56" height="40" rx="7" fill="${cream}" stroke="${ink}" stroke-width="2.6"/>
+        <line x1="364" y1="102" x2="396" y2="102" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>
+        <line x1="364" y1="114" x2="388" y2="114" stroke="${bg}" stroke-width="2.8" stroke-linecap="round"/>
+        <circle cx="380" cy="196" r="24" fill="${accent}" stroke="${ink}" stroke-width="2.6"/>
+        <circle cx="380" cy="196" r="10" fill="${cream}" stroke="${ink}" stroke-width="2"/>
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
+    } else if (art === "attn-matrix") {
+      // Modernist editorial illustration for Attention Variants (MHA -> GQA -> MLA Absorption -> CSA):
+      // Multi-head Q blocks funneled into a narrow low-rank latent c_KV bar with absorbed projection arc
+      artwork = `
+        <!-- Left: 4 Query Heads (MHA / GQA / MLA) -->
+        <g transform="translate(76, 68)">
+          <rect x="0" y="0" width="44" height="32" rx="6" fill="${cream}" stroke="${ink}" stroke-width="2.5"/>
+          <rect x="0" y="44" width="44" height="32" rx="6" fill="${ink}"/>
+          <rect x="0" y="88" width="44" height="32" rx="6" fill="${cream}" stroke="${ink}" stroke-width="2.5"/>
+          <rect x="0" y="132" width="44" height="32" rx="6" fill="${accent}" stroke="${ink}" stroke-width="2.5"/>
+        </g>
+        <!-- Absorbed Projection Arcs converging onto single narrow Latent KV Cache pillar -->
+        <path d="M 122 84 C 166 84, 180 124, 224 138" fill="none" stroke="${ink}" stroke-width="2.4"/>
+        <path d="M 122 128 C 166 128, 180 142, 224 146" fill="none" stroke="${ink}" stroke-width="2.4"/>
+        <path d="M 122 172 C 166 172, 180 158, 224 154" fill="none" stroke="${ink}" stroke-width="2.4"/>
+        <path d="M 122 216 C 166 216, 180 176, 224 162" fill="none" stroke="${ink}" stroke-width="2.4"/>
+        <!-- Center: Ultra-Narrow MLA Latent c_KV + CSA Compressed Pillar -->
+        <rect x="226" y="72" width="32" height="156" rx="9" fill="${ink}"/>
+        <rect x="234" y="88" width="16" height="92" rx="4" fill="${accent}"/>
+        <rect x="234" y="190" width="16" height="24" rx="4" fill="${cream}"/>
+        <!-- Right: Sparse Indexer Top-k Output Matrix -->
+        <line x1="260" y1="150" x2="304" y2="150" stroke="${ink}" stroke-width="2.8"/>
+        <polygon points="298,144 308,150 298,156" fill="${ink}"/>
+        <g transform="translate(314, 88)">
+          <rect x="0" y="0" width="96" height="124" rx="10" fill="${cream}" stroke="${ink}" stroke-width="2.8"/>
+          <rect x="14" y="16" width="20" height="20" rx="4" fill="${ink}"/>
+          <rect x="40" y="16" width="42" height="20" rx="4" fill="${accent}" stroke="${ink}" stroke-width="1.8"/>
+          <rect x="14" y="52" width="68" height="20" rx="4" fill="none" stroke="${ink}" stroke-width="2" stroke-dasharray="4 3"/>
+          <rect x="14" y="88" width="46" height="20" rx="4" fill="${ink}"/>
+          <circle cx="74" cy="98" r="8" fill="${bg}"/>
+        </g>
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
+    } else if (art === "hc-lanes") {
+      // Modernist editorial illustration for Hyper-Connections (HC / mHC / oHC / iHC / AttnRes):
+      // 4 parallel highway residual lanes braided through a Birkhoff polytope / SO(4) rotation medallion
+      artwork = `
+        <!-- 4 Parallel Residual Lanes entering left and exiting right -->
+        <g stroke="${ink}" stroke-width="2.6" stroke-linecap="round" fill="none">
+          <path d="M 64 90 L 176 90 C 218 90, 262 130, 304 130 L 416 130"/>
+          <path d="M 64 130 L 176 130 C 218 130, 262 90, 304 90 L 416 90" stroke="${cream}"/>
+          <path d="M 64 170 L 176 170 C 218 170, 262 210, 304 210 L 416 210"/>
+          <path d="M 64 210 L 176 210 C 218 210, 262 170, 304 170 L 416 170" stroke="${cream}"/>
+        </g>
+        <!-- Left Lane Entry Nodes -->
+        <circle cx="88" cy="90" r="7" fill="${cream}" stroke="${ink}" stroke-width="2.2"/>
+        <circle cx="88" cy="130" r="7" fill="${accent}" stroke="${ink}" stroke-width="2.2"/>
+        <circle cx="88" cy="170" r="7" fill="${ink}"/>
+        <circle cx="88" cy="210" r="7" fill="${cream}" stroke="${ink}" stroke-width="2.2"/>
+        <!-- Center Manifold Cage: Birkhoff Polytope Diamond + SO(4) Unit Circle -->
+        <g transform="translate(240, 150)">
+          <circle cx="0" cy="0" r="66" fill="none" stroke="${cream}" stroke-width="2.2" stroke-dasharray="6 5"/>
+          <polygon points="0,-54 54,0 0,54 -54,0" fill="${cream}" stroke="${ink}" stroke-width="2.8" stroke-linejoin="round"/>
+          <circle cx="0" cy="0" r="24" fill="${ink}"/>
+          <path d="M 0 -13 L 3 -3 L 13 0 L 3 3 L 0 13 L -3 3 L -13 0 L -3 -3 Z" fill="${accent}"/>
+        </g>
+        <!-- Right Output Sum Readout Pillar -->
+        <rect x="378" y="76" width="28" height="148" rx="8" fill="${ink}"/>
+        <circle cx="392" cy="110" r="5" fill="${cream}"/>
+        <circle cx="392" cy="150" r="6" fill="${accent}"/>
+        <circle cx="392" cy="190" r="5" fill="${cream}"/>
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
+    } else if (art === "muon-ortho") {
+      // Modernist editorial illustration for Muon Optimizer, Distributed Muon & Stiefel Manifold:
+      // Skewed long-tail singular-value bars on left -> Newton-Schulz orthogonal circle -> equalized unit spectral bars
+      artwork = `
+        <!-- Left: Skewed ill-conditioned gradient singular values -->
+        <g transform="translate(66, 76)">
+          <rect x="0" y="10" width="18" height="134" rx="4" fill="${ink}"/>
+          <rect x="26" y="72" width="18" height="72" rx="4" fill="${cream}" stroke="${ink}" stroke-width="2.2"/>
+          <rect x="52" y="108" width="18" height="36" rx="4" fill="${accent}" stroke="${ink}" stroke-width="2.2"/>
+          <rect x="78" y="128" width="18" height="16" rx="3" fill="${cream}" stroke="${ink}" stroke-width="2.2"/>
+          <line x1="-6" y1="146" x2="104" y2="146" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>
+        </g>
+        <!-- Center: Stiefel Manifold Unit Sphere + Orthogonal Tangent Arrow -->
+        <g transform="translate(242, 150)">
+          <circle cx="0" cy="0" r="54" fill="${cream}" stroke="${ink}" stroke-width="2.8"/>
+          <ellipse cx="0" cy="0" rx="54" ry="20" fill="none" stroke="${ink}" stroke-opacity="0.45" stroke-width="1.8" stroke-dasharray="4 4"/>
+          <!-- Orthogonal basis axes + tangent vector Phi = SW -->
+          <line x1="-34" y1="0" x2="34" y2="0" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="0" y1="34" x2="0" y2="-34" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="0" y1="-54" x2="46" y2="-54" stroke="${bg}" stroke-width="3.2" stroke-linecap="round"/>
+          <polygon points="40,-60 50,-54 40,-48" fill="${bg}"/>
+          <circle cx="0" cy="-54" r="6" fill="${ink}"/>
+          <circle cx="0" cy="0" r="6" fill="${accent}" stroke="${ink}" stroke-width="2"/>
+        </g>
+        <!-- Right: Equalized Unit Singular Values (UV^T = 1.0) -->
+        <g transform="translate(324, 76)">
+          <line x1="-6" y1="54" x2="102" y2="54" stroke="${cream}" stroke-width="2.2" stroke-dasharray="5 4"/>
+          <rect x="0" y="54" width="18" height="90" rx="4" fill="${accent}" stroke="${ink}" stroke-width="2.2"/>
+          <rect x="26" y="54" width="18" height="90" rx="4" fill="${ink}"/>
+          <rect x="52" y="54" width="18" height="90" rx="4" fill="${cream}" stroke="${ink}" stroke-width="2.2"/>
+          <rect x="78" y="54" width="18" height="90" rx="4" fill="${accent}" stroke="${ink}" stroke-width="2.2"/>
+          <line x1="-6" y1="146" x2="102" y2="146" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>
+        </g>
+        <g stroke="${ink}" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round">
+          <path d="M 30 34 L 30 26 L 38 26"/>
+          <path d="M 450 266 L 450 274 L 442 274"/>
+        </g>
+      `;
     } else if (art === "rsi-spiral") {
       // Modernist editorial illustration for Recursive Self-Improvement (RSI):
       // Frozen core medallion + concentric recursive self-improvement arcs + immutable verifier gate shield
