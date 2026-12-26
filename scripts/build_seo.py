@@ -208,7 +208,7 @@ def build_post_seo_block(pg: dict) -> str:
     ld_json = json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")
     lines.append(f'  <script type="application/ld+json">{ld_json}</script>')
     if pg["rel"].startswith("posts/"):
-        lines.append('  <script src="../annotator.js?v=1" defer></script>')
+        lines.append('  <script src="../annotator.js?v=3" defer></script>')
     lines.append("  <!-- seo:end -->")
     return "\n".join(lines)
 

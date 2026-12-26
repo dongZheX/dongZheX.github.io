@@ -1,13 +1,13 @@
 /**
- * Zhe Dong Blog Annotator (dongZheX.github.io)
- * Zero-dependency web highlighter & margin notes with Jianguoyun WebDAV sync
- * (via personal Cloudflare Worker CORS proxy) + Obsidian Markdown export.
+ * Zhe Dong Blog Unified Annotator, Global Cloud Sync & iPad QR Pairing (annotator.js)
+ * Companion to board.js (powered by open-source MIT `js-draw@1.33.0`).
  *
- * Storage:
- *   - Local: localStorage["dz_ann_v1:<slug>"] + localStorage["dz_ann_cfg_v1"]
- *   - Remote (WebDAV):
- *       <syncDir>/json/<slug>.json  (source of truth, LWW + tombstone merged)
- *       <syncDir>/md/<slug>.md      (optional Obsidian-ready Markdown export)
+ * Architecture:
+ *   - Strict Single-Active-Panel Manager (`notes` | `board` | `sync` | null): ZERO overlapping popups.
+ *   - Per-Post Text Highlights & Margin Notes (`✎ 批注`): W3C TextQuote + offset anchoring, Obsidian Markdown export.
+ *   - Open-Source `js-draw` Handwriting Board (`✏️ 手写`): lazy-loaded via board.js, vector SVG synced across devices.
+ *   - Global Site-Wide Cloud Sync (`☁️ 同步`): decoupled from per-post notes, works on homepage & every post,
+ *     with Jianguoyun Zero-Password Vault + Directory Sandbox + Offline QR Code pairing for iPad 1-scan setup!
  */
 (function () {
   "use strict";
@@ -22,17 +22,25 @@
   const SCRIPT_BASE =
     document.currentScript && document.currentScript.src
       ? new URL(".", document.currentScript.src).href
-      : "../";
+      : "./";
 
   const COLORS = [
-    { id: "gold", label: "暖金", bg: "rgba(214,140,46,0.28)", darkBg: "rgba(232,168,72,0.30)", border: "#c88224" },
-    { id: "sage", label: "鼠尾草", bg: "rgba(63,106,78,0.24)", darkBg: "rgba(104,173,128,0.28)", border: "#3f6a4e" },
-    { id: "blue", label: "靛蓝", bg: "rgba(46,93,148,0.22)", darkBg: "rgba(108,166,226,0.28)", border: "#2e5d94" },
-    { id: "accent", label: "陶红", bg: "rgba(196,93,62,0.24)", darkBg: "rgba(224,118,86,0.30)", border: "#c45d3e" },
+    { id: "gold", label: "暖金" },
+    { id: "sage", label: "鼠尾草" },
+    { id: "blue", label: "靛蓝" },
+    { id: "accent", label: "陶红" },
   ];
 
   // ---------- Helpers ----------
+  function isHomePage() {
+    const p = location.pathname.replace(/\/+$/, "");
+    return p === "" || p === "/index.html" || !p.includes("/posts/");
+  }
+
+  const IS_HOME = isHomePage();
+
   function getSlug() {
+    if (IS_HOME) return "__home__";
     const p = location.pathname.replace(/\/+$/, "");
     const base = p.split("/").pop() || "index";
     return base.replace(/\.html?$/i, "").replace(/[^a-zA-Z0-9._\-\u4e00-\u9fa5]/g, "_") || "page";
@@ -81,24 +89,41 @@
     return new TextDecoder().decode(bytes);
   }
 
-  // ---------- Storage & Config ----------
+  function utf8ToBase64Url(str) {
+    return utf8ToBase64(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function base64UrlToUtf8(b64u) {
+    let s = b64u.trim().replace(/-/g, "+").replace(/_/g, "/");
+    while (s.length % 4) s += "=";
+    return base64ToUtf8(s);
+  }
+
+  function loadScriptOnce(id, src) {
+    return new Promise((resolve, reject) => {
+      const existing = document.getElementById(id);
+      if (existing) {
+        if (existing.dataset.loaded === "1") return resolve();
+        existing.addEventListener("load", () => resolve(), { once: true });
+        existing.addEventListener("error", () => reject(new Error(`加载失败: ${src}`)), { once: true });
+        return;
+      }
+      const s = document.createElement("script");
+      s.id = id;
+      s.src = src;
+      s.async = true;
+      s.addEventListener("load", () => {
+        s.dataset.loaded = "1";
+        resolve();
+      }, { once: true });
+      s.addEventListener("error", () => reject(new Error(`加载失败: ${src}`)), { once: true });
+      document.head.appendChild(s);
+    });
+  }
+
+  // ---------- Global Config & Per-Post Store ----------
   const SLUG = getSlug();
   const DATA_KEY = DATA_PREFIX + SLUG;
-
-  function loadCfg() {
-    try {
-      const raw = localStorage.getItem(CFG_KEY);
-      if (!raw) return defaultCfg();
-      const parsed = JSON.parse(raw);
-      // Preserve direct mode for older saved configs that already had username+password
-      if (!parsed.authMode && parsed.username && parsed.password) {
-        parsed.authMode = "direct";
-      }
-      return Object.assign(defaultCfg(), parsed);
-    } catch (_) {
-      return defaultCfg();
-    }
-  }
 
   function defaultCfg() {
     return {
@@ -113,70 +138,119 @@
     };
   }
 
-  function saveCfg(cfg) {
+  function loadCfg() {
+    try {
+      const raw = localStorage.getItem(CFG_KEY);
+      if (!raw) return defaultCfg();
+      const parsed = JSON.parse(raw);
+      if (!parsed.authMode && parsed.username && parsed.password) parsed.authMode = "direct";
+      return Object.assign(defaultCfg(), parsed);
+    } catch (_) {
+      return defaultCfg();
+    }
+  }
+
+  let ensuredDirs = new Set();
+
+  function saveCfg(next) {
     ensuredDirs.clear();
-    // Actively scrub Jianguoyun credentials when using Zero-Password Vault mode
-    if (cfg.authMode !== "direct") {
-      cfg.username = "";
-      cfg.password = "";
+    if (next.authMode !== "direct") {
+      next.username = "";
+      next.password = "";
     }
     try {
-      localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+      localStorage.setItem(CFG_KEY, JSON.stringify(next));
     } catch (_) {}
   }
 
-  function isSyncConfigured(cfg) {
-    if (!cfg.proxyUrl) return false;
-    if (cfg.authMode === "direct") return Boolean(cfg.username && cfg.password);
-    return Boolean(cfg.proxyToken);
+  function isSyncConfigured(c) {
+    if (!c.proxyUrl) return false;
+    if (c.authMode === "direct") return Boolean(c.username && c.password);
+    return Boolean(c.proxyToken);
   }
 
   function loadStore() {
+    if (IS_HOME) return { version: 3, slug: SLUG, title: "Home", items: [], drawingSvg: "", drawingUpdatedAt: 0 };
     try {
       const raw = localStorage.getItem(DATA_KEY);
-      if (!raw) return { version: 2, slug: SLUG, title: getPageTitle(), items: [], strokes: [], scratchStrokes: [] };
+      if (!raw) return { version: 3, slug: SLUG, title: getPageTitle(), items: [], drawingSvg: "", drawingUpdatedAt: 0 };
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed.items)) parsed.items = [];
-      if (!Array.isArray(parsed.strokes)) parsed.strokes = [];
-      if (!Array.isArray(parsed.scratchStrokes)) parsed.scratchStrokes = [];
-      parsed.version = 2;
+      if (typeof parsed.drawingSvg !== "string") parsed.drawingSvg = "";
+      if (typeof parsed.drawingUpdatedAt !== "number") parsed.drawingUpdatedAt = 0;
+      parsed.version = 3;
       return parsed;
     } catch (_) {
-      return { version: 2, slug: SLUG, title: getPageTitle(), items: [], strokes: [], scratchStrokes: [] };
+      return { version: 3, slug: SLUG, title: getPageTitle(), items: [], drawingSvg: "", drawingUpdatedAt: 0 };
     }
   }
 
-  function saveStore(store) {
-    store.version = 2;
-    store.title = getPageTitle();
-    store.slug = SLUG;
-    store.updatedAt = Date.now();
+  function saveStore(st) {
+    if (IS_HOME) return;
+    st.version = 3;
+    st.title = getPageTitle();
+    st.slug = SLUG;
+    st.updatedAt = Date.now();
     try {
-      localStorage.setItem(DATA_KEY, JSON.stringify(store));
+      localStorage.setItem(DATA_KEY, JSON.stringify(st));
     } catch (_) {}
   }
 
-  let inkModeActive = false;
-  const remoteSyncListeners = [];
-  const themeListeners = [];
-  let toggleInkCallback = null;
+  function getGlobalStats() {
+    let posts = 0;
+    let totalNotes = 0;
+    let totalBoards = 0;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith(DATA_PREFIX)) continue;
+        const parsed = JSON.parse(localStorage.getItem(k) || "{}");
+        const n = Array.isArray(parsed.items) ? parsed.items.filter((x) => !x.deleted).length : 0;
+        const hasBoard = Boolean(parsed.drawingSvg && parsed.drawingSvg.includes("<path"));
+        if (n > 0 || hasBoard) {
+          posts++;
+          totalNotes += n;
+          if (hasBoard) totalBoards++;
+        }
+      }
+    } catch (_) {}
+    return { posts, totalNotes, totalBoards };
+  }
+
+  function exportAllLocalData() {
+    const out = { exportedAt: new Date().toISOString(), origin: location.origin, posts: {} };
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith(DATA_PREFIX)) continue;
+        out.posts[k.slice(DATA_PREFIX.length)] = JSON.parse(localStorage.getItem(k) || "{}");
+      }
+    } catch (_) {}
+    return out;
+  }
 
   let cfg = loadCfg();
   let store = loadStore();
-  let syncStatus = isSyncConfigured(cfg) ? "idle" : "local"; // local | idle | dirty | syncing | ok | error
-  let syncMessage = isSyncConfigured(cfg) ? "等待同步" : "仅本地保存";
+  let syncStatus = isSyncConfigured(cfg) ? "idle" : "local";
+  let syncMessage = isSyncConfigured(cfg) ? "已配置坚果云" : "仅本地保存";
   let syncTimer = null;
   let syncInFlight = false;
   let pendingSync = false;
+
+  // Strict Single-Active-Panel State ("notes" | "board" | "sync" | null)
+  let activePanel = null;
   let activeColor = "gold";
-  let drawerOpen = false;
-  let drawerTab = "notes"; // notes | sync
   let filterColor = "all";
   let searchQuery = "";
+  let qrVisible = false;
 
-  // ---------- Inject Minimal Highlight Styles Into Document ----------
+  const remoteSyncListeners = [];
+  const themeListeners = [];
+  let boardHandler = null;
+
+  // ---------- Document Highlight CSS ----------
   function injectDocHighlightCSS() {
-    if (document.getElementById("dz-hl-style")) return;
+    if (IS_HOME || document.getElementById("dz-hl-style")) return;
     const style = document.createElement("style");
     style.id = "dz-hl-style";
     style.textContent = `
@@ -199,28 +273,24 @@
       [data-theme="dark"] mark.dz-hl[data-hl-color="blue"],   [data-light="night"] mark.dz-hl[data-hl-color="blue"]   { background: rgba(108,166,226,0.28); }
       [data-theme="dark"] mark.dz-hl[data-hl-color="accent"], [data-light="night"] mark.dz-hl[data-hl-color="accent"] { background: rgba(224,118,86,0.30); }
       mark.dz-hl.dz-has-note { border-bottom-style: solid; border-bottom-width: 2px; }
-      mark.dz-hl.dz-flash {
-        box-shadow: 0 0 0 3px rgba(196,93,62,0.45);
-      }
-      @media print {
-        #dz-annotator-root { display: none !important; }
-      }
+      mark.dz-hl.dz-flash { box-shadow: 0 0 0 3px rgba(196,93,62,0.45); }
+      @media print { #dz-annotator-root, #dz-board-root { display: none !important; } }
     `;
     document.head.appendChild(style);
   }
 
-  // ---------- Content Root & Text Indexer ----------
+  // ---------- Text Anchoring (W3C TextQuote + Offset) ----------
   function getContentRoot() {
     return document.querySelector("article") || document.querySelector("main") || document.body;
   }
 
-  const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "SVG", "TEXTAREA", "INPUT", "BUTTON", "SELECT", "OPTION"]);
+  const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "SVG", "TEXTAREA", "INPUT", "BUTTON", "SELECT", "OPTION", "CANVAS"]);
 
   function isSkippedNode(node) {
     let cur = node.nodeType === 3 ? node.parentElement : node;
     while (cur && cur !== document.body) {
       if (SKIP_TAGS.has(cur.tagName)) return true;
-      if (cur.id === "dz-annotator-root") return true;
+      if (cur.id === "dz-annotator-root" || cur.id === "dz-board-root") return true;
       if (cur.classList && (cur.classList.contains("katex-mathml") || cur.classList.contains("dz-annotator-ignore"))) {
         return true;
       }
@@ -271,13 +341,10 @@
     const { nodes, fullText } = collectTextNodes(root);
     let startOffset = -1;
     let endOffset = -1;
-
     for (const item of nodes) {
       if (item.node === range.startContainer) startOffset = item.start + range.startOffset;
       if (item.node === range.endContainer) endOffset = item.start + range.endOffset;
     }
-
-    // Fallback when range boundary lands on an Element node instead of Text node
     if (startOffset === -1 || endOffset === -1) {
       const text = range.toString();
       if (!text || !text.trim()) return null;
@@ -286,7 +353,6 @@
       startOffset = idx;
       endOffset = idx + text.length;
     }
-
     if (endOffset <= startOffset) return null;
     const rawQuote = fullText.slice(startOffset, endOffset);
     if (!rawQuote.trim() || rawQuote.length > MAX_QUOTE_LEN) return null;
@@ -314,7 +380,6 @@
     if (matches.length === 0) return null;
     if (matches.length === 1) return { start: matches[0], end: matches[0] + q.length };
 
-    // Disambiguate using prefix + suffix similarity + offset proximity
     let best = matches[0];
     let bestScore = -1e9;
     for (const idx of matches) {
@@ -329,9 +394,7 @@
         if (suf === ann.suffix) score += 100;
         else if (suf.slice(0, 10) === ann.suffix.slice(0, 10)) score += 45;
       }
-      if (typeof ann.startOffset === "number") {
-        score -= Math.min(40, Math.abs(idx - ann.startOffset) / 50);
-      }
+      if (typeof ann.startOffset === "number") score -= Math.min(40, Math.abs(idx - ann.startOffset) / 50);
       if (score > bestScore) {
         bestScore = score;
         best = idx;
@@ -340,7 +403,6 @@
     return { start: best, end: best + q.length };
   }
 
-  // ---------- DOM Highlight Rendering ----------
   function clearDomHighlights() {
     const marks = document.querySelectorAll("mark.dz-hl");
     const parents = new Set();
@@ -355,20 +417,16 @@
   }
 
   function applyHighlightSpan(ann, nodes, start, end) {
-    // Wrap intersecting text nodes from back to front so offsets stay valid
     const targets = [];
     for (const item of nodes) {
       if (item.end <= start || item.start >= end) continue;
       const localStart = Math.max(0, start - item.start);
       const localEnd = Math.min(item.node.nodeValue.length, end - item.start);
-      if (localEnd > localStart) {
-        targets.push({ node: item.node, localStart, localEnd });
-      }
+      if (localEnd > localStart) targets.push({ node: item.node, localStart, localEnd });
     }
     for (let i = targets.length - 1; i >= 0; i--) {
       const { node, localStart, localEnd } = targets[i];
       if (!node.parentNode) continue;
-      // Avoid double-wrapping inside an existing mark with the same id
       if (node.parentElement && node.parentElement.matches && node.parentElement.matches(`mark.dz-hl[data-hl-id="${ann.id}"]`)) {
         continue;
       }
@@ -387,13 +445,13 @@
   }
 
   function renderAllHighlights() {
+    if (IS_HOME) return;
     clearDomHighlights();
     const root = getContentRoot();
     const active = store.items
       .filter((x) => !x.deleted)
       .slice()
       .sort((a, b) => (a.startOffset || 0) - (b.startOffset || 0));
-
     for (const ann of active) {
       const { nodes, fullText } = collectTextNodes(root);
       const loc = locateAnchor(ann, fullText);
@@ -401,13 +459,12 @@
     }
   }
 
-  // ---------- Markdown Generator (Obsidian-Ready) ----------
+  // ---------- Markdown Export (Obsidian-Ready) ----------
   function buildMarkdown(currentStore) {
-    const active = currentStore.items
+    const active = (currentStore.items || [])
       .filter((x) => !x.deleted)
       .sort((a, b) => (a.startOffset || 0) - (b.startOffset || 0));
-    const activeStrokes = (currentStore.strokes || []).filter((x) => !x.deleted).length;
-    const activeScratch = (currentStore.scratchStrokes || []).filter((x) => !x.deleted).length;
+    const hasBoard = Boolean(currentStore.drawingSvg && currentStore.drawingSvg.includes("<path"));
     const pageUrl = location.href.split("#")[0];
     const lines = [
       "---",
@@ -416,22 +473,24 @@
       `source: "${pageUrl}"`,
       `updated: ${fmtTime(Date.now())}`,
       `annotations: ${active.length}`,
-      `handwriting_strokes: ${activeStrokes + activeScratch}`,
+      `has_handwriting_board: ${hasBoard}`,
       "tags: [web-annotation, dongzhex-blog]",
       "---",
       "",
       `# ${currentStore.title || SLUG}`,
       "",
-      `> 原文链接：[${SLUG}](${pageUrl}) · 共 ${active.length} 条文本批注${activeStrokes + activeScratch > 0 ? ` · ${activeStrokes} 条页内手写笔迹 / ${activeScratch} 条草稿笔迹` : ""}`,
+      `> 原文链接：[${SLUG}](${pageUrl}) · 共 ${active.length} 条批注${hasBoard ? ` · 含 js-draw 矢量手写白板（\`svg/${SLUG}.svg\`）` : ""}`,
       "",
     ];
+    if (hasBoard) {
+      lines.push(`![手写白板笔记](../svg/${SLUG}.svg)`);
+      lines.push("");
+    }
     for (const item of active) {
       const colorObj = COLORS.find((c) => c.id === item.color) || COLORS[0];
       if (item.sectionTitle) lines.push(`### ${item.sectionTitle}`);
       lines.push(`> [!quote] ${colorObj.label} · ${fmtTime(item.updatedAt || item.createdAt)}`);
-      for (const qLine of item.quote.trim().split(/\r?\n/)) {
-        lines.push(`> ${qLine}`);
-      }
+      for (const qLine of item.quote.trim().split(/\r?\n/)) lines.push(`> ${qLine}`);
       lines.push("");
       if (item.note && item.note.trim()) {
         lines.push(`**批注**：${item.note.trim()}`);
@@ -446,20 +505,16 @@
   // ---------- Merge (LWW + Tombstone) ----------
   function mergeItems(localItems, remoteItems) {
     const map = new Map();
-    for (const it of remoteItems || []) {
-      if (it && it.id) map.set(it.id, it);
-    }
+    for (const it of remoteItems || []) if (it && it.id) map.set(it.id, it);
     for (const it of localItems || []) {
       if (!it || !it.id) continue;
       const prev = map.get(it.id);
-      if (!prev || (it.updatedAt || 0) >= (prev.updatedAt || 0)) {
-        map.set(it.id, it);
-      }
+      if (!prev || (it.updatedAt || 0) >= (prev.updatedAt || 0)) map.set(it.id, it);
     }
     return Array.from(map.values());
   }
 
-  // ---------- WebDAV Client (via Cloudflare Worker CORS Proxy) ----------
+  // ---------- Jianguoyun WebDAV Client ----------
   function normDir(dir) {
     let d = (dir || "/blog-annotations").trim();
     if (!d.startsWith("/")) d = "/" + d;
@@ -483,8 +538,6 @@
     return h;
   }
 
-  let ensuredDirs = new Set();
-
   async function ensureDir(dirPath, force) {
     const clean = normDir(dirPath);
     if (!force && ensuredDirs.has(clean)) return;
@@ -495,7 +548,6 @@
       cur += "/" + encodeURIComponent(part);
       const curDecoded = decodeURIComponent(cur);
       if (!force && ensuredDirs.has(cur)) continue;
-      // Do not attempt MKCOL on ancestor folders outside syncDir sandbox (Worker blocks outside ALLOWED_PREFIX)
       if (baseSyncDir.startsWith(curDecoded + "/")) {
         ensuredDirs.add(cur);
         continue;
@@ -504,7 +556,6 @@
         method: "MKCOL",
         headers: davHeaders(),
       });
-      // 201 Created, 204 No Content (Jianguoyun created), 405 Method Not Allowed (already exists), 301/200 ok
       if (![200, 201, 204, 301, 405].includes(res.status)) {
         throw new Error(`MKCOL ${cur} 失败 (HTTP ${res.status})`);
       }
@@ -544,8 +595,14 @@
   async function syncWithWebDAV(options) {
     const opts = options || {};
     if (!isSyncConfigured(cfg)) {
-      setSyncState("local", "仅本地保存（未配置坚果云）");
+      setSyncState("local", "仅本地保存");
       return { ok: false, reason: "unconfigured" };
+    }
+    if (IS_HOME) {
+      // On homepage, verify connection cleanly
+      const t = await testWebDAVConnection();
+      setSyncState(t.ok ? "ok" : "error", t.ok ? "坚果云就绪 ✓" : t.msg);
+      return t;
     }
     if (syncInFlight) {
       pendingSync = true;
@@ -557,49 +614,60 @@
       const rootDir = normDir(cfg.syncDir);
       const jsonDir = rootDir + "/json";
       const mdDir = rootDir + "/md";
+      const svgDir = rootDir + "/svg";
       const jsonPath = `${jsonDir}/${encodeURIComponent(SLUG)}.json`;
       const mdPath = `${mdDir}/${encodeURIComponent(SLUG)}.md`;
+      const svgPath = `${svgDir}/${encodeURIComponent(SLUG)}.svg`;
 
-      // 1. Pull remote JSON first
       let remote = null;
       try {
         remote = await davGetJson(jsonPath);
       } catch (err) {
-        // Directory might not exist yet on first run
-        if (!String(err.message).includes("404")) {
-          // Still try MKCOL if 409/404; rethrow auth errors (401/403)
-          if (String(err.message).includes("401") || String(err.message).includes("403")) throw err;
-        }
+        if (String(err.message).includes("401") || String(err.message).includes("403")) throw err;
       }
 
-      const beforeSig = JSON.stringify([store.items, store.strokes || [], store.scratchStrokes || []]);
+      const beforeSig = JSON.stringify([store.items, store.drawingUpdatedAt || 0, (store.drawingSvg || "").length]);
       const mergedItems = mergeItems(store.items, remote ? remote.items : []);
-      const mergedStrokes = mergeItems(store.strokes || [], remote ? remote.strokes : []);
-      const mergedScratch = mergeItems(store.scratchStrokes || [], remote ? remote.scratchStrokes : []);
+
+      // LWW merge for js-draw vector SVG board
+      const localSvgTs = store.drawingUpdatedAt || 0;
+      const remoteSvgTs = remote && typeof remote.drawingUpdatedAt === "number" ? remote.drawingUpdatedAt : 0;
+      let mergedSvg = store.drawingSvg || "";
+      let mergedSvgTs = localSvgTs;
+      if (remote && remoteSvgTs > localSvgTs && typeof remote.drawingSvg === "string") {
+        mergedSvg = remote.drawingSvg;
+        mergedSvgTs = remoteSvgTs;
+      }
+
       const remoteSig = JSON.stringify([
         remote && Array.isArray(remote.items) ? remote.items : [],
-        remote && Array.isArray(remote.strokes) ? remote.strokes : [],
-        remote && Array.isArray(remote.scratchStrokes) ? remote.scratchStrokes : [],
+        remoteSvgTs,
+        remote && typeof remote.drawingSvg === "string" ? remote.drawingSvg.length : 0,
       ]);
-      const mergedSig = JSON.stringify([mergedItems, mergedStrokes, mergedScratch]);
+      const mergedSig = JSON.stringify([mergedItems, mergedSvgTs, mergedSvg.length]);
 
       store.items = mergedItems;
-      store.strokes = mergedStrokes;
-      store.scratchStrokes = mergedScratch;
+      store.drawingSvg = mergedSvg;
+      store.drawingUpdatedAt = mergedSvgTs;
       saveStore(store);
+
       if (mergedSig !== beforeSig) {
         renderAllHighlights();
-        renderDrawer();
+        updateCounts();
+        if (activePanel === "notes") renderNotesDrawer();
         remoteSyncListeners.forEach((fn) => {
           try { fn(store); } catch (_) {}
         });
       }
 
-      // 2. Push only if local/merged differs from remote (or forced / no remote yet)
-      const hasAnyData = mergedItems.length > 0 || mergedStrokes.length > 0 || mergedScratch.length > 0;
+      const hasAnyData = mergedItems.length > 0 || Boolean(mergedSvg);
       if ((hasAnyData && mergedSig !== remoteSig) || opts.forcePush) {
         await ensureDir(jsonDir);
         await davPutText(jsonPath, JSON.stringify(store, null, 2), "application/json; charset=utf-8", jsonDir);
+        if (mergedSvg) {
+          await ensureDir(svgDir);
+          await davPutText(svgPath, mergedSvg, "image/svg+xml; charset=utf-8", svgDir);
+        }
         if (cfg.exportMd) {
           await ensureDir(mdDir);
           await davPutText(mdPath, buildMarkdown(store), "text/markdown; charset=utf-8", mdDir);
@@ -610,7 +678,7 @@
       return {
         ok: true,
         count: store.items.filter((x) => !x.deleted).length,
-        strokeCount: store.strokes.filter((x) => !x.deleted).length + store.scratchStrokes.filter((x) => !x.deleted).length,
+        hasBoard: Boolean(mergedSvg),
       };
     } catch (err) {
       setSyncState("error", `同步失败: ${err.message || err}`);
@@ -653,14 +721,38 @@
       await ensureDir(rootDir, true);
       return {
         ok: true,
-        msg: `连接成功！已验证目录沙箱 ${rootDir} 可写（${cfg.authMode === "vault" ? "零密码托管模式 ✓" : "直传模式"}）。`,
+        msg: `连接成功！目录沙箱 ${rootDir} 可写（${cfg.authMode === "vault" ? "零密码托管 ✓" : "直传模式"}）。`,
       };
     } catch (err) {
       return { ok: false, msg: `连接失败：${err.message || err}` };
     }
   }
 
-  // ---------- Shadow DOM UI ----------
+  // ---------- QR Pairing Payload Encode / Decode ----------
+  function buildPairingUrl(c) {
+    const clean = Object.assign(defaultCfg(), c);
+    if (clean.authMode !== "direct") {
+      clean.username = "";
+      clean.password = "";
+    }
+    const payload = "DZSYNC1:" + utf8ToBase64Url(JSON.stringify(clean));
+    // Prefer canonical site URL when online; keep current origin on local LAN preview
+    const base = location.origin + location.pathname;
+    return `${base}#dz_sync=${payload}`;
+  }
+
+  function parsePairingToken(raw) {
+    const clean = String(raw || "").trim();
+    const m = clean.match(/(?:DZSYNC1:|DZANN1:)([A-Za-z0-9\-_+/=]+)/);
+    if (!m) throw new Error("无效的配置口令");
+    const isUrlSafe = clean.includes("DZSYNC1:");
+    const jsonStr = isUrlSafe ? base64UrlToUtf8(m[1]) : base64ToUtf8(m[1]);
+    const obj = JSON.parse(jsonStr);
+    if (!obj.authMode && obj.username && obj.password) obj.authMode = "direct";
+    return Object.assign(defaultCfg(), obj);
+  }
+
+  // ---------- Shadow DOM UI (Unified Non-Overlapping Control Center) ----------
   const host = document.createElement("div");
   host.id = "dz-annotator-root";
   const shadow = host.attachShadow({ mode: "open" });
@@ -680,9 +772,8 @@
         --sage: #3f6a4e;
         --sage-soft: rgba(63,106,78,0.14);
         --gold: #c88224;
-        --gold-soft: rgba(214,140,46,0.16);
         --blue: #2e5d94;
-        --blue-soft: rgba(46,93,148,0.14);
+        --blue-soft: rgba(46,93,148,0.13);
         --bad: #b83b3b;
         --shadow: 0 12px 34px rgba(24,20,16,0.16), 0 2px 8px rgba(24,20,16,0.08);
         --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -704,7 +795,6 @@
         --sage: #68ad80;
         --sage-soft: rgba(104,173,128,0.18);
         --gold: #e8a848;
-        --gold-soft: rgba(232,168,72,0.18);
         --blue: #6ca6e2;
         --blue-soft: rgba(108,166,226,0.18);
         --bad: #e36a6a;
@@ -712,38 +802,42 @@
       }
       * { box-sizing: border-box; }
 
-      /* Floating Launcher Dock */
+      /* Single Unified Floating Dock (Bottom-Right, Safe-Area Aware) */
       .fab-dock {
         position: fixed;
-        right: calc(18px + env(safe-area-inset-right, 0px));
-        bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+        right: calc(16px + env(safe-area-inset-right, 0px));
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
         z-index: 2147483000;
         display: inline-flex;
         align-items: center;
-        gap: 8px;
-      }
-      .fab {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        padding: 8px 13px;
+        gap: 6px;
+        padding: 4px;
         border-radius: 999px;
         border: 1px solid var(--ln);
         background: var(--card);
-        color: var(--ink);
         box-shadow: var(--shadow);
+      }
+      .fab-dock.is-hidden { display: none; }
+      .fab {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 11px;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--ink);
         font: 600 12.5px/1 var(--sans);
         cursor: pointer;
         user-select: none;
-        transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+        transition: background 0.14s ease, color 0.14s ease;
       }
-      .fab:hover { transform: translateY(-1px); border-color: var(--accent); }
-      .fab.is-ink-on {
+      .fab:hover { background: var(--pn); color: var(--accent); }
+      .fab.is-active {
         background: var(--accent);
-        border-color: var(--accent);
         color: #fff;
       }
-      .fab.is-ink-on .fab-count {
+      .fab.is-active .fab-count {
         background: rgba(255,255,255,0.22);
         color: #fff;
       }
@@ -758,10 +852,11 @@
       .fab-count {
         background: var(--accent-soft);
         color: var(--accent);
-        padding: 2px 7px;
+        padding: 2px 6px;
         border-radius: 999px;
-        font: 700 11px/1.2 var(--mono);
+        font: 700 11px/1.15 var(--mono);
       }
+      .fab-sep { width: 1px; height: 18px; background: var(--ln); }
 
       /* Selection Floating Toolbar */
       .sel-bar {
@@ -782,27 +877,19 @@
         width: 22px; height: 22px; border-radius: 50%;
         border: 2px solid transparent;
         cursor: pointer;
-        transition: transform 0.12s ease;
       }
-      .swatch:hover { transform: scale(1.12); }
       .swatch.is-gold   { background: #e8b058; }
       .swatch.is-sage   { background: #6aa67d; }
       .swatch.is-blue   { background: #649ad4; }
       .swatch.is-accent { background: #de7554; }
       .bar-sep { width: 1px; height: 18px; background: var(--ln); margin: 0 2px; }
       .bar-btn {
-        border: none;
-        background: transparent;
-        color: var(--ink);
-        padding: 4px 8px;
-        border-radius: 7px;
-        font: 600 12px/1.2 var(--sans);
-        cursor: pointer;
-        white-space: nowrap;
+        border: none; background: transparent; color: var(--ink);
+        padding: 4px 8px; border-radius: 7px; font: 600 12px/1.2 var(--sans); cursor: pointer;
       }
       .bar-btn:hover { background: var(--pn); color: var(--accent); }
 
-      /* Highlight Click Popover */
+      /* Highlight Inline Note Popover */
       .pop {
         position: fixed;
         z-index: 2147483003;
@@ -816,46 +903,27 @@
       }
       .pop.is-open { display: block; }
       .pop-quote {
-        font-size: 12px;
-        line-height: 1.5;
-        color: var(--ink-soft);
-        border-left: 3px solid var(--accent);
-        padding-left: 8px;
-        margin-bottom: 8px;
-        max-height: 56px;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        font-size: 12px; line-height: 1.5; color: var(--ink-soft);
+        border-left: 3px solid var(--accent); padding-left: 8px; margin-bottom: 8px;
+        max-height: 56px; overflow: hidden;
       }
-      .pop textarea, .drawer textarea {
-        width: 100%;
-        min-height: 70px;
-        resize: vertical;
-        padding: 8px 9px;
-        border-radius: 8px;
-        border: 1px solid var(--ln);
-        background: var(--bg);
-        color: var(--ink);
-        font: 400 12.8px/1.5 var(--sans);
-        outline: none;
+      .pop textarea {
+        width: 100%; min-height: 70px; resize: vertical; padding: 8px 9px;
+        border-radius: 8px; border: 1px solid var(--ln); background: var(--bg);
+        color: var(--ink); font: 400 12.8px/1.5 var(--sans); outline: none;
       }
-      .pop textarea:focus, .drawer textarea:focus, .field input:focus { border-color: var(--accent); }
-      .pop-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px;
-        margin-top: 8px;
-      }
+      .pop textarea:focus, .field input:focus { border-color: var(--accent); }
+      .pop-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 8px; }
       .pop-colors { display: inline-flex; gap: 5px; }
       .pop-colors .swatch { width: 18px; height: 18px; }
       .pop-colors .swatch.is-active { border-color: var(--ink); }
 
-      /* Right Slide-Over Drawer */
+      /* Right Slide-Over Drawer (Per-Post Notes ONLY) */
       .drawer {
         position: fixed;
         top: 0; right: 0; bottom: 0;
         width: min(400px, 94vw);
-        z-index: 2147483001;
+        z-index: 2147483004;
         background: var(--bg);
         border-left: 1px solid var(--ln);
         box-shadow: var(--shadow);
@@ -865,85 +933,75 @@
         transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
       }
       .drawer.is-open { transform: translateX(0); }
-      .dr-head {
-        padding: 14px 16px 10px;
-        background: var(--card);
-        border-bottom: 1px solid var(--ln);
-      }
-      .dr-top {
-        display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      }
-      .dr-title {
-        font: 700 15px/1.2 var(--serif);
-        display: flex; align-items: center; gap: 8px;
-      }
-      .dr-status {
-        margin-top: 6px;
-        font: 500 11.5px/1.3 var(--mono);
-        color: var(--sl);
-        display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      }
-      .dr-tabs {
-        display: flex; gap: 6px; margin-top: 10px;
-      }
-      .tab-btn {
-        flex: 1;
-        padding: 6px 10px;
-        border-radius: 8px;
-        border: 1px solid var(--ln);
-        background: var(--bg);
-        color: var(--ink-soft);
-        font: 600 12px/1.2 var(--sans);
-        cursor: pointer;
-      }
-      .tab-btn.is-active {
-        background: var(--accent-soft);
-        border-color: var(--accent);
-        color: var(--accent);
-      }
-      .dr-body {
-        flex: 1;
-        overflow-y: auto;
-        padding: 12px 14px 20px;
-      }
+      .dr-head { padding: 14px 16px 12px; background: var(--card); border-bottom: 1px solid var(--ln); }
+      .dr-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .dr-title { font: 700 15px/1.2 var(--serif); display: flex; align-items: center; gap: 8px; }
+      .dr-body { flex: 1; overflow-y: auto; padding: 12px 14px 20px; }
       .dr-foot {
-        padding: 10px 14px;
-        background: var(--card);
-        border-top: 1px solid var(--ln);
+        padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+        background: var(--card); border-top: 1px solid var(--ln);
         display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between;
       }
 
-      /* Buttons & Inputs */
+      /* Global Cloud Sync Modal (Site-Wide, Separate From Notes!) */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483010;
+        background: rgba(18,16,14,0.45);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .modal-backdrop.is-open { display: flex; }
+      .modal {
+        width: min(500px, 100%);
+        max-height: min(86vh, 760px);
+        background: var(--bg);
+        border: 1px solid var(--ln);
+        border-radius: 16px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .modal-head {
+        padding: 14px 18px;
+        background: var(--card);
+        border-bottom: 1px solid var(--ln);
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      }
+      .modal-body {
+        padding: 16px 18px 20px;
+        overflow-y: auto;
+        flex: 1;
+      }
+
+      /* Shared Controls */
       .btn {
         display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-        padding: 6px 10px;
-        border-radius: 8px;
-        border: 1px solid var(--ln);
-        background: var(--card);
-        color: var(--ink);
-        font: 600 12px/1.2 var(--sans);
-        cursor: pointer;
+        padding: 7px 11px; border-radius: 8px; border: 1px solid var(--ln);
+        background: var(--card); color: var(--ink); font: 600 12px/1.2 var(--sans); cursor: pointer;
       }
       .btn:hover { border-color: var(--accent); color: var(--accent); }
       .btn.is-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
       .btn.is-primary:hover { filter: brightness(1.06); color: #fff; }
+      .btn.is-blue { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); }
       .btn.is-sage { background: var(--sage-soft); border-color: var(--sage); color: var(--sage); }
       .btn.is-danger { color: var(--bad); }
       .btn.is-danger:hover { border-color: var(--bad); background: rgba(184,59,59,0.08); }
-      .btn.is-sm { padding: 4px 8px; font-size: 11.5px; }
-
-      .filter-bar {
-        display: flex; gap: 6px; align-items: center; margin-bottom: 10px;
+      .btn.is-sm { padding: 5px 8px; font-size: 11.5px; }
+      .tab-btn {
+        flex: 1; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--ln);
+        background: var(--card); color: var(--ink-soft); font: 600 12px/1.2 var(--sans); cursor: pointer;
       }
+      .tab-btn.is-active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+      .filter-bar { display: flex; gap: 6px; margin-bottom: 10px; }
       .filter-bar input {
-        flex: 1;
-        padding: 6px 9px;
-        border-radius: 8px;
-        border: 1px solid var(--ln);
-        background: var(--card);
-        color: var(--ink);
-        font-size: 12px;
-        outline: none;
+        flex: 1; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--ln);
+        background: var(--card); color: var(--ink); font-size: 12px; outline: none;
       }
       .filter-pills { display: flex; gap: 4px; margin-bottom: 10px; flex-wrap: wrap; }
       .fpill {
@@ -952,129 +1010,92 @@
       }
       .fpill.is-active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 
-      /* Annotation Card */
-      .card {
-        background: var(--card);
-        border: 1px solid var(--ln);
-        border-radius: 10px;
-        padding: 10px 11px;
-        margin-bottom: 9px;
-      }
+      .card { background: var(--card); border: 1px solid var(--ln); border-radius: 10px; padding: 10px 11px; margin-bottom: 9px; }
+      .card-sec { font: 600 10.5px/1.3 var(--mono); color: var(--sl); margin-bottom: 5px; }
       .card-quote {
-        font-size: 12.4px;
-        line-height: 1.55;
-        color: var(--ink);
-        padding-left: 9px;
-        border-left: 3px solid var(--gold);
-        cursor: pointer;
-        white-space: pre-wrap;
-        word-break: break-word;
+        font-size: 12.4px; line-height: 1.55; color: var(--ink); padding-left: 9px;
+        border-left: 3px solid var(--gold); cursor: pointer; white-space: pre-wrap; word-break: break-word;
       }
       .card-quote[data-c="sage"]   { border-left-color: var(--sage); }
       .card-quote[data-c="blue"]   { border-left-color: var(--blue); }
       .card-quote[data-c="accent"] { border-left-color: var(--accent); }
-      .card-sec {
-        font: 600 10.5px/1.3 var(--mono);
-        color: var(--sl);
-        margin-bottom: 5px;
-      }
       .card-note {
-        margin-top: 7px;
-        padding: 7px 9px;
-        border-radius: 7px;
-        background: var(--pn);
-        font-size: 12.5px;
-        line-height: 1.55;
-        color: var(--ink);
-        white-space: pre-wrap;
-        word-break: break-word;
+        margin-top: 7px; padding: 7px 9px; border-radius: 7px; background: var(--pn);
+        font-size: 12.5px; line-height: 1.55; color: var(--ink); white-space: pre-wrap; word-break: break-word;
       }
-      .card-meta {
-        margin-top: 7px;
-        display: flex; align-items: center; justify-content: space-between;
-        font: 500 10.8px/1.2 var(--mono);
-        color: var(--sl);
-      }
+      .card-meta { margin-top: 7px; display: flex; align-items: center; justify-content: space-between; font: 500 10.8px/1.2 var(--mono); color: var(--sl); }
       .card-ops { display: inline-flex; gap: 4px; }
+      .empty { text-align: center; padding: 36px 14px; color: var(--sl); font-size: 13px; line-height: 1.7; }
 
-      .empty {
-        text-align: center;
-        padding: 36px 14px;
-        color: var(--sl);
-        font-size: 13px;
-        line-height: 1.7;
-      }
-
-      /* Sync Form */
       .field { margin-bottom: 11px; }
-      .field label {
-        display: block;
-        font: 600 12px/1.3 var(--sans);
-        color: var(--ink);
-        margin-bottom: 4px;
-      }
-      .field small {
-        display: block;
-        margin-top: 3px;
-        font-size: 11px;
-        color: var(--sl);
-        line-height: 1.45;
-      }
+      .field label { display: block; font: 600 12px/1.3 var(--sans); color: var(--ink); margin-bottom: 4px; }
+      .field small { display: block; margin-top: 3px; font-size: 11px; color: var(--sl); line-height: 1.45; }
       .field input[type="text"], .field input[type="url"], .field input[type="password"], .field input[type="email"] {
-        width: 100%;
-        padding: 7px 9px;
-        border-radius: 8px;
-        border: 1px solid var(--ln);
-        background: var(--card);
-        color: var(--ink);
-        font: 400 12.2px/1.3 var(--mono);
-        outline: none;
+        width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--ln);
+        background: var(--card); color: var(--ink); font: 400 12.2px/1.3 var(--mono); outline: none;
       }
-      .check-row {
-        display: flex; align-items: center; gap: 7px;
-        font-size: 12.2px; color: var(--ink); margin: 8px 0; cursor: pointer;
-      }
+      .check-row { display: flex; align-items: center; gap: 7px; font-size: 12.2px; color: var(--ink); margin: 8px 0; cursor: pointer; }
       .sync-box {
-        padding: 10px 11px;
-        border-radius: 9px;
-        border: 1px solid var(--ln);
-        background: var(--card);
-        font-size: 12px;
-        line-height: 1.55;
-        color: var(--ink-soft);
-        margin-bottom: 12px;
+        padding: 11px 12px; border-radius: 10px; border: 1px solid var(--ln);
+        background: var(--card); font-size: 12px; line-height: 1.55; color: var(--ink-soft); margin-bottom: 12px;
       }
+      .stat-strip {
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px;
+      }
+      .stat-pill {
+        background: var(--card); border: 1px solid var(--ln); border-radius: 10px; padding: 9px 10px; text-align: center;
+      }
+      .stat-pill strong { display: block; font: 700 16px/1.2 var(--mono); color: var(--accent); }
+      .stat-pill span { font-size: 11px; color: var(--sl); }
+
+      /* Offline QR Pairing Box */
+      .qr-box {
+        margin-top: 12px; padding: 14px; border-radius: 12px; border: 1px solid var(--blue);
+        background: var(--card); text-align: center;
+      }
+      .qr-svg-wrap {
+        display: inline-block; padding: 10px; border-radius: 10px; background: #ffffff;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08); margin: 8px 0;
+      }
+      .qr-svg-wrap svg { display: block; width: 196px; height: 196px; }
+
       .toast {
         position: fixed;
-        right: 18px;
-        bottom: 62px;
-        z-index: 2147483005;
-        padding: 8px 12px;
-        border-radius: 9px;
-        background: var(--ink);
-        color: var(--bg);
-        font: 600 12px/1.3 var(--sans);
-        box-shadow: var(--shadow);
-        opacity: 0;
-        pointer-events: none;
-        transform: translateY(6px);
+        right: calc(18px + env(safe-area-inset-right, 0px));
+        bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+        z-index: 2147483020;
+        padding: 8px 12px; border-radius: 9px; background: var(--ink); color: var(--bg);
+        font: 600 12px/1.3 var(--sans); box-shadow: var(--shadow);
+        opacity: 0; pointer-events: none; transform: translateY(6px);
         transition: opacity 0.18s ease, transform 0.18s ease;
       }
       .toast.is-show { opacity: 1; transform: translateY(0); }
     </style>
 
+    <!-- Unified Bottom-Right Control Dock (Zero Overlap!) -->
     <div class="fab-dock" id="fab-dock">
-      <button class="fab" id="fab-ink" type="button" title="手写批注模式（GoodNotes 压感笔 / 图形规整 / 套索 / 草稿纸，快捷键 W）">
-        <span>✏️ 手写</span>
-        <span class="fab-count" id="fab-ink-count" style="display:none;">0</span>
-      </button>
-      <button class="fab" id="fab" type="button" title="打开网页批注与坚果云同步面板">
-        <span class="fab-dot" id="fab-dot"></span>
+      ${
+        !IS_HOME
+          ? `
+      <button class="fab" id="fab-notes" type="button" title="当前文章的划词高亮与文字批注">
         <span>✎ 批注</span>
         <span class="fab-count" id="fab-count">0</span>
       </button>
+      <span class="fab-sep"></span>
+      <button class="fab" id="fab-board" type="button" title="打开开源 js-draw 随文手写白板（支持 Apple Pencil 压感与防误触）">
+        <span>✏️ 手写</span>
+        <span class="fab-dot" id="fab-board-dot" style="display:none;background:var(--sage);"></span>
+      </button>
+      <span class="fab-sep"></span>`
+          : ""
+      }
+      <button class="fab" id="fab-sync" type="button" title="全站全局坚果云同步设置与 iPad 扫码配对">
+        <span class="fab-dot" id="fab-sync-dot"></span>
+        <span>${IS_HOME ? "☁️ 坚果云同步" : "☁️ 同步"}</span>
+      </button>
     </div>
 
+    <!-- Selection Toolbar -->
     <div class="sel-bar" id="sel-bar" role="toolbar" aria-label="划词高亮工具栏">
       <button class="swatch is-gold" data-c="gold" type="button" title="暖金高亮"></button>
       <button class="swatch is-sage" data-c="sage" type="button" title="鼠尾草高亮"></button>
@@ -1085,6 +1106,7 @@
       <button class="bar-btn" id="sel-copy-btn" type="button">📋 引用</button>
     </div>
 
+    <!-- Highlight Click Popover -->
     <div class="pop" id="pop">
       <div class="pop-quote" id="pop-quote"></div>
       <textarea id="pop-note" placeholder="写下你的批注、疑问或延伸思考... (⌘/Ctrl+Enter 保存)"></textarea>
@@ -1102,54 +1124,74 @@
       </div>
     </div>
 
-    <aside class="drawer" id="drawer" aria-label="网页批注面板">
+    <!-- Per-Post Notes Drawer -->
+    <aside class="drawer" id="notes-drawer" aria-label="本页文字批注">
       <div class="dr-head">
         <div class="dr-top">
-          <div class="dr-title">✎ 网页批注 <span class="fab-count" id="dr-count">0</span></div>
+          <div class="dr-title">✎ 本页批注 <span class="fab-count" id="dr-count">0</span></div>
           <div style="display:inline-flex;gap:5px;">
-            <button class="btn is-sm" id="dr-sync-now" type="button" title="立即与坚果云双向同步">🔄 同步</button>
-            <button class="btn is-sm" id="dr-close" type="button" title="关闭面板">✕</button>
+            <button class="btn is-sm" id="dr-open-sync" type="button" title="打开全局坚果云同步">☁️ 同步</button>
+            <button class="btn is-sm" id="dr-close" type="button" title="关闭">✕</button>
           </div>
-        </div>
-        <div class="dr-status">
-          <span id="dr-status-txt">仅本地保存</span>
-          <span id="dr-slug-txt" style="opacity:0.75;"></span>
-        </div>
-        <div class="dr-tabs">
-          <button class="tab-btn is-active" data-tab="notes" type="button">本页批注</button>
-          <button class="tab-btn" data-tab="sync" type="button">☁️ 坚果云同步</button>
         </div>
       </div>
       <div class="dr-body" id="dr-body"></div>
-      <div class="dr-foot" id="dr-foot">
+      <div class="dr-foot">
         <button class="btn is-sm is-sage" id="btn-export-md" type="button">⬇ 导出 Markdown</button>
-        <button class="btn is-sm" id="btn-export-json" type="button">⬇ 备份 JSON</button>
+        <button class="btn is-sm" id="btn-export-json" type="button">⬇ 备份本页</button>
         <button class="btn is-sm" id="btn-import-json" type="button">⬆ 导入 JSON</button>
         <input type="file" id="import-file" accept=".json" style="display:none;" />
       </div>
     </aside>
 
+    <!-- Global Site-Wide Cloud Sync Modal -->
+    <div class="modal-backdrop" id="sync-backdrop">
+      <div class="modal" role="dialog" aria-label="全站全局坚果云同步设置">
+        <div class="modal-head">
+          <div class="dr-title">☁️ 全站云同步与 iPad 扫码配对</div>
+          <div style="display:inline-flex;gap:6px;">
+            <button class="btn is-sm" id="sync-now-btn" type="button">🔄 立即同步</button>
+            <button class="btn is-sm" id="sync-close-btn" type="button">✕</button>
+          </div>
+        </div>
+        <div class="modal-body" id="sync-body"></div>
+      </div>
+    </div>
+
+    <!-- QR Scan Incoming Import Confirmation Modal -->
+    <div class="modal-backdrop" id="qr-import-backdrop">
+      <div class="modal" style="max-width:420px;" role="dialog" aria-label="导入坚果云同步配置">
+        <div class="modal-head">
+          <div class="dr-title">📲 扫码一键配置坚果云同步</div>
+          <button class="btn is-sm" id="qr-import-close" type="button">✕</button>
+        </div>
+        <div class="modal-body" id="qr-import-body"></div>
+      </div>
+    </div>
+
     <div class="toast" id="toast"></div>
   `;
 
-  // Refs inside shadow DOM
   const $ = (id) => shadow.getElementById(id);
-  const fabEl = $("fab");
-  const fabInkEl = $("fab-ink");
-  const fabInkCount = $("fab-ink-count");
-  const fabDot = $("fab-dot");
+  const fabDock = $("fab-dock");
+  const fabNotes = $("fab-notes");
+  const fabBoard = $("fab-board");
+  const fabBoardDot = $("fab-board-dot");
+  const fabSync = $("fab-sync");
+  const fabSyncDot = $("fab-sync-dot");
   const fabCount = $("fab-count");
   const selBar = $("sel-bar");
   const popEl = $("pop");
   const popQuote = $("pop-quote");
   const popNote = $("pop-note");
   const popColors = $("pop-colors");
-  const drawerEl = $("drawer");
+  const notesDrawer = $("notes-drawer");
   const drBody = $("dr-body");
-  const drFoot = $("dr-foot");
   const drCount = $("dr-count");
-  const drStatusTxt = $("dr-status-txt");
-  const drSlugTxt = $("dr-slug-txt");
+  const syncBackdrop = $("sync-backdrop");
+  const syncBody = $("sync-body");
+  const qrImportBackdrop = $("qr-import-backdrop");
+  const qrImportBody = $("qr-import-body");
   const toastEl = $("toast");
 
   let toastTimer = null;
@@ -1157,7 +1199,7 @@
     toastEl.textContent = msg;
     toastEl.classList.add("is-show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove("is-show"), 2400);
+    toastTimer = setTimeout(() => toastEl.classList.remove("is-show"), 2600);
   }
 
   function syncThemeAttr() {
@@ -1171,18 +1213,65 @@
   function setSyncState(state, msg) {
     syncStatus = state;
     syncMessage = msg;
-    fabDot.className = "fab-dot" + (state !== "local" && state !== "idle" ? ` is-${state}` : "");
-    drStatusTxt.textContent = msg;
+    fabSyncDot.className = "fab-dot" + (state !== "local" && state !== "idle" ? ` is-${state}` : "");
+    fabSync.title = `全站全局坚果云同步（${msg}）`;
   }
 
   function updateCounts() {
+    if (IS_HOME) return;
     const n = store.items.filter((x) => !x.deleted).length;
-    fabCount.textContent = String(n);
-    drCount.textContent = String(n);
-    drSlugTxt.textContent = SLUG.slice(0, 26);
+    if (fabCount) fabCount.textContent = String(n);
+    if (drCount) drCount.textContent = String(n);
+    const hasBoard = Boolean(store.drawingSvg && store.drawingSvg.includes("<path"));
+    if (fabBoardDot) fabBoardDot.style.display = hasBoard ? "inline-block" : "none";
   }
 
-  // ---------- CRUD Operations ----------
+  // ---------- Strict Single-Active-Panel Manager (Zero Overlap!) ----------
+  function setActivePanel(next) {
+    const prev = activePanel;
+    if (prev === next) next = null;
+
+    // Close all existing panels first
+    hideSelBar();
+    closePopover();
+    notesDrawer.classList.remove("is-open");
+    syncBackdrop.classList.remove("is-open");
+    if (boardHandler && prev === "board" && next !== "board") {
+      boardHandler.close();
+    }
+
+    activePanel = next;
+    if (fabNotes) fabNotes.classList.toggle("is-active", activePanel === "notes");
+    if (fabBoard) fabBoard.classList.toggle("is-active", activePanel === "board");
+    if (fabSync) fabSync.classList.toggle("is-active", activePanel === "sync");
+    // Hide floating dock while a panel occupies the right/bottom edge so it never overlaps toolbar/footer
+    fabDock.classList.toggle("is-hidden", activePanel === "notes" || activePanel === "board");
+
+    if (activePanel === "notes") {
+      renderNotesDrawer();
+      notesDrawer.classList.add("is-open");
+    } else if (activePanel === "sync") {
+      qrVisible = false;
+      renderGlobalSyncModal();
+      syncBackdrop.classList.add("is-open");
+    } else if (activePanel === "board") {
+      if (boardHandler) {
+        boardHandler.open();
+      } else {
+        showToast("正在加载开源 js-draw 手写引擎...");
+        loadScriptOnce("dz-board-script", SCRIPT_BASE + "board.js?v=3")
+          .then(() => {
+            if (boardHandler && activePanel === "board") boardHandler.open();
+          })
+          .catch((err) => {
+            showToast(err.message);
+            setActivePanel(null);
+          });
+      }
+    }
+  }
+
+  // ---------- Highlight CRUD & Popover ----------
   function addAnnotation(anchor, color, note) {
     const now = Date.now();
     const item = {
@@ -1203,7 +1292,7 @@
     saveStore(store);
     renderAllHighlights();
     updateCounts();
-    renderDrawer();
+    if (activePanel === "notes") renderNotesDrawer();
     scheduleSync();
     return item;
   }
@@ -1215,7 +1304,7 @@
     saveStore(store);
     renderAllHighlights();
     updateCounts();
-    renderDrawer();
+    if (activePanel === "notes") renderNotesDrawer();
     scheduleSync();
     return item;
   }
@@ -1224,9 +1313,7 @@
     return updateAnnotation(id, { deleted: true });
   }
 
-  // ---------- Popover Logic ----------
   let popId = null;
-
   function openPopoverFor(id, anchorRect) {
     const item = store.items.find((x) => x.id === id && !x.deleted);
     if (!item) return;
@@ -1237,11 +1324,9 @@
       sw.classList.toggle("is-active", sw.dataset.c === (item.color || "gold"));
     });
     popEl.classList.add("is-open");
-
     const w = popEl.offsetWidth || 310;
     const h = popEl.offsetHeight || 180;
-    let left = anchorRect.left + anchorRect.width / 2 - w / 2;
-    left = Math.max(12, Math.min(window.innerWidth - w - 12, left));
+    let left = Math.max(12, Math.min(window.innerWidth - w - 12, anchorRect.left + anchorRect.width / 2 - w / 2));
     let top = anchorRect.bottom + 8;
     if (top + h > window.innerHeight - 12) top = Math.max(12, anchorRect.top - h - 8);
     popEl.style.left = left + "px";
@@ -1261,23 +1346,18 @@
     updateAnnotation(popId, { color: btn.dataset.c });
     popColors.querySelectorAll(".swatch").forEach((sw) => sw.classList.toggle("is-active", sw === btn));
   });
-
   $("pop-save").addEventListener("click", () => {
     if (!popId) return;
     updateAnnotation(popId, { note: popNote.value });
     closePopover();
     showToast("批注已保存");
   });
-
   popNote.addEventListener("keydown", (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
       e.preventDefault();
       $("pop-save").click();
-    } else if (e.key === "Escape") {
-      closePopover();
-    }
+    } else if (e.key === "Escape") closePopover();
   });
-
   $("pop-del").addEventListener("click", () => {
     if (!popId) return;
     deleteAnnotation(popId);
@@ -1285,10 +1365,9 @@
     showToast("已删除批注");
   });
 
-  // ---------- Selection Toolbar Logic ----------
+  // ---------- Selection Toolbar ----------
   let pendingAnchor = null;
   let pendingRect = null;
-
   function hideSelBar() {
     selBar.classList.remove("is-open");
     pendingAnchor = null;
@@ -1296,6 +1375,10 @@
   }
 
   function checkSelection() {
+    if (IS_HOME || activePanel === "sync") {
+      hideSelBar();
+      return;
+    }
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
       hideSelBar();
@@ -1332,10 +1415,8 @@
       window.getSelection()?.removeAllRanges();
       hideSelBar();
       showToast("已高亮");
-      return;
     }
   });
-
   $("sel-note-btn").addEventListener("click", () => {
     if (!pendingAnchor) return;
     const rect = pendingRect;
@@ -1345,7 +1426,6 @@
     const mark = document.querySelector(`mark.dz-hl[data-hl-id="${item.id}"]`);
     openPopoverFor(item.id, mark ? mark.getBoundingClientRect() : rect);
   });
-
   $("sel-copy-btn").addEventListener("click", () => {
     if (!pendingAnchor) return;
     const text = `> ${pendingAnchor.quote.trim()}\n\n来源：${getPageTitle()} (${location.href.split("#")[0]})`;
@@ -1353,11 +1433,11 @@
     hideSelBar();
   });
 
-  // ---------- Drawer Rendering ----------
+  // ---------- Per-Post Notes Drawer Rendering ----------
   function scrollToHighlight(id) {
     const marks = document.querySelectorAll(`mark.dz-hl[data-hl-id="${id}"]`);
     if (!marks.length) {
-      showToast("当前页未定位到原文（可能文章已大幅改写）");
+      showToast("当前页未定位到原文");
       return;
     }
     marks[0].scrollIntoView({ behavior: "smooth", block: "center" });
@@ -1365,251 +1445,80 @@
     setTimeout(() => marks.forEach((m) => m.classList.remove("dz-flash")), 1200);
   }
 
-  function renderDrawer() {
+  function renderNotesDrawer() {
     updateCounts();
-    shadow.querySelectorAll(".tab-btn").forEach((b) => {
-      b.classList.toggle("is-active", b.dataset.tab === drawerTab);
-    });
-    drFoot.style.display = drawerTab === "notes" ? "flex" : "none";
+    const allActive = store.items
+      .filter((x) => !x.deleted)
+      .sort((a, b) => (a.startOffset || 0) - (b.startOffset || 0));
 
-    if (drawerTab === "notes") {
-      const allActive = store.items
-        .filter((x) => !x.deleted)
-        .sort((a, b) => (a.startOffset || 0) - (b.startOffset || 0));
-
-      const filtered = allActive.filter((x) => {
-        if (filterColor !== "all" && x.color !== filterColor) return false;
-        if (searchQuery) {
-          const q = searchQuery.toLowerCase();
-          return (
-            (x.quote || "").toLowerCase().includes(q) ||
-            (x.note || "").toLowerCase().includes(q) ||
-            (x.sectionTitle || "").toLowerCase().includes(q)
-          );
-        }
-        return true;
-      });
-
-      const pillsHtml =
-        `<button class="fpill ${filterColor === "all" ? "is-active" : ""}" data-fc="all" type="button">全部 (${allActive.length})</button>` +
-        COLORS.map((c) => {
-          const cnt = allActive.filter((x) => x.color === c.id).length;
-          return `<button class="fpill ${filterColor === c.id ? "is-active" : ""}" data-fc="${c.id}" type="button">${c.label} (${cnt})</button>`;
-        }).join("");
-
-      const cardsHtml =
-        filtered.length === 0
-          ? `<div class="empty">
-              ${allActive.length === 0 ? "在文章正文中<strong>划选任意文字</strong>，即可高亮或添加批注。<br/>支持 Mac / Windows / iPad / 手机端通过坚果云 WebDAV 自动同步！" : "没有匹配当前筛选条件的批注。"}
-            </div>`
-          : filtered
-              .map(
-                (item) => `
-            <div class="card" data-cid="${item.id}">
-              ${item.sectionTitle ? `<div class="card-sec">§ ${escHtml(item.sectionTitle)}</div>` : ""}
-              <div class="card-quote" data-c="${item.color || "gold"}" data-jump="${item.id}" title="点击跳转至原文">${escHtml(item.quote)}</div>
-              ${item.note && item.note.trim() ? `<div class="card-note">${escHtml(item.note)}</div>` : ""}
-              <div class="card-meta">
-                <span>${fmtTime(item.updatedAt || item.createdAt)}</span>
-                <div class="card-ops">
-                  <button class="btn is-sm" data-edit="${item.id}" type="button">编辑</button>
-                  <button class="btn is-sm is-danger" data-del="${item.id}" type="button">删除</button>
-                </div>
-              </div>
-            </div>`
-              )
-              .join("");
-
-      drBody.innerHTML = `
-        <div class="filter-bar">
-          <input type="text" id="dr-search" placeholder="搜索批注或高亮原文..." value="${escHtml(searchQuery)}" />
-        </div>
-        <div class="filter-pills">${pillsHtml}</div>
-        ${cardsHtml}
-      `;
-
-      const searchEl = shadow.getElementById("dr-search");
-      searchEl?.addEventListener("input", (e) => {
-        searchQuery = e.target.value;
-        renderDrawer();
-        const el2 = shadow.getElementById("dr-search");
-        if (el2) {
-          el2.focus();
-          el2.setSelectionRange(searchQuery.length, searchQuery.length);
-        }
-      });
-    } else {
-      // Sync settings tab (Zero-Password Vault + Directory Sandbox recommended!)
-      const isVault = cfg.authMode !== "direct";
-      drBody.innerHTML = `
-        <div class="sync-box">
-          <strong>🔒 坚果云高安全多端同步（${isVault ? "零密码托管 + 目录沙箱" : "直传兼容模式"}）</strong><br/>
-          ${
-            isVault
-              ? "坚果云邮箱与应用密码全部加密存在你自己的 <strong>Cloudflare Worker Secrets</strong>（服务端不可读回），浏览器本地<strong>不存任何坚果云账号密码</strong>；Worker 同时强制锁定目录沙箱，无法越权访问你坚果云里的其他文件。"
-              : "直传模式会将应用专用密码保存在当前浏览器 <code>localStorage</code>。强烈建议切换为「零密码托管模式」。"
-          }
-        </div>
-        <div class="field">
-          <label>鉴权安全模式</label>
-          <div style="display:flex;gap:6px;">
-            <button class="tab-btn ${isVault ? "is-active" : ""}" id="mode-vault" type="button">🛡️ 零密码托管（推荐）</button>
-            <button class="tab-btn ${!isVault ? "is-active" : ""}" id="mode-direct" type="button">🔑 本地直传（兼容）</button>
-          </div>
-        </div>
-        <div class="field">
-          <label for="cfg-proxy">Cloudflare Worker 代理地址</label>
-          <input type="url" id="cfg-proxy" placeholder="https://jgy-dav.yourname.workers.dev" value="${escHtml(cfg.proxyUrl)}" />
-          <small>部署仓库 <code>workers/jianguoyun-webdav-proxy.js</code> 后填入你的 Worker 地址。</small>
-        </div>
-        ${
-          !isVault
-            ? `
-        <div class="field">
-          <label for="cfg-user">坚果云账号（邮箱）</label>
-          <input type="email" id="cfg-user" placeholder="you@example.com" value="${escHtml(cfg.username)}" />
-        </div>
-        <div class="field">
-          <label for="cfg-pass">坚果云应用专用密码（非登录密码）</label>
-          <input type="password" id="cfg-pass" placeholder="坚果云 → 安全选项 → 第三方应用管理生成" value="${escHtml(cfg.password)}" />
-        </div>`
-            : ""
-        }
-        <div class="field">
-          <label for="cfg-token">访问口令 X-Proxy-Token${isVault ? "（必填，≥12 位随机串）" : "（建议开启）"}</label>
-          <input type="password" id="cfg-token" placeholder="与 Cloudflare Worker Secret PROXY_TOKEN 一致" value="${escHtml(cfg.proxyToken)}" />
-          <small>${isVault ? "浏览器唯一保存的凭据，随时可在 Cloudflare 改密一键吊销旧设备，不含坚果云密码。" : "防止外人借用你的 Worker 代理转发流量。"}</small>
-        </div>
-        <div class="field">
-          <label for="cfg-dir">坚果云沙箱同步目录</label>
-          <input type="text" id="cfg-dir" value="${escHtml(cfg.syncDir)}" />
-          <small>须与 Worker 环境变量 <code>ALLOWED_PREFIX</code> 一致（默认 <code>/blog-annotations</code>）；JSON 存 <code>json/</code>、Markdown 存 <code>md/</code>。</small>
-        </div>
-        <label class="check-row">
-          <input type="checkbox" id="cfg-md" ${cfg.exportMd ? "checked" : ""} />
-          同步时自动生成 Obsidian 兼容 Markdown (<code>.md</code>)
-        </label>
-        <label class="check-row">
-          <input type="checkbox" id="cfg-auto" ${cfg.autoSync ? "checked" : ""} />
-          编辑后防抖 3.5 秒自动双向同步（严控频次防坚果云流控）
-        </label>
-        <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:14px;">
-          <button class="btn is-primary" id="cfg-save-sync" type="button">💾 保存并立即同步</button>
-          <button class="btn" id="cfg-test" type="button">🔌 测试连接</button>
-          <button class="btn is-danger" id="cfg-clear" type="button" title="退出/清除本机保存的同步配置">🧹 清除配置</button>
-        </div>
-        <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--ln);">
-          <div style="font:600 12px/1.3 var(--sans);margin-bottom:6px;">📱 跨设备一键迁移配置（iPad / 手机免手输）</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn is-sm" id="cfg-copy-code" type="button">📋 复制配置口令</button>
-            <button class="btn is-sm" id="cfg-paste-code" type="button">📥 粘贴口令导入</button>
-          </div>
-          <div id="cfg-feedback" style="margin-top:8px;font:500 11.8px/1.45 var(--mono);color:var(--sl);"></div>
-        </div>
-      `;
-
-      const readForm = () => ({
-        authMode: cfg.authMode === "direct" ? "direct" : "vault",
-        proxyUrl: (shadow.getElementById("cfg-proxy")?.value || "").trim().replace(/\/+$/, ""),
-        username: cfg.authMode === "direct" ? (shadow.getElementById("cfg-user")?.value || "").trim() : "",
-        password: cfg.authMode === "direct" ? (shadow.getElementById("cfg-pass")?.value || "").trim() : "",
-        proxyToken: (shadow.getElementById("cfg-token")?.value || "").trim(),
-        syncDir: normDir(shadow.getElementById("cfg-dir")?.value || "/blog-annotations"),
-        exportMd: Boolean(shadow.getElementById("cfg-md")?.checked),
-        autoSync: Boolean(shadow.getElementById("cfg-auto")?.checked),
-      });
-
-      shadow.getElementById("mode-vault")?.addEventListener("click", () => {
-        cfg = Object.assign(readForm(), { authMode: "vault", username: "", password: "" });
-        saveCfg(cfg);
-        renderDrawer();
-      });
-      shadow.getElementById("mode-direct")?.addEventListener("click", () => {
-        cfg = Object.assign(readForm(), { authMode: "direct" });
-        saveCfg(cfg);
-        renderDrawer();
-      });
-
-      const fb = shadow.getElementById("cfg-feedback");
-
-      shadow.getElementById("cfg-save-sync")?.addEventListener("click", async () => {
-        cfg = readForm();
-        saveCfg(cfg);
-        fb.style.color = "var(--gold)";
-        fb.textContent = "已保存到本机，正在双向同步...";
-        const hasLocal =
-          store.items.length > 0 || (store.strokes || []).length > 0 || (store.scratchStrokes || []).length > 0;
-        const res = await syncWithWebDAV({ forcePush: hasLocal });
-        if (res.ok) {
-          fb.style.color = "var(--sage)";
-          fb.textContent = `✓ 同步成功！文本批注 ${res.count} 条 · 手写笔迹 ${res.strokeCount || 0} 笔。`;
-          showToast("坚果云双向同步成功 ✓");
-        } else {
-          fb.style.color = "var(--bad)";
-          fb.textContent = res.error || "请先填写完整配置";
-        }
-      });
-
-      shadow.getElementById("cfg-test")?.addEventListener("click", async () => {
-        cfg = readForm();
-        saveCfg(cfg);
-        fb.style.color = "var(--gold)";
-        fb.textContent = "正在检测代理与目录沙箱...";
-        const res = await testWebDAVConnection();
-        fb.style.color = res.ok ? "var(--sage)" : "var(--bad)";
-        fb.textContent = res.msg;
-      });
-
-      shadow.getElementById("cfg-clear")?.addEventListener("click", () => {
-        cfg = defaultCfg();
-        try {
-          localStorage.removeItem(CFG_KEY);
-        } catch (_) {}
-        ensuredDirs.clear();
-        setSyncState("local", "已清除同步配置（仅本地保存）");
-        renderDrawer();
-        showToast("已清除本机同步配置 ✓");
-      });
-
-      shadow.getElementById("cfg-copy-code")?.addEventListener("click", () => {
-        cfg = readForm();
-        saveCfg(cfg);
-        const token = "DZANN1:" + utf8ToBase64(JSON.stringify(cfg));
-        const tip =
-          cfg.authMode === "vault"
-            ? "已复制零密码配置口令（不含坚果云密码，仅含可吊销 Token）"
-            : "已复制配置口令（含应用密码，请仅在个人设备间传输）";
-        navigator.clipboard?.writeText(token).then(
-          () => showToast(tip),
-          () => prompt("请手动复制以下配置口令：", token)
+    const filtered = allActive.filter((x) => {
+      if (filterColor !== "all" && x.color !== filterColor) return false;
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        return (
+          (x.quote || "").toLowerCase().includes(q) ||
+          (x.note || "").toLowerCase().includes(q) ||
+          (x.sectionTitle || "").toLowerCase().includes(q)
         );
-      });
+      }
+      return true;
+    });
 
-      shadow.getElementById("cfg-paste-code")?.addEventListener("click", () => {
-        const raw = prompt("请粘贴从其他设备复制的配置口令（以 DZANN1: 开头）：");
-        if (!raw) return;
-        try {
-          const clean = raw.trim().replace(/^DZANN1:/, "");
-          const imported = JSON.parse(base64ToUtf8(clean));
-          if (!imported.authMode && imported.username && imported.password) imported.authMode = "direct";
-          cfg = Object.assign(defaultCfg(), imported);
-          saveCfg(cfg);
-          renderDrawer();
-          showToast("配置已导入 ✓ 正在同步...");
-          syncWithWebDAV();
-        } catch (err) {
-          showToast("口令格式无效，请检查是否完整复制");
-        }
-      });
-    }
+    const pillsHtml =
+      `<button class="fpill ${filterColor === "all" ? "is-active" : ""}" data-fc="all" type="button">全部 (${allActive.length})</button>` +
+      COLORS.map((c) => {
+        const cnt = allActive.filter((x) => x.color === c.id).length;
+        return `<button class="fpill ${filterColor === c.id ? "is-active" : ""}" data-fc="${c.id}" type="button">${c.label} (${cnt})</button>`;
+      }).join("");
+
+    const cardsHtml =
+      filtered.length === 0
+        ? `<div class="empty">
+            ${allActive.length === 0 ? "在文章正文中<strong>划选任意文字</strong>即可高亮或添加批注。<br/>点击右下角 <strong>✏️ 手写</strong> 可打开开源 <code>js-draw</code> 公式演算白板，点 <strong>☁️ 同步</strong> 配置全站坚果云多端同步。" : "没有匹配当前筛选条件的批注。"}
+          </div>`
+        : filtered
+            .map(
+              (item) => `
+          <div class="card" data-cid="${item.id}">
+            ${item.sectionTitle ? `<div class="card-sec">§ ${escHtml(item.sectionTitle)}</div>` : ""}
+            <div class="card-quote" data-c="${item.color || "gold"}" data-jump="${item.id}" title="点击跳转至原文">${escHtml(item.quote)}</div>
+            ${item.note && item.note.trim() ? `<div class="card-note">${escHtml(item.note)}</div>` : ""}
+            <div class="card-meta">
+              <span>${fmtTime(item.updatedAt || item.createdAt)}</span>
+              <div class="card-ops">
+                <button class="btn is-sm" data-edit="${item.id}" type="button">编辑</button>
+                <button class="btn is-sm is-danger" data-del="${item.id}" type="button">删除</button>
+              </div>
+            </div>
+          </div>`
+            )
+            .join("");
+
+    drBody.innerHTML = `
+      <div class="filter-bar">
+        <input type="text" id="dr-search" placeholder="搜索本页批注或高亮原文..." value="${escHtml(searchQuery)}" />
+      </div>
+      <div class="filter-pills">${pillsHtml}</div>
+      ${cardsHtml}
+    `;
+
+    const searchEl = shadow.getElementById("dr-search");
+    searchEl?.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderNotesDrawer();
+      const el2 = shadow.getElementById("dr-search");
+      if (el2) {
+        el2.focus();
+        el2.setSelectionRange(searchQuery.length, searchQuery.length);
+      }
+    });
   }
 
-  // Drawer event delegation
   drBody.addEventListener("click", (e) => {
     const fpill = e.target.closest("[data-fc]");
     if (fpill) {
       filterColor = fpill.dataset.fc;
-      renderDrawer();
+      renderNotesDrawer();
       return;
     }
     const jump = e.target.closest("[data-jump]");
@@ -1626,6 +1535,7 @@
     const edit = e.target.closest("[data-edit]");
     if (edit) {
       const id = edit.dataset.edit;
+      setActivePanel(null);
       scrollToHighlight(id);
       const mark = document.querySelector(`mark.dz-hl[data-hl-id="${id}"]`);
       const rect = mark ? mark.getBoundingClientRect() : { left: window.innerWidth / 2 - 150, top: 120, bottom: 150, width: 300 };
@@ -1633,37 +1543,288 @@
     }
   });
 
-  shadow.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      drawerTab = btn.dataset.tab;
-      renderDrawer();
-    });
-  });
+  // ---------- Global Site-Wide Cloud Sync Modal + Offline QR Code ----------
+  function renderGlobalSyncModal() {
+    const isVault = cfg.authMode !== "direct";
+    const stats = getGlobalStats();
 
-  function toggleDrawer(force) {
-    drawerOpen = typeof force === "boolean" ? force : !drawerOpen;
-    drawerEl.classList.toggle("is-open", drawerOpen);
-    if (drawerOpen) renderDrawer();
+    syncBody.innerHTML = `
+      <div class="stat-strip">
+        <div class="stat-pill"><strong>${stats.posts}</strong><span>本机已记文章</span></div>
+        <div class="stat-pill"><strong>${stats.totalNotes}</strong><span>累计文字批注</span></div>
+        <div class="stat-pill"><strong>${stats.totalBoards}</strong><span>js-draw 白板</span></div>
+      </div>
+
+      <div class="sync-box">
+        <strong>🌐 全站全局设置（所有 34 篇文章共享）</strong> · 当前状态：<code>${escHtml(syncMessage)}</code><br/>
+        配置保存在本机浏览器同源全局存储中（绝不进 GitHub 仓库）。电脑配好一次后，点下方<strong>「生成 iPad 扫码二维码」</strong>，iPad 相机一扫即可一键完成全站同步配对！
+      </div>
+
+      <div class="field">
+        <label>坚果云鉴权模式</label>
+        <div style="display:flex;gap:6px;">
+          <button class="tab-btn ${isVault ? "is-active" : ""}" id="mode-vault" type="button">🛡️ 零密码托管（推荐）</button>
+          <button class="tab-btn ${!isVault ? "is-active" : ""}" id="mode-direct" type="button">🔑 本地直传（兼容）</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="cfg-proxy">Cloudflare Worker 代理地址</label>
+        <input type="url" id="cfg-proxy" placeholder="https://jgy-dav.yourname.workers.dev" value="${escHtml(cfg.proxyUrl)}" />
+        <small>在 Cloudflare 部署仓库 <code>workers/jianguoyun-webdav-proxy.js</code> 后填入（末尾不加斜杠）。</small>
+      </div>
+
+      ${
+        !isVault
+          ? `
+      <div class="field">
+        <label for="cfg-user">坚果云账号（邮箱）</label>
+        <input type="email" id="cfg-user" placeholder="you@example.com" value="${escHtml(cfg.username)}" />
+      </div>
+      <div class="field">
+        <label for="cfg-pass">坚果云应用专用密码（非登录密码）</label>
+        <input type="password" id="cfg-pass" placeholder="坚果云 → 安全选项 → 第三方应用管理生成" value="${escHtml(cfg.password)}" />
+      </div>`
+          : ""
+      }
+
+      <div class="field">
+        <label for="cfg-token">访问口令 X-Proxy-Token${isVault ? "（必填，与 Worker Secret PROXY_TOKEN 一致）" : "（可选）"}</label>
+        <input type="password" id="cfg-token" placeholder="Worker Secret PROXY_TOKEN" value="${escHtml(cfg.proxyToken)}" />
+        <small>${isVault ? "坚果云账号密码托管在 Cloudflare 加密 Secrets 中，浏览器零密码保存。" : "防止外人借用你的代理。"}</small>
+      </div>
+
+      <div class="field">
+        <label for="cfg-dir">坚果云沙箱目录</label>
+        <input type="text" id="cfg-dir" value="${escHtml(cfg.syncDir)}" />
+        <small>自动分目录同步：<code>json/</code>（合并源）、<code>md/</code>（Obsidian 笔记）、<code>svg/</code>（js-draw 矢量白板）。</small>
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="cfg-md" ${cfg.exportMd ? "checked" : ""} />
+        同步时自动生成 Obsidian 兼容 Markdown (<code>.md</code>)
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="cfg-auto" ${cfg.autoSync ? "checked" : ""} />
+        编辑后 3.5 秒自动静默双向同步
+      </label>
+
+      <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;">
+        <button class="btn is-primary" id="cfg-save-sync" type="button">💾 保存并测试同步</button>
+        <button class="btn is-blue" id="cfg-show-qr" type="button">📱 生成 iPad 扫码二维码</button>
+        <button class="btn is-sm" id="cfg-export-all" type="button">⬇ 导出全站备份</button>
+        <button class="btn is-sm is-danger" id="cfg-clear" type="button">🧹 清除配置</button>
+      </div>
+
+      <div id="qr-container"></div>
+
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--ln);display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <span style="font-size:11.5px;color:var(--sl);">或者手动口令：</span>
+        <button class="btn is-sm" id="cfg-copy-code" type="button">📋 复制口令</button>
+        <button class="btn is-sm" id="cfg-paste-code" type="button">📥 粘贴口令</button>
+      </div>
+      <div id="cfg-feedback" style="margin-top:8px;font:500 11.8px/1.45 var(--mono);color:var(--sl);"></div>
+    `;
+
+    const readForm = () => ({
+      authMode: cfg.authMode === "direct" ? "direct" : "vault",
+      proxyUrl: (shadow.getElementById("cfg-proxy")?.value || "").trim().replace(/\/+$/, ""),
+      username: cfg.authMode === "direct" ? (shadow.getElementById("cfg-user")?.value || "").trim() : "",
+      password: cfg.authMode === "direct" ? (shadow.getElementById("cfg-pass")?.value || "").trim() : "",
+      proxyToken: (shadow.getElementById("cfg-token")?.value || "").trim(),
+      syncDir: normDir(shadow.getElementById("cfg-dir")?.value || "/blog-annotations"),
+      exportMd: Boolean(shadow.getElementById("cfg-md")?.checked),
+      autoSync: Boolean(shadow.getElementById("cfg-auto")?.checked),
+    });
+
+    const fb = shadow.getElementById("cfg-feedback");
+    const qrContainer = shadow.getElementById("qr-container");
+
+    shadow.getElementById("mode-vault")?.addEventListener("click", () => {
+      cfg = Object.assign(readForm(), { authMode: "vault", username: "", password: "" });
+      saveCfg(cfg);
+      renderGlobalSyncModal();
+    });
+    shadow.getElementById("mode-direct")?.addEventListener("click", () => {
+      cfg = Object.assign(readForm(), { authMode: "direct" });
+      saveCfg(cfg);
+      renderGlobalSyncModal();
+    });
+
+    shadow.getElementById("cfg-save-sync")?.addEventListener("click", async () => {
+      cfg = readForm();
+      saveCfg(cfg);
+      fb.style.color = "var(--gold)";
+      fb.textContent = "已保存到本机全局配置，正在连接坚果云...";
+      const res = await syncWithWebDAV({ forcePush: !IS_HOME && (store.items.length > 0 || Boolean(store.drawingSvg)) });
+      if (res.ok) {
+        fb.style.color = "var(--sage)";
+        fb.textContent = IS_HOME
+          ? `✓ ${res.msg}`
+          : `✓ 同步成功！本页批注 ${res.count} 条${res.hasBoard ? " · 含手写白板" : ""}。`;
+        showToast("坚果云双向同步成功 ✓");
+      } else {
+        fb.style.color = "var(--bad)";
+        fb.textContent = res.error || res.msg || "请先填写完整配置";
+      }
+    });
+
+    async function renderOfflineQR() {
+      cfg = readForm();
+      if (!isSyncConfigured(cfg)) {
+        fb.style.color = "var(--bad)";
+        fb.textContent = "请先填好 Worker 地址和访问口令，再生成 iPad 配对二维码。";
+        return;
+      }
+      saveCfg(cfg);
+      qrContainer.innerHTML = `<div class="qr-box">正在离线生成二维码...</div>`;
+      try {
+        await loadScriptOnce("dz-qrcode-script", SCRIPT_BASE + "assets/vendor/qrcode.js");
+        const pairUrl = buildPairingUrl(cfg);
+        const qr = window.qrcode(0, "M");
+        qr.addData(pairUrl);
+        qr.make();
+        const svgTag = qr.createSvgTag(4, 2);
+        qrVisible = true;
+        qrContainer.innerHTML = `
+          <div class="qr-box">
+            <div style="font:700 13px/1.3 var(--sans);color:var(--blue);">📱 用 iPad / iPhone 相机直接扫码</div>
+            <div class="qr-svg-wrap">${svgTag}</div>
+            <div style="font-size:11.5px;color:var(--ink-soft);line-height:1.55;">
+              ${
+                cfg.authMode === "vault"
+                  ? "🔒 <strong>纯本地离线生成 · 零密码模式</strong>：二维码仅含 Worker 地址与可吊销 Token（不含坚果云账号密码）；iPad 扫码打开后点「一键导入」并自动清除地址栏参数。"
+                  : "⚠️ <strong>纯本地离线生成</strong>：直传模式二维码含应用密码，请仅用本人 iPad 面对面扫码；导入后自动清除地址栏参数。"
+              }
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        qrContainer.innerHTML = `<div class="qr-box" style="color:var(--bad);">二维码模块加载失败：${escHtml(err.message)}</div>`;
+      }
+    }
+
+    shadow.getElementById("cfg-show-qr")?.addEventListener("click", () => {
+      if (qrVisible) {
+        qrVisible = false;
+        qrContainer.innerHTML = "";
+      } else {
+        renderOfflineQR();
+      }
+    });
+
+    shadow.getElementById("cfg-export-all")?.addEventListener("click", () => {
+      downloadFile(`dongzhex-blog-all-notes.json`, JSON.stringify(exportAllLocalData(), null, 2), "application/json; charset=utf-8");
+      showToast("已导出全站完整备份 JSON");
+    });
+
+    shadow.getElementById("cfg-clear")?.addEventListener("click", () => {
+      cfg = defaultCfg();
+      try { localStorage.removeItem(CFG_KEY); } catch (_) {}
+      ensuredDirs.clear();
+      setSyncState("local", "已清除同步配置");
+      renderGlobalSyncModal();
+      showToast("已清除本机全局同步配置 ✓");
+    });
+
+    shadow.getElementById("cfg-copy-code")?.addEventListener("click", () => {
+      cfg = readForm();
+      if (!isSyncConfigured(cfg)) {
+        showToast("请先填写配置");
+        return;
+      }
+      saveCfg(cfg);
+      const token = "DZSYNC1:" + utf8ToBase64Url(JSON.stringify(cfg));
+      navigator.clipboard?.writeText(token).then(
+        () => showToast("已复制同步配置口令"),
+        () => prompt("请手动复制以下配置口令：", token)
+      );
+    });
+
+    shadow.getElementById("cfg-paste-code")?.addEventListener("click", () => {
+      const raw = prompt("请粘贴配置口令（DZSYNC1: 或完整扫码链接）：");
+      if (!raw) return;
+      try {
+        cfg = parsePairingToken(raw);
+        saveCfg(cfg);
+        renderGlobalSyncModal();
+        showToast("配置已导入 ✓ 正在同步...");
+        syncWithWebDAV();
+      } catch (err) {
+        showToast("口令格式无效，请检查是否完整复制");
+      }
+    });
   }
 
-  fabEl.addEventListener("click", () => toggleDrawer());
-  fabInkEl.addEventListener("click", () => {
-    if (toggleInkCallback) toggleInkCallback();
-    else showToast("手写引擎加载中...");
+  // ---------- Incoming iPad QR Scan Handler (#dz_sync=DZSYNC1:...) ----------
+  function checkIncomingQrHash() {
+    const hash = location.hash || "";
+    const m = hash.match(/dz_sync=(DZSYNC1:[A-Za-z0-9\-_]+)/);
+    if (!m) return;
+    // Immediately scrub #dz_sync from Safari/Chrome address bar & history!
+    try {
+      history.replaceState(null, "", location.pathname + location.search);
+    } catch (_) {}
+
+    let incoming;
+    try {
+      incoming = parsePairingToken(m[1]);
+    } catch (_) {
+      showToast("扫码链接中的配置参数无效");
+      return;
+    }
+
+    const modeTxt = incoming.authMode === "vault" ? "🛡️ 零密码托管模式（不含坚果云密码）" : "🔑 直传模式";
+    qrImportBody.innerHTML = `
+      <div class="sync-box">
+        检测到来自电脑端的坚果云同步配置（地址栏参数已自动擦除）：
+      </div>
+      <div style="font:500 12px/1.7 var(--mono);background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;margin-bottom:14px;word-break:break-all;">
+        <div><strong>模式</strong>：${modeTxt}</div>
+        <div><strong>代理</strong>：${escHtml(incoming.proxyUrl)}</div>
+        <div><strong>目录</strong>：${escHtml(normDir(incoming.syncDir))}</div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button class="btn" id="qr-cancel" type="button">取消</button>
+        <button class="btn is-primary" id="qr-confirm" type="button">✅ 一键导入并立即同步</button>
+      </div>
+    `;
+    qrImportBackdrop.classList.add("is-open");
+
+    const closeImport = () => qrImportBackdrop.classList.remove("is-open");
+    shadow.getElementById("qr-cancel")?.addEventListener("click", closeImport);
+    shadow.getElementById("qr-confirm")?.addEventListener("click", async () => {
+      cfg = incoming;
+      saveCfg(cfg);
+      closeImport();
+      showToast("坚果云同步配置已导入 ✓ 正在同步...");
+      await syncWithWebDAV();
+    });
+  }
+
+  $("qr-import-close").addEventListener("click", () => qrImportBackdrop.classList.remove("is-open"));
+
+  // ---------- Dock & Panel Events ----------
+  fabNotes?.addEventListener("click", () => setActivePanel("notes"));
+  fabBoard?.addEventListener("click", () => setActivePanel("board"));
+  fabSync.addEventListener("click", () => setActivePanel("sync"));
+  $("dr-close").addEventListener("click", () => setActivePanel(null));
+  $("dr-open-sync").addEventListener("click", () => setActivePanel("sync"));
+  $("sync-close-btn").addEventListener("click", () => setActivePanel(null));
+  syncBackdrop.addEventListener("click", (e) => {
+    if (e.target === syncBackdrop) setActivePanel(null);
   });
-  $("dr-close").addEventListener("click", () => toggleDrawer(false));
-  $("dr-sync-now").addEventListener("click", async () => {
+  $("sync-now-btn").addEventListener("click", async () => {
     if (!isSyncConfigured(cfg)) {
-      drawerTab = "sync";
-      renderDrawer();
       showToast("请先填写坚果云同步配置");
       return;
     }
-    const res = await syncWithWebDAV({ forcePush: true });
-    showToast(res.ok ? "坚果云双向同步完成 ✓" : `同步失败：${res.error || res.reason}`);
+    const res = await syncWithWebDAV({ forcePush: !IS_HOME });
+    showToast(res.ok ? "坚果云同步完成 ✓" : `同步失败：${res.error || res.msg || res.reason}`);
+    renderGlobalSyncModal();
   });
 
-  // Export & Import buttons
+  // Export / Import Per-Post
   function downloadFile(name, content, mime) {
     const blob = new Blob([content], { type: mime });
     const url = URL.createObjectURL(blob);
@@ -1678,12 +1839,10 @@
     downloadFile(`${SLUG}-notes.md`, buildMarkdown(store), "text/markdown; charset=utf-8");
     showToast("已导出 Obsidian Markdown");
   });
-
   $("btn-export-json").addEventListener("click", () => {
     downloadFile(`${SLUG}-annotations.json`, JSON.stringify(store, null, 2), "application/json; charset=utf-8");
-    showToast("已备份 JSON");
+    showToast("已备份本页批注与白板 JSON");
   });
-
   $("btn-import-json").addEventListener("click", () => $("import-file").click());
   $("import-file").addEventListener("change", async (e) => {
     const file = e.target.files && e.target.files[0];
@@ -1691,20 +1850,19 @@
     try {
       const parsed = JSON.parse(await file.text());
       const items = Array.isArray(parsed) ? parsed : parsed.items;
-      const strokes = !Array.isArray(parsed) && Array.isArray(parsed.strokes) ? parsed.strokes : [];
-      const scratchStrokes = !Array.isArray(parsed) && Array.isArray(parsed.scratchStrokes) ? parsed.scratchStrokes : [];
-      if (!Array.isArray(items) && !strokes.length && !scratchStrokes.length) throw new Error("JSON 缺少 items/strokes 数据");
       if (Array.isArray(items)) store.items = mergeItems(store.items, items);
-      if (strokes.length) store.strokes = mergeItems(store.strokes || [], strokes);
-      if (scratchStrokes.length) store.scratchStrokes = mergeItems(store.scratchStrokes || [], scratchStrokes);
+      if (!Array.isArray(parsed) && typeof parsed.drawingSvg === "string" && parsed.drawingSvg) {
+        store.drawingSvg = parsed.drawingSvg;
+        store.drawingUpdatedAt = Date.now();
+      }
       saveStore(store);
       renderAllHighlights();
-      renderDrawer();
+      renderNotesDrawer();
       remoteSyncListeners.forEach((fn) => {
         try { fn(store); } catch (_) {}
       });
       scheduleSync();
-      showToast("已合并导入文本与手写批注 ✓");
+      showToast("已合并导入 ✓");
     } catch (err) {
       showToast("导入失败：" + err.message);
     }
@@ -1717,41 +1875,39 @@
     clearTimeout(selCheckTimer);
     selCheckTimer = setTimeout(checkSelection, 90);
   }
-
   document.addEventListener("mouseup", (e) => {
-    if (inkModeActive || e.target === host) return;
+    if (IS_HOME || e.target === host || (e.target && e.target.closest && e.target.closest("#dz-board-root"))) return;
     scheduleSelCheck();
   });
   document.addEventListener("touchend", (e) => {
-    if (inkModeActive || e.target === host) return;
+    if (IS_HOME || e.target === host || (e.target && e.target.closest && e.target.closest("#dz-board-root"))) return;
     setTimeout(checkSelection, 260);
   });
   document.addEventListener("selectionchange", () => {
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed) hideSelBar();
   });
-
   document.addEventListener("click", (e) => {
-    if (e.target === host) return;
+    if (IS_HOME || e.target === host) return;
     const mark = e.target && e.target.closest ? e.target.closest("mark.dz-hl") : null;
     if (mark) {
       const sel = window.getSelection();
-      if (sel && !sel.isCollapsed) return; // user is selecting text, not clicking
+      if (sel && !sel.isCollapsed) return;
       e.stopPropagation();
       openPopoverFor(mark.getAttribute("data-hl-id"), mark.getBoundingClientRect());
       return;
     }
     if (popId) closePopover();
   });
-
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      if (popId) closePopover();
-      else if (drawerOpen) toggleDrawer(false);
+      if (qrImportBackdrop.classList.contains("is-open")) qrImportBackdrop.classList.remove("is-open");
+      else if (popId) closePopover();
+      else if (activePanel) setActivePanel(null);
     }
   });
 
-  // Watch theme changes (day/night toggle in standalone or iframe postMessage)
+  // Theme Sync (Standalone + Iframe postMessage)
   const themeMo = new MutationObserver(syncThemeAttr);
   themeMo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-light"] });
   window.addEventListener("message", (e) => {
@@ -1764,7 +1920,6 @@
     }
   });
 
-  // Flush sync when tab becomes hidden
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && syncTimer && isSyncConfigured(cfg)) {
       clearTimeout(syncTimer);
@@ -1781,74 +1936,57 @@
     updateCounts();
     setSyncState(syncStatus, syncMessage);
 
-    // Render after initial DOM + re-render once KaTeX finishes hydrating
-    renderAllHighlights();
-    window.addEventListener("load", () => setTimeout(renderAllHighlights, 450));
-
-    // Initial background pull from Jianguoyun if configured
-    if (isSyncConfigured(cfg) && cfg.autoSync) {
-      setTimeout(() => syncWithWebDAV(), 800);
+    if (!IS_HOME) {
+      renderAllHighlights();
+      window.addEventListener("load", () => setTimeout(renderAllHighlights, 450));
+      if (isSyncConfigured(cfg) && cfg.autoSync) {
+        setTimeout(() => syncWithWebDAV(), 800);
+      }
     }
 
-    // Expose bridge for companion GoodNotes ink engine (ink.js)
+    // Bridge for open-source js-draw companion (board.js)
     window.__DZ_ANN_BRIDGE__ = {
       slug: SLUG,
+      scriptBase: SCRIPT_BASE,
+      isHome: IS_HOME,
       getPageTitle,
-      getContentRoot,
       getStore: () => store,
-      saveAndSync: () => {
+      saveDrawingSvg: (svgString) => {
+        store.drawingSvg = String(svgString || "");
+        store.drawingUpdatedAt = Date.now();
         saveStore(store);
+        updateCounts();
         scheduleSync();
       },
       syncNow: (opts) => syncWithWebDAV(opts),
       showToast,
       isDark: () => host.getAttribute("data-dark") === "1" || isDark(),
-      onThemeChange: (fn) => {
-        themeListeners.push(fn);
+      onThemeChange: (fn) => themeListeners.push(fn),
+      onRemoteSync: (fn) => remoteSyncListeners.push(fn),
+      registerBoard: (handler) => {
+        boardHandler = handler;
       },
-      onRemoteSync: (fn) => {
-        remoteSyncListeners.push(fn);
+      closeBoard: () => {
+        if (activePanel === "board") setActivePanel(null);
       },
-      onToggleInk: (fn) => {
-        toggleInkCallback = fn;
-      },
-      setInkModeActive: (active) => {
-        inkModeActive = Boolean(active);
-        fabInkEl.classList.toggle("is-ink-on", inkModeActive);
-        if (inkModeActive) {
-          hideSelBar();
-          closePopover();
-        }
-      },
-      setInkBadge: (count) => {
-        const n = Number(count) || 0;
-        fabInkCount.textContent = String(n);
-        fabInkCount.style.display = n > 0 ? "inline-block" : "none";
-      },
+      openPanel: setActivePanel,
     };
 
-    // Expose tiny test/debug hook
     window.__DZ_ANNOTATOR__ = {
       slug: SLUG,
-      getItems: () => store.items.slice(),
-      getStrokes: () => (store.strokes || []).slice(),
-      getScratchStrokes: () => (store.scratchStrokes || []).slice(),
+      isHome: IS_HOME,
+      getActivePanel: () => activePanel,
+      openPanel: setActivePanel,
+      getItems: () => (store.items || []).slice(),
+      getDrawingSvg: () => store.drawingSvg || "",
+      buildPairingUrl: () => buildPairingUrl(cfg),
       syncNow: (opts) => syncWithWebDAV(opts),
-      openDrawer: (tab) => {
-        if (tab) drawerTab = tab;
-        toggleDrawer(true);
-      },
       exportMarkdown: () => buildMarkdown(store),
     };
 
-    // Auto-load GoodNotes-grade handwriting engine (ink.js)
-    if (!document.getElementById("dz-ink-script")) {
-      const s = document.createElement("script");
-      s.id = "dz-ink-script";
-      s.src = SCRIPT_BASE + "ink.js?v=1";
-      s.defer = true;
-      document.head.appendChild(s);
-    }
+    // Check if opened via iPad QR scan (#dz_sync=DZSYNC1:...) — both fresh load & hashchange
+    checkIncomingQrHash();
+    window.addEventListener("hashchange", checkIncomingQrHash);
   }
 
   if (document.readyState === "loading") {
