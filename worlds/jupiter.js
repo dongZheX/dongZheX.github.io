@@ -353,7 +353,7 @@ export default async function buildJupiter(kit) {
   let opened = 0, seen = -9;
 
   return {
-    scene, look, fov: 52, maxHFov: 92,
+    scene, look, pixels: 2.0e6, fov: 52, maxHFov: 92,
     update(e, cam) {
       const t = e.t;
       if (t - seen > 1) opened = t;

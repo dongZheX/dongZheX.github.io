@@ -2858,9 +2858,14 @@
       if (state.weather === "rain") lightningFlash = 0.13;
     });
 
-    let lastDraw = 0;
+    let lastDraw = 0, blank = false;
     function drawWeather(now) {
       requestAnimationFrame(drawWeather);
+      if (now - lastDraw < STEP - 4) return;
+      // No weather and no sunlit dust in space, or at night on the sea: one clean sheet, then rest.
+      const empty = state.weather === "sunny" && state.scene !== "board" && state.scene !== "gta6";
+      if (empty && blank) { lastDraw = now; return; }
+      blank = empty;
       const k = Math.min((now - (lastDraw || now)) / STEP, 4) * (calmMotion.matches ? 0.25 : 1);
       lastDraw = now;
       if (deskCovered()) return;
@@ -2870,7 +2875,7 @@
       ctx.clearRect(0, 0, ww, wh);
 
       if (state.weather === "sunny") {
-        if (sc !== "board" && sc !== "gta6") return; // no sunlit dust in space, or at night on the sea
+        if (empty) return;
         // Subtle sunlit dust motes drifting softly
         ctx.fillStyle = isNight ? "rgba(255,214,150,0.16)" : "rgba(255,250,235,0.28)";
         ctx.beginPath();

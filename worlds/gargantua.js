@@ -417,7 +417,7 @@ export default async function buildGargantua(kit) {
   let turn = 0.6, opened = 0, seen = -9;
 
   const world = {
-    scene, look, fov: 46, maxHFov: 104,
+    scene, look, pixels: 2.2e6, fov: 46, maxHFov: 104,
     update(e, cam) {
       const t = e.t, portrait = e.aspect < 0.9;
       // Time runs slower the closer the pointer is to the hole.

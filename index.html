@@ -50,7 +50,6 @@
   }
   </script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <script>
@@ -76,23 +75,23 @@
   <noscript>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
   </noscript>
-  <link rel="stylesheet" href="styles.css?v=37" />
+  <link rel="stylesheet" href="styles.css?v=38" />
   <link rel="stylesheet" href="blog.css?v=17" />
   <script type="importmap">
     {
       "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
+        "three": "./assets/three-0.170.0.module.min.js"
       }
     }
   </script>
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" />
-  <link rel="modulepreload" href="scene3d.js?v=38" />
+  <link rel="modulepreload" href="assets/three-0.170.0.module.min.js" />
+  <link rel="modulepreload" href="scene3d.js?v=39" />
   <script>
     // Fetch the world this visit opens with alongside the engine, not after it.
     (function () {
       var scene = document.documentElement.getAttribute("data-scene"), link = document.createElement("link");
       link.rel = "modulepreload";
-      link.href = "worlds/" + scene + ".js?v=38";
+      link.href = "worlds/" + scene + ".js?v=39";
       document.head.appendChild(link);
     })();
   </script>
@@ -594,7 +593,7 @@
 
   <script src="data.js?v=38" defer></script>
   <script src="posts/manifest.js?v=25" defer></script>
-  <script src="app.js?v=42" defer></script>
+  <script src="app.js?v=43" defer></script>
   <script src="blog.js?v=28" defer></script>
   <!-- seo-noscript:start -->
   <noscript>
@@ -643,7 +642,7 @@
   <script>
     window.addEventListener("DOMContentLoaded", function () {
       requestAnimationFrame(function () {
-        import("./scene3d.js?v=38").catch(function () {});
+        import("./scene3d.js?v=39").catch(function () {});
       });
     });
   </script>

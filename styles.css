@@ -18,7 +18,7 @@
   --accent: #b84a2c;
   --accent-soft: rgba(184, 74, 44, 0.11);
 
-  --vellum-bg: rgba(253, 251, 245, 0.88);
+  --vellum-bg: rgba(253, 251, 245, 0.94);
   --vellum-border: rgba(45, 39, 31, 0.14);
 
   --monitor-body: #ddd7ca;
@@ -39,7 +39,7 @@
     0 22px 46px -10px rgba(34, 28, 20, 0.24),
     0 40px 80px -24px rgba(34, 28, 20, 0.2);
 
-  --bar-bg: rgba(252, 250, 245, 0.82);
+  --bar-bg: rgba(252, 250, 245, 0.92);
 
   --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", sans-serif;
   --font-serif: "Cormorant Garamond", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
@@ -60,7 +60,7 @@
   --accent: #df7451;
   --accent-soft: rgba(223, 116, 81, 0.15);
 
-  --vellum-bg: rgba(42, 39, 34, 0.68);
+  --vellum-bg: rgba(42, 39, 34, 0.86);
   --vellum-border: rgba(240, 232, 218, 0.14);
 
   --monitor-body: #2a2825;
@@ -77,7 +77,7 @@
     0 8px 18px rgba(0, 0, 0, 0.48),
     0 30px 64px -12px rgba(0, 0, 0, 0.72);
 
-  --bar-bg: rgba(34, 32, 28, 0.84);
+  --bar-bg: rgba(34, 32, 28, 0.92);
 }
 
 *, *::before, *::after {
@@ -240,10 +240,8 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 }
 
 [data-scene] .arcade-tray {
-  background: rgba(14, 18, 17, 0.44);
+  background: rgba(14, 18, 17, 0.62);
   border-color: rgba(240, 242, 234, 0.18);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
 
 [data-scene] .tray-head {
@@ -305,8 +303,6 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   border-radius: 999px;
   background: var(--bar-bg);
   border: 1px solid var(--paper-edge);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12);
 }
 
@@ -384,8 +380,6 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   border-radius: 999px;
   background: var(--bar-bg);
   border: 1px solid var(--paper-edge);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.1);
 }
 
@@ -949,8 +943,6 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   border-radius: 3px;
   background: var(--vellum-bg);
   border: 1px solid var(--vellum-border);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 .washi-tape {
@@ -1665,8 +1657,6 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   border-radius: 999px;
   background: var(--bar-bg);
   border: 1px solid var(--paper-edge);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
 }
 
@@ -1738,8 +1728,6 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   border-radius: 999px;
   background: var(--bar-bg);
   border: 1px solid var(--paper-edge);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
   font-size: 11.5px;
   white-space: nowrap;

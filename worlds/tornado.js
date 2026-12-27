@@ -429,7 +429,7 @@ export default async function buildTornado(kit) {
   let opened = 0, seen = -9, nextBolt = 3, nextInner = 1, arcs = [], dark_ = false;
 
   return {
-    scene, look, fov: 54, maxHFov: 100,
+    scene, look, pixels: 1.6e6, fov: 54, maxHFov: 100,
     update(e, cam) {
       const t = e.t;
       if (t - seen > 1) opened = t;

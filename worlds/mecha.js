@@ -639,7 +639,7 @@ export default async function buildMecha(kit) {
   { const cam0 = new THREE.PerspectiveCamera(); await Promise.all([kit.compile(mirrored, cam0, glassy), kit.compile(casting, lampCam, shade)]); }
 
   return {
-    scene, look, resize, fov: 60, maxHFov: 170,
+    scene, look, pixels: 2.2e6, extras: [mirrored, casting, shade, glassy], resize, fov: 60, maxHFov: 170,
     update(e, cam) {
       const t = e.t;
       if (t - seen > 1) { opened = t; last = 0; }

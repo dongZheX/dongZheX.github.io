@@ -351,7 +351,7 @@ export default async function buildStar(kit) {
   let next = 5, step = 0;
 
   return {
-    scene, look, fov: 46, maxHFov: 100,
+    scene, look, pixels: 2.0e6, fov: 46, maxHFov: 100,
     update(e, cam) {
       const t = e.t, portrait = e.aspect < 0.9, f = flare.value;
       f.y += e.dt;

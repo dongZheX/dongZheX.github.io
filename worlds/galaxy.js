@@ -224,7 +224,7 @@ export default async function buildGalaxy(kit) {
   let opened = 0, seen = -9, next = 9, orbit = 0.4;
 
   return {
-    scene, look, fov: 48, maxHFov: 100,
+    scene, look, pixels: 1.6e6, fov: 48, maxHFov: 100,
     update(e, cam) {
       const t = e.t, portrait = e.aspect < 0.9, f = burst.value;
       if (t - seen > 1) opened = t;

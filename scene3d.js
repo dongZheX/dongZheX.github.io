@@ -419,6 +419,7 @@ function createKit(renderer, env) {
     rt.scissorTest = false;
     m.dispose();
     quad.geometry.dispose();
+    rt.texture.userData.target = rt;
     return rt.texture;
   }
 
@@ -671,17 +672,19 @@ function start() {
   const TIERS = [
     { pixels: 1.1e6, dpr: 1, bloom: false },
     { pixels: 2.0e6, dpr: 1.5, bloom: true },
-    { pixels: 3.4e6, dpr: 2, bloom: true },
+    { pixels: 2.6e6, dpr: 2, bloom: true },
   ];
   const cores = navigator.hardwareConcurrency || 8;
   let tier = env.mobile || cores <= 4 ? 1 : 2;
 
   function resize() {
     const w = window.innerWidth, h = window.innerHeight, q = TIERS[tier];
+    // Scenes that march through clouds ask for fewer pixels. They are soft, so it hardly shows.
+    const pixels = Math.min(q.pixels, active?.world.pixels ?? Infinity);
     env.mobile = w <= 900;
     env.aspect = w / h;
     // Ordinary displays get a slightly larger buffer, which the browser scales down smoothly.
-    const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1.25), q.dpr, Math.sqrt(q.pixels / (w * h)));
+    const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1.25), q.dpr, Math.sqrt(pixels / (w * h)));
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     post.resize(canvas.width, canvas.height, q.bloom);
@@ -729,15 +732,48 @@ function start() {
 
   /* ---- Worlds ----------------------------------------------------------- */
   const cache = new Map();
-  let active = null, fade = 1, request = 0;
+  let active = null, fade = 1, request = 0, refit = false;
+
+  /* A kit that remembers what was made with it, so that all of it can be given back. */
+  function lend() {
+    const made = [], keep = (fn) => async (...args) => { const tex = await fn(...args); made.push(tex); return tex; };
+    return { made, kit: { ...kit, bake: keep(kit.bake), texture: keep(kit.texture) } };
+  }
+
+  /* Give back the graphics memory of a scene nobody is looking at. */
+  function release({ name, world, made }) {
+    cache.delete(name);
+    const drop = (o) => {
+      if (o.isLight) o.dispose();
+      o.geometry?.dispose();
+      for (const m of [o.material ?? []].flat()) {
+        // Textures drawn on the card are either in `made` or shared between scenes.
+        for (const { value } of Object.values(m.uniforms ?? {})) if ((value?.isDataTexture || value?.isData3DTexture) && !value.isRenderTargetTexture) value.dispose();
+        for (const value of Object.values(m)) if (value?.isTexture) value.dispose();
+        m.dispose();
+      }
+    };
+    [world.scene, ...(world.extras ?? [])].forEach((s) => (s.isObject3D ? s.traverse(drop) : s.dispose()));
+    made.forEach((tex) => (tex.userData.target ?? tex).dispose());
+  }
+  // Keep the scene on screen and the one before it.
+  const shown = [];
+  function tidy() {
+    if (!active) return;
+    shown.splice(0, shown.length, active, ...shown.filter((w) => w !== active));
+    while (shown.length > 2) release(shown.pop());
+  }
+
+  const bring = (name) => import(`./worlds/${WORLD_FILES[name]}.js${VERSION}`);
 
   function load(name) {
     if (!cache.has(name)) {
-      const job = import(`./worlds/${WORLD_FILES[name]}.js${VERSION}`)
-        .then((m) => m.default(kit))
+      const own = lend();
+      const job = bring(name)
+        .then((m) => m.default(own.kit))
         .then(async (world) => {
           await kit.compile(world.scene, camera, post.scene);
-          return { name, world };
+          return { name, world, made: own.made };
         });
       job.catch((err) => { console.warn(`[scene3d] ${name} failed to load`, err); cache.delete(name); });
       cache.set(name, job);
@@ -750,10 +786,11 @@ function start() {
     const id = ++request;
     let next;
     try { [next] = await Promise.all([load(name), passesReady]); } catch { return; }
-    if (id !== request || next === active) return;
+    if (id !== request) { if (next !== active && !shown.includes(next)) { shown.push(next); tidy(); } return; }
+    if (next === active) return;
     if (active) post.capture(active.world.look, env.aspect);
     active = next;
-    active.world.resize?.();
+    refit = true; // the next frame gives it its own resolution
     renderer.shadowMap.needsUpdate = true;
     fade = 0;
     pace.warm = 0;
@@ -764,7 +801,7 @@ function start() {
   window.addEventListener("dz-scene-change", (e) => show(e.detail || "gargantua"));
   window.addEventListener("dz-weather-change", (e) => { weather = e.detail || "sunny"; });
   document.querySelectorAll("button[data-scene]").forEach((b) =>
-    b.addEventListener("pointerenter", () => { if (!env.mobile) load(b.dataset.scene).catch(() => {}); })
+    b.addEventListener("pointerenter", () => { if (!env.mobile) bring(b.dataset.scene).catch(() => {}); }) // only the file: building it is work
   );
 
   /* ---- Frame ------------------------------------------------------------ */
@@ -785,9 +822,13 @@ function start() {
     requestAnimationFrame(frame);
     // A full-screen reader hides the backdrop. Finish any dissolve, then rest until it closes.
     if (!active || (fade === 1 && covered())) { last = now; return; }
-    const ms = now - last;
+    // Sixty frames a second are plenty for a backdrop, and thirty while another window has the
+    // focus. A faster screen would only double the work and spin up the fans.
+    const ms = now - last, watched = document.hasFocus();
+    if (ms < (watched ? 1000 / 60 : 1000 / 30) - 4) return;
     last = now;
-    watchPace(ms);
+    if (watched) watchPace(ms);
+    if (refit) { refit = false; resize(); }
     env.dt = Math.min(ms / 1000, 0.05);
     env.t += env.dt * (reducedMotion.matches ? 0.25 : 1);
 
@@ -835,7 +876,7 @@ function start() {
 
     if (fade < 1) {
       fade = Math.min(1, fade + env.dt / 1.1);
-      if (fade === 1) post.releaseSnap();
+      if (fade === 1) { post.releaseSnap(); tidy(); }
     }
     draw();
   }
