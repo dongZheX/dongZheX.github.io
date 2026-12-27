@@ -1,6 +1,8 @@
 /**
- * Orbit: low Earth orbit at dawn. NASA Blue Marble and Black Marble surfaces, a drifting
- * cloud deck with shadows, a layered atmosphere with airglow, aurora, and a space station.
+ * Orbit: one day in low Earth orbit, two minutes long. Out of the dark, with only cities and
+ * aurora below, the sun breaks over the edge of the world and floods the clouds, climbs, and goes
+ * down again on the other side. NASA Blue Marble and Black Marble surfaces, a drifting cloud deck
+ * with shadows, a layered atmosphere with airglow, and a space station.
  */
 export default async function buildOrbit(kit) {
   const { THREE, env, texture, bake, shader, roundedBox, tune } = kit;
@@ -37,10 +39,12 @@ export default async function buildOrbit(kit) {
       col += vec3(0.02, 0.025, 0.07) * pow(fbm3(d * 2.6 + 20.0), 3.0);
       gl_FragColor = vec4(col * 0.40, 1.0);
     }`, 2048, 1024);
+  // 1 while the sun is behind the Earth: eyes adapt, and the sky fills with stars.
+  const dark = { value: 1 };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 32), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, uniforms: { tSky: { value: sky } },
+    side: THREE.BackSide, depthWrite: false, uniforms: { tSky: { value: sky }, uDark: dark },
     vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: "uniform sampler2D tSky; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(tSky, vUv).rgb, 1.0); }",
+    fragmentShader: "uniform sampler2D tSky; uniform float uDark; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(tSky, vUv).rgb * (1.0 + 1.6 * uDark), 1.0); }",
   }));
   scene.add(dome);
 
@@ -62,9 +66,9 @@ export default async function buildOrbit(kit) {
   starGeo.setAttribute("color", new THREE.BufferAttribute(sc, 3));
   starGeo.setAttribute("aSize", new THREE.BufferAttribute(ss, 1));
   const stars = new THREE.Points(starGeo, shader({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true,
-    vertexShader: /* glsl */ `attribute float aSize; uniform float uPx; varying vec3 vC;
-      void main() { vC = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = aSize * 2.4 * max(uPx / 1900.0, 0.6); }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, uniforms: { uDark: dark },
+    vertexShader: /* glsl */ `attribute float aSize; uniform float uPx, uDark; varying vec3 vC;
+      void main() { vC = color * (0.75 + 0.75 * uDark); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = aSize * 2.4 * max(uPx / 1900.0, 0.6); }`,
     fragmentShader: /* glsl */ `varying vec3 vC; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vC * exp(-r * r * 5.0) * step(r, 1.0), 1.0); }`,
   }));
   stars.frustumCulled = false;
@@ -248,10 +252,10 @@ export default async function buildOrbit(kit) {
     cp.setXYZ(i, v.x, v.y, v.z);
   }
   const aurora = new THREE.Mesh(curtain, shader({
-    side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uDark: dark },
     vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: /* glsl */ `
-      uniform float uTime, uBreeze, uNight; varying vec2 vUv;
+      uniform float uTime, uBreeze, uNight, uDark; varying vec2 vUv;
       void main() {
         float x = vUv.x * 26.0;
         float rays = pow(vnoise(vec2(x * 7.0 + uTime * 0.55, uTime * 0.25)), 1.6) * 0.75 + 0.25;
@@ -261,7 +265,7 @@ export default async function buildOrbit(kit) {
         float f = smoothstep(0.0, 0.16, y) * exp(-y * 3.4) * 1.25 * rays * body;
         vec3 col = mix(vec3(0.10, 0.95, 0.42), vec3(0.50, 0.14, 0.85), smoothstep(0.18, 0.75, y));
         float ends = smoothstep(0.0, 0.1, vUv.x) * smoothstep(1.0, 0.85, vUv.x);
-        gl_FragColor = vec4(col * f * ends * (0.75 + uBreeze * 1.6 + uNight * 0.4), 1.0);
+        gl_FragColor = vec4(col * f * ends * (0.35 + 1.25 * uDark + uBreeze * 1.6), 1.0);
       }`,
   }));
   aurora.frustumCulled = false;
@@ -282,8 +286,21 @@ export default async function buildOrbit(kit) {
         gl_FragColor = vec4(vec3(1.0, 0.90, 0.74) * (disc + glow + rays) + vec3(0.45, 0.68, 1.0) * streak, 1.0);
       }`,
   }));
-  sun.scale.setScalar(190);
   scene.add(sun);
+  // Glare is in the lens, so it spills over the edge of the Earth as well.
+  const glare = new THREE.Mesh(sun.geometry, shader({
+    transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { uSeen: { value: 0 } },
+    vertexShader: "varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: /* glsl */ `varying vec2 vUv; uniform float uSeen;
+      void main() {
+        float r = length(vUv), a = atan(vUv.y, vUv.x), edge = smoothstep(1.0, 0.15, r);
+        float spikes = pow(abs(cos(a * 4.0 + 0.3)), 60.0) * exp(-r * 4.0) * 0.55 + pow(abs(cos(a * 9.0 + 1.1)), 24.0) * exp(-r * 7.0) * 0.30;
+        float g = 0.030 / (r * r * 10.0 + 0.03) + spikes + exp(-abs(vUv.y) * 70.0) * exp(-abs(vUv.x) * 2.4) * 0.55;
+        gl_FragColor = vec4(mix(vec3(1.0, 0.60, 0.30), vec3(1.0, 0.90, 0.76), exp(-r * 5.0)) * g * edge * uSeen, 1.0);
+      }`,
+  }));
+  glare.renderOrder = 9;
+  scene.add(glare);
 
   /* ---- Space station ----------------------------------------------------- */
   // Metals need something to reflect: black space, a blue-white Earth below and one hard sun.
@@ -420,9 +437,12 @@ export default async function buildOrbit(kit) {
   };
   spin.quaternion.setFromRotationMatrix(place(40, 116));
 
-  // By day the sun stands high to the east; at night it waits right on the limb,
-  // in the strip of sky that the cards leave free.
-  const high = new THREE.Vector3(0.86, 0.30, -0.42).normalize(), low = new THREE.Vector3();
+  // The sun comes up on the right and goes down on the left, in the strips of sky that the cards
+  // leave free, and stands high to the east in between. Heights are measured from the limb.
+  const high = new THREE.Vector3(0.86, 0.30, -0.42).normalize(), low = new THREE.Vector3(), set = new THREE.Vector3(), eve = new THREE.Vector3();
+  let limbYaw = 0.5, limbEl = -0.1, opened = 0, seen = -9;
+  const toward = (out, yaw, el) => out.set(Math.sin(yaw) * Math.cos(el), Math.sin(el), -Math.cos(yaw) * Math.cos(el));
+  const DAY = 118, { smoothstep: ease, lerp } = THREE.MathUtils;
   function resize() {
     const vw = window.innerWidth, margin = vw > 1204 ? (vw - 1204) / 2 : vw * 0.3;
     const nx = 1 - margin / vw, half = Math.tan(THREE.MathUtils.degToRad(23));
@@ -436,8 +456,8 @@ export default async function buildOrbit(kit) {
       const m = (lo + hi) / 2, d = new THREE.Vector3(low.x * Math.cos(m), Math.sin(m), low.z * Math.cos(m));
       if (d.angleTo(toC) > limb) hi = m; else lo = m;
     }
-    const el = hi + 0.022;
-    low.set(low.x * Math.cos(el), Math.sin(el), low.z * Math.cos(el));
+    limbYaw = yaw;
+    limbEl = hi;
   }
   resize();
 
@@ -446,7 +466,19 @@ export default async function buildOrbit(kit) {
     update(e, cam) {
       const t = e.t;
       earth.rotation.y = deck.rotation.y = t * 0.0035;
-      sunDir.copy(high).lerp(low, THREE.MathUtils.smoothstep(e.night, 0, 1)).normalize();
+      // It opens a few seconds before sunrise.
+      if (t - seen > 1) opened = t;
+      seen = t;
+      const s = (t - opened + 5) % DAY, up = s < 15 ? lerp(-0.30, 0.006, 1 - (1 - s / 15) ** 2) : 0.006 + 0.0022 * (s - 15) ** 1.35;
+      const down = s < 103 ? 0.004 + 0.0030 * (103 - s) ** 1.3 : lerp(0.004, -0.30, ((s - 103) / 15) ** 2);
+      toward(low, limbYaw, limbEl + Math.min(up, 0.3));
+      toward(set, -limbYaw, limbEl + Math.min(down, 0.3));
+      sunDir.copy(low).lerp(high, ease(s, 18, 50)).lerp(set, ease(s, 66, 96)).normalize();
+      // At night it only ever glows behind the edge, and now and then looks over it.
+      if (e.night > 0.001) sunDir.lerp(toward(eve, limbYaw, limbEl - 0.045 + 0.056 * Math.sin(t * 0.06)), ease(e.night, 0, 1)).normalize();
+      const height = Math.asin(sunDir.y) - limbEl, burst = Math.exp(-(((height - 0.006) / 0.022) ** 2));
+      dark.value = 1 - ease(height, -0.05, 0.10);
+      look.exposure = 1 + 0.22 * dark.value;
       sunLight.position.copy(sunDir).multiplyScalar(50);
       earthU.uCloudShift.value = 0.30 - t * 0.00035;
       meteors.visible = e.rain > 0.02;
@@ -454,9 +486,16 @@ export default async function buildOrbit(kit) {
       const portrait = e.aspect < 0.9;
       cam.position.set(e.mx * 1.7, 2.2 - e.my * 0.9, 16);
       cam.lookAt(e.mx * 0.6, -1.5 - e.my * 0.4, -18);
+      cam.rotateZ(0.035 * Math.sin(t * 0.04));
 
       sun.position.copy(cam.position).addScaledVector(sunDir, 300);
       sun.quaternion.copy(cam.quaternion);
+      sun.scale.setScalar(190 * (1 + 0.5 * burst));
+      glare.position.copy(sun.position);
+      glare.quaternion.copy(cam.quaternion);
+      glare.scale.setScalar(300 * (0.7 + 0.8 * burst));
+      glare.material.uniforms.uSeen.value = ease(height, -0.008, 0.010) * (0.16 + 0.84 * burst);
+      glare.visible = glare.material.uniforms.uSeen.value > 0.002;
       dome.position.copy(cam.position);
       stars.position.copy(cam.position);
 

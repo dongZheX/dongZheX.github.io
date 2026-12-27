@@ -69,304 +69,94 @@
     var(--shadow-rest);
 }
 
-/* Tucked Archival Paper Slipcase Spine (physically nested behind main cabinet) */
+/* Category tabs: three small paper index tabs tucked behind the cabinet */
 .shelf-folio-spine {
+  --tab: #5a7d65;
   position: absolute;
-  top: 66px;
-  left: calc(100% - 6px);
+  top: 58px;
+  left: calc(100% - 3px);
   z-index: 1;
-  width: 40px;
-  min-height: 204px;
-  padding: 12px 6px 12px 10px;
-  border-radius: 0 8px 8px 0;
-  border: 1px solid rgba(72, 62, 44, 0.24);
+  width: 23px;
+  padding: 9px 0 9px 2px;
+  border: 1px solid rgba(72, 62, 44, 0.2);
   border-left: none;
-  background:
-    linear-gradient(
-      90deg,
-      rgba(56, 44, 26, 0.14) 0px,
-      rgba(56, 44, 26, 0.04) 5px,
-      transparent 11px
-    ),
-    repeating-linear-gradient(
-      180deg,
-      rgba(90, 78, 56, 0.03) 0px,
-      rgba(90, 78, 56, 0.03) 1px,
-      transparent 1px,
-      transparent 4px
-    ),
-    #e5dcc8;
-  color: #3a342a;
-  box-shadow:
-    inset 0 2px 0 rgba(255, 252, 244, 0.55),
-    inset 0 -2px 0 rgba(56, 44, 26, 0.1),
-    4px 7px 18px -5px rgba(34, 24, 12, 0.28),
-    1px 0 0 rgba(255, 250, 240, 0.45);
+  border-radius: 0 5px 5px 0;
+  background: linear-gradient(90deg, rgba(56, 44, 26, 0.16), transparent 7px), #e8e0cf;
+  color: #5b5344;
+  box-shadow: 2px 3px 8px -3px rgba(34, 24, 12, 0.28);
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  justify-content: center;
   cursor: pointer;
   transition:
-    transform 220ms var(--reader-ease-out),
+    transform 200ms var(--reader-ease-out),
     opacity 200ms ease-out,
-    box-shadow 220ms ease-out,
-    border-color 180ms ease;
+    color 160ms ease;
+}
+
+.shelf-folio-spine.is-books {
+  --tab: #c48636;
+  top: 148px;
+}
+
+.shelf-folio-spine.is-tutorials {
+  --tab: #b84a2c;
+  top: 232px;
 }
 
 .shelf-folio-spine[hidden] {
   display: none;
 }
 
-/* Stitched archival cloth spine groove */
-.shelf-folio-spine::before {
-  content: "";
-  position: absolute;
-  top: 10px;
-  bottom: 10px;
-  left: 8px;
-  width: 1px;
-  background: repeating-linear-gradient(
-    to bottom,
-    rgba(68, 56, 38, 0.28) 0 4px,
-    transparent 4px 7px
-  );
-  pointer-events: none;
-}
-
-/* Stacked paper leaf lines peeking along the outer slipcase edge */
-.shelf-folio-spine::after {
-  content: "";
-  position: absolute;
-  top: 7px;
-  bottom: 7px;
-  right: 3px;
-  width: 2px;
-  border-radius: 1px;
-  background: linear-gradient(
-    to right,
-    rgba(68, 56, 38, 0.16),
-    rgba(255, 251, 242, 0.6)
-  );
-  pointer-events: none;
-}
-
 [data-light="night"] .shelf-folio-spine {
-  background:
-    linear-gradient(
-      90deg,
-      rgba(0, 0, 0, 0.45) 0px,
-      rgba(0, 0, 0, 0.14) 6px,
-      transparent 12px
-    ),
-    #28251f;
-  color: #d8d0c1;
-  border-color: rgba(240, 224, 194, 0.16);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 240, 210, 0.1),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.4),
-    5px 10px 24px -5px rgba(0, 0, 0, 0.62);
+  --tab: #7fb892;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.45), transparent 8px), #28251f;
+  color: #b9b09f;
+  border-color: rgba(240, 224, 194, 0.14);
+  box-shadow: 2px 4px 10px -3px rgba(0, 0, 0, 0.6);
 }
 
-[data-light="night"] .shelf-folio-spine::before {
-  background: repeating-linear-gradient(
-    to bottom,
-    rgba(240, 224, 194, 0.18) 0 4px,
-    transparent 4px 7px
-  );
+[data-light="night"] .shelf-folio-spine.is-books {
+  --tab: #e2b56b;
 }
 
-[data-light="night"] .shelf-folio-spine::after {
-  background: linear-gradient(
-    to right,
-    rgba(0, 0, 0, 0.35),
-    rgba(240, 224, 194, 0.16)
-  );
-}
-
-.folio-rivet {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #f0d79a, #a6823e 72%, #6e5220);
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
-  flex-shrink: 0;
+[data-light="night"] .shelf-folio-spine.is-tutorials {
+  --tab: #df7451;
 }
 
 .folio-spine-core {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .folio-spine-dot {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
-  background: #5a7d65;
-  box-shadow: 0 0 0 2.5px rgba(90, 125, 101, 0.22);
+  background: var(--tab);
   flex-shrink: 0;
-}
-
-[data-light="night"] .folio-spine-dot {
-  background: #7fb892;
-  box-shadow: 0 0 0 2.5px rgba(127, 184, 146, 0.24);
 }
 
 .folio-spine-label {
   writing-mode: vertical-rl;
   text-orientation: mixed;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
   line-height: 1;
   white-space: nowrap;
 }
 
-.folio-inspect-mark {
-  font-size: 12px;
-  line-height: 1;
-  color: var(--ink-muted);
-  transition: transform 200ms var(--reader-ease-out), color 160ms ease;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .shelf-folio-spine:hover {
-    transform: translateX(7px);
-    border-color: rgba(90, 125, 101, 0.55);
-    box-shadow:
-      inset 0 2px 0 rgba(255, 252, 244, 0.65),
-      8px 12px 24px -6px rgba(34, 24, 12, 0.34);
-  }
-  .shelf-folio-spine:hover .folio-inspect-mark {
-    color: #5a7d65;
-    transform: scale(1.14);
-  }
-  [data-light="night"] .shelf-folio-spine:hover .folio-inspect-mark {
-    color: #7fb892;
+    transform: translateX(3px);
+    color: var(--tab);
   }
 }
 
 .shelf-folio-spine:active {
-  transform: translateX(4px) scale(0.97);
-}
-
-/* Second Tucked Slipcase Spine: Books (warm bookcloth ochre accent) */
-.shelf-folio-spine.is-books {
-  top: 284px;
-  min-height: 184px;
-  background:
-    linear-gradient(
-      90deg,
-      rgba(68, 46, 20, 0.14) 0px,
-      rgba(68, 46, 20, 0.04) 5px,
-      transparent 11px
-    ),
-    repeating-linear-gradient(
-      180deg,
-      rgba(116, 82, 36, 0.035) 0px,
-      rgba(116, 82, 36, 0.035) 1px,
-      transparent 1px,
-      transparent 4px
-    ),
-    #e8dac3;
-  color: #3d3122;
-  border-color: rgba(112, 80, 36, 0.26);
-}
-
-[data-light="night"] .shelf-folio-spine.is-books {
-  background:
-    linear-gradient(
-      90deg,
-      rgba(0, 0, 0, 0.45) 0px,
-      rgba(0, 0, 0, 0.14) 6px,
-      transparent 12px
-    ),
-    #2c241b;
-  color: #dfd2be;
-  border-color: rgba(232, 198, 138, 0.2);
-}
-
-.shelf-folio-spine.is-books .folio-spine-dot {
-  background: #c48636;
-  box-shadow: 0 0 0 2.5px rgba(196, 134, 54, 0.24);
-}
-
-[data-light="night"] .shelf-folio-spine.is-books .folio-spine-dot {
-  background: #e2b56b;
-  box-shadow: 0 0 0 2.5px rgba(226, 181, 107, 0.24);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .shelf-folio-spine.is-books:hover {
-    border-color: rgba(196, 134, 54, 0.62);
-  }
-  .shelf-folio-spine.is-books:hover .folio-inspect-mark {
-    color: #b87725;
-  }
-  [data-light="night"] .shelf-folio-spine.is-books:hover .folio-inspect-mark {
-    color: #e2b56b;
-  }
-}
-
-/* Third Tucked Slipcase Spine: Tutorials (warm terracotta bookcloth accent) */
-.shelf-folio-spine.is-tutorials {
-  top: 482px;
-  min-height: 196px;
-  background:
-    linear-gradient(
-      90deg,
-      rgba(92, 36, 20, 0.14) 0px,
-      rgba(92, 36, 20, 0.04) 5px,
-      transparent 11px
-    ),
-    repeating-linear-gradient(
-      180deg,
-      rgba(148, 62, 36, 0.038) 0px,
-      rgba(148, 62, 36, 0.038) 1px,
-      transparent 1px,
-      transparent 4px
-    ),
-    #ebd8ce;
-  color: #3f2820;
-  border-color: rgba(148, 62, 36, 0.28);
-}
-
-[data-light="night"] .shelf-folio-spine.is-tutorials {
-  background:
-    linear-gradient(
-      90deg,
-      rgba(0, 0, 0, 0.45) 0px,
-      rgba(0, 0, 0, 0.14) 6px,
-      transparent 12px
-    ),
-    #2e221d;
-  color: #e6d1c6;
-  border-color: rgba(223, 116, 81, 0.24);
-}
-
-.shelf-folio-spine.is-tutorials .folio-spine-dot {
-  background: #b84a2c;
-  box-shadow: 0 0 0 2.5px rgba(184, 74, 44, 0.24);
-}
-
-[data-light="night"] .shelf-folio-spine.is-tutorials .folio-spine-dot {
-  background: #df7451;
-  box-shadow: 0 0 0 2.5px rgba(223, 116, 81, 0.26);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .shelf-folio-spine.is-tutorials:hover {
-    border-color: rgba(184, 74, 44, 0.62);
-  }
-  .shelf-folio-spine.is-tutorials:hover .folio-inspect-mark {
-    color: #b84a2c;
-  }
-  [data-light="night"] .shelf-folio-spine.is-tutorials:hover .folio-inspect-mark {
-    color: #df7451;
-  }
+  transform: translateX(1px);
 }
 
 /* While lifted into hands for inspection, the resting slipcase slot dims softly */
@@ -2014,12 +1804,15 @@
     max-height: none;
     padding: 0;
     display: flex;
-    flex-direction: column;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
   }
   .shelf-main-cabinet {
     height: auto;
     padding: 14px 13px 14px;
+  }
+  .shelf-main-cabinet {
+    flex: 0 0 100%;
   }
   .shelf-folio-spine,
   .shelf-folio-spine.is-books,
@@ -2027,29 +1820,20 @@
     position: relative;
     top: auto;
     left: auto;
-    width: 100%;
-    min-height: 0;
-    padding: 11px 14px;
-    border-radius: 8px;
-    border: 1px solid rgba(72, 58, 36, 0.24);
-    flex-direction: row;
-    justify-content: space-between;
-  }
-  .shelf-folio-spine::before,
-  .shelf-folio-spine::after {
-    display: none;
+    flex: 1 1 0;
+    width: auto;
+    min-height: 40px;
+    padding: 0 6px;
+    align-items: center;
+    border: 1px solid rgba(72, 58, 36, 0.2);
+    border-radius: 7px;
   }
   .folio-spine-core {
     flex-direction: row;
-    gap: 8px;
-    margin-right: auto;
   }
   .folio-spine-label {
     writing-mode: horizontal-tb;
-    letter-spacing: 0.08em;
-  }
-  .folio-rivet {
-    display: none;
+    font-size: 10.5px;
   }
   .inspect-overlay {
     padding: 12px 10px;

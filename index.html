@@ -59,10 +59,11 @@
       var root = document.documentElement, q = new URLSearchParams(location.search);
       var pick = function (list, a, b) { return list.indexOf(a) >= 0 ? a : list.indexOf(b) >= 0 ? b : list[0]; };
       var saved = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
-      var scene = pick(["board", "gta6", "tokyo", "kyoto", "orbit"], q.get("scene"), saved("dz_desk_scene_v2"));
+      var scene = pick(["gargantua", "kunpeng", "galaxy", "star", "jupiter", "tornado", "mecha", "orbit", "gta6", "board"], q.get("scene"), saved("dz_desk_scene_v2"));
       root.setAttribute("data-scene", scene);
       root.setAttribute("data-light", pick(["day", "night"], saved("dz_desk_light")));
-      root.setAttribute("data-weather", pick(["sunny", "rain", "snow", "breeze"], q.get("weather"), saved("dz_desk_weather")));
+      var outdoors = ["kunpeng", "gta6", "board"].indexOf(scene) >= 0;
+      root.setAttribute("data-weather", outdoors ? pick(["sunny", "rain", "snow", "breeze"], q.get("weather"), saved("dz_desk_weather")) : "sunny");
     })();
   </script>
   <link rel="preload" as="image" href="assets/avatar.webp" type="image/webp" />
@@ -75,8 +76,8 @@
   <noscript>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
   </noscript>
-  <link rel="stylesheet" href="styles.css?v=35" />
-  <link rel="stylesheet" href="blog.css?v=16" />
+  <link rel="stylesheet" href="styles.css?v=37" />
+  <link rel="stylesheet" href="blog.css?v=17" />
   <script type="importmap">
     {
       "imports": {
@@ -85,19 +86,19 @@
     }
   </script>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" />
-  <link rel="modulepreload" href="scene3d.js?v=35" />
+  <link rel="modulepreload" href="scene3d.js?v=38" />
   <script>
     // Fetch the world this visit opens with alongside the engine, not after it.
     (function () {
       var scene = document.documentElement.getAttribute("data-scene"), link = document.createElement("link");
       link.rel = "modulepreload";
-      link.href = "worlds/" + (scene === "tokyo" ? "bund" : scene) + ".js?v=35";
+      link.href = "worlds/" + scene + ".js?v=38";
       document.head.appendChild(link);
     })();
   </script>
 </head>
 <body>
-  <!-- Full-Bleed Live Procedural World Scene Backdrop (Study / GTA 6 / Tokyo / Kyoto / Orbit) -->
+  <!-- Full-Bleed Live Procedural World Scene Backdrop (one module per scene in worlds/) -->
   <canvas id="scene-canvas" aria-hidden="true"></canvas>
 
   <!-- Natural Window Sunlight / Weather Atmosphere Layer -->
@@ -328,7 +329,7 @@
           </div>
         </div>
 
-        <!-- Tucked Archival Paper Slipcase Spine (click to lift & inspect in 3D center stage) -->
+        <!-- Category tabs: papers, books, tutorials -->
         <button
           class="shelf-folio-spine"
           id="btn-paper-folio"
@@ -338,16 +339,12 @@
           aria-controls="paper-inspect-overlay"
           title="取出论文匣检视"
         >
-          <span class="folio-rivet" aria-hidden="true"></span>
           <span class="folio-spine-core">
             <span class="folio-spine-dot" aria-hidden="true"></span>
             <span class="folio-spine-label mono" id="folio-spine-label">论文匣 · 8</span>
           </span>
-          <span class="folio-inspect-mark mono" id="folio-inspect-mark" aria-hidden="true">◎</span>
-          <span class="folio-rivet" aria-hidden="true"></span>
         </button>
 
-        <!-- Tucked Archival Books Slipcase Spine -->
         <button
           class="shelf-folio-spine is-books"
           id="btn-book-folio"
@@ -357,16 +354,12 @@
           aria-controls="paper-inspect-overlay"
           title="取出书籍检视"
         >
-          <span class="folio-rivet" aria-hidden="true"></span>
           <span class="folio-spine-core">
             <span class="folio-spine-dot" aria-hidden="true"></span>
             <span class="folio-spine-label mono" id="book-spine-label">书籍 · 1</span>
           </span>
-          <span class="folio-inspect-mark mono" aria-hidden="true">◎</span>
-          <span class="folio-rivet" aria-hidden="true"></span>
         </button>
 
-        <!-- Tucked Archival Tutorials Slipcase Spine -->
         <button
           class="shelf-folio-spine is-tutorials"
           id="btn-tutorial-folio"
@@ -376,13 +369,10 @@
           aria-controls="paper-inspect-overlay"
           title="取出实战教程检视"
         >
-          <span class="folio-rivet" aria-hidden="true"></span>
           <span class="folio-spine-core">
             <span class="folio-spine-dot" aria-hidden="true"></span>
             <span class="folio-spine-label mono" id="tutorial-spine-label">教程 · 11</span>
           </span>
-          <span class="folio-inspect-mark mono" aria-hidden="true">◎</span>
-          <span class="folio-rivet" aria-hidden="true"></span>
         </button>
       </aside>
 
@@ -391,13 +381,18 @@
     </div>
   </main>
 
-  <!-- Top-Left Compact Scene Switcher (Study / GTA 6 / Tokyo / Kyoto / Orbit) -->
+  <!-- Top-Left Compact Scene Switcher -->
   <div class="scene-switch" role="group" aria-label="Scene Switcher">
-    <button class="scene-opt active" type="button" data-scene="board">Board</button>
-    <button class="scene-opt gta" type="button" data-scene="gta6">GTA 6</button>
-    <button class="scene-opt" type="button" data-scene="tokyo">Bund</button>
-    <button class="scene-opt" type="button" data-scene="kyoto">Kyoto</button>
+    <button class="scene-opt active" type="button" data-scene="gargantua">Gargantua</button>
+    <button class="scene-opt" type="button" data-scene="kunpeng">Kun</button>
+    <button class="scene-opt" type="button" data-scene="galaxy">Milky Way</button>
+    <button class="scene-opt" type="button" data-scene="star">Star</button>
+    <button class="scene-opt" type="button" data-scene="jupiter">Jupiter</button>
+    <button class="scene-opt" type="button" data-scene="tornado">Tornado Alley</button>
+    <button class="scene-opt" type="button" data-scene="mecha">Mecha</button>
     <button class="scene-opt" type="button" data-scene="orbit">Orbit</button>
+    <button class="scene-opt gta" type="button" data-scene="gta6">GTA 6</button>
+    <button class="scene-opt" type="button" data-scene="board">Board</button>
   </div>
 
   <!-- Prominent Top-Right Controls: Weather + Language Switcher -->
@@ -597,9 +592,9 @@
   <!-- Quiet Toast -->
   <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="data.js?v=35" defer></script>
+  <script src="data.js?v=38" defer></script>
   <script src="posts/manifest.js?v=25" defer></script>
-  <script src="app.js?v=39" defer></script>
+  <script src="app.js?v=42" defer></script>
   <script src="blog.js?v=28" defer></script>
   <!-- seo-noscript:start -->
   <noscript>
@@ -648,7 +643,7 @@
   <script>
     window.addEventListener("DOMContentLoaded", function () {
       requestAnimationFrame(function () {
-        import("./scene3d.js?v=35").catch(function () {});
+        import("./scene3d.js?v=38").catch(function () {});
       });
     });
   </script>

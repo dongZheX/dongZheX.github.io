@@ -10,7 +10,7 @@
 import * as THREE from "three";
 
 const VERSION = new URL(import.meta.url).search;
-const WORLD_FILES = { board: "board", gta6: "gta6", tokyo: "bund", kyoto: "kyoto", orbit: "orbit" };
+const WORLD_FILES = Object.fromEntries(["gargantua", "kunpeng", "galaxy", "star", "jupiter", "tornado", "mecha", "orbit", "gta6", "board"].map((name) => [name, name]));
 
 /* --------------------------------------------------------------------------
    Shared GLSL
@@ -422,6 +422,77 @@ function createKit(renderer, env) {
     return rt.texture;
   }
 
+  /* Threads of light or gas running along u, tiling both ways, shared by the space scenes:
+     soft swells, medium and fine threads, and the dark lanes between them. */
+  let threadMap;
+  const threads = () => (threadMap ??= bake(/* glsl */ `varying vec2 vUv;
+    float lattice(vec2 p, vec2 per) {
+      vec2 i = floor(p), f = fract(p), a = mod(i, per), b = mod(i + 1.0, per);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash12(a), hash12(vec2(b.x, a.y)), f.x), mix(hash12(vec2(a.x, b.y)), hash12(b), f.x), f.y);
+    }
+    float cloud(vec2 uv, vec2 per, float seed) {
+      float a = 0.5, s = 0.0;
+      for (int i = 0; i < 5; i++) { s += a * lattice(uv * per + seed, per); per *= 2.0; seed += 9.2; a *= 0.52; }
+      return s / 0.96;
+    }
+    float ridges(vec2 uv, vec2 per, float seed) {
+      float a = 0.6, s = 0.0;
+      for (int i = 0; i < 4; i++) { float n = 1.0 - abs(2.0 * lattice(uv * per + seed, per) - 1.0); s += a * n * n * n; per *= 2.0; seed += 5.7; a *= 0.58; }
+      return s;
+    }
+    void main() {
+      vec2 uv = vUv;
+      uv.y += 0.050 * (cloud(uv, vec2(3.0, 4.0), 40.0) - 0.5) + 0.012 * (cloud(uv, vec2(7.0, 16.0), 11.0) - 0.5);
+      gl_FragColor = vec4(smoothstep(0.25, 0.75, cloud(uv, vec2(4.0, 9.0), 3.0)), ridges(uv, vec2(3.0, 26.0), 17.0),
+                          ridges(uv, vec2(6.0, 72.0), 29.0), smoothstep(0.30, 0.60, cloud(uv, vec2(2.0, 22.0), 71.0)));
+    }`, 2048, 1024, { type: THREE.UnsignedByteType, wrapT: true, tiles: 8 }));
+
+  /* A cube of cloud that tiles in every direction, for things with real depth. r: billows,
+     g: medium cells, b: fine cells, a: smooth swells. */
+  let cloudCube;
+  const cumulus = () => (cloudCube ??= (async () => {
+    const N = env.mobile ? 64 : 96;
+    const rt = new THREE.WebGL3DRenderTarget(N, N, N, { depthBuffer: false, type: THREE.UnsignedByteType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    rt.texture.wrapS = rt.texture.wrapT = rt.texture.wrapR = THREE.RepeatWrapping;
+    const m = new THREE.ShaderMaterial({
+      depthTest: false, uniforms: { uZ: { value: 0 } }, vertexShader: FSQ_VERT,
+      fragmentShader: /* glsl */ `varying vec2 vUv; uniform float uZ;
+        vec3 h3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+        float swell(vec3 p, float n) {
+          p *= n; vec3 i = floor(p), f = fract(p), u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); float c[8];
+          for (int k = 0; k < 8; k++) { vec3 o = vec3(k & 1, (k >> 1) & 1, (k >> 2) & 1); c[k] = dot(h3(mod(i + o, n) + n) * 2.0 - 1.0, f - o); }
+          return mix(mix(mix(c[0], c[1], u.x), mix(c[2], c[3], u.x), u.y), mix(mix(c[4], c[5], u.x), mix(c[6], c[7], u.x), u.y), u.z);
+        }
+        float cells(vec3 p, float n) {
+          p *= n; vec3 i = floor(p), f = fract(p); float d = 1.0;
+          for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) { vec3 o = vec3(x, y, z), r = o + h3(mod(i + o, n) + 3.0 * n) - f; d = min(d, dot(r, r)); }
+          return 1.0 - sqrt(d);
+        }
+        void main() {
+          vec3 p = vec3(vUv, uZ);
+          float s = 0.5 + 0.9 * (swell(p, 4.0) + 0.5 * swell(p, 8.0) + 0.25 * swell(p, 16.0) + 0.125 * swell(p, 32.0));
+          float a = cells(p, 4.0) * 0.6 + cells(p, 8.0) * 0.27 + cells(p, 16.0) * 0.13, b = cells(p, 8.0) * 0.6 + cells(p, 16.0) * 0.27 + cells(p, 30.0) * 0.13;
+          gl_FragColor = vec4(clamp(mix(s, a, 0.45) * 1.25 - 0.10, 0.0, 1.0), b, cells(p, 16.0) * 0.6 + cells(p, 30.0) * 0.4, clamp(s, 0.0, 1.0));
+        }`,
+    });
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    quad.frustumCulled = false;
+    scene.add(quad);
+    await compile(scene, cam, rt);
+    for (let z = 0; z < N; z++) {
+      if (z % 12 === 11) await nextFrame();
+      m.uniforms.uZ.value = (z + 0.5) / N;
+      const prev = renderer.getRenderTarget();
+      renderer.setRenderTarget(rt, z);
+      renderer.render(scene, cam);
+      renderer.setRenderTarget(prev);
+    }
+    m.dispose();
+    quad.geometry.dispose();
+    return rt.texture;
+  })());
+
   /* Uniforms every animated material shares; the engine refreshes them once per frame. */
   const shared = {
     uTime: { value: 0 }, uRain: { value: 0 }, uSnow: { value: 0 }, uBreeze: { value: 0 },
@@ -435,28 +506,6 @@ function createKit(renderer, env) {
       fragmentShader: GLSL_NOISE + fragmentShader,
       ...rest,
     });
-  }
-
-  /**
-   * A piece of an equirectangular photo placed in 3D. Pixels under the horizon are
-   * projected onto a ground plane, so moving the camera gives real parallax between
-   * the ground and the distance.
-   */
-  function panoPatch({ u0, u1, v0, v1, centerU, radius = 100, groundH = 6, sx = 128, sy = 80 }) {
-    const geo = new THREE.PlaneGeometry(1, 1, sx, sy);
-    const pos = geo.attributes.position, uv = geo.attributes.uv;
-    for (let i = 0; i < pos.count; i++) {
-      const yaw = (u0 + (u1 - u0) * uv.getX(i) - centerU) * Math.PI * 2;
-      const pitch = (v0 + (v1 - v0) * uv.getY(i) - 0.5) * Math.PI;
-      let d = radius;
-      if (pitch < 0) {
-        const g = groundH / Math.max(Math.sin(-pitch), 1e-4);
-        d = 1 / Math.pow(Math.pow(1 / radius, 6) + Math.pow(1 / g, 6), 1 / 6);
-      }
-      pos.setXYZ(i, Math.sin(yaw) * Math.cos(pitch) * d, Math.sin(pitch) * d, -Math.cos(yaw) * Math.cos(pitch) * d);
-    }
-    geo.computeBoundingSphere();
-    return geo;
   }
 
   /* Soft floating particles, animated entirely on the GPU. */
@@ -585,7 +634,7 @@ function createKit(renderer, env) {
     return g;
   }
 
-  return { THREE, renderer, env, shared, tune, texture, compile, bake, shader, panoPatch, motes, precipitation, roundedBox, nextFrame, maxAniso, GLSL_NOISE };
+  return { THREE, renderer, env, shared, tune, texture, compile, bake, shader, motes, precipitation, roundedBox, threads, cumulus, nextFrame, maxAniso, GLSL_NOISE };
 }
 
 /* --------------------------------------------------------------------------
@@ -712,7 +761,7 @@ function start() {
   }
 
   let weather = root.getAttribute("data-weather") || "sunny";
-  window.addEventListener("dz-scene-change", (e) => show(e.detail || "board"));
+  window.addEventListener("dz-scene-change", (e) => show(e.detail || "gargantua"));
   window.addEventListener("dz-weather-change", (e) => { weather = e.detail || "sunny"; });
   document.querySelectorAll("button[data-scene]").forEach((b) =>
     b.addEventListener("pointerenter", () => { if (!env.mobile) load(b.dataset.scene).catch(() => {}); })
@@ -793,7 +842,7 @@ function start() {
 
   resize();
   const passesReady = post.warmUp(kit.compile);
-  show(root.getAttribute("data-scene") || "board");
+  show(root.getAttribute("data-scene") || "gargantua");
   requestAnimationFrame(frame);
 }
 

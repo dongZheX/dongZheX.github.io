@@ -13,14 +13,13 @@
   const urlParams = new URLSearchParams(window.location.search);
   const urlLang = urlParams.get("lang");
   const urlScene = urlParams.get("scene");
+  const SCENES = ["gargantua", "kunpeng", "galaxy", "star", "jupiter", "tornado", "mecha", "orbit", "gta6", "board"]; // the first is where a new visitor starts
+  const savedScene = localStorage.getItem("dz_desk_scene_v2");
   const state = {
     lang: urlLang === "en" || urlLang === "zh" ? urlLang : localStorage.getItem("dz_desk_lang_v2") || "en",
     light: localStorage.getItem("dz_desk_light") || "day",
     weather: localStorage.getItem("dz_desk_weather") || "sunny",
-    scene:
-      ["board", "gta6", "tokyo", "kyoto", "orbit"].includes(urlScene)
-        ? urlScene
-        : localStorage.getItem("dz_desk_scene_v2") || "board",
+    scene: [urlScene, savedScene].find((s) => SCENES.includes(s)) || SCENES[0],
     wind: 0.4,
     sfx: false,
     paperIdx: 0,
@@ -579,6 +578,7 @@
       const key = btn.dataset.scene;
       if (DATA.ui.scenes[key]) btn.textContent = t(DATA.ui.scenes[key]);
     });
+    showActiveScene();
     $("#climb-help").textContent = t(DATA.ui.climbControls);
     $("#breakout-label").textContent = t(DATA.ui.breakOut);
     $("#label-journey").textContent = t(DATA.ui.journeyLabel);
@@ -2506,8 +2506,14 @@
   }
 
   /* ========================================================================
-     5-SCENE BRIDGE TO THREE.JS 3D BACKDROP ENGINE (scene3d.js)
+     SCENE BRIDGE TO THREE.JS 3D BACKDROP ENGINE (scene3d.js)
      ======================================================================== */
+  // On a phone the scene bar scrolls: keep the chosen one in view.
+  function showActiveScene() {
+    const btn = $("button[data-scene].active"), bar = btn?.parentElement;
+    if (bar) bar.scrollTo({ left: btn.offsetLeft - (bar.clientWidth - btn.offsetWidth) / 2, behavior: "smooth" });
+  }
+
   function initSceneEngine() {
     function applyScene(sc) {
       state.scene = sc;
@@ -2516,6 +2522,7 @@
       $$("button[data-scene]").forEach((btn) =>
         btn.classList.toggle("active", btn.dataset.scene === sc)
       );
+      showActiveScene();
       window.dispatchEvent(new CustomEvent("dz-scene-change", { detail: sc }));
     }
 
@@ -2806,10 +2813,19 @@
       }
     }
 
-    function applyWeather(mode) {
+    // Only some places have weather. Elsewhere (in space, say) the buttons go away and it counts as
+    // clear; the choice is kept, and comes back with the first scene that can use it.
+    const OUTDOORS = ["kunpeng", "gta6", "board"];
+    let chosen = "sunny";
+    function chooseWeather(mode) {
+      chosen = mode;
+      localStorage.setItem("dz_desk_weather", mode);
+      applyWeather();
+    }
+    function applyWeather() {
+      const mode = OUTDOORS.includes(state.scene) ? chosen : "sunny";
       state.weather = mode;
       document.documentElement.setAttribute("data-weather", mode);
-      localStorage.setItem("dz_desk_weather", mode);
       state.wind = mode === "breeze" ? 1.65 : mode === "rain" ? 1.05 : mode === "snow" ? 0.35 : 0.45;
       $$("button[data-weather]").forEach((btn) =>
         btn.classList.toggle("active", btn.dataset.weather === mode)
@@ -2821,21 +2837,20 @@
 
     $$("button[data-weather]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        applyWeather(btn.dataset.weather);
+        chooseWeather(btn.dataset.weather);
         playClick(640);
       });
     });
 
     const urlWx = urlParams.get("weather");
-    applyWeather(["sunny", "rain", "snow", "breeze"].includes(urlWx) ? urlWx : state.weather);
+    chooseWeather([urlWx, state.weather].find((w) => ["sunny", "rain", "snow", "breeze"].includes(w)) || "sunny");
+    window.addEventListener("dz-scene-change", applyWeather);
 
     const RAIN_TINTS = {
       gta6: ["148,236,255", "255,186,214"],
-      tokyo: ["130,224,255", "255,146,180"],
     };
     const LEAF_TINTS = {
       gta6: ["rgba(255,198,128,0.80)", "rgba(255,142,172,0.80)"],
-      kyoto: ["rgba(218,128,74,0.80)", "rgba(116,178,104,0.80)"],
     };
 
     // Lightning strikes in the 3D world light up the desk at the same moment.
@@ -2855,6 +2870,7 @@
       ctx.clearRect(0, 0, ww, wh);
 
       if (state.weather === "sunny") {
+        if (sc !== "board" && sc !== "gta6") return; // no sunlit dust in space, or at night on the sea
         // Subtle sunlit dust motes drifting softly
         ctx.fillStyle = isNight ? "rgba(255,214,150,0.16)" : "rgba(255,250,235,0.28)";
         ctx.beginPath();

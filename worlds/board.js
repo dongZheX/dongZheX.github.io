@@ -1,7 +1,8 @@
 /**
  * Board (default): a slate lecture board in an oiled-oak frame, lit by a tall window
  * with leaves moving outside. At night the window turns to moonlight and a warm lamp
- * takes over.
+ * takes over. Chalk dust lifts off the slate and gathers into the things one draws there: a
+ * galaxy, a black hole, a strange attractor, a network.
  */
 export default async function buildBoard(kit) {
   const { THREE, env, tune, shader, motes, roundedBox } = kit;
@@ -477,6 +478,65 @@ export default async function buildBoard(kit) {
   air.renderOrder = 6;
   scene.add(air);
 
+  /* ---- Thoughts, in chalk dust ------------------------------------------- */
+  const D = env.mobile ? 4500 : 16000, shapes = [0, 1, 2, 3].map(() => new Float32Array(D * 3)), dustSeed = new Float32Array(D * 4);
+  const g = () => (Math.random() + Math.random() + Math.random() - 1.5) * 0.82;
+  // The Lorenz attractor, followed for as many steps as there are grains.
+  let lx = 0.6, ly = 1, lz = 20;
+  for (let i = 0; i < 600; i++) { const dt = 0.006; [lx, ly, lz] = [lx + 10 * (ly - lx) * dt, ly + (lx * (28 - lz) - ly) * dt, lz + (lx * ly - (8 / 3) * lz) * dt]; }
+  const LAYERS = [5, 8, 8, 6, 3], nodeAt = (l, n) => [(l - 2) * 4.6, (n - (LAYERS[l] - 1) / 2) * 1.85, Math.sin(l * 2.1 + n * 1.7) * 1.4];
+  for (let i = 0; i < D; i++) {
+    // Galaxy: angle, radius, height. The shader turns it.
+    const r = 0.5 + 8.4 * Math.pow(Math.random(), 0.8), arm = Math.random() < 0.72;
+    shapes[0].set([(arm ? Math.floor(Math.random() * 2) * Math.PI - Math.log(r / 0.5) * 2.3 + g() * 0.55 : Math.random() * 6.2832), r, g() * 0.9 * Math.exp(-r * 0.5)], i * 3);
+    // Black hole: a disk (z = 0) and the ring of light bent over and under it (z = 1).
+    const halo = Math.random() < 0.30;
+    shapes[1].set([Math.random() * 6.2832, halo ? 3.15 + Math.pow(Math.random(), 2.2) * 1.0 : 3.5 + 5.6 * Math.pow(Math.random(), 1.7), halo ? 1 : 0], i * 3);
+    const dt = 0.0048;
+    [lx, ly, lz] = [lx + 10 * (ly - lx) * dt, ly + (lx * (28 - lz) - ly) * dt, lz + (lx * ly - (8 / 3) * lz) * dt];
+    shapes[2].set([lx * 0.42 + g() * 0.06, (lz - 25) * 0.36 + g() * 0.06, ly * 0.22 + g() * 0.06], i * 3);
+    const l = Math.floor(Math.random() * 4), a = nodeAt(l, Math.floor(Math.random() * LAYERS[l])), b = nodeAt(l + 1, Math.floor(Math.random() * LAYERS[l + 1])), onNode = Math.random() < 0.34, k = Math.random();
+    const nd = Math.random() < 0.5 ? a : b, th = Math.random() * 6.2832;
+    shapes[3].set(onNode ? [nd[0] + Math.cos(th) * 0.42 + g() * 0.05, nd[1] + Math.sin(th) * 0.42 + g() * 0.05, nd[2]] : [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k].map((q) => q + g() * 0.05), i * 3);
+    dustSeed.set([Math.random(), Math.random(), Math.random(), Math.pow(Math.random(), 4)], i * 4);
+  }
+  const grains = new THREE.BufferGeometry();
+  shapes.forEach((s, i) => grains.setAttribute(i ? `aS${i}` : "position", new THREE.BufferAttribute(s, 3)));
+  grains.setAttribute("aSeed", new THREE.BufferAttribute(dustSeed, 4));
+  const thought = new THREE.Points(grains, shader({
+    transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { uStage: { value: 0 } },
+    vertexShader: /* glsl */ `attribute vec3 aS1, aS2, aS3; attribute vec4 aSeed; uniform float uStage, uTime, uPx, uBreeze; varying vec3 vC;
+      vec3 galaxy(vec3 s) {
+        float a = s.x + uTime * 0.16; vec3 p = vec3(cos(a) * s.y, s.z, sin(a) * s.y);
+        return vec3(p.x, p.y * 0.86 - p.z * 0.50, p.y * 0.50 + p.z * 0.86);
+      }
+      vec3 hole(vec3 s) {
+        float a = s.x + uTime * 5.0 / pow(s.y, 1.5); vec2 c = vec2(cos(a), sin(a)) * s.y;
+        return s.z > 0.5 ? vec3(c.x, c.y, 0.0) : vec3(c.x, -c.y * 0.17 + c.x * 0.10, c.y * 0.98);
+      }
+      vec3 form(int i) { return i == 0 ? galaxy(position) : i == 1 ? hole(aS1) : i == 2 ? aS2 : aS3; }
+      void main() {
+        int now = int(uStage) % 4, next = (now + 1) % 4;
+        float x = smoothstep(0.0, 1.0, clamp((fract(uStage) - 0.62 - 0.20 * aSeed.x) / 0.18, 0.0, 1.0)), loose = 4.0 * x * (1.0 - x);
+        vec3 p = mix(form(now), form(next), x);
+        // Between shapes the dust drifts apart and swirls.
+        vec3 n = vec3(vnoise(vec2(aSeed.y * 40.0, uTime * 0.3)), vnoise(vec2(aSeed.z * 40.0, uTime * 0.27 + 9.0)), vnoise(vec2(aSeed.x * 40.0, uTime * 0.31 + 5.0))) - 0.5;
+        p += n * (0.10 + 5.0 * loose + 0.5 * uBreeze);
+        float turn = 0.42 * sin(uTime * 0.13) * (now == 1 && x < 0.5 || next == 1 && x > 0.5 ? 0.35 : 1.0), c = cos(turn), s = sin(turn);
+        p = vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
+        vec4 v = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * v;
+        gl_PointSize = clamp(uPx * (0.040 + 0.085 * aSeed.w) / -v.z, 1.3, 9.0);
+        vec3 chalk = aSeed.y < 0.70 ? vec3(0.92, 0.95, 0.90) : aSeed.y < 0.85 ? vec3(1.0, 0.82, 0.48) : aSeed.y < 0.95 ? vec3(0.56, 0.84, 0.92) : vec3(1.0, 0.56, 0.42);
+        vC = chalk * (0.22 + 0.70 * aSeed.w) * (1.0 - 0.45 * loose);
+      }`,
+    fragmentShader: "varying vec3 vC; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vC * smoothstep(1.0, 0.15, r), 1.0); }",
+  }));
+  thought.position.set(0, -3.1, BOARD_Z + 5);
+  thought.frustumCulled = false;
+  thought.renderOrder = 6;
+  scene.add(thought);
+
   /* ---- Layout: the board follows the shape of the window ----------------- */
   let laidOut = 0, halfW = 24;
   function resize() {
@@ -529,6 +589,8 @@ export default async function buildBoard(kit) {
       cursor.position.y += (-e.my * 10 + 1 - cursor.position.y) * k;
 
       const portrait = e.aspect < 0.9;
+      thought.material.uniforms.uStage.value = (e.t / 24) % 4;
+      thought.scale.setScalar(portrait ? 0.62 : 1.12);
       cam.position.set(e.mx * (portrait ? 3.2 : 1.5), -e.my * 0.85, portrait ? 13.5 : CAM_Z);
       cam.lookAt(e.mx * 0.25, -e.my * 0.12, BOARD_Z);
     },

@@ -160,9 +160,14 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 /* Each world's base colours, shown while it loads and wherever WebGL is unavailable. */
 [data-scene="board"] body { background: radial-gradient(90% 80% at 42% 38%, #2c4038, #17231f 78%); }
 [data-scene="gta6"] body { background: linear-gradient(#3b2a5e, #b4567c 34%, #f0a06c 50%, #5b4266 58%, #1b2140); }
-[data-scene="tokyo"] body { background: linear-gradient(#14152c, #2b2850 52%, #3a2b4c 60%, #15131f); }
-[data-scene="kyoto"] body { background: linear-gradient(#6f7f4c, #48592f 46%, #262d1f); }
 [data-scene="orbit"] body { background: radial-gradient(120% 90% at 50% 130%, #1c4c8c, #0a1730 52%, #04060d 70%); }
+[data-scene="star"] body { background: radial-gradient(90% 110% at 22% 88%, #c2511a, #6b1f08 48%, transparent 66%), #070304; }
+[data-scene="galaxy"] body { background: radial-gradient(40% 16% at 50% 40%, #a88a68, #2b2a44 60%, transparent), #04050c; }
+[data-scene="kunpeng"] body { background: radial-gradient(18% 26% at 54% 26%, #d9cba8, transparent 60%), linear-gradient(#030a14, #0c2a36 58%, #04131b); }
+[data-scene="jupiter"] body { background: linear-gradient(168deg, #050406 34%, #b98a62 40%, #e2cfb4 52%, #a5653f 64%, #d8c0a2 80%); }
+[data-scene="tornado"] body { background: linear-gradient(#1b2226, #59645c 46%, #a3916a 60%, #2a261c 64%); }
+[data-scene="mecha"] body { background: radial-gradient(ellipse at 50% 55%, #16222b, #06090c 70%); }
+[data-scene="gargantua"] body { background: linear-gradient(#050404 50%, #d9b184 58%, #8a5c3a); }
 
 #weather-canvas {
   position: fixed;
@@ -223,134 +228,67 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   opacity: 0.22;
 }
 
-[data-scene="board"] .mat-mark,
-[data-scene="gta6"] .mat-mark,
-[data-scene="tokyo"] .mat-mark,
-[data-scene="orbit"] .mat-mark,
-[data-scene="board"] .oss-zone-label,
-[data-scene="gta6"] .oss-zone-label,
-[data-scene="tokyo"] .oss-zone-label,
-[data-scene="orbit"] .oss-zone-label {
+/* Only the study has a window. Everywhere else black has to stay black. */
+[data-scene]:not([data-scene="board"]):not([data-scene="gta6"]) .desk-light {
+  display: none;
+}
+
+[data-scene] .mat-mark,
+[data-scene] .oss-zone-label {
   color: rgba(246, 244, 236, 0.88);
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.65), 0 0 3px rgba(0, 0, 0, 0.4);
 }
 
-[data-scene="kyoto"] .mat-mark,
-[data-scene="kyoto"] .oss-zone-label {
-  color: rgba(252, 250, 244, 0.92);
-  text-shadow: 0 1px 10px rgba(14, 24, 14, 0.78), 0 0 3px rgba(0, 0, 0, 0.45);
-}
-
-[data-scene="board"] .arcade-tray,
-[data-scene="gta6"] .arcade-tray,
-[data-scene="tokyo"] .arcade-tray,
-[data-scene="orbit"] .arcade-tray {
+[data-scene] .arcade-tray {
   background: rgba(14, 18, 17, 0.44);
   border-color: rgba(240, 242, 234, 0.18);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
 
-[data-scene="board"] .tray-head,
-[data-scene="gta6"] .tray-head,
-[data-scene="tokyo"] .tray-head,
-[data-scene="orbit"] .tray-head {
+[data-scene] .tray-head {
   color: rgba(245, 242, 234, 0.86);
 }
 
-[data-scene="kyoto"] .arcade-tray {
-  background: rgba(242, 246, 238, 0.54);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
-
 /* Calm smoked-glass floating chrome on dark 3D scenes so eyes stay locked on the content cards */
-[data-scene="board"] .scene-switch,
-[data-scene="gta6"] .scene-switch,
-[data-scene="tokyo"] .scene-switch,
-[data-scene="orbit"] .scene-switch,
-[data-scene="board"] .weather-switch,
-[data-scene="gta6"] .weather-switch,
-[data-scene="tokyo"] .weather-switch,
-[data-scene="orbit"] .weather-switch,
-[data-scene="board"] .lang-switch,
-[data-scene="gta6"] .lang-switch,
-[data-scene="tokyo"] .lang-switch,
-[data-scene="orbit"] .lang-switch,
-[data-scene="board"] .desk-bar,
-[data-scene="gta6"] .desk-bar,
-[data-scene="tokyo"] .desk-bar,
-[data-scene="orbit"] .desk-bar {
+[data-scene] .scene-switch,
+[data-scene] .weather-switch,
+[data-scene] .lang-switch,
+[data-scene] .desk-bar {
   background: rgba(18, 22, 21, 0.72);
   border-color: rgba(255, 255, 255, 0.12);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
 }
 
-[data-scene="board"] .scene-opt,
-[data-scene="gta6"] .scene-opt,
-[data-scene="tokyo"] .scene-opt,
-[data-scene="orbit"] .scene-opt,
-[data-scene="board"] .lang-opt,
-[data-scene="gta6"] .lang-opt,
-[data-scene="tokyo"] .lang-opt,
-[data-scene="orbit"] .lang-opt,
-[data-scene="board"] .bar-btn,
-[data-scene="gta6"] .bar-btn,
-[data-scene="tokyo"] .bar-btn,
-[data-scene="orbit"] .bar-btn {
+[data-scene] .scene-opt,
+[data-scene] .lang-opt,
+[data-scene] .bar-btn {
   color: rgba(242, 239, 232, 0.74);
 }
 
-[data-scene="board"] .scene-opt:hover:not(.active),
-[data-scene="gta6"] .scene-opt:hover:not(.active),
-[data-scene="tokyo"] .scene-opt:hover:not(.active),
-[data-scene="orbit"] .scene-opt:hover:not(.active),
-[data-scene="board"] .lang-opt:hover:not(.active),
-[data-scene="gta6"] .lang-opt:hover:not(.active),
-[data-scene="tokyo"] .lang-opt:hover:not(.active),
-[data-scene="orbit"] .lang-opt:hover:not(.active),
-[data-scene="board"] .bar-btn:hover,
-[data-scene="gta6"] .bar-btn:hover,
-[data-scene="tokyo"] .bar-btn:hover,
-[data-scene="orbit"] .bar-btn:hover {
+[data-scene] .scene-opt:hover:not(.active),
+[data-scene] .lang-opt:hover:not(.active),
+[data-scene] .bar-btn:hover {
   color: #ffffff;
 }
 
-[data-scene="board"] .wx-opt:not(.active),
-[data-scene="gta6"] .wx-opt:not(.active),
-[data-scene="tokyo"] .wx-opt:not(.active),
-[data-scene="orbit"] .wx-opt:not(.active) {
+[data-scene] .wx-opt:not(.active) {
   color: rgba(245, 243, 236, 0.88);
   opacity: 0.78;
 }
 
-[data-scene="board"] .scene-opt.active:not(.gta),
-[data-scene="gta6"] .scene-opt.active:not(.gta),
-[data-scene="tokyo"] .scene-opt.active:not(.gta),
-[data-scene="orbit"] .scene-opt.active:not(.gta),
-[data-scene="board"] .wx-opt.active,
-[data-scene="gta6"] .wx-opt.active,
-[data-scene="tokyo"] .wx-opt.active,
-[data-scene="orbit"] .wx-opt.active,
-[data-scene="board"] .lang-opt.active,
-[data-scene="gta6"] .lang-opt.active,
-[data-scene="tokyo"] .lang-opt.active,
-[data-scene="orbit"] .lang-opt.active {
+[data-scene] .scene-opt.active:not(.gta),
+[data-scene] .wx-opt.active,
+[data-scene] .lang-opt.active {
   background: rgba(248, 245, 238, 0.94);
   color: #191c1b;
 }
 
-[data-scene="board"] .bar-sep,
-[data-scene="gta6"] .bar-sep,
-[data-scene="tokyo"] .bar-sep,
-[data-scene="orbit"] .bar-sep {
+[data-scene] .bar-sep {
   background: rgba(255, 255, 255, 0.14);
 }
 
-[data-scene="board"] .climb-trigger,
-[data-scene="gta6"] .climb-trigger,
-[data-scene="tokyo"] .climb-trigger,
-[data-scene="orbit"] .climb-trigger {
+[data-scene] .climb-trigger {
   color: #f08b6a;
 }
 
@@ -449,6 +387,11 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.1);
+}
+
+/* There is no weather in space. */
+[data-scene]:not([data-scene="kunpeng"]):not([data-scene="gta6"]):not([data-scene="board"]) .weather-switch {
+  display: none;
 }
 
 .wx-opt {

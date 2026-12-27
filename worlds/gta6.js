@@ -1,7 +1,8 @@
 /**
  * GTA 6: Biscayne Bay at dusk. The photo sits on a curved screen; the water is a real
  * reflective plane solved per pixel, the clouds drift, and palms, birds and haze stand
- * in front of it in 3D.
+ * in front of it in 3D. Shafts of light fan out from the sun, and the city lets off fireworks
+ * over the water, which gives them back.
  */
 export default async function buildGTA6(kit) {
   const { THREE, env, texture, bake, shader, motes, precipitation } = kit;
@@ -111,6 +112,12 @@ export default async function buildGTA6(kit) {
         // Sun haze on the horizon.
         vec2 q = (uv - vec2(0.435, 0.505)) * vec2(1.0, 1.9);
         col += vec3(1.0, 0.48, 0.20) * (exp(-dot(q, q) * 60.0) * 0.13 + exp(-dot(q, q) * 520.0) * 0.34) * (1.0 - 0.85 * uRain) * (1.0 - 0.95 * uNight);
+
+        // Shafts of light through the gaps in the cloud, slowly turning.
+        vec2 fan = (uv - vec2(0.435, 0.490)) * vec2(1.78, 1.0);
+        float fa = atan(fan.y, fan.x), fr = length(fan);
+        float beam = smoothstep(0.30, 0.78, vnoise(vec2(fa * 7.0 + uTime * 0.045, uTime * 0.035)) * 0.62 + vnoise(vec2(fa * 19.0 - uTime * 0.06, 5.0 + uTime * 0.05)) * 0.38);
+        col += vec3(1.0, 0.50, 0.30) * beam * exp(-fr * 2.3) * smoothstep(0.03, 0.22, fr) * smoothstep(0.500, 0.60, uv.y) * 0.62 * (1.0 - 0.9 * uRain) * (1.0 - uSnow * 0.6) * (1.0 - uNight);
 
         // Night falls: the sky sinks to indigo, lights take over.
         vec3 night = col * mix(vec3(0.15, 0.19, 0.40), vec3(1.0), clamp(neon + lamp, 0.0, 1.0));
@@ -251,6 +258,68 @@ export default async function buildGTA6(kit) {
   birds.frustumCulled = false;
   scene.add(birds);
 
+  /* ---- Fireworks over the bay, and their reflections ------------------------ */
+  const SHELLS = env.mobile ? 4 : 8, SPARKS = env.mobile ? 90 : 190;
+  const fire = new THREE.InstancedBufferGeometry();
+  fire.setAttribute("position", new THREE.Float32BufferAttribute([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], 3));
+  fire.setIndex([0, 1, 2, 0, 2, 3]);
+  const shell = new Float32Array(SHELLS * SPARKS * 4);
+  for (let i = 0; i < SHELLS * SPARKS; i++) shell.set([Math.floor(i / SPARKS), (i % SPARKS) / SPARKS, Math.random(), Math.random()], i * 4);
+  fire.setAttribute("aSpark", new THREE.InstancedBufferAttribute(shell, 4));
+  fire.instanceCount = SHELLS * SPARKS;
+  const fireworks = [0, 1].map((mirror) => {
+    const mesh = new THREE.Mesh(fire, shader({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uMirror: { value: mirror } },
+      vertexShader: /* glsl */ `attribute vec4 aSpark; uniform float uTime, uPx, uMirror, uNight, uRain, uWind; varying vec2 vP; varying vec3 vC;
+        const float RISE = 1.5;
+        void main() {
+          float per = 7.0 + aSpark.x * 0.9, cyc = uTime / per + aSpark.x * 0.37, n = floor(cyc), t = fract(cyc) * per;
+          vec4 h = vec4(hash12(vec2(n, aSpark.x)), hash12(vec2(n + 31.0, aSpark.x)), hash12(vec2(n + 67.0, aSpark.x)), hash12(vec2(n + 91.0, aSpark.x)));
+          vec3 c = vec3(mix(-15.0, 14.0, h.x), mix(6.0, 11.5, h.y), -37.0);
+          float z = 1.0 - 2.0 * aSpark.y, a = aSpark.z * 6.2831853, big = mix(3.6, 6.4, h.z);
+          vec3 d = vec3(sqrt(max(1.0 - z * z, 0.0)) * vec2(cos(a), sin(a)), z);
+          // Some shells open as a ring, some as a willow that hangs and falls.
+          float ring = step(0.72, h.w), willow = step(h.w, 0.34);
+          d = mix(d, normalize(vec3(cos(a), sin(a) * 0.45 + cos(a) * 0.3, sin(a))), ring);
+          float tau = t - RISE, back = 0.10 + 0.22 * willow, climb = step(tau, 0.0);
+          vec3 p, q; float glow;
+          if (climb > 0.5) {
+            // The shell climbing on its own spark.
+            float k = clamp((t - aSpark.y * 0.35) / RISE, 0.0, 1.0), e = 1.0 - (1.0 - k) * (1.0 - k);
+            p = vec3(c.x + sin(k * 9.0) * 0.06, mix(0.6, c.y, e), c.z); q = p - vec3(0.0, 0.28, 0.0);
+            glow = step(aSpark.y, 0.16) * (1.0 - aSpark.y * 5.0) * smoothstep(0.0, 0.2, k) * 0.7;
+          } else {
+            float v = big * (0.86 + 0.20 * aSpark.w), u = max(tau - back, 0.0), g = 0.55 + 0.9 * willow;
+            p = c + d * v * (1.0 - exp(-tau * 1.5)) - vec3(0.0, g * tau * tau * 0.5, 0.0);
+            q = c + d * v * (1.0 - exp(-u * 1.5)) - vec3(0.0, g * u * u * 0.5, 0.0);
+            float life = mix(2.4, 3.8, willow) * (0.75 + 0.4 * aSpark.w);
+            glow = pow(max(1.0 - tau / life, 0.0), 1.4) * (1.0 + 2.5 * exp(-tau * 7.0)) * (1.0 + 0.8 * sin(uTime * 31.0 + aSpark.w * 90.0) * smoothstep(0.5, 1.0, tau / life));
+          }
+          vec3 hot = h.w < 0.34 ? vec3(1.0, 0.66, 0.26) : h.z < 0.33 ? vec3(1.0, 0.22, 0.52) : h.z < 0.66 ? vec3(0.22, 0.72, 1.0) : vec3(0.62, 0.36, 1.0);
+          vC = mix(hot, vec3(1.0, 0.92, 0.80), 0.25 + 0.6 * exp(-max(tau, 0.0) * 3.0));
+          // A show every so often at sunset, and all night long.
+          float show = max(smoothstep(0.42, 0.46, fract(uTime / 58.0 + 0.55)) , uNight);
+          glow *= show * (1.0 - uRain);
+          float wide = max(0.045, 1.1 * length(p) / uPx);
+          if (uMirror > 0.5) {
+            // Broken by the waves into a long column of glints, each lying flat on the water.
+            float w1 = aSpark.w, w2 = fract(aSpark.w * 57.3 + aSpark.z * 13.1), deep = mix(0.35, 1.25, w2);
+            p.y = -p.y * deep; p.x = mix(p.x, c.x, 0.45) + (w1 - 0.5) * 1.6 + sin(p.y * 5.0 + uTime * 2.2) * 0.30;
+            float lie = 0.10 + 0.30 * w1 * smoothstep(0.0, -9.0, p.y); q = p - vec3(lie, 0.0, 0.0);
+            glow *= 0.50 * smoothstep(0.0, -1.6, abs(p.x) - (6.6 - p.y * 2.6)) * smoothstep(-0.4, -1.4, p.y) * smoothstep(0.35, 0.9, sin(p.y * 13.0 + uTime * 5.0 + w1 * 40.0)) * exp(p.y * 0.05);
+          }
+          vec3 along = p - q; along = length(along) < 1e-4 ? vec3(0.0, 1e-3, 0.0) : along;
+          vP = position.xy; vC *= max(glow, 0.0);
+          vec3 w = q + along * position.x + normalize(cross(along, p)) * position.y * wide;
+          gl_Position = glow > 0.002 ? projectionMatrix * viewMatrix * vec4(w, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
+        }`,
+      fragmentShader: "varying vec2 vP; varying vec3 vC; void main() { gl_FragColor = vec4(vC * vP.x * vP.x * (1.0 - vP.y * vP.y) * 2.4, 1.0); }",
+    }));
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    return mesh;
+  });
+
   const dust = motes({ count: 90, color: 0xffa878, size: 0.20, opacity: 0.42, box: [44, 24, 20], center: [0, 0, -17], drift: [0.22, 0.05, 0] });
   const bokeh = motes({ count: 14, color: 0xff7fa8, size: 1.5, opacity: 0.075, box: [34, 16, 8], center: [0, -2, -15], drift: [0.10, 0.03, 0], ring: 1, twinkle: 0.35 });
   const wet = precipitation({ tint: 0xd8c4ea });
@@ -272,6 +341,7 @@ export default async function buildGTA6(kit) {
         p.mesh.position.set(p.side * (narrow ? 1.12 : p.x) * tan * -p.z, narrow ? p.y + 1.1 : p.y, p.z);
       });
       birds.visible = e.rain < 0.6;
+      for (const f of fireworks) f.visible = e.rain < 0.95;
     },
   };
 }
