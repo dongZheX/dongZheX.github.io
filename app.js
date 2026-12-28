@@ -52,6 +52,10 @@
     document.body.classList.contains("blog-open") ||
     document.body.classList.contains("inspect-open");
 
+  /* The visitor asked for the scenery alone: the desk rests, the weather goes on. */
+  const isBare = () => document.body.classList.contains("bare");
+  const deskAway = () => isBare() || deskCovered();
+
   function every60(fn) {
     let last = 0;
     let acc = 0;
@@ -570,6 +574,7 @@
     );
     $("#tidy-label").textContent = t(DATA.ui.tidy);
     $("#scatter-label").textContent = t(DATA.ui.scatter);
+    labelBare();
     $("#climb-btn-label").textContent = t(DATA.ui.climbBtn);
     $("#climb-exit-label").textContent = t(DATA.ui.climbExit);
     $("#loupe-btn-label").textContent = t(DATA.ui.loupeBtn);
@@ -1124,8 +1129,7 @@
     window.addEventListener("keydown", (e) => {
       if (
         state.deskClimberActive ||
-        document.body.classList.contains("blog-open") ||
-        document.body.classList.contains("inspect-open")
+        deskAway()
       ) return;
       if (e.code === "Space" || e.key === "ArrowUp") {
         if (state.loadedCartId === "keep-climbing") {
@@ -2027,7 +2031,7 @@
       }
     }
     every60((now, steps) => {
-      if (!onScreen || deskCovered()) return;
+      if (!onScreen || deskAway()) return;
       for (let i = 0; i < steps; i++) loop(now);
     });
   }
@@ -2484,8 +2488,7 @@
     window.addEventListener("keydown", (e) => {
       if (
         state.deskClimberActive ||
-        document.body.classList.contains("blog-open") ||
-        document.body.classList.contains("inspect-open")
+        deskAway()
       ) return;
       if (e.key === "ArrowRight") {
         state.paperIdx = (state.paperIdx + 1) % DATA.publications.length;
@@ -2498,11 +2501,65 @@
       }
     });
 
+    initBareView();
     initDeskClimber();
     initSceneEngine();
     initWeatherSystem();
     initBrassLoupe();
     initBeijingClock();
+  }
+
+  /* ========================================================================
+     SCENERY ONLY
+     One click clears the desk away. The remaining buttons and the pointer fade once the visitor
+     holds still, and any movement, key or tap brings them back.
+     ======================================================================== */
+  function labelBare() {
+    const btn = $("#btn-bare");
+    btn.title = t(DATA.ui.bareHint);
+    btn.setAttribute("aria-label", t(isBare() ? DATA.ui.bareExit : DATA.ui.bareBtn));
+    $("#bare-label").textContent = t(isBare() ? DATA.ui.bareExit : DATA.ui.bareBtn);
+  }
+
+  function initBareView() {
+    const body = document.body;
+    let timer = 0;
+    const wake = () => {
+      if (!isBare()) return;
+      body.classList.remove("bare-still");
+      clearTimeout(timer);
+      timer = setTimeout(() => body.classList.add("bare-still"), 2400);
+    };
+    function setBare(on) {
+      body.classList.toggle("bare", on);
+      body.classList.remove("bare-still");
+      clearTimeout(timer);
+      $("#btn-bare").setAttribute("aria-pressed", String(on));
+      labelBare();
+      playPaperRustle();
+      wake();
+    }
+
+    $("#btn-bare").addEventListener("click", () => setBare(!isBare()));
+    window.addEventListener("pointermove", (e) => { if (e.pointerType !== "touch") wake(); }, { passive: true });
+    window.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "touch" || !body.classList.contains("bare-still")) wake();
+    }, { passive: true });
+    // The first tap only brings the buttons back: waiting a moment keeps it from pressing one.
+    // (Safari on a phone sends no click for a tap on empty space.)
+    for (const end of ["pointerup", "pointercancel"]) {
+      window.addEventListener(end, (e) => { if (e.pointerType === "touch") setTimeout(wake, 80); }, { passive: true });
+    }
+    window.addEventListener("keydown", (e) => {
+      wake();
+      if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || deskCovered()) return;
+      if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;
+      if (e.key.toLowerCase() === "h") setBare(!isBare());
+      else if (e.key === "Escape" && isBare()) {
+        e.stopImmediatePropagation(); // or it would also send the climber home
+        setBare(false);
+      }
+    });
   }
 
   /* ========================================================================
@@ -3255,8 +3312,7 @@
     window.addEventListener("keydown", (e) => {
       if (
         !state.deskClimberActive ||
-        document.body.classList.contains("blog-open") ||
-        document.body.classList.contains("inspect-open")
+        deskAway()
       ) return;
       const k = e.key.toLowerCase();
       if (k === "a" || e.key === "ArrowLeft") {
@@ -3806,7 +3862,7 @@
 
     initRoam();
     every60((now, steps) => {
-      if (player.mode === "off" || isMobile() || deskCovered()) return;
+      if (player.mode === "off" || isMobile() || deskAway()) return;
       for (let i = 0; i < steps; i++) updateClimber(now * 0.001);
       drawClimber(now * 0.001);
     });

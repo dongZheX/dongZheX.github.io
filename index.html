@@ -75,7 +75,7 @@
   <noscript>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
   </noscript>
-  <link rel="stylesheet" href="styles.css?v=38" />
+  <link rel="stylesheet" href="styles.css?v=39" />
   <link rel="stylesheet" href="blog.css?v=17" />
   <script type="importmap">
     {
@@ -451,6 +451,10 @@
     <button class="bar-btn" id="btn-scatter" type="button">
       <span id="scatter-label">随意摊开</span>
     </button>
+    <button class="bar-btn bare-btn" id="btn-bare" type="button" aria-pressed="false">
+      <svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true"><path d="M1 4.6V1h3.6M9.4 1H13v3.6M13 9.4V13H9.4M4.6 13H1V9.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      <span id="bare-label">只看背景</span>
+    </button>
     <span class="bar-sep" aria-hidden="true"></span>
     <button class="bar-btn mono" id="btn-sfx" type="button" title="纸张与卡带微音效">♪</button>
     <button class="bar-btn" id="btn-light" type="button" title="白昼窗光 / 深夜台灯">☀</button>
@@ -591,9 +595,9 @@
   <!-- Quiet Toast -->
   <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="data.js?v=38" defer></script>
+  <script src="data.js?v=39" defer></script>
   <script src="posts/manifest.js?v=25" defer></script>
-  <script src="app.js?v=43" defer></script>
+  <script src="app.js?v=44" defer></script>
   <script src="blog.js?v=28" defer></script>
   <!-- seo-noscript:start -->
   <noscript>

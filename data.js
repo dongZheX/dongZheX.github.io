@@ -40,6 +40,9 @@ window.DESK_DATA = {
   ui: {
     tidy: { zh: "整理桌面", en: "Tidy Desk" },
     scatter: { zh: "随意摊开", en: "Scatter" },
+    bareBtn: { zh: "只看背景", en: "Scenery" },
+    bareExit: { zh: "恢复桌面", en: "Show Desk" },
+    bareHint: { zh: "H 切换 · Esc 返回", en: "H to toggle · Esc to go back" },
     climbBtn: { zh: "越障攀登", en: "Climb Desk" },
     climbExit: { zh: "收起小人", en: "Exit Climb" },
     loupeBtn: { zh: "透视镜", en: "Loupe" },

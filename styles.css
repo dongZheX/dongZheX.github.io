@@ -1706,6 +1706,44 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   background: currentColor;
 }
 
+.bare-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Scenery only: the desk clears away, then the buttons and the pointer once nothing moves. */
+.desk-viewport,
+.scene-switch,
+.top-right-bar,
+.desk-bar {
+  transition: opacity 0.45s ease, visibility 0s, background-color 0.45s ease;
+}
+
+.bare .desk-viewport {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.45s ease, visibility 0s 0.45s;
+}
+
+.bare .climb-hud,
+.bare .brass-loupe,
+.bare .desk-bar > :not(#btn-bare, #btn-sfx, #btn-light) {
+  display: none;
+}
+
+.bare-still .scene-switch,
+.bare-still .top-right-bar,
+.bare-still .desk-bar {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bare-still,
+.bare-still * {
+  cursor: none !important;
+}
+
 /* Desk Platformer Climber Canvas & Minimal Floating HUD */
 #climber-canvas {
   position: absolute;
@@ -2029,6 +2067,10 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
     padding: 0;
     display: inline-grid;
     place-items: center;
+  }
+
+  #bare-label {
+    display: none;
   }
 
   /* Every card flows naturally in crisp 1 -> 2 -> 3 reading order */
