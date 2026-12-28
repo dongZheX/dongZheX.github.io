@@ -346,12 +346,12 @@ export default async function buildStar(kit) {
   }));
   scene.add(planet);
 
-  const look = { bloom: 0.20, threshold: 1.10, exposure: 1.0, contrast: 1.08, saturation: 1.04, vignette: 0.30, grain: 0.010 };
+  const look = { bloom: 0.20, threshold: 1.10, exposure: 1.0, contrast: 1.08, saturation: 1.04, vignette: 0.30, grain: 0.010, edge: 0.12 };
   const order = [0, 2, 3, 1, 4], home = new THREE.Vector3(), at = new THREE.Vector3();
   let next = 5, step = 0;
 
   return {
-    scene, look, pixels: 2.0e6, fov: 46, maxHFov: 100,
+    scene, look, pixels: 1.9e6, fov: 46, maxHFov: 100,
     update(e, cam) {
       const t = e.t, portrait = e.aspect < 0.9, f = flare.value;
       f.y += e.dt;

@@ -85,13 +85,13 @@
     }
   </script>
   <link rel="modulepreload" href="assets/three-0.170.0.module.min.js" />
-  <link rel="modulepreload" href="scene3d.js?v=39" />
+  <link rel="modulepreload" href="scene3d.js?v=40" />
   <script>
     // Fetch the world this visit opens with alongside the engine, not after it.
     (function () {
       var scene = document.documentElement.getAttribute("data-scene"), link = document.createElement("link");
       link.rel = "modulepreload";
-      link.href = "worlds/" + scene + ".js?v=39";
+      link.href = "worlds/" + scene + ".js?v=40";
       document.head.appendChild(link);
     })();
   </script>
@@ -642,7 +642,7 @@
   <script>
     window.addEventListener("DOMContentLoaded", function () {
       requestAnimationFrame(function () {
-        import("./scene3d.js?v=39").catch(function () {});
+        import("./scene3d.js?v=40").catch(function () {});
       });
     });
   </script>

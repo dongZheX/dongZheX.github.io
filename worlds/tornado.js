@@ -425,11 +425,11 @@ export default async function buildTornado(kit) {
     z: T([0, -225], [32, -205], [58, -118], [70, -96], [80, -108], [92, -165], [LOOP, -225]),
     look: T([0, 0.30], [12, 0.33], [24, 0.24], [34, 0.17], [48, 0.19], [66, 0.27], [80, 0.22], [92, 0.20], [LOOP, 0.30]),
   };
-  const look = { bloom: 0.22, threshold: 0.90, exposure: 1.06, contrast: 1.14, saturation: 0.96, vignette: 0.40, grain: 0.030 };
+  const look = { bloom: 0.22, threshold: 0.90, exposure: 1.06, contrast: 1.14, saturation: 0.96, vignette: 0.40, grain: 0.030, edge: 0.12 };
   let opened = 0, seen = -9, nextBolt = 3, nextInner = 1, arcs = [], dark_ = false;
 
   return {
-    scene, look, pixels: 1.6e6, fov: 54, maxHFov: 100,
+    scene, look, pixels: 1.5e6, fov: 54, maxHFov: 100,
     update(e, cam) {
       const t = e.t;
       if (t - seen > 1) opened = t;

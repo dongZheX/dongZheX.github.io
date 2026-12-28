@@ -597,7 +597,7 @@ export default async function buildMecha(kit) {
     fragmentShader: `varying vec2 vUv; varying float vK, vS; varying vec3 vPos; ${ROOM} void main() { float n = fbm(vUv * 1.7 + vS * 40.0) * 0.65 + fbm(vUv * 4.5 - vS * 17.0) * 0.35, a = smoothstep(1.0, 0.15, length(vUv)) * smoothstep(0.34, 0.72, n + 0.12) * smoothstep(0.0, 0.08, vK) * (1.0 - vK) * 0.42 * uFade; vec3 way; float b = beam(vPos, way); gl_FragColor = vec4((COOL * lit(vPos.z) * 0.16 + WARM * uKeyOn * 0.10 + b * 0.25) * (0.6 + 0.8 * n), a); }` }), 6);
 
   /* ---- The window ------------------------------------------------------------ */
-  const RIM = 0.55, view = { h: 13.4, w: 24, far: 11.6 }, buffer = new THREE.Vector2();
+  const RIM = 0.55, view = { h: 13.4, w: 24, far: 11.6 };
   const quads = (g, list) => { const p = [], i = []; list.forEach(([x0, y0, x1, y1, z]) => { const k = p.length / 3; p.push(x0, y0, z, x1, y0, z, x1, y1, z, x0, y1, z); i.push(k, k + 1, k + 2, k, k + 2, k + 3); }); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setIndex(i); };
   const resize = () => {
     view.h = Math.max(13.4, 10.6 / env.aspect); view.w = view.h * env.aspect; view.far = 11.6 * Math.max(1, Math.min(1.35, view.h / 13.4));
@@ -605,7 +605,7 @@ export default async function buildMecha(kit) {
     const ring = (a, z) => [[-hw - a, -a, hw + a, 0, z], [-hw - a, H, hw + a, H + a, z], [-hw - a, 0, -hw, H, z], [hw, 0, hw + a, H, z]];
     quads(outline, ring(B, T)); quads(dark, [[-60, -40, 60, -B, 0], [-60, H + B, 60, 60, 0], [-60, -B, -hw - B, H + B, 0], [hw + B, -B, 60, H + B, 0]]);
     floor.scale.set(2 * hw + 2, 1, LEN + 1); floor.position.set(0, 0, -LEN / 2 - 0.5); for (const g of [gate, gate2]) { g.scale.set(2 * hw + 4, H + 3, 1); g.position.set(0, H / 2, -LEN); }
-    renderer.getDrawingBufferSize(buffer); U.uBuffer.value.copy(buffer); glassy.setSize(Math.max(2, buffer.x >> 1), Math.max(2, buffer.y >> 1)); U.uFoot.value = view.h / (view.far * buffer.y);
+    U.uBuffer.value.set(env.pw, env.ph); glassy.setSize(Math.max(2, env.pw >> 1), Math.max(2, env.ph >> 1)); U.uFoot.value = view.h / (view.far * env.ph);
     pieces.forEach((c, i) => { if (i < BODY) return; c.tp.set(c.bone === "wallL" ? hw : c.bone === "wallR" ? -hw : 0, c.bone === "roof" ? H : 0, 0); row(0, i, c.tp, 1000); row(4, i, c.tp, 1); });
   };
 

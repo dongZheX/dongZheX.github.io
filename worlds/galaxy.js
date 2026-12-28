@@ -220,7 +220,7 @@ export default async function buildGalaxy(kit) {
   front.add(ice);
   scene.add(front);
 
-  const look = { bloom: 0.20, threshold: 1.0, exposure: 1.0, contrast: 1.16, saturation: 1.14, vignette: 0.30, grain: 0.010 };
+  const look = { bloom: 0.20, threshold: 1.0, exposure: 1.0, contrast: 1.16, saturation: 1.14, vignette: 0.30, grain: 0.010, edge: 0.16 };
   let opened = 0, seen = -9, next = 9, orbit = 0.4;
 
   return {

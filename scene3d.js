@@ -108,13 +108,29 @@ class Post {
       }`, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() } },
       { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
 
-    this.final = mat(/* glsl */ `
-      precision highp float;
-      uniform sampler2D tScene, tBloom, tSnap;
-      uniform float uBloom, uExposure, uContrast, uSat, uVignette, uGrain, uFade, uTime, uAspect;
-      uniform vec3 uTint; uniform vec2 uTexel;
+    // The last touches happen at the size of the screen: the dissolve between worlds, and grain.
+    const FINISH = /* glsl */ `
+      uniform sampler2D tSnap; uniform float uGrain, uFade, uTime, uAspect;
       varying vec2 vUv;
       ${GLSL_NOISE}
+      float rim() { return length((vUv - 0.5) * vec2(min(uAspect, 1.7) / 1.3, 1.0)); }
+      vec2 arriving() { return (vUv - 0.5) * (1.0 - 0.035 * (1.0 - uFade) * (1.0 - uFade)) + 0.5; }
+      vec4 finish(vec3 c) {
+        if (uFade < 1.0) {
+          vec3 old = texture2D(tSnap, (vUv - 0.5) * (1.0 - 0.05 * uFade) + 0.5).rgb;
+          float k = smoothstep(0.0, 1.0, uFade * 1.7 - 0.7 * rim() - 0.12 * fbm(vUv * vec2(uAspect, 1.0) * 5.0));
+          c = mix(old, c, k);
+        }
+        float n = hash12(gl_FragCoord.xy + fract(uTime) * 317.0) + hash12(gl_FragCoord.yx + fract(uTime * 1.37) * 211.0) - 1.0;
+        return vec4(c + n * (0.0035 + uGrain * (1.0 - 0.6 * dot(c, vec3(0.333)))), 1.0);
+      }`;
+
+    const develop = /* glsl */ `
+      precision highp float;
+      uniform sampler2D tScene, tBloom;
+      uniform float uBloom, uExposure, uContrast, uSat, uVignette;
+      uniform vec3 uTint; uniform vec2 uTexel;
+      ${FINISH}
       float edgeLuma(vec3 c) { float l = dot(c, vec3(0.299, 0.587, 0.114)); return sqrt(l / (1.0 + l)); }
       // Edge smoothing in one pass (after FXAA). Multisampling an HDR buffer at Retina size costs
       // more than everything else in the frame put together.
@@ -149,30 +165,92 @@ class Post {
         return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
       }
       void main() {
-        vec2 q = vUv - 0.5;
-        float zoomIn = 1.0 - 0.035 * (1.0 - uFade) * (1.0 - uFade);
-        vec2 uv = q * zoomIn + 0.5;
+        #ifdef ENLARGED
+          vec2 uv = vUv;
+        #else
+          vec2 uv = arriving();
+        #endif
         vec3 c = smoothScene(uv) + texture2D(tBloom, uv).rgb * uBloom;
         c *= uExposure * uTint;
         float l = max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-5);
         c = mix(vec3(l), c, uSat);
         c = max(c, 0.0) * pow(l / 0.18, uContrast - 1.0);
-        float r = length(q * vec2(min(uAspect, 1.7) / 1.3, 1.0));
-        c *= 1.0 - uVignette * smoothstep(0.28, 0.98, r);
+        c *= 1.0 - uVignette * smoothstep(0.28, 0.98, rim());
         c = toSRGB(shoulder(c));
-        if (uFade < 1.0) {
-          vec3 old = texture2D(tSnap, q * (1.0 - 0.05 * uFade) + 0.5).rgb;
-          float k = smoothstep(0.0, 1.0, uFade * 1.7 - 0.7 * r - 0.12 * fbm(vUv * vec2(uAspect, 1.0) * 5.0));
-          c = mix(old, c, k);
-        }
-        float n = hash12(gl_FragCoord.xy + fract(uTime) * 317.0) + hash12(gl_FragCoord.yx + fract(uTime * 1.37) * 211.0) - 1.0;
-        c += n * (0.0035 + uGrain * (1.0 - 0.6 * dot(c, vec3(0.333))));
-        gl_FragColor = vec4(c, 1.0);
-      }`, {
+        #ifdef ENLARGED
+          // Dithered, so the eight bits it is stored in cannot band.
+          gl_FragColor = vec4(c + (hash12(gl_FragCoord.xy + 0.5) - 0.5) / 255.0, 1.0);
+        #else
+          gl_FragColor = finish(c);
+        #endif
+      }`;
+    const looks = {
       tScene: { value: null }, tBloom: { value: null }, tSnap: { value: null },
       uBloom: { value: 0 }, uExposure: { value: 1 }, uContrast: { value: 1 }, uSat: { value: 1 },
       uVignette: { value: 0.3 }, uGrain: { value: 0 }, uFade: { value: 1 }, uTime: { value: 0 }, uAspect: { value: 1 },
       uTint: { value: new THREE.Color(1, 1, 1) }, uTexel: { value: new THREE.Vector2() },
+    };
+    this.final = mat(develop, looks);
+    this.develop = mat(develop, looks, { defines: { ENLARGED: 1 } });
+
+    /* A 4K screen has four times the pixels a world is drawn with. Leaving the browser to stretch
+       the picture blurs it, so it is enlarged here. Edges take twelve samples weighted along the
+       edge (the method of AMD's FidelityFX EASU) and some sharpening, soft texture a sharp cubic
+       filter at half the price, and open sky or shadow neither. */
+    this.enlarge = mat(/* glsl */ `
+      precision highp float;
+      uniform sampler2D tFlat; uniform vec2 uFlat; uniform float uEdge;
+      ${FINISH}
+      float luma(vec3 c) { return dot(c, vec3(0.5, 1.0, 0.5)); }
+      // The direction of the edge through one of the four middle samples, and how clear it is.
+      void lean(inout vec2 dir, inout float len, float w, float up, float left, float mid, float right, float down) {
+        vec2 d = vec2(right - left, down - up);
+        vec2 most = max(max(abs(vec2(right, down) - mid), abs(mid - vec2(left, up))), 1e-4);
+        vec2 l = clamp(abs(d) / most, 0.0, 1.0);
+        dir += d * w; len += dot(l, l) * w;
+      }
+      vec3 cubic(vec2 o, vec2 f, vec2 d) {
+        const float K = 0.85;
+        vec2 f2 = f * f, f3 = f2 * f, w0 = K * (2.0 * f2 - f3 - f), w3 = K * (f3 - f2), w2 = (3.0 - 2.0 * K) * f2 - (2.0 - K) * f3 + K * f;
+        vec2 w = 1.0 - w0 - w3, m = o + d * w2 / w, a = o - d, b = o + 2.0 * d;
+        float mid = w.x * w.y, n = w.x * w0.y, s = w.x * w3.y, l = w0.x * w.y, r = w3.x * w.y;
+        return (texture2D(tFlat, m).rgb * mid + texture2D(tFlat, vec2(m.x, a.y)).rgb * n + texture2D(tFlat, vec2(m.x, b.y)).rgb * s
+          + texture2D(tFlat, vec2(a.x, m.y)).rgb * l + texture2D(tFlat, vec2(b.x, m.y)).rgb * r) / (mid + n + s + l + r);
+      }
+      vec3 enlarged(vec2 uv) {
+        vec2 p = uv * uFlat - 0.5, o = floor(p), f = p - o, d = 1.0 / uFlat; o = (o + 0.5) * d;
+        #define AT(X, Y) texture2D(tFlat, o + d * vec2(X, Y)).rgb
+        vec3 c1 = AT(0.0, 0.0), c2 = AT(1.0, 0.0), c3 = AT(0.0, 1.0), c4 = AT(1.0, 1.0);
+        vec3 lo = min(min(c1, c2), min(c3, c4)), hi = max(max(c1, c2), max(c3, c4)), room = (hi - lo) * 0.12;
+        float jump = max(hi.r - lo.r, max(hi.g - lo.g, hi.b - lo.b));
+        if (jump < 0.012) return mix(mix(c1, c2, f.x), mix(c3, c4, f.x), f.y);
+        lo = max(lo - room, 0.0); hi = min(hi + room, 1.0);
+        if (jump < uEdge) return clamp(cubic(o, f, d), lo, hi);
+        vec3 a1 = AT(0.0, -1.0), a2 = AT(1.0, -1.0), b1 = AT(0.0, 2.0), b2 = AT(1.0, 2.0);
+        vec3 l1 = AT(-1.0, 0.0), l2 = AT(-1.0, 1.0), r1 = AT(2.0, 0.0), r2 = AT(2.0, 1.0);
+        float C1 = luma(c1), C2 = luma(c2), C3 = luma(c3), C4 = luma(c4);
+        vec2 dir = vec2(0.0); float len = 0.0;
+        lean(dir, len, (1.0 - f.x) * (1.0 - f.y), luma(a1), luma(l1), C1, C2, C3);
+        lean(dir, len, f.x * (1.0 - f.y), luma(a2), C1, C2, luma(r1), C4);
+        lean(dir, len, (1.0 - f.x) * f.y, C1, luma(l2), C3, C4, luma(b1));
+        lean(dir, len, f.x * f.y, C2, C3, C4, luma(r2), luma(b2));
+        float d2 = dot(dir, dir);
+        dir = d2 < 3e-5 ? vec2(1.0, 0.0) : dir * inversesqrt(d2);
+        len *= 0.5; len *= len;
+        vec2 size = vec2(1.0 + (1.0 / max(abs(dir.x), abs(dir.y)) - 1.0) * len, 1.0 - 0.5 * len);
+        float lobe = 0.5 - 0.29 * len, far = 1.0 / lobe;
+        vec3 sum = vec3(0.0), soft = vec3(0.0); float ws = 0.0, wb = 0.0;
+        #define TAP(S, X, Y) { vec2 q = vec2(X, Y) - f; float n = dot(q, q); q = vec2(dot(q, dir), dot(q, vec2(-dir.y, dir.x))) * size; \
+          float e = min(dot(q, q), far), u = 0.4 * e - 1.0, v = lobe * e - 1.0, w = (1.5625 * u * u - 0.5625) * v * v, g = max(1.0 - 0.2 * n, 0.0); \
+          g *= g; sum += S * w; ws += w; soft += S * g; wb += g; }
+        TAP(a1, 0.0, -1.0) TAP(a2, 1.0, -1.0) TAP(l1, -1.0, 0.0) TAP(c1, 0.0, 0.0) TAP(c2, 1.0, 0.0) TAP(r1, 2.0, 0.0)
+        TAP(l2, -1.0, 1.0) TAP(c3, 0.0, 1.0) TAP(c4, 1.0, 1.0) TAP(r2, 2.0, 1.0) TAP(b1, 0.0, 2.0) TAP(b2, 1.0, 2.0)
+        vec3 c = clamp(sum / ws, lo, hi);
+        return clamp(c + (c - soft / wb) * 0.7, lo, hi);
+      }
+      void main() { gl_FragColor = finish(enlarged(arriving())); }`, {
+      tFlat: { value: null }, uFlat: { value: new THREE.Vector2() }, uEdge: { value: 0.05 },
+      tSnap: looks.tSnap, uGrain: looks.uGrain, uFade: looks.uFade, uTime: looks.uTime, uAspect: looks.uAspect,
     });
 
     this.black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
@@ -180,7 +258,8 @@ class Post {
     this.mips = [];
   }
 
-  resize(w, h, bloom) {
+  /* Worlds are drawn at w × h. The screen may have more pixels than that. */
+  resize(w, h, bloom, screenW, screenH) {
     this.dispose();
     const opts = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false };
     this.scene = new THREE.WebGLRenderTarget(w, h, { ...opts, depthBuffer: true });
@@ -191,26 +270,31 @@ class Post {
         this.mips.push(new THREE.WebGLRenderTarget(mw, mh, { ...opts, depthBuffer: false }));
       }
     }
+    this.flat = screenW > w ? new THREE.WebGLRenderTarget(w, h, { depthBuffer: false }) : null;
     this.w = w;
     this.h = h;
+    this.screenW = screenW;
+    this.screenH = screenH;
   }
 
   dispose() {
     this.scene?.dispose();
+    this.flat?.dispose();
     this.mips.forEach((m) => m.dispose());
   }
 
-  /* Link the passes before their first use. The final one is drawn both to the screen and
-     into the dissolve snapshot, which need separate programs. */
+  /* Link the passes before their first use. The last one is drawn both to the screen and into
+     the dissolve snapshot, which need separate programs. */
   warmUp(compile) {
     const link = (material, target) => {
       const scene = new THREE.Scene();
       scene.add(new THREE.Mesh(this.quad.geometry, material));
       return compile(scene, this.cam, target);
     };
+    const last = this.flat ? this.enlarge : this.final;
     return Promise.all([
       link(this.down, this.mips[0] ?? this.scene), link(this.up, this.mips[0] ?? this.scene),
-      link(this.final, this.scene), link(this.final, null),
+      this.flat && link(this.develop, this.flat), link(last, this.scene), link(last, null),
     ]);
   }
 
@@ -222,9 +306,9 @@ class Post {
 
   /* Freeze the picture that is on screen so the next world can dissolve out of it. */
   capture(look, aspect) {
-    if (!this.snap || this.snap.width !== this.w || this.snap.height !== this.h) {
+    if (!this.snap || this.snap.width !== this.screenW || this.snap.height !== this.screenH) {
       this.snap?.dispose();
-      this.snap = new THREE.WebGLRenderTarget(this.w, this.h, { depthBuffer: false });
+      this.snap = new THREE.WebGLRenderTarget(this.screenW, this.screenH, { depthBuffer: false });
     }
     const other = this.final.uniforms.tSnap.value === this.snap.texture;
     if (other) this.final.uniforms.tSnap.value = this.black;
@@ -277,7 +361,12 @@ class Post {
     u.uTime.value = time % 97;
     u.uAspect.value = aspect;
     if (!u.tSnap.value) u.tSnap.value = this.black;
-    this.pass(this.final, target);
+    if (!this.flat) return this.pass(this.final, target);
+    this.pass(this.develop, this.flat);
+    this.enlarge.uniforms.tFlat.value = this.flat.texture;
+    this.enlarge.uniforms.uFlat.value.set(this.w, this.h);
+    this.enlarge.uniforms.uEdge.value = look.edge ?? 0.05;
+    this.pass(this.enlarge, target);
   }
 }
 
@@ -661,7 +750,7 @@ function start() {
   const root = document.documentElement;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const env = {
-    t: 0, dt: 0, mx: 0, my: 0, aspect: 1, mobile: window.innerWidth <= 900,
+    t: 0, dt: 0, mx: 0, my: 0, aspect: 1, pw: 1, ph: 1, mobile: window.innerWidth <= 900,
     rain: 0, snow: 0, breeze: 0, flash: 0, night: root.getAttribute("data-light") === "night" ? 1 : 0, wind: 0,
   };
   const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 600);
@@ -669,25 +758,34 @@ function start() {
   const kit = createKit(renderer, env);
 
   /* ---- Quality ---------------------------------------------------------- */
+  // How many pixels a world is drawn with, and how many the finished picture may have on screen.
   const TIERS = [
-    { pixels: 1.1e6, dpr: 1, bloom: false },
-    { pixels: 2.0e6, dpr: 1.5, bloom: true },
-    { pixels: 2.6e6, dpr: 2, bloom: true },
+    { pixels: 1.1e6, dpr: 1, screen: 4.2e6, bloom: false },
+    { pixels: 2.0e6, dpr: 1.5, screen: 6.0e6, bloom: true },
+    { pixels: 2.6e6, dpr: 2, screen: 8.3e6, bloom: true },
   ];
   const cores = navigator.hardwareConcurrency || 8;
-  let tier = env.mobile || cores <= 4 ? 1 : 2;
+  const top = env.mobile || cores <= 4 ? 1 : 2;
+  let tier = top;
 
   function resize() {
-    const w = window.innerWidth, h = window.innerHeight, q = TIERS[tier];
-    // Scenes that march through clouds ask for fewer pixels. They are soft, so it hardly shows.
-    const pixels = Math.min(q.pixels, active?.world.pixels ?? Infinity);
+    const w = window.innerWidth, h = window.innerHeight, q = TIERS[tier], area = w * h;
+    // Scenes that march through clouds name a budget of their own. The others are cheap enough
+    // to get up to a fifth more in a big window.
+    const roomy = tier === 2 ? Math.min(1.2, Math.max(1, Math.sqrt(area / 1.44e6))) : 1;
+    const pixels = Math.min(q.pixels * roomy, active?.world.pixels ?? Infinity);
     env.mobile = w <= 900;
     env.aspect = w / h;
     // Ordinary displays get a slightly larger buffer, which the browser scales down smoothly.
-    const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1.25), q.dpr, Math.sqrt(pixels / (w * h)));
-    renderer.setPixelRatio(dpr);
+    const dpr = window.devicePixelRatio || 1;
+    const drawn = Math.min(Math.max(dpr, 1.25), q.dpr, Math.sqrt(pixels / area));
+    // The canvas matches the screen, so the browser never has to stretch it.
+    const native = Math.min(dpr, 2, Math.sqrt(q.screen / area)), enlarge = native > drawn * 1.002;
+    renderer.setPixelRatio(enlarge ? native : drawn);
     renderer.setSize(w, h, false);
-    post.resize(canvas.width, canvas.height, q.bloom);
+    env.pw = enlarge ? Math.floor(w * drawn) : canvas.width;
+    env.ph = enlarge ? Math.floor(h * drawn) : canvas.height;
+    post.resize(env.pw, env.ph, q.bloom, canvas.width, canvas.height);
     camera.aspect = env.aspect;
     active?.world.resize?.();
   }
@@ -697,25 +795,38 @@ function start() {
     resizeTimer = setTimeout(() => { resize(); draw(); }, 90);
   });
 
-  /* Lower the resolution when frames run long, and undo it if that turned out not to help
-     (a browser that caps the frame rate, for example). */
-  const pace = { sum: 0, n: 0, before: 0, locked: false, warm: 0 };
+  /* Lower the resolution when frames run long, and undo it if that did not help (a browser that
+     caps the frame rate, or a computer busy with something else). Once frames have been quick for
+     a while, try the better picture again. Each failure makes the next try wait longer. */
+  const pace = { sum: 0, n: 0, before: 0, warm: 0, calm: 0, patience: 12e3, hold: 0, rest: 60e3 };
+  function setTier(next, warm) {
+    tier = next;
+    pace.warm = warm;
+    pace.calm = 0;
+    resize();
+  }
   function watchPace(ms) {
-    if (pace.locked || document.hidden || ms > 250) return;
+    if (document.hidden || ms > 250) return;
     if (pace.warm < 45) { pace.warm++; return; }
     pace.sum += ms;
     if (++pace.n < 75) return;
-    const avg = pace.sum / pace.n;
+    const span = pace.sum, avg = span / pace.n;
     pace.sum = pace.n = 0;
+    pace.hold -= span;
     if (pace.before) {
-      if (avg > pace.before * 0.88) { tier++; pace.locked = true; resize(); }
+      if (avg > pace.before * 0.88) {
+        pace.hold = pace.rest;
+        pace.rest *= 4;
+        setTier(tier + 1, 25);
+      }
       pace.before = 0;
-    } else if (avg > 22 && tier > 0) {
+    } else if (avg > 22) {
+      pace.calm = 0;
+      if (tier === 0 || pace.hold > 0) return;
       pace.before = avg;
-      tier--;
-      pace.warm = 25;
-      resize();
-    }
+      pace.patience = Math.min(pace.patience * 2, 600e3);
+      setTier(tier - 1, 25);
+    } else if (tier < top && (pace.calm += span) > pace.patience) setTier(tier + 1, 0);
   }
 
   /* ---- Input ------------------------------------------------------------ */
