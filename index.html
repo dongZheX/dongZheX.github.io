@@ -75,8 +75,8 @@
   <noscript>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
   </noscript>
-  <link rel="stylesheet" href="styles.css?v=39" />
-  <link rel="stylesheet" href="blog.css?v=17" />
+  <link rel="stylesheet" href="styles.css?v=40" />
+  <link rel="stylesheet" href="blog.css?v=18" />
   <script type="importmap">
     {
       "imports": {
@@ -375,6 +375,28 @@
         </button>
       </aside>
 
+      <!-- 9C. PHYSICAL ARCHIVAL LLM EVALUATION LEADERBOARD INSTRUMENT CARD -->
+      <article class="desk-item card-eval" id="card-eval" data-item="eval" tabindex="0" aria-label="LLM Evaluation Leaderboard">
+        <div class="eval-head">
+          <div class="eval-kicker-group">
+            <span class="eval-live-dot" aria-hidden="true"></span>
+            <span class="mono eval-kicker" id="label-eval">EVAL · AA-INDEX</span>
+          </div>
+          <span class="mono eval-count-badge" id="eval-count-badge">26 MODELS</span>
+        </div>
+        <div class="eval-title-row">
+          <h2 class="eval-title" id="eval-card-title">LLM Eval Leaderboard</h2>
+          <span class="mono eval-updated" id="eval-card-updated"></span>
+        </div>
+        <div class="eval-spark-wrap" id="eval-spark-wrap" aria-hidden="true"></div>
+        <div class="eval-foot">
+          <div class="eval-leaders mono" id="eval-leaders"></div>
+          <a class="eval-cta mono" href="leaderboard/" id="eval-open-link">
+            <span id="eval-cta-label">Leaderboard</span><span>↗</span>
+          </a>
+        </div>
+      </article>
+
       <!-- 10. LIVE DESK PLATFORMER CLIMBER OVERLAY (rides 1:1 with desk pan/zoom, pointer-events:none!) -->
       <canvas id="climber-canvas" aria-hidden="true"></canvas>
     </div>
@@ -595,14 +617,16 @@
   <!-- Quiet Toast -->
   <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="data.js?v=39" defer></script>
+  <script src="data.js?v=40" defer></script>
   <script src="posts/manifest.js?v=25" defer></script>
-  <script src="app.js?v=44" defer></script>
+  <script src="leaderboard/data.js?v=1" defer></script>
+  <script src="app.js?v=45" defer></script>
   <script src="blog.js?v=28" defer></script>
   <!-- seo-noscript:start -->
   <noscript>
     <nav aria-label="Blog Archive" style="max-width:760px;margin:2rem auto;padding:1rem;font-family:sans-serif;line-height:1.6">
       <h2>Blog Articles · 博客文章目录</h2>
+      <p><a href="leaderboard/">LLM Evaluation Leaderboard · AA-Index</a></p>
       <ul>
         <li><a href="posts/agent-dev-handbook.html">Agent 开发学习手册：Agent 是怎么跑起来的</a> (2026-12-13) — 20 章交互式原理读本，涵盖 Agent 循环、工具协议、MCP、上下文与缓存工程、多 Agent、评估与生产事件流。</li>
         <li><a href="posts/linear-sparse-attention-guide.html">长上下文记忆与高效注意力演进（超长精讲）：从 GPT-2、Linear Attention、Chunkwise 并行到 Sparse Attention 与 Kimi K3</a> (2026-12-26) — 从 GPT-2 到 Kimi K3 的记忆架构演化超长精讲：彻底推导 Softmax 无穷维核、Linear Attention 结合律、白板串扰、Gated Decay、DeltaNet 擦旧写新、Chunkwise 分块并行计算与 WY/UT 变换，以及 SWA/Sink、NSA、MoBA、DSA 到 DeepSeek-V4 CSA 稀疏路线，附 10 张零前置微图与 2 个动态计算动画实验室。</li>

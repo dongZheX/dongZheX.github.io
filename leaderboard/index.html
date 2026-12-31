@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html lang="en" data-light="day">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>LLM Evaluation Leaderboard · Zhe Dong</title>
+  <meta name="description" content="Independent multi-dimensional LLM Evaluation Leaderboard (AA-Index) with 6-pillar capability breakdown, Pareto speed frontier, and generational step-up comparison." />
+  <meta name="author" content="Zhe Dong" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://dongzhex.github.io/leaderboard/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Zhe Dong · 董喆" />
+  <meta property="og:title" content="LLM Evaluation Leaderboard · AA-Index" />
+  <meta property="og:description" content="Aggregate 6-pillar capability-weighted AA-Index scores across frontier LLMs." />
+  <meta property="og:url" content="https://dongzhex.github.io/leaderboard/" />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4efe6;
+      --bg-grad: radial-gradient(1200px 620px at 14% -8%, rgba(196, 165, 118, 0.16), transparent 62%), radial-gradient(900px 540px at 90% 4%, rgba(77, 107, 254, 0.06), transparent 58%);
+      --panel: #fcfaf5;
+      --panel-sub: #f3ede2;
+      --panel-hover: #efe8da;
+      --ink: #1c1917;
+      --ink-soft: #44403c;
+      --muted: #78716c;
+      --border: rgba(68, 56, 38, 0.14);
+      --border-strong: rgba(68, 56, 38, 0.24);
+      --accent: #b84a2c;
+      --accent-soft: rgba(184, 74, 44, 0.10);
+      --accent-fg: #9a381d;
+      --pos: #059669;
+      --neg: #dc2626;
+      --shadow: 0 1px 2px rgba(28, 25, 23, 0.04), 0 12px 30px -14px rgba(42, 33, 22, 0.14);
+      --shadow-sm: 0 1px 3px rgba(28, 25, 23, 0.06);
+      --serif: "Cormorant Garamond", "Noto Serif SC", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius: 14px;
+    }
+    [data-light="night"] {
+      --bg: #131210;
+      --bg-grad: radial-gradient(1100px 560px at 14% -8%, rgba(196, 134, 72, 0.10), transparent 62%), radial-gradient(900px 520px at 90% 2%, rgba(96, 165, 250, 0.07), transparent 58%);
+      --panel: #1b1917;
+      --panel-sub: #24211e;
+      --panel-hover: #2b2723;
+      --ink: #f4efe6;
+      --ink-soft: #d6cfc3;
+      --muted: #9e9589;
+      --border: rgba(244, 235, 218, 0.11);
+      --border-strong: rgba(244, 235, 218, 0.22);
+      --accent: #e07a5f;
+      --accent-soft: rgba(224, 122, 95, 0.14);
+      --accent-fg: #f4a48d;
+      --pos: #34d399;
+      --neg: #f87171;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 18px 36px -14px rgba(0, 0, 0, 0.55);
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      background-image: var(--bg-grad);
+      background-attachment: fixed;
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    button, select, input { font-family: inherit; }
+    .mono { font-family: var(--mono); }
+
+    /* Top Editorial Chrome */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--panel);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-soft);
+      transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .back-link:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateX(-2px);
+    }
+    .topbar-brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 0;
+    }
+    .topbar-title {
+      font-family: var(--serif);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .topbar-sub {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .seg-group {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--panel-sub);
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .seg-btn.active {
+      background: var(--panel);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+    }
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--panel);
+      color: var(--ink-soft);
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      font-size: 14px;
+      transition: border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    }
+    .icon-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    /* Main Container */
+    .page {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 26px 22px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Hero Strip */
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 2px 2px 4px;
+    }
+    .hero h1 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(30px, 4vw, 42px);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.015em;
+    }
+    .hero-desc {
+      margin: 8px 0 0;
+      color: var(--ink-soft);
+      font-size: 14px;
+      line-height: 1.55;
+      max-width: 720px;
+    }
+    .hero-kpis {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .kpi-pill {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 108px;
+    }
+    .kpi-k {
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .kpi-v {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    /* Card */
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* AA-Index Card Header */
+    .aa-head {
+      padding: 16px 20px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .aa-title-block {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .aa-title {
+      font-size: 16.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .aa-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .aa-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--panel);
+      color: var(--ink-soft);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .btn:hover {
+      background: var(--panel-sub);
+      color: var(--ink);
+    }
+    .btn.primary {
+      background: var(--accent-soft);
+      border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+      color: var(--accent-fg);
+    }
+
+    /* Sub-toolbars */
+    .aa-toolbar {
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--border);
+      background: color-mix(in srgb, var(--panel-sub) 55%, var(--panel));
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--ink-soft);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .pill:hover { border-color: var(--border-strong); color: var(--ink); }
+    .pill.active {
+      background: var(--ink);
+      color: var(--panel);
+      border-color: var(--ink);
+    }
+    .weight-summary {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Weight Sliders Panel */
+    .aa-weights {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-sub);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px 18px;
+    }
+    .aa-weights[hidden] { display: none; }
+    .aa-weight-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .aa-weight-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+    }
+    .aa-weight-item input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .aa-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Provider Filter Bar */
+    .aa-prov-bar, .aa-cmp-bar {
+      padding: 9px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+    }
+    .aa-cmp-bar {
+      background: color-mix(in srgb, var(--accent-soft) 42%, var(--panel));
+    }
+    .aa-cmp-bar[hidden] { display: none; }
+    .bar-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-right: 2px;
+    }
+    .aa-prov-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--ink-soft);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .aa-prov-chip:hover { border-color: var(--border-strong); background: var(--panel-sub); }
+    .aa-prov-chip.hidden-brand {
+      opacity: 0.38;
+      text-decoration: line-through;
+    }
+    .aa-prov-chip .cnt {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .aa-prov-reset {
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px dashed var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-fg);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Step-up Compare Chips */
+    .aa-cmp-sel {
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--panel);
+      color: var(--ink);
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .aa-cmp-chain {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+    .aa-cmp-node {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px 2px 4px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--panel);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .aa-cmp-num {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--panel);
+      font-family: var(--mono);
+      font-size: 9.5px;
+      display: inline-grid;
+      place-items: center;
+    }
+    .aa-cmp-node .sc { font-family: var(--mono); color: var(--muted); font-weight: 500; }
+    .aa-cmp-node .rm {
+      border: none;
+      background: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 13px;
+      line-height: 1;
+    }
+    .aa-cmp-node .rm:hover { color: var(--neg); }
+    .aa-cmp-hop { font-family: var(--mono); font-size: 10.5px; font-weight: 700; }
+    .aa-cmp-hop.pos { color: var(--pos); }
+    .aa-cmp-hop.neg { color: var(--neg); }
+    .aa-cmp-hop.flat { color: var(--muted); }
+    .aa-cmp-badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .aa-cmp-badge.pos { background: color-mix(in srgb, var(--pos) 14%, transparent); color: var(--pos); }
+    .aa-cmp-badge.neg { background: color-mix(in srgb, var(--neg) 14%, transparent); color: var(--neg); }
+    .aa-cmp-badge.flat { background: var(--panel-sub); color: var(--muted); }
+    .aa-cmp-pchip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 10.5px;
+    }
+    .aa-cmp-pchip .pos { color: var(--pos); font-weight: 700; }
+    .aa-cmp-pchip .neg { color: var(--neg); font-weight: 700; }
+    .aa-cmp-btn {
+      padding: 3px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--panel);
+      color: var(--ink-soft);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .aa-cmp-btn.active { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+    .aa-cmp-hint { font-size: 11.5px; color: var(--muted); }
+
+    /* SVG Chart Area */
+    .aa-chart-wrap {
+      padding: 12px 14px 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .aa-chart-wrap svg {
+      width: 100%;
+      min-width: 780px;
+      height: auto;
+      display: block;
+    }
+    .aa-bar-hit { cursor: pointer; transition: opacity 0.16s ease; }
+    svg.aa-comparing .aa-bar-hit:not(.aa-selected) { opacity: 0.34; }
+    svg.aa-comparing .aa-bar-hit:not(.aa-selected):hover { opacity: 0.72; }
+    .aa-legend {
+      padding: 0 20px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .aa-legend:empty { display: none; }
+    .aa-legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .aa-legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Floating Tooltip */
+    .aa-tooltip {
+      position: fixed;
+      z-index: 90;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+      min-width: 268px;
+      max-width: 320px;
+      padding: 11px 13px;
+      border-radius: 11px;
+      background: var(--panel);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.28);
+      font-size: 12px;
+      color: var(--ink);
+    }
+    .aa-tooltip.show { opacity: 1; transform: translateY(0); }
+    .aa-tip-row {
+      display: grid;
+      grid-template-columns: 98px 1fr 34px;
+      align-items: center;
+      gap: 8px;
+      margin-top: 5px;
+      font-size: 11px;
+    }
+    .aa-tip-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--panel-sub);
+      overflow: hidden;
+    }
+    .aa-tip-bar > span {
+      display: block;
+      height: 100%;
+      border-radius: 99px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent-fg);
+    }
+
+    /* Compact Aggregate Ranking Table */
+    .table-head {
+      padding: 15px 20px 11px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .table-head h2 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 700;
+    }
+    .table-note {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    table.rank-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    table.rank-tbl th {
+      text-align: left;
+      padding: 10px 14px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: color-mix(in srgb, var(--panel-sub) 65%, var(--panel));
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+    table.rank-tbl th:hover { color: var(--ink); }
+    table.rank-tbl th.num, table.rank-tbl td.num { text-align: right; }
+    table.rank-tbl td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    table.rank-tbl tbody tr {
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    table.rank-tbl tbody tr:hover { background: var(--panel-hover); }
+    table.rank-tbl tbody tr.is-selected {
+      background: color-mix(in srgb, var(--accent-soft) 72%, var(--panel));
+    }
+    .rank-num {
+      font-family: var(--mono);
+      font-weight: 700;
+      color: var(--muted);
+      width: 34px;
+    }
+    .rank-num.top1 { color: #d97706; }
+    .rank-num.top2 { color: #64748b; }
+    .rank-num.top3 { color: #b45309; }
+    .model-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 600;
+    }
+    .prov-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 400;
+      margin-left: 4px;
+    }
+    .score-pill {
+      display: inline-block;
+      min-width: 52px;
+      text-align: center;
+      padding: 3px 8px;
+      border-radius: 7px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .mini-pillars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 22px;
+      padding: 2px 4px;
+      border-radius: 5px;
+      background: var(--panel-sub);
+    }
+    .mini-pillars i {
+      display: block;
+      width: 6px;
+      border-radius: 2px 2px 0 0;
+    }
+
+    /* Footer */
+    .foot-note {
+      padding: 16px 20px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--panel) 72%, transparent);
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--muted);
+    }
+    .foot-note strong { color: var(--ink-soft); }
+
+    @media (max-width: 760px) {
+      .topbar-inner { padding: 10px 14px; }
+      .topbar-sub { display: none; }
+      .page { padding: 18px 14px 48px; }
+      .aa-head, .aa-toolbar, .aa-prov-bar, .aa-cmp-bar, .table-head { padding-left: 14px; padding-right: 14px; }
+      .kpi-pill { flex: 1 1 92px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+        <a class="back-link" href="../" id="backLink">← <span id="backLabel">Desk</span></a>
+        <div class="topbar-brand">
+          <span class="topbar-title" id="navTitle">LLM Eval Leaderboard</span>
+          <span class="topbar-sub" id="navSub">AA-INDEX · AGGREGATE SCORES</span>
+        </div>
+      </div>
+      <div class="topbar-controls">
+        <div class="seg-group" role="group" aria-label="Language">
+          <button class="seg-btn" type="button" data-set-lang="en">EN</button>
+          <button class="seg-btn" type="button" data-set-lang="zh">中文</button>
+        </div>
+        <button class="icon-btn" id="btnLight" type="button" title="Toggle Daylight / Night">☀</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="hero">
+      <div>
+        <h1 id="heroTitle">LLM Evaluation Leaderboard</h1>
+        <p class="hero-desc" id="heroDesc"></p>
+      </div>
+      <div class="hero-kpis" id="heroKpis"></div>
+    </section>
+
+    <section class="card" id="aaIndexCard">
+      <div class="aa-head">
+        <div class="aa-title-block">
+          <div class="aa-title" id="aaTitle">AA-Index: Intelligence Score</div>
+          <div class="aa-sub" id="aaSub"></div>
+        </div>
+        <div class="aa-actions">
+          <div class="seg-group" id="aaViewToggle" role="tablist">
+            <button class="seg-btn active" type="button" data-aaview="bars">Score</button>
+            <button class="seg-btn" type="button" data-aaview="stacked">6-Pillar</button>
+            <button class="seg-btn" type="button" data-aaview="time">Time</button>
+            <button class="seg-btn" type="button" data-aaview="frontier">Frontier</button>
+          </div>
+          <div class="seg-group" id="aaMetricToggle" role="tablist">
+            <button class="seg-btn active" type="button" data-aametric="pass">Strict</button>
+            <button class="seg-btn" type="button" data-aametric="sub">Partial</button>
+            <button class="seg-btn" type="button" data-aametric="weighted">Weighted</button>
+            <button class="seg-btn" type="button" data-aametric="irt">IRT</button>
+          </div>
+          <button class="btn" type="button" id="aaCompareToggleBtn">↗ Step-Up</button>
+          <button class="btn" type="button" id="aaWeightsToggleBtn">⚙ Weights</button>
+          <button class="btn" type="button" id="aaErrorBarBtn">±SE</button>
+        </div>
+      </div>
+
+      <div class="aa-toolbar">
+        <div class="preset-row" id="aaPresetPills"></div>
+        <div class="weight-summary" id="aaWeightSummary"></div>
+      </div>
+
+      <div class="aa-weights" id="aaWeightsPanel" hidden></div>
+      <div class="aa-prov-bar" id="aaProviderBar"></div>
+      <div class="aa-cmp-bar" id="aaCompareBar" hidden></div>
+
+      <div class="aa-chart-wrap" id="aaChartWrap"></div>
+      <div class="aa-legend" id="aaLegend"></div>
+    </section>
+
+    <section class="card">
+      <div class="table-head">
+        <h2 id="tableTitle">Aggregate Rankings</h2>
+        <span class="table-note" id="tableNote"></span>
+      </div>
+      <div class="table-scroll">
+        <table class="rank-tbl">
+          <thead>
+            <tr id="tableHeadRow"></tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="foot-note" id="footNote"></footer>
+  </main>
+
+  <div class="aa-tooltip" id="aaTooltip"></div>
+
+  <script src="data.js?v=1"></script>
+  <script>
+  (function () {
+    "use strict";
+    const DATA = window.EVAL_LEADERBOARD_DATA;
+    if (!DATA || !DATA.models) return;
+
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    const I18N = {
+      zh: {
+        back: "返回书桌",
+        navTitle: "LLM 评测榜单",
+        navSub: "AA-INDEX · 纯聚合分数",
+        heroTitle: "LLM 能力评测榜 · AA-Index",
+        heroDesc: "面向长程自主工程、形式化数学、科学算法、视觉交互、编译验证与空间规划六大核心维度的聚合智力指数。公开版仅展示脱敏聚合分数与耗时指标，不披露任何评测题目细节。",
+        kpiModels: "公开模型",
+        kpiLabs: "覆盖厂商",
+        kpiTop: "当前最高分",
+        kpiUpdated: "数据更新",
+        views: { bars: "总分柱图", stacked: "6 维堆叠", time: "单题耗时", frontier: "智力×速度" },
+        metrics: { pass: "严格通过", sub: "部分分", weighted: "难度加权", irt: "IRT 奖惩" },
+        btnCompare: "↗ 阶跃",
+        btnWeights: "⚙ 权重",
+        btnSE: "±SE",
+        titleBars: "AA-Index 综合智力指数",
+        titleStacked: "AA-Index 六维能力拆解",
+        titleTime: "AA-Index 平均单题耗时",
+        titleFrontier: "AA-Index 智力 × 速度帕累托前沿",
+        subTime: "单题平均端到端耗时（分钟）· 越靠左越快",
+        subMetric: {
+          pass: "6 维能力重要性加权 · 严格全通基准",
+          sub: "6 维能力重要性加权 · 细粒度部分分基准",
+          weighted: "6 维能力重要性加权 · 难度加权（难题高权 / 易题低权）",
+          irt: "6 维能力重要性加权 · 1PL Rasch IRT 难度奖惩校准",
+        },
+        customWeight: "自定义权重",
+        provLabel: "厂商筛选：",
+        provTitle: (f, c) => `单击隐藏/显示 ${f}（${c} 个模型）；Shift+单击仅看此家`,
+        provReset: (v, a) => `恢复全显 (${v}/${a})`,
+        provEmpty: "已隐藏全部厂商模型",
+        provRestore: "恢复显示全部",
+        cmpLabel: "阶跃对比：",
+        cmpFamOpt: "同厂商多代阶跃…",
+        cmpAddOpt: "+ 添加对比模型…",
+        cmpOrderAsc: "按分升序",
+        cmpOrderManual: "按点击序",
+        cmpSwap: "⇄ 反转",
+        cmpClear: "✕ 清除",
+        cmpPickMore: "继续点击图上 1 个或多个模型绘制升/降阶跃曲线",
+        cmpHint: "点击图上任意 2+ 个模型标注代际阶跃曲线（支持升/降）",
+        cmpTotalPrefix: k => `总阶跃(${k}代) `,
+        cmpHiddenNote: n => `（另有 ${n} 个已选模型被厂商筛选隐藏）`,
+        cmpUnitPts: " 分",
+        cmpRankUp: d => ` · ↑${d}名`,
+        cmpRankDn: d => ` · ↓${d}名`,
+        singlePickHint: "已选 ① · 继续点选其他柱子看升/降阶跃",
+        refLegend: "含安全拒答（按 0 分计入指数）",
+        refLegendTime: "含安全拒答（可能影响均耗）",
+        refTag: n => `拒${n}`,
+        timeHeaderNote: "平均单题端到端推理耗时（分钟）· 越靠左越快",
+        stackedHint: "每段高度 = 维度权重 × 维度得分，总高即智力分 · 点击 2+ 柱标注多代阶跃",
+        frontierX: "平均单题耗时（对数刻度 · 越靠左越快 · 越靠上越强）",
+        frontierY: "AA-Index 综合智力分 (0–100)",
+        frontierHint: "虚线为帕累托前沿（速度与智力非支配解）· 点击 2+ 节点绘制演化轨迹",
+        tipScore: "智力分",
+        tipIRT: "IRT 难度奖惩分",
+        tipAvgTime: "均耗",
+        tipRef: n => `安全拒答 ${n} 次（按 0 分计入）`,
+        tableTitle: "综合分数排名",
+        tableNote: "点击任意行加入阶跃对比 · 点击表头切换排序 · 仅展示聚合数值，零题目信息",
+        cols: { rank: "排名", model: "模型", active: "当前指数", pass: "严格通过", sub: "部分分", weighted: "难度加权", irt: "IRT Elo", profile: "6 维分布", time: "均耗" },
+        footHtml: "<strong>方法说明</strong>：AA-Index 采用六大能力维度（系统与底层工程、形式化数学、算法与科学计算、视觉与交互工程、编译器与形式化验证、空间推理与规划）加权聚合，并支持基于 1PL Rasch IRT 的难度加权与奖惩校准。为保护评测集纯净度，本公开页面<strong>仅包含预计算的聚合分数与平均耗时</strong>，不包含任何题目名称、题干、测试集或轨迹内容。",
+      },
+      en: {
+        back: "Desk",
+        navTitle: "LLM Eval Leaderboard",
+        navSub: "AA-INDEX · AGGREGATE SCORES",
+        heroTitle: "LLM Evaluation Leaderboard",
+        heroDesc: "Capability-weighted AA-Index across six frontier engineering & reasoning pillars. This public dashboard publishes strictly pre-computed aggregate scores and latency only — zero benchmark tasks, prompts, or traces.",
+        kpiModels: "Models",
+        kpiLabs: "Providers",
+        kpiTop: "Top Score",
+        kpiUpdated: "Updated",
+        views: { bars: "Score", stacked: "6-Pillar", time: "Time", frontier: "Frontier" },
+        metrics: { pass: "Strict", sub: "Partial", weighted: "Weighted", irt: "IRT" },
+        btnCompare: "↗ Step-Up",
+        btnWeights: "⚙ Weights",
+        btnSE: "±SE",
+        titleBars: "AA-Index: Intelligence Score",
+        titleStacked: "AA-Index: 6-Pillar Breakdown",
+        titleTime: "AA-Index: Average Time per Task",
+        titleFrontier: "AA-Index: Intelligence × Speed Frontier",
+        subTime: "Mean end-to-end duration in minutes · faster on left",
+        subMetric: {
+          pass: "6-pillar importance-weighted · Strict Pass benchmark",
+          sub: "6-pillar importance-weighted · Fine-grained Partial Score",
+          weighted: "6-pillar importance-weighted · Difficulty-weighted (hard items upweighted)",
+          irt: "6-pillar importance-weighted · 1PL Rasch IRT difficulty-calibrated score",
+        },
+        customWeight: "Custom Weights",
+        provLabel: "Providers:",
+        provTitle: (f, c) => `Click to toggle ${f} (${c} models); Shift+Click to solo`,
+        provReset: (v, a) => `Reset (${v}/${a})`,
+        provEmpty: "All providers are currently hidden",
+        provRestore: "Show All",
+        cmpLabel: "Step-Up:",
+        cmpFamOpt: "Generational chain by provider…",
+        cmpAddOpt: "+ Add model…",
+        cmpOrderAsc: "Sort Asc",
+        cmpOrderManual: "Click Order",
+        cmpSwap: "⇄ Reverse",
+        cmpClear: "✕ Clear",
+        cmpPickMore: "Click 1+ more models on the chart to draw a step-up trajectory",
+        cmpHint: "Click any 2+ bars/points to annotate generational step-up deltas",
+        cmpTotalPrefix: k => `Total (${k}) `,
+        cmpHiddenNote: n => `(${n} selected hidden by provider filter)`,
+        cmpUnitPts: " pts",
+        cmpRankUp: d => ` · ↑${d}`,
+        cmpRankDn: d => ` · ↓${d}`,
+        singlePickHint: "Selected ① · click another bar to draw step-up",
+        refLegend: "Includes safety refusals (scored 0)",
+        refLegendTime: "Includes safety refusals",
+        refTag: n => `R${n}`,
+        timeHeaderNote: "Mean end-to-end duration (minutes) · faster to the left",
+        stackedHint: "Each segment = pillar weight × pillar score · click 2+ bars for step-up",
+        frontierX: "Mean Duration per Task (log scale · faster left · stronger up)",
+        frontierY: "AA-Index Intelligence Score (0–100)",
+        frontierHint: "Dashed line traces the speed × intelligence Pareto frontier · click 2+ dots to compare",
+        tipScore: "AA-Index",
+        tipIRT: "IRT Calibrated",
+        tipAvgTime: "Avg Time",
+        tipRef: n => `Safety refusals: ${n} (scored 0)`,
+        tableTitle: "Aggregate Scoreboard",
+        tableNote: "Click any row to add to step-up comparison · click headers to sort · aggregate metrics only",
+        cols: { rank: "Rank", model: "Model", active: "Active AA", pass: "Strict", sub: "Partial", weighted: "Weighted", irt: "IRT Elo", profile: "6-Pillar", time: "Avg Time" },
+        footHtml: "<strong>Methodology</strong>: AA-Index aggregates six capability dimensions (Systems & Infra, Formal Math, Algorithms & Science, Visual Coding, Compilers & Verification, and Spatial & Planning) with optional 1PL Rasch IRT difficulty weighting and calibration. To prevent benchmark contamination, this public release contains <strong>pre-computed aggregate numbers only</strong> — zero task slugs, prompts, rubrics, or traces.",
+      },
+    };
+
+    const state = {
+      lang: (localStorage.getItem("dz_lang") === "zh" || (!localStorage.getItem("dz_lang") && (navigator.language || "").toLowerCase().startsWith("zh"))) ? "zh" : "en",
+      light: localStorage.getItem("dz_light") === "night" ? "night" : "day",
+      view: "bars",
+      metric: "pass",
+      preset: "default",
+      weights: { ...DATA.presets[0].w },
+      weightsOpen: false,
+      showSE: false,
+      hiddenBrands: [],
+      compare: [],
+      compareOpen: false,
+      compareOrder: "manual",
+      sortKey: "active",
+      sortDir: "desc",
+    };
+
+    const L = () => I18N[state.lang];
+    const isDark = () => state.light === "night";
+    const pLabel = p => state.lang === "zh" ? p.label_zh : p.label_en;
+    const pShort = p => state.lang === "zh" ? p.short_zh : p.short_en;
+    const pDesc = p => state.lang === "zh" ? p.desc_zh : p.desc_en;
+    const prLabel = pr => state.lang === "zh" ? pr.label_zh : pr.label_en;
+
+    function fmtDurMin(m) {
+      if (!m || m <= 0) return "—";
+      if (m < 60) return `${m.toFixed(1)}m`;
+      const h = Math.floor(m / 60);
+      const rem = Math.round(m % 60);
+      return `${h}h ${rem}m`;
+    }
+
+    function topRoundedBarPath(x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, Math.max(0, h));
+      const x2 = x + w, y2 = y + h;
+      return `M${x.toFixed(1)},${y2.toFixed(1)} L${x.toFixed(1)},${(y + rr).toFixed(1)} Q${x.toFixed(1)},${y.toFixed(1)} ${(x + rr).toFixed(1)},${y.toFixed(1)} L${(x2 - rr).toFixed(1)},${y.toFixed(1)} Q${x2.toFixed(1)},${y.toFixed(1)} ${x2.toFixed(1)},${(y + rr).toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)} Z`;
+    }
+
+    function brandLogoSvg(code, cx, cy, dark) {
+      const ink = dark ? "#f4efe6" : "#1c1917";
+      const inv = dark ? "#131210" : "#ffffff";
+      const x = (cx - 8).toFixed(1), y = (cy - 8).toFixed(1);
+      const t24 = `translate(${x},${y}) scale(0.6667)`;
+      switch (code) {
+        case "A":
+          return `<g transform="${t24}"><path d="M13.827 3.52h3.603L24 20h-3.603l-6.57-16.48zm-7.258 0h3.767L16.906 20h-3.674l-1.343-3.461H5.017l-1.344 3.46H0L6.57 3.522zm4.132 9.959L8.453 7.687 6.205 13.48H10.7z" fill="${ink}" fill-rule="evenodd" /></g>`;
+        case "O":
+          return `<g transform="${t24}"><path d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z" fill="${ink}" fill-rule="evenodd" /></g>`;
+        case "G":
+          return `<g transform="translate(${x},${y})"><path d="M14.7 8.15c0-.5-.04-.98-.13-1.44H8v2.73h3.76a3.22 3.22 0 0 1-1.39 2.11v1.75h2.26c1.32-1.22 2.07-3.01 2.07-5.15z" fill="#4285F4"/><path d="M8 15c1.89 0 3.47-.63 4.63-1.7l-2.26-1.75c-.63.42-1.43.67-2.37.67-1.82 0-3.37-1.23-3.92-2.89H1.75v1.81A7 7 0 0 0 8 15z" fill="#34A853"/><path d="M4.08 9.33A4.2 4.2 0 0 1 3.86 8c0-.46.08-.91.22-1.33V4.86H1.75A7 7 0 0 0 1 8c0 1.13.27 2.2.75 3.14l2.33-1.81z" fill="#FBBC05"/><path d="M8 3.78c1.03 0 1.95.35 2.68 1.05l2.01-2.01C11.46 1.67 9.88 1 8 1a7 7 0 0 0-6.25 3.86l2.33 1.81C4.63 5.01 6.18 3.78 8 3.78z" fill="#EA4335"/></g>`;
+        case "D":
+          return `<g transform="${t24}"><path d="M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588z" fill="${dark ? "#6682FF" : "#4D6BFE"}" /></g>`;
+        case "K":
+          return `<g transform="${t24} translate(-1.2,1.6)"><path d="M21.846 0a1.923 1.923 0 110 3.846H20.15a.226.226 0 01-.227-.226V1.923C19.923.861 20.784 0 21.846 0z" fill="#1783FF" /><path d="M11.065 11.199l7.257-7.2c.137-.136.06-.41-.116-.41H14.3a.164.164 0 00-.117.051l-7.82 7.756c-.122.12-.302.013-.302-.179V3.82c0-.127-.083-.23-.185-.23H3.186c-.103 0-.186.103-.186.23V19.77c0 .128.083.23.186.23h2.69c.103 0 .186-.102.186-.23v-3.25c0-.069.025-.135.069-.178l2.424-2.406a.158.158 0 01.205-.023l6.484 4.772a7.677 7.677 0 003.453 1.283c.108.012.2-.095.2-.23v-3.06c0-.117-.07-.212-.164-.227a5.028 5.028 0 01-2.027-.807l-5.613-4.064c-.117-.078-.132-.279-.028-.381z" fill="${ink}" /></g>`;
+        case "Q":
+          return `<g transform="${t24}"><path d="M12.604 1.34c.393.69.784 1.382 1.174 2.075a.18.18 0 00.157.091h5.552c.174 0 .322.11.446.327l1.454 2.57c.19.337.24.478.024.837-.26.43-.513.864-.76 1.3l-.367.658c-.106.196-.223.28-.04.512l2.652 4.637c.172.301.111.494-.043.77-.437.785-.882 1.564-1.335 2.34-.159.272-.352.375-.68.37-.777-.016-1.552-.01-2.327.016a.099.099 0 00-.081.05 575.097 575.097 0 01-2.705 4.74c-.169.293-.38.363-.725.364-.997.003-2.002.004-3.017.002a.537.537 0 01-.465-.271l-1.335-2.323a.09.09 0 00-.083-.049H4.982c-.285.03-.553-.001-.805-.092l-1.603-2.77a.543.543 0 01-.002-.54l1.207-2.12a.198.198 0 000-.197 550.951 550.951 0 01-1.875-3.272l-.79-1.395c-.16-.31-.173-.496.095-.965.465-.813.927-1.625 1.387-2.436.132-.234.304-.334.584-.335a338.3 338.3 0 012.589-.001.124.124 0 00.107-.063l2.806-4.895a.488.488 0 01.422-.246c.524-.001 1.053 0 1.583-.006L11.704 1c.341-.003.724.032.9.34z" fill="${dark ? "#817CFF" : "#615CED"}" /></g>`;
+        case "M":
+          return `<g transform="${t24}"><path d="M16.278 2c1.156 0 2.093.927 2.093 2.07v12.501a.74.74 0 00.744.709.74.74 0 00.743-.709V9.099a2.06 2.06 0 012.071-2.049A2.06 2.06 0 0124 9.1v6.561a.649.649 0 01-.652.645.649.649 0 01-.653-.645V9.1a.762.762 0 00-.766-.758.762.762 0 00-.766.758v7.472a2.037 2.037 0 01-2.048 2.026 2.037 2.037 0 01-2.048-2.026v-12.5a.785.785 0 00-.788-.753.785.785 0 00-.789.752l-.001 15.904A2.037 2.037 0 0113.441 22a2.037 2.037 0 01-2.048-2.026V18.04c0-.356.292-.645.652-.645.36 0 .652.289.652.645v1.934c0 .263.142.506.372.638.23.131.514.131.744 0a.734.734 0 00.372-.638V4.07c0-1.143.937-2.07 2.093-2.07zm-5.674 0c1.156 0 2.093.927 2.093 2.07v11.523a.648.648 0 01-.652.645.648.648 0 01-.652-.645V4.07a.785.785 0 00-.789-.78.785.785 0 00-.789.78v14.013a2.06 2.06 0 01-2.07 2.048 2.06 2.06 0 01-2.071-2.048V9.1a.762.762 0 00-.766-.758.762.762 0 00-.766.758v3.8a2.06 2.06 0 01-2.071 2.049A2.06 2.06 0 010 12.9v-1.378c0-.357.292-.646.652-.646.36 0 .653.29.653.646V12.9c0 .418.343.757.766.757s.766-.339.766-.757V9.099a2.06 2.06 0 012.07-2.048 2.06 2.06 0 012.071 2.048v8.984c0 .419.343.758.767.758.423 0 .766-.339.766-.758V4.07c0-1.143.937-2.07 2.093-2.07z" fill="${dark ? "#F44B7A" : "#E2167E"}" /></g>`;
+        case "Z":
+          return `<g transform="translate(${x},${y})"><rect x="1.5" y="1.5" width="13" height="13" rx="2.6" fill="${dark ? "#e2e8f0" : "#16181D"}" /><path d="M4.8 4.6h6.4v1.5l-4.1 4.2h4.2v1.6H4.7v-1.5l4.1-4.2H4.8z" fill="${inv}" /></g>`;
+        case "B":
+          return `<g transform="${t24}"><path d="M11.32 1.176a1.4 1.4 0 011.36 0l8.64 4.843c.421.234.68.67.68 1.141v9.68c0 .472-.259.908-.68 1.143l-8.64 4.84a1.4 1.4 0 01-1.36 0l-8.64-4.84A1.31 1.31 0 012 16.84V7.159c0-.471.259-.907.68-1.142l8.64-4.84zm7.42 13.839V8.227L12.002 12 12 19.551l6.059-3.394a1.31 1.31 0 00.68-1.142z" fill="${dark ? "#38BDF8" : "#1677FF"}" /></g>`;
+        case "I":
+          return `<g transform="translate(${x},${y})"><rect x="1.5" y="1.5" width="13" height="13" rx="3.4" fill="#FF6900" /><path d="M4.0 11.2V5.0h4.2c1.2 0 1.9.7 1.9 1.9v4.3H8.5V7.1c0-.5-.3-.8-.8-.8H5.6v4.9H4.0zm2.4-3.7h1.3v3.7H6.4V7.5zm4.6-2.5h1.5v6.2H11.0V5.0z" fill="#ffffff" /></g>`;
+        case "H":
+          return `<g transform="${t24}"><circle cx="12" cy="12" r="12" fill="#0055E9" /><path d="M12 0c.518 0 1.028.033 1.528.096A6.188 6.188 0 0112.12 12.28l-.12.001c-2.99 0-5.242 2.179-5.554 5.11-.223 2.086.353 4.412 2.242 6.146C3.672 22.1 0 17.479 0 12 0 5.373 5.373 0 12 0z" fill="#A8DFF5" /><path d="M12.98.04c.272.021.543.053.81.093.583.106 1.117.254 1.538.44 6.638 2.927 8.07 10.052 1.748 15.642a4.125 4.125 0 01-5.822-.358c-1.51-1.706-1.3-4.184.357-5.822.858-.848 3.108-1.223 4.045-2.441 1.257-1.634 2.122-6.009-2.523-7.506L12.98.039z" fill="#00BCFF" /></g>`;
+        case "S":
+          return `<g transform="${t24}"><path d="M22.012 0h1.032v.927H24v.968h-.956V3.78h-1.032V1.896h-1.878v-.97h1.878V0zM2.6 12.371V1.87h.969v10.502h-.97zm10.423.66h10.95v.918h-6.208v9.579h-4.742V13.03zM5.629 3.333v12.356H0v4.51h10.386V8L20.859 8l-.003-4.668-15.227.001z" fill="${dark ? "#38BDF8" : "#0178FF"}" fill-rule="evenodd" /></g>`;
+        case "DS":
+          return `<g transform="translate(${x},${y})"><circle cx="8" cy="8" r="6.5" fill="${dark ? "#22D3EE" : "#00B4D8"}" /><path d="M5.2 9.8C6.1 6.6 8.3 4.8 10.9 4.7c-.2 3.2-1.8 5.6-4.8 6.4-.5.1-.9-.3-.9-.8z" fill="#ffffff" /></g>`;
+        default:
+          return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="${ink}" opacity="0.35" />`;
+      }
+    }
+
+    function computeEntries() {
+      let wSum = 0;
+      for (const p of DATA.pillars) wSum += Math.max(0, Number(state.weights[p.id]) || 0);
+      if (wSum <= 0) wSum = 1;
+      const normW = Object.fromEntries(DATA.pillars.map(p => [p.id, Math.max(0, Number(state.weights[p.id]) || 0) / wSum]));
+      const entries = DATA.models.map(m => {
+        const md = m.metrics[state.metric];
+        let score = 0, v = 0;
+        const pillars = {};
+        for (const p of DATA.pillars) {
+          const pd = md.pillars[p.id] || { score: 0, se: 0 };
+          const wn = normW[p.id];
+          const contrib = wn * pd.score;
+          score += contrib;
+          v += (wn * pd.se) * (wn * pd.se);
+          pillars[p.id] = { score: pd.score, se: pd.se, normW: wn, contrib };
+        }
+        return {
+          id: m.id,
+          model: m,
+          name: m.name,
+          lines: m.lines,
+          brand: m.brand,
+          avgDurMin: m.avg_dur_min,
+          refusedCount: m.refused_count || 0,
+          score,
+          se: Math.sqrt(v),
+          elo: m.metrics.irt.elo,
+          eloSE: m.metrics.irt.elo_se,
+          theta: m.metrics.irt.theta,
+          pillars,
+        };
+      });
+      entries.sort((a, b) => b.score - a.score || a.avgDurMin - b.avgDurMin);
+      const byId = new Map(entries.map(e => [e.id, e]));
+      return { entries, byId, normW };
+    }
+
+    const estTxtW = (s, fs = 11) => {
+      const k = fs / 11;
+      let w = 0;
+      for (const ch of String(s || "")) {
+        const code = ch.codePointAt(0);
+        if (code >= 0x2e80) w += 11.4 * k;
+        else if (ch >= "A" && ch <= "Z") w += 7.5 * k;
+        else if (" .·()".includes(ch)) w += 4.3 * k;
+        else if ("▲▼⚡●↑↓".includes(ch)) w += 9.4 * k;
+        else w += 6.7 * k;
+      }
+      return w;
+    };
+
+    function showTooltip(ev, entry, rankNum) {
+      const tip = $("aaTooltip");
+      const t = L();
+      const refHtml = entry.refusedCount > 0
+        ? `<div style="margin-bottom:6px;padding:4px 8px;border-radius:6px;background:rgba(124,58,237,0.10);border:1px dashed rgba(124,58,237,0.38);font-size:10.8px;color:#7c3aed;font-weight:600;">⊘ ${esc(t.tipRef(entry.refusedCount))}</div>`
+        : "";
+      const irtHtml = state.metric === "irt"
+        ? `<div class="mono" style="margin-bottom:6px;padding:4px 8px;border-radius:6px;background:var(--panel-sub);font-size:10.8px;font-weight:600;">IRT Elo: ${entry.elo} ±${entry.eloSE} (θ=${(entry.theta >= 0 ? "+" : "") + entry.theta.toFixed(2)})</div>`
+        : "";
+      tip.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px;">
+          <strong style="font-size:13px;">${esc(entry.name)}</strong>
+          <span class="badge">#${rankNum}</span>
+        </div>
+        <div class="mono" style="font-size:11.5px;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--border);">
+          ${esc(state.metric === "irt" ? t.tipIRT : t.tipScore)}: <strong>${entry.score.toFixed(1)}</strong> / 100 · ${esc(t.tipAvgTime)} ${fmtDurMin(entry.avgDurMin)}
+        </div>
+        ${irtHtml}${refHtml}
+        ${DATA.pillars.map(p => {
+          const pd = entry.pillars[p.id];
+          return `<div class="aa-tip-row">
+            <span style="display:flex;align-items:center;gap:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+              <span class="aa-dot" style="background:${p.color};"></span>${esc(pShort(p))} <span style="color:var(--muted);font-size:9.5px;">${Math.round(pd.normW * 100)}%</span>
+            </span>
+            <span class="aa-tip-bar"><span style="width:${Math.max(0, Math.min(100, pd.score))}%;background:${p.color};"></span></span>
+            <span class="mono" style="text-align:right;font-weight:600;">${pd.score.toFixed(0)}</span>
+          </div>`;
+        }).join("")}
+      `;
+      tip.classList.add("show");
+      moveTooltip(ev);
+    }
+
+    function moveTooltip(ev) {
+      const tip = $("aaTooltip");
+      if (!tip.classList.contains("show")) return;
+      const pad = 14, w = tip.offsetWidth || 275, h = tip.offsetHeight || 200;
+      let x = ev.clientX + pad, y = ev.clientY + pad;
+      if (x + w > window.innerWidth - 10) x = Math.max(10, ev.clientX - w - pad);
+      if (y + h > window.innerHeight - 10) y = Math.max(10, ev.clientY - h - pad);
+      tip.style.left = x + "px";
+      tip.style.top = y + "px";
+    }
+
+    function hideTooltip() { $("aaTooltip").classList.remove("show"); }
+
+    function scorePillStyle(sc) {
+      const dark = isDark();
+      if (sc >= 65) return dark ? "background:rgba(52,211,153,0.16);color:#6ee7b7;" : "background:#ecfdf5;color:#065f46;";
+      if (sc >= 45) return dark ? "background:rgba(96,165,250,0.16);color:#93c5fd;" : "background:#eff6ff;color:#1e40af;";
+      if (sc >= 28) return dark ? "background:rgba(251,191,36,0.15);color:#fcd34d;" : "background:#fffbeb;color:#92400e;";
+      return dark ? "background:rgba(148,163,184,0.14);color:#cbd5e1;" : "background:#f4f4f5;color:#52525b;";
+    }
+
+    function renderAll() {
+      const t = L();
+      const dark = isDark();
+      document.documentElement.dataset.light = state.light;
+      document.documentElement.lang = state.lang === "zh" ? "zh-CN" : "en";
+      document.querySelectorAll("[data-set-lang]").forEach(b => b.classList.toggle("active", b.dataset.setLang === state.lang));
+      $("btnLight").textContent = dark ? "☾" : "☀";
+
+      $("backLabel").textContent = t.back;
+      $("navTitle").textContent = t.navTitle;
+      $("navSub").textContent = t.navSub;
+      $("heroTitle").textContent = t.heroTitle;
+      $("heroDesc").textContent = t.heroDesc;
+      $("footNote").innerHTML = t.footHtml;
+
+      document.querySelectorAll("#aaViewToggle [data-aaview]").forEach(b => {
+        b.textContent = t.views[b.dataset.aaview];
+        b.classList.toggle("active", b.dataset.aaview === state.view);
+      });
+      document.querySelectorAll("#aaMetricToggle [data-aametric]").forEach(b => {
+        b.textContent = t.metrics[b.dataset.aametric];
+        b.classList.toggle("active", b.dataset.aametric === state.metric);
+      });
+      $("aaWeightsToggleBtn").textContent = t.btnWeights;
+      $("aaWeightsToggleBtn").classList.toggle("primary", state.weightsOpen);
+      $("aaErrorBarBtn").textContent = t.btnSE;
+      $("aaErrorBarBtn").classList.toggle("primary", state.showSE);
+
+      const { entries, byId, normW } = computeEntries();
+      const providers = new Set(entries.map(e => e.brand.family));
+      const topEntry = entries[0];
+      $("heroKpis").innerHTML = `
+        <div class="kpi-pill"><span class="kpi-k">${esc(t.kpiModels)}</span><span class="kpi-v">${entries.length}</span></div>
+        <div class="kpi-pill"><span class="kpi-k">${esc(t.kpiLabs)}</span><span class="kpi-v">${providers.size}</span></div>
+        <div class="kpi-pill"><span class="kpi-k">${esc(t.kpiTop)}</span><span class="kpi-v">${topEntry ? topEntry.score.toFixed(1) : "—"}</span></div>
+        <div class="kpi-pill"><span class="kpi-k">${esc(t.kpiUpdated)}</span><span class="kpi-v">${esc(DATA.updated_at)}</span></div>
+      `;
+
+      const titleMap = { bars: t.titleBars, stacked: t.titleStacked, time: t.titleTime, frontier: t.titleFrontier };
+      $("aaTitle").textContent = titleMap[state.view] || t.titleBars;
+      $("aaSub").textContent = state.view === "time" ? t.subTime : t.subMetric[state.metric];
+
+      // Presets
+      $("aaPresetPills").innerHTML = DATA.presets.map(pr =>
+        `<button class="pill ${state.preset === pr.id ? "active" : ""}" type="button" data-aapreset="${pr.id}">${esc(prLabel(pr))}</button>`
+      ).join("") + (state.preset === "custom" ? `<span class="badge">${esc(t.customWeight)}</span>` : "");
+      $("aaPresetPills").querySelectorAll("[data-aapreset]").forEach(btn => {
+        btn.onclick = () => {
+          const pr = DATA.presets.find(x => x.id === btn.dataset.aapreset);
+          if (!pr) return;
+          state.preset = pr.id;
+          state.weights = { ...pr.w };
+          renderAll();
+        };
+      });
+      $("aaWeightSummary").textContent = DATA.pillars.map(p => `${pShort(p)} ${Math.round(normW[p.id] * 100)}%`).join(" · ");
+
+      // Weight Sliders
+      const wPanel = $("aaWeightsPanel");
+      wPanel.hidden = !state.weightsOpen;
+      if (state.weightsOpen) {
+        wPanel.innerHTML = DATA.pillars.map(p => {
+          const rawV = Math.round(Number(state.weights[p.id]) || 0);
+          return `<div class="aa-weight-item" title="${esc(pDesc(p))}">
+            <div class="aa-weight-top">
+              <span style="display:flex;align-items:center;gap:5px;font-weight:600;">
+                <span class="aa-dot" style="background:${p.color};"></span>${esc(pLabel(p))}
+              </span>
+              <span class="mono" style="font-weight:700;color:var(--accent);">${Math.round(normW[p.id] * 100)}%</span>
+            </div>
+            <input type="range" min="0" max="50" step="1" value="${rawV}" data-aaw="${p.id}" />
+          </div>`;
+        }).join("");
+        wPanel.querySelectorAll("input[data-aaw]").forEach(inp => {
+          inp.oninput = e => {
+            state.weights[inp.dataset.aaw] = Number(e.target.value);
+            state.preset = "custom";
+            renderAll();
+          };
+        });
+      }
+
+      // Providers
+      const brandList = [];
+      const brandMap = new Map();
+      for (const e of entries) {
+        const fam = e.brand.family || "Other";
+        let b = brandMap.get(fam);
+        if (!b) { b = { family: fam, code: e.brand.code, count: 0 }; brandMap.set(fam, b); brandList.push(b); }
+        b.count++;
+      }
+      const hiddenSet = new Set(state.hiddenBrands);
+      const visibleEntries = entries.filter(e => !hiddenSet.has(e.brand.family || "Other"));
+      const activeHiddenCount = brandList.filter(b => hiddenSet.has(b.family)).length;
+
+      $("aaProviderBar").innerHTML = `<span class="bar-label">${esc(t.provLabel)}</span>` +
+        brandList.map(b => {
+          const isHid = hiddenSet.has(b.family);
+          const logo = `<svg width="13" height="13" viewBox="0 0 16 16" style="display:block;flex:0 0 13px;">${brandLogoSvg(b.code, 8, 8, dark)}</svg>`;
+          return `<button class="aa-prov-chip ${isHid ? "hidden-brand" : ""}" type="button" data-aabrand="${esc(b.family)}" title="${esc(t.provTitle(b.family, b.count))}">${logo}<span>${esc(b.family)}</span><span class="cnt">${b.count}</span></button>`;
+        }).join("") +
+        (activeHiddenCount > 0 ? `<button class="aa-prov-reset" type="button" id="aaProvResetBtn">${esc(t.provReset(visibleEntries.length, entries.length))}</button>` : "");
+
+      $("aaProviderBar").querySelectorAll("[data-aabrand]").forEach(btn => {
+        btn.onclick = ev => {
+          const fam = btn.dataset.aabrand;
+          if (ev.shiftKey) {
+            const others = brandList.map(b => b.family).filter(f => f !== fam);
+            const solo = !hiddenSet.has(fam) && others.every(f => hiddenSet.has(f));
+            state.hiddenBrands = solo ? [] : others;
+          } else {
+            state.hiddenBrands = hiddenSet.has(fam) ? state.hiddenBrands.filter(f => f !== fam) : [...state.hiddenBrands, fam];
+          }
+          renderAll();
+        };
+      });
+      if ($("aaProvResetBtn")) $("aaProvResetBtn").onclick = () => { state.hiddenBrands = []; renderAll(); };
+
+      // Empty state
+      if (!visibleEntries.length) {
+        $("aaCompareBar").hidden = true;
+        $("aaChartWrap").innerHTML = `<div style="text-align:center;padding:42px 16px;color:var(--muted);font-size:13px;">${esc(t.provEmpty)} <button class="btn primary" type="button" id="aaRestoreBtn" style="margin-left:8px;">${esc(t.provRestore)}</button></div>`;
+        $("aaLegend").innerHTML = "";
+        if ($("aaRestoreBtn")) $("aaRestoreBtn").onclick = () => { state.hiddenBrands = []; renderAll(); };
+        renderTable([], entries, normW);
+        return;
+      }
+
+      // Comparison chain
+      state.compare = [...new Set(state.compare.filter(id => byId.has(id)))].slice(0, 12);
+      const isTimeView = state.view === "time";
+      const displayEntries = isTimeView
+        ? [...visibleEntries].filter(e => e.avgDurMin > 0).sort((a, b) => a.avgDurMin - b.avgDurMin)
+        : visibleEntries;
+      const visIdxById = new Map(displayEntries.map((e, i) => [e.id, i]));
+      let cmpChain = state.compare.filter(id => visIdxById.has(id)).map(id => ({ entry: byId.get(id), visIdx: visIdxById.get(id) }));
+      if (state.compareOrder === "asc" && cmpChain.length >= 2) {
+        cmpChain = [...cmpChain].sort((a, b) => isTimeView ? (b.entry.avgDurMin - a.entry.avgDurMin) : (a.entry.score - b.entry.score));
+      }
+      const cmpStepByVisIdx = new Map();
+      cmpChain.forEach((it, idx) => cmpStepByVisIdx.set(it.visIdx, idx));
+      const cmpK = cmpChain.length;
+      const hasCmpChain = cmpK >= 2;
+      const hasSingleSel = cmpK === 1;
+      const hiddenSelCount = state.compare.length - cmpK;
+
+      const posAccent = dark ? "#34d399" : "#059669";
+      const negAccent = dark ? "#f87171" : "#dc2626";
+      const flatAccent = dark ? "#94a3b8" : "#64748b";
+      const textCol = dark ? "#f4efe6" : "#1c1917";
+      const mutedCol = dark ? "#9e9589" : "#78716c";
+      const gridCol = dark ? "rgba(244,235,218,0.10)" : "rgba(68,56,38,0.08)";
+      const axisCol = dark ? "rgba(244,235,218,0.22)" : "rgba(68,56,38,0.16)";
+      const haloCol = dark ? "#1b1917" : "#fcfaf5";
+
+      const computeCmpStats = (eA, eB, prefix = "") => {
+        const dScore = eB.score - eA.score;
+        const relScore = eA.score > 0.05 ? (dScore / eA.score) * 100 : null;
+        const rankA = entries.indexOf(eA) + 1;
+        const rankB = entries.indexOf(eB) + 1;
+        const dRank = rankA - rankB;
+        const dMin = eB.avgDurMin - eA.avgDurMin;
+        const relMin = eA.avgDurMin > 0.05 ? (dMin / eA.avgDurMin) * 100 : null;
+        const isGood = isTimeView ? (dMin < -0.05) : (dScore > 0.04);
+        const isBad = isTimeView ? (dMin > 0.05) : (dScore < -0.04);
+        const kind = isGood ? "pos" : (isBad ? "neg" : "flat");
+        const accent = isGood ? posAccent : (isBad ? negAccent : flatAccent);
+        const markerId = isGood ? "Pos" : (isBad ? "Neg" : "Flat");
+        const pillBg = isGood ? (dark ? "#0b2920" : "#ecfdf5") : (isBad ? (dark ? "#311217" : "#fef2f2") : (dark ? "#24211e" : "#f3ede2"));
+        const pillTxtCol = isGood ? (dark ? "#6ee7b7" : "#065f46") : (isBad ? (dark ? "#fca5a5" : "#991b1b") : textCol);
+        let pillText = "", shortDelta = "";
+        if (isTimeView) {
+          const sgn = dMin >= 0 ? "+" : "";
+          const icon = dMin < -0.05 ? "⚡ " : (dMin > 0.05 ? "▲ " : "● ");
+          pillText = `${prefix}${icon}${sgn}${dMin.toFixed(1)}m${relMin !== null ? ` (${sgn}${relMin.toFixed(0)}%)` : ""}`;
+          shortDelta = `${sgn}${dMin.toFixed(1)}m`;
+        } else {
+          const sgn = dScore >= 0 ? "+" : "";
+          const icon = dScore > 0.04 ? "▲ " : (dScore < -0.04 ? "▼ " : "● ");
+          const rTxt = dRank !== 0 ? (dRank > 0 ? t.cmpRankUp(dRank) : t.cmpRankDn(Math.abs(dRank))) : "";
+          pillText = `${prefix}${icon}${sgn}${dScore.toFixed(1)}${t.cmpUnitPts}${relScore !== null ? ` (${sgn}${relScore.toFixed(1)}%)` : ""}${rTxt}`;
+          shortDelta = `${sgn}${dScore.toFixed(1)}`;
+        }
+        const pillarDeltas = DATA.pillars.map(p => ({
+          id: p.id, short: pShort(p), color: p.color,
+          delta: (eB.pillars[p.id]?.score || 0) - (eA.pillars[p.id]?.score || 0),
+        })).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+        return { dScore, dMin, isGood, isBad, kind, accent, markerId, pillBg, pillStroke: accent, pillTxtCol, pillText, shortDelta, pillarDeltas };
+      };
+      const cmpTotalStats = hasCmpChain ? computeCmpStats(cmpChain[0].entry, cmpChain[cmpK - 1].entry, cmpK >= 3 ? t.cmpTotalPrefix(cmpK) : "") : null;
+
+      $("aaCompareToggleBtn").textContent = state.compare.length ? `${t.btnCompare} (${state.compare.length})` : t.btnCompare;
+      $("aaCompareToggleBtn").classList.toggle("primary", state.compareOpen || state.compare.length > 0);
+
+      const cmpBar = $("aaCompareBar");
+      if (!state.compareOpen) {
+        cmpBar.hidden = true;
+        cmpBar.innerHTML = "";
+      } else {
+        cmpBar.hidden = false;
+        const multiBrands = brandList.map(b => ({ family: b.family, models: visibleEntries.filter(e => e.brand.family === b.family) })).filter(x => x.models.length >= 2);
+        const famOpts = [`<option value="">${esc(t.cmpFamOpt)}</option>`].concat(multiBrands.map(x => `<option value="${esc(x.family)}">${esc(x.family)} (${x.models.length})</option>`)).join("");
+        const selSet = new Set(state.compare);
+        const addOpts = [`<option value="">${esc(t.cmpAddOpt)}</option>`].concat(visibleEntries.filter(e => !selSet.has(e.id)).map(e => `<option value="${esc(e.id)}">#${entries.indexOf(e) + 1} ${esc(e.name)} (${e.score.toFixed(1)})</option>`)).join("");
+
+        let chainHtml = "";
+        if (cmpK >= 1) {
+          const parts = [];
+          cmpChain.forEach((it, i) => {
+            const e = it.entry;
+            const scStr = isTimeView ? `${e.avgDurMin.toFixed(0)}m` : e.score.toFixed(1);
+            parts.push(`<span class="aa-cmp-node"><span class="aa-cmp-num">${i + 1}</span><span>${esc(e.name)}</span><span class="sc">${scStr}</span><button class="rm" type="button" data-rmcmp="${esc(e.id)}">×</button></span>`);
+            if (i < cmpK - 1) {
+              const hs = computeCmpStats(e, cmpChain[i + 1].entry);
+              parts.push(`<span class="aa-cmp-hop ${hs.kind}">→ ${esc(hs.shortDelta)} →</span>`);
+            }
+          });
+          chainHtml = `<span class="aa-cmp-chain">${parts.join("")}</span>`;
+        }
+        let tailHtml = "";
+        if (hasCmpChain && cmpTotalStats) {
+          const topP = cmpTotalStats.pillarDeltas.filter(x => Math.abs(x.delta) >= 0.5).slice(0, cmpK === 2 ? 3 : 2);
+          const pHtml = !isTimeView && topP.length ? topP.map(x => `<span class="aa-cmp-pchip"><span class="aa-dot" style="background:${x.color};width:6px;height:6px;"></span>${esc(x.short)} <span class="${x.delta >= 0 ? "pos" : "neg"}">${x.delta >= 0 ? "+" : ""}${x.delta.toFixed(1)}</span></span>`).join("") : "";
+          tailHtml = `
+            <span class="aa-cmp-badge ${cmpTotalStats.kind}">${esc(cmpTotalStats.pillText)}</span>
+            ${pHtml}
+            <button class="aa-cmp-btn ${state.compareOrder === "asc" ? "active" : ""}" type="button" id="aaCmpOrderBtn">${esc(state.compareOrder === "asc" ? t.cmpOrderAsc : t.cmpOrderManual)}</button>
+            <button class="aa-cmp-btn" type="button" id="aaCmpSwapBtn">${esc(t.cmpSwap)}</button>
+            <button class="aa-cmp-btn" type="button" id="aaCmpClearBtn">${esc(t.cmpClear)}</button>
+            ${hiddenSelCount > 0 ? `<span class="aa-cmp-hint">${esc(t.cmpHiddenNote(hiddenSelCount))}</span>` : ""}`;
+        } else if (hasSingleSel) {
+          tailHtml = `<span class="aa-cmp-hint">${esc(t.cmpPickMore)}</span><button class="aa-cmp-btn" type="button" id="aaCmpClearBtn">${esc(t.cmpClear)}</button>`;
+        } else {
+          tailHtml = `<span class="aa-cmp-hint">${esc(hiddenSelCount > 0 ? t.cmpHiddenNote(hiddenSelCount) : t.cmpHint)}</span>` + (hiddenSelCount > 0 ? `<button class="aa-cmp-btn" type="button" id="aaCmpClearBtn">${esc(t.cmpClear)}</button>` : "");
+        }
+        cmpBar.innerHTML = `<span class="bar-label">${esc(t.cmpLabel)}</span>${multiBrands.length ? `<select class="aa-cmp-sel" id="aaCmpFamilySel">${famOpts}</select>` : ""}<select class="aa-cmp-sel" id="aaCmpAddSel">${addOpts}</select>${chainHtml}${tailHtml}`;
+
+        if ($("aaCmpFamilySel")) $("aaCmpFamilySel").onchange = ev => {
+          const fam = ev.target.value; if (!fam) return;
+          const famModels = visibleEntries.filter(e => e.brand.family === fam).sort((a, b) => isTimeView ? (b.avgDurMin - a.avgDurMin) : (a.score - b.score)).slice(0, 12);
+          state.compareOrder = "asc";
+          state.compare = famModels.map(e => e.id);
+          renderAll();
+        };
+        if ($("aaCmpAddSel")) $("aaCmpAddSel").onchange = ev => {
+          const id = ev.target.value; if (!id) return;
+          if (!state.compare.includes(id)) {
+            if (state.compareOrder === "asc") { state.compare = cmpChain.map(x => x.entry.id); state.compareOrder = "manual"; }
+            state.compare = [...state.compare, id].slice(0, 12);
+          }
+          renderAll();
+        };
+        cmpBar.querySelectorAll("[data-rmcmp]").forEach(btn => {
+          btn.onclick = () => {
+            state.compare = state.compare.filter(id => id !== btn.dataset.rmcmp);
+            if (!state.compare.length) state.compareOpen = false;
+            renderAll();
+          };
+        });
+        if ($("aaCmpOrderBtn")) $("aaCmpOrderBtn").onclick = () => {
+          if (state.compareOrder === "asc") { state.compare = cmpChain.map(x => x.entry.id); state.compareOrder = "manual"; }
+          else state.compareOrder = "asc";
+          renderAll();
+        };
+        if ($("aaCmpSwapBtn")) $("aaCmpSwapBtn").onclick = () => {
+          if (cmpK >= 2) { state.compare = [...cmpChain].reverse().map(x => x.entry.id); state.compareOrder = "manual"; renderAll(); }
+        };
+        if ($("aaCmpClearBtn")) $("aaCmpClearBtn").onclick = () => { state.compare = []; state.compareOrder = "manual"; state.compareOpen = false; renderAll(); };
+      }
+
+      // Render SVG Chart
+      const wrap = $("aaChartWrap");
+      if (state.view === "bars" || state.view === "stacked" || state.view === "time") {
+        const n = displayEntries.length;
+        const W = Math.max(1040, n * 52 + 92);
+        const padL = 56, padR = 24, padB = 144, plotW = W - padL - padR, plotH = 248;
+        const isTime = state.view === "time";
+        const maxVal = isTime
+          ? Math.max(30, ...displayEntries.map(e => e.avgDurMin)) * 1.15
+          : Math.min(100, Math.max(88, Math.ceil(Math.max(...displayEntries.map(e => e.score)) / 10) * 10 + 12));
+        const relYOf = v => plotH * (1 - Math.max(0, Math.min(maxVal, v)) / maxVal);
+        const slotW = plotW / n;
+        const barW = Math.min(42, Math.max(24, slotW * 0.76));
+        const refCol = dark ? "#c4b5fd" : "#6d28d9";
+        const refBg = dark ? "rgba(167,139,250,0.18)" : "rgba(124,58,237,0.10)";
+        const refStroke = dark ? "rgba(196,181,253,0.55)" : "rgba(124,58,237,0.45)";
+        const anyRefused = displayEntries.some(e => e.refusedCount > 0);
+
+        const preBars = displayEntries.map((e, idx) => {
+          const cx = padL + slotW * (idx + 0.5);
+          const bx = cx - barW / 2;
+          const val = isTime ? e.avgDurMin : e.score;
+          const relTop = relYOf(val);
+          const hBar = Math.max(4, plotH - relTop);
+          const valInside = hBar >= 24 && state.view !== "stacked";
+          let relOcc = relTop;
+          if (!isTime && state.showSE && e.se >= 0.4) relOcc = Math.min(relOcc, relYOf(Math.min(maxVal, e.score + e.se)));
+          let lblRelY = null;
+          if (!valInside) { lblRelY = Math.max(-8, relOcc - 7); relOcc = lblRelY - 12; }
+          let tagRelY = null;
+          if (e.refusedCount > 0) { tagRelY = relOcc - 20; relOcc = Math.min(relOcc, tagRelY); }
+          return { e, idx, cx, bx, val, relTop, hBar, valInside, lblRelY, tagRelY, relTopClear: relOcc };
+        });
+
+        let padT = hasSingleSel ? 76 : 56;
+        const plannedHops = [];
+        let plannedTotal = null;
+        const isMultiStep = cmpK >= 3;
+        const stepBadgeH = isMultiStep ? 22 : 0;
+
+        if (cmpK === 2 && cmpTotalStats) {
+          const gA = preBars[cmpChain[0].visIdx], gB = preBars[cmpChain[1].visIdx];
+          const lo = Math.min(gA.idx, gB.idx), hi = Math.max(gA.idx, gB.idx);
+          let minRel = Infinity;
+          for (let k = lo; k <= hi; k++) minRel = Math.min(minRel, preBars[k].relTopClear);
+          const relArchY = Math.min(gA.relTopClear - 22, gB.relTopClear - 22, minRel - 24);
+          padT = Math.max(108, Math.ceil(48 - relArchY));
+          plannedHops.push({ gA, gB, st: cmpTotalStats, relArchY, pillTxt: cmpTotalStats.pillText, pillFs: 11.5, pillH: 26, pillW: Math.max(90, Math.ceil(estTxtW(cmpTotalStats.pillText, 11.5) + 22)), pcx: Math.max(padL + 50, Math.min(W - padR - 50, (gA.cx + gB.cx) / 2)) });
+        } else if (isMultiStep && cmpTotalStats) {
+          const placed = [];
+          for (let i = 0; i < cmpK - 1; i++) {
+            const gA = preBars[cmpChain[i].visIdx], gB = preBars[cmpChain[i + 1].visIdx];
+            const st = computeCmpStats(gA.e, gB.e);
+            const lo = Math.min(gA.idx, gB.idx), hi = Math.max(gA.idx, gB.idx);
+            let minRel = Infinity;
+            for (let k = lo; k <= hi; k++) minRel = Math.min(minRel, preBars[k].relTopClear - (cmpStepByVisIdx.has(k) ? stepBadgeH : 0));
+            const span = Math.abs(gB.cx - gA.cx);
+            const sgn = isTime ? (st.dMin >= 0 ? "+" : "") : (st.dScore >= 0 ? "+" : "");
+            const pillTxt = isTime
+              ? (span >= 90 ? `${st.dMin < -0.05 ? "⚡ " : ""}${sgn}${st.dMin.toFixed(1)}m` : `${sgn}${st.dMin.toFixed(0)}m`)
+              : (span >= 90 ? `${st.dScore > 0.04 ? "▲ " : (st.dScore < -0.04 ? "▼ " : "")}${sgn}${st.dScore.toFixed(1)}${t.cmpUnitPts}` : `${sgn}${st.dScore.toFixed(1)}`);
+            const pillFs = 10.5, pillH = 21, pillW = Math.max(44, Math.ceil(estTxtW(pillTxt, pillFs) + 14));
+            const pcx = Math.max(padL + pillW / 2 + 4, Math.min(W - padR - pillW / 2 - 4, (gA.cx + gB.cx) / 2));
+            let relArchY = Math.min(gA.relTopClear - stepBadgeH - 18, gB.relTopClear - stepBadgeH - 18, minRel - 20);
+            let guard = 0;
+            while (guard++ < 14) {
+              if (!placed.some(o => (pcx - pillW / 2 - 5) < o.x2 && (pcx + pillW / 2 + 5) > o.x1 && Math.abs(relArchY - o.relY) < 26)) break;
+              relArchY -= 26;
+            }
+            placed.push({ x1: pcx - pillW / 2, x2: pcx + pillW / 2, relY: relArchY });
+            plannedHops.push({ gA, gB, st, relArchY, pillTxt, pillFs, pillH, pillW, pcx });
+          }
+          const gFirst = preBars[cmpChain[0].visIdx], gLast = preBars[cmpChain[cmpK - 1].visIdx];
+          const totalRelY = Math.min(...plannedHops.map(h => h.relArchY)) - 34;
+          const totPillW = Math.max(116, Math.ceil(estTxtW(cmpTotalStats.pillText, 11.5) + 24));
+          const totPcx = Math.max(padL + totPillW / 2 + 4, Math.min(W - padR - totPillW / 2 - 4, (gFirst.cx + gLast.cx) / 2));
+          plannedTotal = { gFirst, gLast, st: cmpTotalStats, relArchY: totalRelY, pillTxt: cmpTotalStats.pillText, pillW: totPillW, pillH: 26, pcx: totPcx };
+          padT = Math.max(142, Math.ceil(48 - totalRelY));
+        }
+
+        const H = plotH + padT + padB;
+        const yOf = v => padT + relYOf(v);
+        const yBase = padT + plotH;
+
+        const defs = hasCmpChain ? `<defs>
+          <marker id="aaArrowPos" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.4" markerHeight="6.4" orient="auto-start-reverse"><path d="M 1 1.4 L 8.8 5 L 1 8.6 z" fill="${posAccent}" /></marker>
+          <marker id="aaArrowNeg" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.4" markerHeight="6.4" orient="auto-start-reverse"><path d="M 1 1.4 L 8.8 5 L 1 8.6 z" fill="${negAccent}" /></marker>
+          <marker id="aaArrowFlat" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.4" markerHeight="6.4" orient="auto-start-reverse"><path d="M 1 1.4 L 8.8 5 L 1 8.6 z" fill="${flatAccent}" /></marker>
+          <filter id="aaShadow" x="-15%" y="-25%" width="130%" height="165%"><feDropShadow dx="0" dy="2" stdDeviation="2.4" flood-color="#0f172a" flood-opacity="${dark ? "0.45" : "0.14"}" /></filter>
+        </defs>` : "";
+
+        let svg = `<svg class="${hasCmpChain ? "aa-comparing" : ""}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="LLM AA-Index Chart">${defs}`;
+
+        // Top editorial strip
+        if (anyRefused) {
+          svg += `<rect x="${padL}" y="9" width="24" height="15" rx="4" fill="${refBg}" stroke="${refStroke}" stroke-width="0.9" stroke-dasharray="2.5,1.5" />`;
+          svg += `<text x="${padL + 12}" y="19.5" text-anchor="middle" fill="${refCol}" font-size="9.5" font-weight="700">${esc(t.refTag("N"))}</text>`;
+          svg += `<text x="${padL + 30}" y="20" fill="${mutedCol}" font-size="11.2">${esc(isTime ? t.refLegendTime : t.refLegend)}</text>`;
+        } else if (isTime) {
+          svg += `<text x="${padL}" y="20" fill="${mutedCol}" font-size="11.2">${esc(t.timeHeaderNote)}</text>`;
+        }
+        svg += `<text x="${W - padR}" y="20" text-anchor="end" fill="${mutedCol}" opacity="0.86" font-size="12.5" font-weight="600" font-family="var(--serif)">dongzhex.github.io · AA-Index</text>`;
+
+        // Horizontal whisper-light gridlines
+        for (const frac of [0, 0.25, 0.5, 0.75, 1.0]) {
+          const y = padT + plotH * (1 - frac);
+          svg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${frac === 0 ? axisCol : gridCol}" stroke-width="1" ${frac > 0 ? 'stroke-dasharray="2,3"' : ""} />`;
+        }
+
+        // Columns
+        preBars.forEach(pb => {
+          const { e, idx, cx, bx, val, relTop, hBar, valInside, lblRelY, tagRelY } = pb;
+          const yTop = padT + relTop;
+          const fillCol = dark ? (e.brand.darkColor || e.brand.color) : e.brand.color;
+          const barPath = topRoundedBarPath(bx, yTop, barW, hBar, 5);
+          const stepIdx = cmpStepByVisIdx.has(idx) ? cmpStepByVisIdx.get(idx) : -1;
+          const isSel = stepIdx >= 0, isFirst = stepIdx === 0, isLast = hasCmpChain && stepIdx === cmpK - 1;
+          svg += `<g class="aa-bar-hit${isSel ? " aa-selected" : ""}" data-aaidx="${idx}">`;
+
+          if (state.view === "bars" || isTime) {
+            svg += `<path d="${barPath}" fill="${fillCol}" />`;
+          } else {
+            const clipId = `aaClip_${idx}`;
+            svg += `<clipPath id="${clipId}"><path d="${barPath}" /></clipPath><g clip-path="url(#${clipId})">`;
+            let acc = 0;
+            DATA.pillars.forEach(p => {
+              const cVal = e.pillars[p.id].contrib;
+              if (cVal <= 0.05) return;
+              const y1 = yOf(acc), y2 = yOf(acc + cVal);
+              svg += `<rect x="${bx.toFixed(1)}" y="${y2.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, y1 - y2).toFixed(1)}" fill="${p.color}" />`;
+              acc += cVal;
+            });
+            svg += `</g>`;
+          }
+
+          if (isSel) {
+            const ringCol = hasCmpChain ? (isLast ? cmpTotalStats.accent : (isFirst ? (dark ? "#cbd5e1" : "#475569") : (dark ? "#60a5fa" : "#2563eb"))) : (dark ? "#60a5fa" : "#2563eb");
+            svg += `<path d="${barPath}" fill="none" stroke="${haloCol}" stroke-width="4.2" stroke-linejoin="round" opacity="0.88" />`;
+            svg += `<path d="${barPath}" fill="none" stroke="${ringCol}" stroke-width="${isLast ? "2.3" : "1.9"}" ${!hasCmpChain ? 'stroke-dasharray="4,2.5"' : ""} stroke-linejoin="round" />`;
+          }
+
+          if (!isTime && state.showSE && e.se >= 0.4) {
+            const yHi = yOf(Math.min(maxVal, e.score + e.se)), yLo = yOf(Math.max(0, e.score - e.se));
+            const wCol = dark ? "#e2e8f0" : "#1f2937";
+            svg += `<line x1="${cx.toFixed(1)}" y1="${yHi.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yLo.toFixed(1)}" stroke="${wCol}" stroke-width="1.25" opacity="0.72" />`;
+            svg += `<line x1="${(cx - 4).toFixed(1)}" y1="${yHi.toFixed(1)}" x2="${(cx + 4).toFixed(1)}" y2="${yHi.toFixed(1)}" stroke="${wCol}" stroke-width="1.25" opacity="0.72" />`;
+            svg += `<line x1="${(cx - 4).toFixed(1)}" y1="${yLo.toFixed(1)}" x2="${(cx + 4).toFixed(1)}" y2="${yLo.toFixed(1)}" stroke="${wCol}" stroke-width="1.25" opacity="0.72" />`;
+          }
+
+          const valStr = isTime ? `${val.toFixed(0)}m` : e.score.toFixed(1);
+          if (valInside) {
+            svg += `<text x="${cx.toFixed(1)}" y="${(yTop + hBar * 0.5 + 4).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="${isSel ? "700" : "600"}">${valStr}</text>`;
+          } else {
+            svg += `<text x="${cx.toFixed(1)}" y="${(padT + lblRelY).toFixed(1)}" text-anchor="middle" fill="${textCol}" font-size="11.5" font-weight="700">${valStr}</text>`;
+          }
+
+          if (e.refusedCount > 0 && tagRelY !== null) {
+            const tagTxt = t.refTag(e.refusedCount);
+            const tagW = tagTxt.length >= 3 ? 28 : 23;
+            const tagY = Math.max(28, padT + tagRelY);
+            svg += `<rect x="${(cx - tagW / 2).toFixed(1)}" y="${tagY.toFixed(1)}" width="${tagW}" height="15" rx="4" fill="${refBg}" stroke="${refStroke}" stroke-width="0.9" stroke-dasharray="2.5,1.5" />`;
+            svg += `<text x="${cx.toFixed(1)}" y="${(tagY + 10.7).toFixed(1)}" text-anchor="middle" fill="${refCol}" font-size="9.2" font-weight="700">${esc(tagTxt)}</text>`;
+          }
+
+          svg += brandLogoSvg(e.brand.code, cx, yBase + 16, dark);
+
+          const [l1, l2] = e.lines || [e.name, ""];
+          const lx = cx + 2, ly = yBase + 32;
+          const lblCol = (isLast && cmpTotalStats) ? cmpTotalStats.accent : textCol;
+          if (l2) {
+            svg += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="end" transform="rotate(-56 ${lx.toFixed(1)} ${ly.toFixed(1)})" fill="${lblCol}" font-size="11" font-weight="${isSel ? "700" : "500"}"><tspan x="${lx.toFixed(1)}" dy="-3">${esc(l1)}</tspan><tspan x="${lx.toFixed(1)}" dy="12.5" fill="${mutedCol}" font-size="10.2">${esc(l2)}</tspan></text>`;
+          } else {
+            svg += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="end" transform="rotate(-56 ${lx.toFixed(1)} ${ly.toFixed(1)})" fill="${lblCol}" font-size="11" font-weight="${isSel ? "700" : "500"}">${esc(l1)}</text>`;
+          }
+          svg += `<rect x="${(cx - slotW / 2).toFixed(1)}" y="${padT}" width="${slotW.toFixed(1)}" height="${(plotH + 30).toFixed(1)}" fill="transparent" />`;
+          svg += `</g>`;
+        });
+
+        // Step-up overlays
+        if (hasCmpChain && plannedHops.length) {
+          svg += `<g pointer-events="none">`;
+          plannedHops.forEach(hop => {
+            const { gA, gB, st } = hop;
+            const yTopA = padT + gA.relTop, yTopB = padT + gB.relTop;
+            const refX1 = Math.min(gA.bx, gB.bx) - 3, refX2 = Math.max(gA.bx + barW, gB.bx + barW) + 3;
+            const yRef = (!isTime && yTopB > yTopA + 7) ? yTopB : yTopA;
+            svg += `<line x1="${refX1.toFixed(1)}" y1="${yRef.toFixed(1)}" x2="${refX2.toFixed(1)}" y2="${yRef.toFixed(1)}" stroke="${st.accent}" stroke-width="1.15" stroke-dasharray="4,3" stroke-opacity="0.48" />`;
+            if (!isTime && yTopB < yTopA - 7 && yTopA < yBase - 4) svg += `<line x1="${(gB.bx + 2).toFixed(1)}" y1="${yTopA.toFixed(1)}" x2="${(gB.bx + barW - 2).toFixed(1)}" y2="${yTopA.toFixed(1)}" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="3.2,2.4" stroke-opacity="0.90" />`;
+            else if (!isTime && yTopB > yTopA + 7 && yTopB < yBase - 4) svg += `<line x1="${(gA.bx + 2).toFixed(1)}" y1="${yTopB.toFixed(1)}" x2="${(gA.bx + barW - 2).toFixed(1)}" y2="${yTopB.toFixed(1)}" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="3.2,2.4" stroke-opacity="0.90" />`;
+          });
+          if (plannedTotal) {
+            const { gFirst, gLast, st, relArchY, pillTxt, pillW, pillH, pcx } = plannedTotal;
+            const yTot = padT + relArchY, sx = gFirst.cx, ex = gLast.cx;
+            const fY = padT + plannedHops[0].relArchY, lY = padT + plannedHops[plannedHops.length - 1].relArchY;
+            const dir = ex >= sx ? 1 : -1;
+            const rad = Math.min(10, Math.abs(ex - sx) * 0.25, Math.max(2, (fY - yTot) * 0.45), Math.max(2, (lY - yTot) * 0.45));
+            svg += `<path d="M ${sx.toFixed(1)} ${(fY - 6).toFixed(1)} L ${sx.toFixed(1)} ${(yTot + rad).toFixed(1)} Q ${sx.toFixed(1)} ${yTot.toFixed(1)} ${(sx + dir * rad).toFixed(1)} ${yTot.toFixed(1)} L ${(ex - dir * rad).toFixed(1)} ${yTot.toFixed(1)} Q ${ex.toFixed(1)} ${yTot.toFixed(1)} ${ex.toFixed(1)} ${(yTot + rad).toFixed(1)} L ${ex.toFixed(1)} ${(lY - 8).toFixed(1)}" fill="none" stroke="${st.accent}" stroke-width="1.5" stroke-dasharray="5,3.5" opacity="0.72" marker-end="url(#aaArrow${st.markerId})" />`;
+            svg += `<rect x="${(pcx - pillW / 2).toFixed(1)}" y="${(yTot - pillH / 2).toFixed(1)}" width="${pillW}" height="${pillH}" rx="13" fill="${st.pillBg}" stroke="${st.pillStroke}" stroke-width="1.5" filter="url(#aaShadow)" />`;
+            svg += `<text x="${pcx.toFixed(1)}" y="${(yTot + 4.1).toFixed(1)}" text-anchor="middle" fill="${st.pillTxtCol}" font-size="11.5" font-weight="700" font-family="var(--mono)">${esc(pillTxt)}</text>`;
+          }
+          plannedHops.forEach(hop => {
+            const { gA, gB, st, relArchY } = hop;
+            const yArch = padT + relArchY, sx = gA.cx, sy = padT + gA.relTopClear - (isMultiStep ? 19 : 6), ex = gB.cx, ey = padT + gB.relTopClear - (isMultiStep ? 21 : 9);
+            const dir = ex >= sx ? 1 : -1;
+            const rad = Math.min(9, Math.abs(ex - sx) * 0.35, Math.max(2, (sy - yArch) * 0.45), Math.max(2, (ey - yArch) * 0.45));
+            const d = `M ${sx.toFixed(1)} ${sy.toFixed(1)} L ${sx.toFixed(1)} ${(yArch + rad).toFixed(1)} Q ${sx.toFixed(1)} ${yArch.toFixed(1)} ${(sx + dir * rad).toFixed(1)} ${yArch.toFixed(1)} L ${(ex - dir * rad).toFixed(1)} ${yArch.toFixed(1)} Q ${ex.toFixed(1)} ${yArch.toFixed(1)} ${ex.toFixed(1)} ${(yArch + rad).toFixed(1)} L ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+            svg += `<path d="${d}" fill="none" stroke="${haloCol}" stroke-width="4.2" stroke-linecap="round" opacity="0.72" />`;
+            svg += `<path d="${d}" fill="none" stroke="${st.accent}" stroke-width="${isMultiStep ? "1.95" : "2.15"}" stroke-linecap="round" marker-end="url(#aaArrow${st.markerId})" />`;
+            if (!isMultiStep) svg += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="3.6" fill="${st.accent}" stroke="${haloCol}" stroke-width="1.6" />`;
+          });
+          plannedHops.forEach(hop => {
+            const { st, relArchY, pillTxt, pillFs, pillH, pillW, pcx } = hop;
+            const yArch = padT + relArchY;
+            svg += `<rect x="${(pcx - pillW / 2).toFixed(1)}" y="${(yArch - pillH / 2).toFixed(1)}" width="${pillW}" height="${pillH}" rx="${(pillH / 2).toFixed(1)}" fill="${st.pillBg}" stroke="${st.pillStroke}" stroke-width="1.35" filter="url(#aaShadow)" />`;
+            svg += `<text x="${pcx.toFixed(1)}" y="${(yArch + pillFs * 0.35).toFixed(1)}" text-anchor="middle" fill="${st.pillTxtCol}" font-size="${pillFs}" font-weight="700" font-family="var(--mono)">${esc(pillTxt)}</text>`;
+          });
+          if (isMultiStep) {
+            cmpChain.forEach((it, sIdx) => {
+              const g = preBars[it.visIdx];
+              const bgCol = sIdx === cmpK - 1 ? cmpTotalStats.accent : (sIdx === 0 ? (dark ? "#64748b" : "#475569") : (dark ? "#3b82f6" : "#2563eb"));
+              const by = padT + g.relTopClear - 10;
+              svg += `<circle cx="${g.cx.toFixed(1)}" cy="${by.toFixed(1)}" r="8" fill="${bgCol}" stroke="${haloCol}" stroke-width="1.6" />`;
+              svg += `<text x="${g.cx.toFixed(1)}" y="${(by + 3.4).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700" font-family="var(--mono)">${sIdx + 1}</text>`;
+            });
+          }
+          svg += `</g>`;
+        } else if (hasSingleSel) {
+          const gS = preBars[cmpChain[0].visIdx];
+          if (gS) {
+            const pw = Math.ceil(estTxtW(t.singlePickHint, 10.5) + 18), ph = 22;
+            const pcx = Math.max(padL + pw / 2 + 4, Math.min(W - padR - pw / 2 - 4, gS.cx));
+            const py = Math.max(30, padT + gS.relTopClear - ph - 8);
+            const pickCol = dark ? "#60a5fa" : "#2563eb", pickBg = dark ? "#172554" : "#eff6ff";
+            svg += `<g pointer-events="none"><line x1="${gS.cx.toFixed(1)}" y1="${(py + ph).toFixed(1)}" x2="${gS.cx.toFixed(1)}" y2="${(padT + gS.relTopClear - 3).toFixed(1)}" stroke="${pickCol}" stroke-width="1.3" stroke-dasharray="2.5,2" /><rect x="${(pcx - pw / 2).toFixed(1)}" y="${py.toFixed(1)}" width="${pw}" height="${ph}" rx="11" fill="${pickBg}" stroke="${pickCol}" stroke-width="1.2" stroke-dasharray="3.5,2" /><text x="${pcx.toFixed(1)}" y="${(py + 14.5).toFixed(1)}" text-anchor="middle" fill="${pickCol}" font-size="10.5" font-weight="600">${esc(t.singlePickHint)}</text></g>`;
+          }
+        }
+
+        svg += `</svg>`;
+        wrap.innerHTML = svg;
+        $("aaLegend").innerHTML = state.view === "stacked"
+          ? `<div class="aa-legend-items">${DATA.pillars.map(p => `<span class="aa-legend-chip"><span class="aa-dot" style="background:${p.color};"></span>${esc(pLabel(p))} (${Math.round(normW[p.id] * 100)}%)</span>`).join("")}</div><div>${esc(t.stackedHint)}</div>`
+          : "";
+      } else {
+        // Pareto Frontier scatter (Intelligence vs Avg Time)
+        const W = 1040, H = 440, padL = 62, padR = 50, padT = 30, padB = 54;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+        const mins = visibleEntries.map(e => Math.max(1, e.avgDurMin));
+        const minMin = Math.max(2, Math.min(...mins) * 0.72);
+        const maxMin = Math.max(minMin * 2.5, ...mins) * 1.22;
+        const logMin = Math.log10(minMin), logSpan = Math.log10(maxMin) - logMin;
+        const xOf = m => padL + ((Math.log10(Math.max(minMin, m)) - logMin) / logSpan) * plotW;
+        const yOf = v => padT + plotH * (1 - Math.max(0, Math.min(100, v)) / 100);
+
+        const fDefs = hasCmpChain ? `<defs>
+          <marker id="aaArrowFPos" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.8" markerHeight="6.8" orient="auto-start-reverse"><path d="M 1 1.4 L 8.8 5 L 1 8.6 z" fill="${posAccent}" /></marker>
+          <marker id="aaArrowFNeg" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.8" markerHeight="6.8" orient="auto-start-reverse"><path d="M 1 1.4 L 8.8 5 L 1 8.6 z" fill="${negAccent}" /></marker>
+          <marker id="aaArrowFFlat" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.8" markerHeight="6.8" orient="auto-start-reverse"><path d="M 1 1.4 L 8.8 5 L 1 8.6 z" fill="${flatAccent}" /></marker>
+          <filter id="aaShadowF" x="-15%" y="-25%" width="130%" height="165%"><feDropShadow dx="0" dy="2" stdDeviation="2.4" flood-color="#0f172a" flood-opacity="${dark ? "0.45" : "0.15"}" /></filter>
+        </defs>` : "";
+
+        let svg = `<svg class="${hasCmpChain ? "aa-comparing" : ""}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pareto Frontier">${fDefs}`;
+        for (const tick of [0, 20, 40, 60, 80, 100]) {
+          const y = yOf(tick);
+          svg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${tick === 0 ? axisCol : gridCol}" stroke-dasharray="${tick > 0 ? "2,4" : ""}" />`;
+          svg += `<text x="${padL - 10}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="${mutedCol}" font-size="11" font-family="var(--mono)">${tick}</text>`;
+        }
+        for (const mt of [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240].filter(v => v >= minMin * 1.02 && v <= maxMin * 0.98)) {
+          const x = xOf(mt);
+          svg += `<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${H - padB}" stroke="${gridCol}" stroke-dasharray="2,4" />`;
+          svg += `<text x="${x.toFixed(1)}" y="${H - padB + 18}" text-anchor="middle" fill="${mutedCol}" font-size="11" font-family="var(--mono)">${mt}m</text>`;
+        }
+        svg += `<text x="${padL + plotW / 2}" y="${H - 10}" text-anchor="middle" fill="${mutedCol}" font-size="11.5">${esc(t.frontierX)}</text>`;
+        svg += `<text x="16" y="${padT + plotH / 2}" text-anchor="middle" transform="rotate(-90 16 ${padT + plotH / 2})" fill="${mutedCol}" font-size="11.5">${esc(t.frontierY)}</text>`;
+
+        const byFast = [...visibleEntries].sort((a, b) => a.avgDurMin - b.avgDurMin);
+        const pareto = [];
+        let bestY = -1;
+        for (const e of byFast) if (e.score > bestY) { pareto.push(e); bestY = e.score; }
+        if (pareto.length >= 2) {
+          svg += `<polyline points="${pareto.map(e => `${xOf(e.avgDurMin).toFixed(1)},${yOf(e.score).toFixed(1)}`).join(" ")}" fill="none" stroke="${dark ? "#60a5fa" : "#2563eb"}" stroke-width="1.8" stroke-dasharray="5,4" opacity="0.72" />`;
+        }
+
+        const refCol = dark ? "#c4b5fd" : "#6d28d9";
+        const ptsMeta = visibleEntries.map((e, idx) => {
+          const cx = xOf(e.avgDurMin), cy = yOf(e.score), rad = 8.2, haloR = rad + (e.refusedCount > 0 ? 5 : 2);
+          const lblText = `${e.name} (${e.score.toFixed(0)})`;
+          return { e, idx, cx, cy, rad, haloR, lblText, lblW: estTxtW(lblText, 11) + 12, lblH: 18 };
+        });
+        const orderMeta = [...ptsMeta].sort((a, b) => {
+          const da = ptsMeta.reduce((s, o) => s + (o === a ? 0 : 1 / Math.max(12, Math.hypot(a.cx - o.cx, a.cy - o.cy))), 0);
+          const db = ptsMeta.reduce((s, o) => s + (o === b ? 0 : 1 / Math.max(12, Math.hypot(b.cx - o.cx, b.cy - o.cy))), 0);
+          return db - da;
+        });
+        const placedBoxes = [];
+        const rings = [12, 24, 38, 56, 78, 104], angles = Array.from({ length: 24 }, (_, k) => (k / 24) * Math.PI * 2);
+        orderMeta.forEach(p => {
+          let best = null, bestCost = Infinity;
+          for (const dist of rings) {
+            for (const ang of angles) {
+              const ca = Math.cos(ang), sa = Math.sin(ang);
+              const ax = p.cx + ca * (p.haloR + dist), ay = p.cy + sa * (p.haloR + dist);
+              const anc = Math.abs(ca) < 0.25 ? "middle" : (ca > 0 ? "start" : "end");
+              const lx = ax, ly = ay + 4;
+              const x1 = anc === "start" ? lx - 3 : (anc === "end" ? lx - p.lblW + 3 : lx - p.lblW / 2);
+              const x2 = x1 + p.lblW, y1 = ly - p.lblH + 4, y2 = ly + 4;
+              const b = { x1, x2, y1, y2 };
+              const ex = anc === "start" ? x1 : (anc === "end" ? x2 : (x1 + x2) / 2), ey = (y1 + y2) / 2;
+              let pen = dist * 1.15;
+              if (x1 < padL + 2 || x2 > W - padR - 2 || y1 < padT + 2 || y2 > H - padB - 2) pen += 25000;
+              for (const o of placedBoxes) {
+                const ox = Math.min(x2 + 4, o.x2 + 4) - Math.max(x1 - 4, o.x1 - 4);
+                const oy = Math.min(y2 + 3, o.y2 + 3) - Math.max(y1 - 3, o.y1 - 3);
+                if (ox > 0 && oy > 0) pen += 12000 + ox * oy * 10;
+              }
+              for (const pt of ptsMeta) {
+                const rr = pt.haloR + 5;
+                if (pt.cx + rr > x1 && pt.cx - rr < x2 && pt.cy + rr > y1 && pt.cy - rr < y2) pen += 14000;
+              }
+              if (pen < bestCost) { bestCost = pen; best = { lx, ly, anc, b, ex, ey, moved: dist >= 18 }; }
+              if (pen < 18) break;
+            }
+            if (bestCost < 30) break;
+          }
+          p.lbl = best;
+          placedBoxes.push(best.b);
+        });
+
+        ptsMeta.forEach(p => {
+          if (p.lbl && p.lbl.moved) svg += `<line x1="${p.cx.toFixed(1)}" y1="${p.cy.toFixed(1)}" x2="${p.lbl.ex.toFixed(1)}" y2="${p.lbl.ey.toFixed(1)}" stroke="${mutedCol}" stroke-width="0.9" stroke-opacity="0.45" />`;
+        });
+        ptsMeta.forEach(p => {
+          const { e, idx, cx, cy, rad } = p;
+          const fillCol = dark ? (e.brand.darkColor || e.brand.color) : e.brand.color;
+          const stepIdx = cmpStepByVisIdx.has(idx) ? cmpStepByVisIdx.get(idx) : -1;
+          const isSel = stepIdx >= 0, isLast = hasCmpChain && stepIdx === cmpK - 1, isFirst = stepIdx === 0;
+          svg += `<g class="aa-bar-hit${isSel ? " aa-selected" : ""}" data-aaidx="${idx}">`;
+          if (isSel) {
+            const ringCol = hasCmpChain ? (isLast ? cmpTotalStats.accent : (isFirst ? (dark ? "#cbd5e1" : "#475569") : (dark ? "#60a5fa" : "#2563eb"))) : (dark ? "#60a5fa" : "#2563eb");
+            svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(rad + 6.5).toFixed(1)}" fill="none" stroke="${ringCol}" stroke-width="${isLast ? "2.3" : "1.8"}" ${!hasCmpChain ? 'stroke-dasharray="3.5,2.5"' : ""} />`;
+          }
+          if (e.refusedCount > 0) svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(rad + 3.4).toFixed(1)}" fill="none" stroke="${refCol}" stroke-width="1.35" stroke-dasharray="2.5,2" />`;
+          svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rad.toFixed(1)}" fill="${fillCol}" stroke="${haloCol}" stroke-width="1.6" />`;
+          svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(rad + 7).toFixed(1)}" fill="transparent" />`;
+          svg += `</g>`;
+        });
+        ptsMeta.forEach(p => {
+          const { e, idx, lblText, lbl } = p;
+          if (!lbl) return;
+          const stepIdx = cmpStepByVisIdx.has(idx) ? cmpStepByVisIdx.get(idx) : -1;
+          const isSel = stepIdx >= 0, isLast = hasCmpChain && stepIdx === cmpK - 1;
+          const lblCol = (isLast && cmpTotalStats) ? cmpTotalStats.accent : textCol;
+          svg += `<g class="aa-bar-hit${isSel ? " aa-selected" : ""}" data-aaidx="${idx}"><text x="${lbl.lx.toFixed(1)}" y="${lbl.ly.toFixed(1)}" text-anchor="${lbl.anc}" fill="${lblCol}" stroke="${haloCol}" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round" font-size="11" font-weight="${(isSel || pareto.includes(e)) ? 700 : 500}">${esc(lblText)}</text></g>`;
+        });
+        if (hasCmpChain) {
+          svg += `<g pointer-events="none">`;
+          for (let i = 0; i < cmpK - 1; i++) {
+            const pA = ptsMeta[cmpChain[i].visIdx], pB = ptsMeta[cmpChain[i + 1].visIdx];
+            if (!pA || !pB) continue;
+            const st = computeCmpStats(pA.e, pB.e);
+            const dx = pB.cx - pA.cx, dy = pB.cy - pA.cy, dist = Math.max(1, Math.hypot(dx, dy));
+            const ux = dx / dist, uy = dy / dist;
+            const sx = pA.cx + ux * (pA.rad + 5), sy = pA.cy + uy * (pA.rad + 5);
+            const ex = pB.cx - ux * (pB.rad + 9), ey = pB.cy - uy * (pB.rad + 9);
+            const bow = Math.min(42, Math.max(14, dist * 0.2));
+            const qcx = (sx + ex) / 2 - uy * bow, qcy = (sy + ey) / 2 + ux * bow;
+            svg += `<path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${qcx.toFixed(1)} ${qcy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="${haloCol}" stroke-width="4.2" opacity="0.78" />`;
+            svg += `<path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${qcx.toFixed(1)} ${qcy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="${st.accent}" stroke-width="2.1" marker-end="url(#aaArrowF${st.markerId})" />`;
+          }
+          svg += `</g>`;
+        }
+        svg += `</svg>`;
+        wrap.innerHTML = svg;
+        $("aaLegend").innerHTML = `<div>${esc(t.frontierHint)}</div>`;
+      }
+
+      // Bind hover + click on chart bars/points
+      wrap.querySelectorAll(".aa-bar-hit").forEach(el => {
+        const idx = Number(el.dataset.aaidx);
+        const entry = displayEntries[idx];
+        if (!entry) return;
+        const globalRank = entries.indexOf(entry) + 1;
+        el.addEventListener("mouseenter", ev => showTooltip(ev, entry, globalRank));
+        el.addEventListener("mousemove", moveTooltip);
+        el.addEventListener("mouseleave", hideTooltip);
+        el.addEventListener("click", () => toggleCompare(entry.id));
+      });
+
+      renderTable(visibleEntries, entries, normW);
+    }
+
+    function toggleCompare(id) {
+      if (state.compare.includes(id)) {
+        state.compare = state.compare.filter(x => x !== id);
+        if (!state.compare.length) state.compareOpen = false;
+      } else {
+        state.compare = [...state.compare, id].slice(0, 12);
+        state.compareOpen = true;
+      }
+      renderAll();
+    }
+
+    function renderTable(visibleEntries, allEntries, normW) {
+      const t = L();
+      const dark = isDark();
+      $("tableTitle").textContent = t.tableTitle;
+      $("tableNote").textContent = t.tableNote;
+
+      const cols = [
+        { k: "rank", lbl: t.cols.rank, num: false },
+        { k: "name", lbl: t.cols.model, num: false },
+        { k: "active", lbl: t.cols.active, num: true },
+        { k: "pass", lbl: t.cols.pass, num: true },
+        { k: "sub", lbl: t.cols.sub, num: true },
+        { k: "weighted", lbl: t.cols.weighted, num: true },
+        { k: "irt", lbl: t.cols.irt, num: true },
+        { k: "profile", lbl: t.cols.profile, num: false },
+        { k: "time", lbl: t.cols.time, num: true },
+      ];
+      $("tableHeadRow").innerHTML = cols.map(c => {
+        const arrow = state.sortKey === c.k ? (state.sortDir === "desc" ? " ↓" : " ↑") : "";
+        return `<th class="${c.num ? "num" : ""}" data-sort="${c.k}">${esc(c.lbl)}${arrow}</th>`;
+      }).join("");
+      $("tableHeadRow").querySelectorAll("th[data-sort]").forEach(th => {
+        th.onclick = () => {
+          const k = th.dataset.sort;
+          if (k === "profile") return;
+          if (state.sortKey === k) state.sortDir = state.sortDir === "desc" ? "asc" : "desc";
+          else { state.sortKey = k; state.sortDir = (k === "time" || k === "name" || k === "rank") ? "asc" : "desc"; }
+          renderAll();
+        };
+      });
+
+      const sorted = [...visibleEntries].sort((a, b) => {
+        const mul = state.sortDir === "desc" ? -1 : 1;
+        switch (state.sortKey) {
+          case "name": return a.name.localeCompare(b.name) * mul;
+          case "rank": return (allEntries.indexOf(a) - allEntries.indexOf(b)) * mul;
+          case "pass": return (a.model.metrics.pass.score - b.model.metrics.pass.score) * mul;
+          case "sub": return (a.model.metrics.sub.score - b.model.metrics.sub.score) * mul;
+          case "weighted": return (a.model.metrics.weighted.score - b.model.metrics.weighted.score) * mul;
+          case "irt": return (a.elo - b.elo) * mul;
+          case "time": return (a.avgDurMin - b.avgDurMin) * mul;
+          default: return (a.score - b.score) * mul;
+        }
+      });
+
+      const selSet = new Set(state.compare);
+      $("tableBody").innerHTML = sorted.map(e => {
+        const rk = allEntries.indexOf(e) + 1;
+        const rkCls = rk === 1 ? "top1" : (rk === 2 ? "top2" : (rk === 3 ? "top3" : ""));
+        const logo = `<svg width="16" height="16" viewBox="0 0 16 16" style="display:block;flex:0 0 16px;">${brandLogoSvg(e.brand.code, 8, 8, dark)}</svg>`;
+        const miniBars = DATA.pillars.map(p => {
+          const sc = e.pillars[p.id]?.score || 0;
+          const h = Math.max(2, Math.round((sc / 100) * 18));
+          return `<i style="height:${h}px;background:${p.color};" title="${esc(pShort(p))}: ${sc.toFixed(1)}"></i>`;
+        }).join("");
+        return `<tr class="${selSet.has(e.id) ? "is-selected" : ""}" data-rowid="${esc(e.id)}">
+          <td class="rank-num ${rkCls}">#${rk}</td>
+          <td><span class="model-cell">${logo}<span>${esc(e.name)}</span><span class="prov-sub">${esc(e.brand.family)}</span></span></td>
+          <td class="num"><span class="score-pill" style="${scorePillStyle(e.score)}">${e.score.toFixed(1)}</span></td>
+          <td class="num mono">${e.model.metrics.pass.score.toFixed(1)}</td>
+          <td class="num mono">${e.model.metrics.sub.score.toFixed(1)}</td>
+          <td class="num mono">${e.model.metrics.weighted.score.toFixed(1)}</td>
+          <td class="num mono">${e.elo}</td>
+          <td><span class="mini-pillars">${miniBars}</span></td>
+          <td class="num mono" style="color:var(--muted);">${fmtDurMin(e.avgDurMin)}</td>
+        </tr>`;
+      }).join("");
+
+      $("tableBody").querySelectorAll("tr[data-rowid]").forEach(tr => {
+        tr.onclick = () => toggleCompare(tr.dataset.rowid);
+      });
+    }
+
+    // Wire top controls
+    document.querySelectorAll("[data-set-lang]").forEach(btn => {
+      btn.onclick = () => {
+        state.lang = btn.dataset.setLang;
+        try { localStorage.setItem("dz_lang", state.lang); } catch {}
+        renderAll();
+      };
+    });
+    $("btnLight").onclick = () => {
+      state.light = state.light === "night" ? "day" : "night";
+      try { localStorage.setItem("dz_light", state.light); } catch {}
+      renderAll();
+    };
+    document.querySelectorAll("#aaViewToggle [data-aaview]").forEach(btn => {
+      btn.onclick = () => { state.view = btn.dataset.aaview; renderAll(); };
+    });
+    document.querySelectorAll("#aaMetricToggle [data-aametric]").forEach(btn => {
+      btn.onclick = () => { state.metric = btn.dataset.aametric; renderAll(); };
+    });
+    $("aaCompareToggleBtn").onclick = () => {
+      state.compareOpen = !state.compareOpen;
+      renderAll();
+    };
+    $("aaWeightsToggleBtn").onclick = () => {
+      state.weightsOpen = !state.weightsOpen;
+      renderAll();
+    };
+    $("aaErrorBarBtn").onclick = () => {
+      state.showSE = !state.showSE;
+      renderAll();
+    };
+    window.addEventListener("keydown", ev => {
+      if (ev.key === "Escape" && (state.compareOpen || state.compare.length)) {
+        state.compare = [];
+        state.compareOpen = false;
+        renderAll();
+      }
+    });
+
+    renderAll();
+  })();
+  </script>
+</body>
+</html>

@@ -322,6 +322,7 @@
       interests: { x: ox + 378, y: oy + 298, rot: -0.8 },
       monitor: { x: ox + 808, y: oy + 16, rot: 0.3 },
       blog: { x: ox + 1220, y: oy + 16, rot: -0.35 },
+      eval: { x: ox + 1220, y: oy + 590, rot: 0.45 },
     };
 
     // Place 4 Game Cartridges in 2x2 inside the recessed Arcade Tray, and 6 OSS Cartridges in 2x3 under Monitor!
@@ -601,6 +602,35 @@
         ? window.BLOG_POSTS.filter((p) => p.shelf !== "papers").length
         : 0;
       $("#label-blog").textContent = `${t(DATA.ui.blogLabel)} · ${n}`;
+    }
+    if ($("#card-eval")) {
+      const evData = window.EVAL_LEADERBOARD_DATA;
+      $("#label-eval").textContent = t(DATA.ui.evalKicker);
+      $("#eval-card-title").textContent = t(DATA.ui.evalTitle);
+      $("#eval-cta-label").textContent = t(DATA.ui.evalCta);
+      if (evData && Array.isArray(evData.models) && evData.models.length) {
+        const models = evData.models;
+        const top = models.slice(0, 12);
+        const maxSc = Math.max(85, ...top.map((m) => (m.metrics?.pass?.score || 0)));
+        $("#eval-count-badge").textContent =
+          state.lang === "zh"
+            ? `${models.length} ${t(DATA.ui.evalModelsUnit)}`
+            : `${models.length} ${t(DATA.ui.evalModelsUnit)}`;
+        $("#eval-card-updated").textContent = evData.updated_at || "";
+        $("#eval-spark-wrap").innerHTML = top
+          .map((m) => {
+            const sc = m.metrics?.pass?.score || 0;
+            const hPct = Math.max(10, Math.round((sc / maxSc) * 100));
+            const col = state.light === "night" ? (m.brand?.darkColor || m.brand?.color || "#4f6ef0") : (m.brand?.color || "#3b5bdb");
+            return `<span class="eval-spark-bar" style="height:${hPct}%;background:${col};" title="${m.name}: ${sc.toFixed(1)}"></span>`;
+          })
+          .join("");
+        const m1 = models[0];
+        const m2 = models[1];
+        $("#eval-leaders").innerHTML = m1 && m2
+          ? `#1 <strong>${m1.name}</strong> ${m1.metrics.pass.score.toFixed(1)} · #2 ${m2.name} ${m2.metrics.pass.score.toFixed(1)}`
+          : "";
+      }
     }
     $("#eject-label").textContent = t(DATA.ui.eject);
     $("#screen-open-label").textContent = t(DATA.ui.openRepo);
@@ -2419,7 +2449,7 @@
     drawView();
 
     const initPos = computeTidyPositions();
-    ["identity", "journey", "papers", "interests", "monitor", "blog", "ruler", "doodle", "cup"].forEach((id) => {
+    ["identity", "journey", "papers", "interests", "monitor", "blog", "eval", "ruler", "doodle", "cup"].forEach((id) => {
       const el = $(`[data-item="${id}"]`);
       if (el) {
         registerItem(id, el, initPos[id]);
@@ -2695,6 +2725,13 @@
         const pub = DATA.publications[state.paperIdx];
         tagEl.textContent = `PAPER // ${pub.year} · ${pub.venue}`;
         txtEl.innerHTML = `<strong>${t(pub.tag)}</strong> — ${t(pub.note)}`;
+      } else if (hitId === "eval") {
+        const evData = window.EVAL_LEADERBOARD_DATA;
+        const cnt = evData?.models?.length || 26;
+        tagEl.textContent = "X-RAY // AA-INDEX";
+        txtEl.innerHTML = zh
+          ? `<strong>${cnt} 个公开模型 · 6 维能力加权 AA-Index</strong>，纯聚合分数与速度前沿，零题目信息。`
+          : `<strong>${cnt} public models · 6-pillar AA-Index</strong>, aggregate scores & speed frontier only.`;
       } else if (hitId === "blog") {
         const count = Array.isArray(window.BLOG_POSTS) ? window.BLOG_POSTS.length : 0;
         tagEl.textContent = `BLOG // ${count}`;
