@@ -8,6 +8,26 @@
 
 window.BLOG_POSTS = [
   {
+    slug: "frontiereval-long-horizon-eval",
+    date: "2026-12-31",
+    type: "html",
+    category: { zh: "Agent 评测 · 方法论", en: "Agent Evaluation" },
+    lang: "zh",
+    readTime: 14,
+    featured: true,
+    tone: "terracotta",
+    art: "dynamics-curve",
+    title: {
+      zh: "长程 Agent 评测的四个暗坑：FrontierEval 榜单背后的工程与方法论",
+      en: "Four Hidden Traps in Long-Horizon Agent Evaluation: Engineering Lessons from FrontierEval",
+    },
+    excerpt: {
+      zh: "复盘构建 FrontierEval 长程多领域评测榜单的四个真实暗坑：墙钟超时与 TPS 归一化、等权失真与 1PL Rasch IRT、HTTP 200 下的网关静默吞 Thinking，以及隔离反作弊边界，附 26 款公开模型汇总观察与交互实验。",
+      en: "Engineering lessons from building FrontierEval across 26 public models: TPS-normalized effective timeouts, 1PL Rasch IRT scoring, silent API-gateway thinking truncation under HTTP 200, and isolated anti-cheat evaluation.",
+    },
+    file: "posts/frontiereval-long-horizon-eval.html",
+  },
+  {
     slug: "agent-dev-handbook",
     date: "2026-12-13",
     type: "html",

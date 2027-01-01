@@ -3,7 +3,7 @@
  * Strictly aggregate capability scores only — zero task metadata, prompts, or traces.
  */
 window.EVAL_LEADERBOARD_DATA = {
-  "updated_at": "2026-12-31",
+  "updated_at": "2027-01-01",
   "model_count": 26,
   "pillars": [
     {
@@ -216,22 +216,22 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 66.64,
+          "score": 66.69,
           "pillars": {
             "systems_eng": {
-              "score": 46.55,
+              "score": 46.02,
               "se": 0.0
             },
             "formal_math": {
-              "score": 49.23,
+              "score": 50.38,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 65.13,
+              "score": 65.1,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 76.22,
+              "score": 75.95,
               "se": 0.0
             },
             "compilers_fv": {
@@ -245,36 +245,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 86.76,
+          "score": 86.91,
           "pillars": {
             "systems_eng": {
-              "score": 83.75,
-              "se": 5.69
+              "score": 83.89,
+              "se": 5.67
             },
             "formal_math": {
-              "score": 88.81,
-              "se": 3.74
+              "score": 88.91,
+              "se": 3.69
             },
             "sci_algo": {
-              "score": 86.56,
-              "se": 4.93
+              "score": 86.76,
+              "se": 4.86
             },
             "visual_coding": {
-              "score": 87.53,
-              "se": 4.74
+              "score": 87.68,
+              "se": 4.7
             },
             "compilers_fv": {
-              "score": 88.6,
-              "se": 4.76
+              "score": 88.78,
+              "se": 4.69
             },
             "embodied_plan": {
-              "score": 87.17,
-              "se": 5.57
+              "score": 87.31,
+              "se": 5.52
             }
           },
-          "elo": 1881,
-          "elo_se": 70,
-          "theta": 1.907
+          "elo": 1884,
+          "elo_se": 69,
+          "theta": 1.92
         }
       }
     },
@@ -353,26 +353,26 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 70.89,
+          "score": 70.96,
           "pillars": {
             "systems_eng": {
-              "score": 84.85,
+              "score": 84.79,
               "se": 0.0
             },
             "formal_math": {
-              "score": 36.46,
+              "score": 37.67,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 96.76,
+              "score": 96.68,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 41.75,
+              "score": 40.68,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 72.52,
+              "score": 72.69,
               "se": 0.0
             },
             "embodied_plan": {
@@ -382,36 +382,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 85.84,
+          "score": 86.01,
           "pillars": {
             "systems_eng": {
-              "score": 90.67,
-              "se": 3.64
+              "score": 90.78,
+              "se": 3.6
             },
             "formal_math": {
-              "score": 84.84,
-              "se": 4.82
+              "score": 85.02,
+              "se": 4.74
             },
             "sci_algo": {
-              "score": 89.45,
-              "se": 4.04
+              "score": 89.62,
+              "se": 3.98
             },
             "visual_coding": {
-              "score": 75.62,
-              "se": 7.75
+              "score": 75.82,
+              "se": 7.73
             },
             "compilers_fv": {
-              "score": 84.89,
-              "se": 5.97
+              "score": 85.13,
+              "se": 5.88
             },
             "embodied_plan": {
-              "score": 85.78,
-              "se": 6.07
+              "score": 85.94,
+              "se": 6.01
             }
           },
-          "elo": 1857,
+          "elo": 1860,
           "elo_se": 69,
-          "theta": 1.787
+          "theta": 1.801
         }
       }
     },
@@ -490,26 +490,26 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 47.83,
+          "score": 47.64,
           "pillars": {
             "systems_eng": {
-              "score": 45.83,
+              "score": 45.41,
               "se": 0.0
             },
             "formal_math": {
-              "score": 17.33,
+              "score": 17.26,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 38.93,
+              "score": 38.76,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 30.67,
+              "score": 29.78,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 94.16,
+              "score": 94.96,
               "se": 0.0
             },
             "embodied_plan": {
@@ -519,36 +519,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 67.65,
+          "score": 68.0,
           "pillars": {
             "systems_eng": {
-              "score": 73.16,
-              "se": 7.96
+              "score": 73.33,
+              "se": 7.95
             },
             "formal_math": {
-              "score": 63.33,
-              "se": 8.87
+              "score": 63.98,
+              "se": 8.78
             },
             "sci_algo": {
-              "score": 66.58,
-              "se": 9.16
+              "score": 66.93,
+              "se": 9.14
             },
             "visual_coding": {
-              "score": 63.72,
+              "score": 63.93,
               "se": 9.55
             },
             "compilers_fv": {
-              "score": 69.75,
-              "se": 9.46
+              "score": 70.21,
+              "se": 9.37
             },
             "embodied_plan": {
-              "score": 67.85,
-              "se": 10.77
+              "score": 68.11,
+              "se": 10.74
             }
           },
-          "elo": 1644,
+          "elo": 1647,
           "elo_se": 63,
-          "theta": 0.718
+          "theta": 0.734
         }
       }
     },
@@ -627,26 +627,26 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 38.49,
+          "score": 38.07,
           "pillars": {
             "systems_eng": {
-              "score": 35.57,
+              "score": 34.71,
               "se": 0.0
             },
             "formal_math": {
-              "score": 4.28,
+              "score": 4.12,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 37.06,
+              "score": 36.96,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 22.45,
+              "score": 21.26,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 72.52,
+              "score": 72.69,
               "se": 0.0
             },
             "embodied_plan": {
@@ -656,36 +656,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 46.57,
+          "score": 46.77,
           "pillars": {
             "systems_eng": {
-              "score": 46.42,
-              "se": 9.53
+              "score": 46.4,
+              "se": 9.54
             },
             "formal_math": {
-              "score": 39.52,
-              "se": 9.51
+              "score": 40.09,
+              "se": 9.58
             },
             "sci_algo": {
-              "score": 52.92,
-              "se": 10.16
+              "score": 53.11,
+              "se": 10.19
             },
             "visual_coding": {
               "score": 41.54,
-              "se": 9.87
+              "se": 9.88
             },
             "compilers_fv": {
-              "score": 54.12,
-              "se": 10.92
+              "score": 54.54,
+              "se": 10.9
             },
             "embodied_plan": {
-              "score": 48.13,
-              "se": 12.19
+              "score": 48.17,
+              "se": 12.21
             }
           },
-          "elo": 1473,
+          "elo": 1475,
           "elo_se": 61,
-          "theta": -0.134
+          "theta": -0.126
         }
       }
     },
@@ -764,26 +764,26 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 34.01,
+          "score": 34.1,
           "pillars": {
             "systems_eng": {
-              "score": 19.84,
+              "score": 19.79,
               "se": 0.0
             },
             "formal_math": {
-              "score": 11.7,
+              "score": 12.12,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 30.0,
+              "score": 29.77,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 35.81,
+              "score": 36.03,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 49.48,
+              "score": 49.7,
               "se": 0.0
             },
             "embodied_plan": {
@@ -793,36 +793,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 44.19,
+          "score": 44.37,
           "pillars": {
             "systems_eng": {
-              "score": 41.52,
-              "se": 9.24
+              "score": 41.47,
+              "se": 9.25
             },
             "formal_math": {
-              "score": 41.93,
-              "se": 9.64
+              "score": 42.5,
+              "se": 9.7
             },
             "sci_algo": {
-              "score": 47.27,
-              "se": 10.12
+              "score": 47.4,
+              "se": 10.16
             },
             "visual_coding": {
-              "score": 44.11,
-              "se": 10.03
+              "score": 44.09,
+              "se": 10.04
             },
             "compilers_fv": {
-              "score": 47.55,
+              "score": 47.96,
               "se": 10.93
             },
             "embodied_plan": {
-              "score": 45.96,
-              "se": 12.11
+              "score": 45.97,
+              "se": 12.13
             }
           },
-          "elo": 1455,
-          "elo_se": 60,
-          "theta": -0.225
+          "elo": 1456,
+          "elo_se": 61,
+          "theta": -0.218
         }
       }
     },
@@ -901,26 +901,26 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 33.48,
+          "score": 33.34,
           "pillars": {
             "systems_eng": {
-              "score": 35.31,
+              "score": 34.45,
               "se": 0.0
             },
             "formal_math": {
-              "score": 4.28,
+              "score": 4.12,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 24.46,
+              "score": 24.73,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 12.09,
+              "score": 12.4,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 63.14,
+              "score": 63.29,
               "se": 0.0
             },
             "embodied_plan": {
@@ -930,36 +930,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 37.84,
+          "score": 37.92,
           "pillars": {
             "systems_eng": {
-              "score": 37.76,
+              "score": 37.65,
               "se": 8.91
             },
             "formal_math": {
-              "score": 34.1,
-              "se": 9.04
+              "score": 34.54,
+              "se": 9.13
             },
             "sci_algo": {
-              "score": 42.83,
-              "se": 9.91
+              "score": 42.87,
+              "se": 9.95
             },
             "visual_coding": {
-              "score": 32.13,
-              "se": 8.87
+              "score": 32.05,
+              "se": 8.86
             },
             "compilers_fv": {
-              "score": 42.38,
-              "se": 10.68
+              "score": 42.71,
+              "se": 10.71
             },
             "embodied_plan": {
-              "score": 39.65,
-              "se": 11.62
+              "score": 39.55,
+              "se": 11.63
             }
           },
-          "elo": 1400,
-          "elo_se": 60,
-          "theta": -0.498
+          "elo": 1401,
+          "elo_se": 61,
+          "theta": -0.495
         }
       }
     },
@@ -1038,26 +1038,26 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 31.63,
+          "score": 31.31,
           "pillars": {
             "systems_eng": {
-              "score": 24.0,
+              "score": 23.39,
               "se": 0.0
             },
             "formal_math": {
-              "score": 4.28,
+              "score": 4.12,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 10.87,
+              "score": 10.54,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 45.86,
+              "score": 45.17,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 49.48,
+              "score": 49.7,
               "se": 0.0
             },
             "embodied_plan": {
@@ -1067,36 +1067,173 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 37.33,
+          "score": 37.4,
           "pillars": {
             "systems_eng": {
-              "score": 34.45,
-              "se": 8.54
+              "score": 34.35,
+              "se": 8.53
             },
             "formal_math": {
-              "score": 34.1,
-              "se": 9.04
+              "score": 34.54,
+              "se": 9.13
             },
             "sci_algo": {
-              "score": 31.5,
-              "se": 8.68
+              "score": 31.45,
+              "se": 8.71
             },
             "visual_coding": {
-              "score": 47.84,
-              "se": 10.17
+              "score": 47.78,
+              "se": 10.19
             },
             "compilers_fv": {
-              "score": 42.38,
-              "se": 10.68
+              "score": 42.71,
+              "se": 10.71
             },
             "embodied_plan": {
-              "score": 39.65,
-              "se": 11.62
+              "score": 39.55,
+              "se": 11.63
             }
           },
-          "elo": 1400,
-          "elo_se": 60,
-          "theta": -0.498
+          "elo": 1401,
+          "elo_se": 61,
+          "theta": -0.495
+        }
+      }
+    },
+    {
+      "id": "kimi-k3-1-pro",
+      "name": "Kimi K3.1 Pro",
+      "lines": [
+        "Kimi K3.1",
+        "Pro"
+      ],
+      "brand": {
+        "family": "Moonshot Kimi",
+        "code": "K",
+        "color": "#1B84F2",
+        "darkColor": "#3394F8"
+      },
+      "avg_dur_min": 173.7,
+      "refused_count": 0,
+      "metrics": {
+        "pass": {
+          "score": 47.53,
+          "pillars": {
+            "systems_eng": {
+              "score": 55.56,
+              "se": 0.0
+            },
+            "formal_math": {
+              "score": 25.0,
+              "se": 0.0
+            },
+            "sci_algo": {
+              "score": 42.86,
+              "se": 0.0
+            },
+            "visual_coding": {
+              "score": 46.15,
+              "se": 0.0
+            },
+            "compilers_fv": {
+              "score": 33.33,
+              "se": 0.0
+            },
+            "embodied_plan": {
+              "score": 100.0,
+              "se": 0.0
+            }
+          }
+        },
+        "sub": {
+          "score": 70.41,
+          "pillars": {
+            "systems_eng": {
+              "score": 86.49,
+              "se": 0.0
+            },
+            "formal_math": {
+              "score": 25.0,
+              "se": 0.0
+            },
+            "sci_algo": {
+              "score": 87.55,
+              "se": 0.0
+            },
+            "visual_coding": {
+              "score": 69.17,
+              "se": 0.0
+            },
+            "compilers_fv": {
+              "score": 63.77,
+              "se": 0.0
+            },
+            "embodied_plan": {
+              "score": 100.0,
+              "se": 0.0
+            }
+          }
+        },
+        "weighted": {
+          "score": 26.19,
+          "pillars": {
+            "systems_eng": {
+              "score": 28.44,
+              "se": 0.0
+            },
+            "formal_math": {
+              "score": 10.48,
+              "se": 0.0
+            },
+            "sci_algo": {
+              "score": 14.82,
+              "se": 0.0
+            },
+            "visual_coding": {
+              "score": 17.2,
+              "se": 0.0
+            },
+            "compilers_fv": {
+              "score": 14.45,
+              "se": 0.0
+            },
+            "embodied_plan": {
+              "score": 100.0,
+              "se": 0.0
+            }
+          }
+        },
+        "irt": {
+          "score": 36.16,
+          "pillars": {
+            "systems_eng": {
+              "score": 39.82,
+              "se": 9.11
+            },
+            "formal_math": {
+              "score": 36.89,
+              "se": 9.35
+            },
+            "sci_algo": {
+              "score": 33.71,
+              "se": 9.03
+            },
+            "visual_coding": {
+              "score": 34.36,
+              "se": 9.18
+            },
+            "compilers_fv": {
+              "score": 32.14,
+              "se": 9.56
+            },
+            "embodied_plan": {
+              "score": 37.49,
+              "se": 11.38
+            }
+          },
+          "elo": 1383,
+          "elo_se": 61,
+          "theta": -0.587
         }
       }
     },
@@ -1175,26 +1312,26 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 24.94,
+          "score": 24.48,
           "pillars": {
             "systems_eng": {
-              "score": 13.35,
+              "score": 12.94,
               "se": 0.0
             },
             "formal_math": {
-              "score": 4.28,
+              "score": 4.12,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 10.62,
+              "score": 10.32,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 32.24,
+              "score": 31.22,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 33.33,
+              "score": 32.35,
               "se": 0.0
             },
             "embodied_plan": {
@@ -1204,36 +1341,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 25.93,
+          "score": 25.86,
           "pillars": {
             "systems_eng": {
-              "score": 24.99,
-              "se": 7.09
+              "score": 24.82,
+              "se": 7.06
             },
             "formal_math": {
-              "score": 26.49,
-              "se": 7.98
+              "score": 26.72,
+              "se": 8.05
             },
             "sci_algo": {
-              "score": 21.55,
-              "se": 6.79
+              "score": 21.34,
+              "se": 6.78
             },
             "visual_coding": {
-              "score": 31.43,
-              "se": 8.77
+              "score": 31.24,
+              "se": 8.75
             },
             "compilers_fv": {
-              "score": 24.75,
-              "se": 8.19
+              "score": 24.87,
+              "se": 8.23
             },
             "embodied_plan": {
-              "score": 28.22,
-              "se": 9.76
+              "score": 27.96,
+              "se": 9.71
             }
           },
-          "elo": 1291,
+          "elo": 1290,
           "elo_se": 61,
-          "theta": -1.047
+          "theta": -1.051
         }
       }
     },
@@ -1312,65 +1449,65 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 17.26,
+          "score": 17.75,
           "pillars": {
             "systems_eng": {
-              "score": 29.71,
+              "score": 30.36,
               "se": 0.0
             },
             "formal_math": {
-              "score": 2.9,
+              "score": 2.93,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 8.16,
+              "score": 8.08,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 18.5,
+              "score": 17.94,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 16.15,
+              "score": 17.35,
               "se": 0.0
             },
             "embodied_plan": {
-              "score": 30.71,
+              "score": 33.5,
               "se": 0.0
             }
           }
         },
         "irt": {
-          "score": 28.6,
+          "score": 28.53,
           "pillars": {
             "systems_eng": {
-              "score": 38.35,
-              "se": 8.97
+              "score": 38.16,
+              "se": 8.96
             },
             "formal_math": {
-              "score": 24.48,
-              "se": 7.61
+              "score": 24.69,
+              "se": 7.69
             },
             "sci_algo": {
-              "score": 22.58,
-              "se": 7.02
+              "score": 22.39,
+              "se": 7.01
             },
             "visual_coding": {
-              "score": 29.23,
-              "se": 8.43
+              "score": 29.06,
+              "se": 8.4
             },
             "compilers_fv": {
-              "score": 26.11,
-              "se": 8.47
+              "score": 26.25,
+              "se": 8.52
             },
             "embodied_plan": {
-              "score": 25.37,
-              "se": 9.1
+              "score": 25.14,
+              "se": 9.05
             }
           },
           "elo": 1309,
           "elo_se": 61,
-          "theta": -0.955
+          "theta": -0.957
         }
       }
     },
@@ -1449,10 +1586,10 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 19.36,
+          "score": 19.37,
           "pillars": {
             "systems_eng": {
-              "score": 13.35,
+              "score": 12.94,
               "se": 0.0
             },
             "formal_math": {
@@ -1460,15 +1597,15 @@ window.EVAL_LEADERBOARD_DATA = {
               "se": 0.0
             },
             "sci_algo": {
-              "score": 13.75,
+              "score": 13.8,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 16.56,
+              "score": 16.29,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 6.78,
+              "score": 7.94,
               "se": 0.0
             },
             "embodied_plan": {
@@ -1478,36 +1615,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 22.53,
+          "score": 22.41,
           "pillars": {
             "systems_eng": {
-              "score": 23.03,
-              "se": 6.71
+              "score": 22.84,
+              "se": 6.68
             },
             "formal_math": {
-              "score": 18.34,
-              "se": 6.28
+              "score": 18.43,
+              "se": 6.33
             },
             "sci_algo": {
-              "score": 25.14,
-              "se": 7.56
+              "score": 24.92,
+              "se": 7.55
             },
             "visual_coding": {
-              "score": 25.51,
-              "se": 7.77
+              "score": 25.31,
+              "se": 7.73
             },
             "compilers_fv": {
-              "score": 18.95,
-              "se": 6.81
+              "score": 19.0,
+              "se": 6.83
             },
             "embodied_plan": {
-              "score": 24.83,
-              "se": 8.97
+              "score": 24.55,
+              "se": 8.91
             }
           },
-          "elo": 1253,
+          "elo": 1252,
           "elo_se": 62,
-          "theta": -1.235
+          "theta": -1.241
         }
       }
     },
@@ -1586,26 +1723,26 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 22.66,
+          "score": 22.87,
           "pillars": {
             "systems_eng": {
-              "score": 7.73,
+              "score": 7.96,
               "se": 0.0
             },
             "formal_math": {
-              "score": 4.24,
+              "score": 4.57,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 9.02,
+              "score": 9.08,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 37.41,
+              "score": 37.62,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 22.0,
+              "score": 22.39,
               "se": 0.0
             },
             "embodied_plan": {
@@ -1615,36 +1752,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 19.03,
+          "score": 18.91,
           "pillars": {
             "systems_eng": {
-              "score": 14.71,
-              "se": 4.85
+              "score": 14.56,
+              "se": 4.81
             },
             "formal_math": {
-              "score": 18.95,
-              "se": 6.43
+              "score": 19.02,
+              "se": 6.48
             },
             "sci_algo": {
-              "score": 17.66,
-              "se": 5.87
+              "score": 17.41,
+              "se": 5.83
             },
             "visual_coding": {
-              "score": 23.13,
-              "se": 7.29
+              "score": 22.92,
+              "se": 7.24
             },
             "compilers_fv": {
-              "score": 22.91,
-              "se": 7.78
+              "score": 22.95,
+              "se": 7.81
             },
             "embodied_plan": {
-              "score": 21.66,
-              "se": 8.14
+              "score": 21.36,
+              "se": 8.06
             }
           },
-          "elo": 1214,
+          "elo": 1213,
           "elo_se": 63,
-          "theta": -1.428
+          "theta": -1.437
         }
       }
     },
@@ -1723,26 +1860,26 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 21.77,
+          "score": 21.98,
           "pillars": {
             "systems_eng": {
-              "score": 11.98,
+              "score": 12.55,
               "se": 0.0
             },
             "formal_math": {
-              "score": 7.68,
+              "score": 7.57,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 16.3,
+              "score": 16.23,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 18.61,
+              "score": 19.03,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 12.62,
+              "score": 12.98,
               "se": 0.0
             },
             "embodied_plan": {
@@ -1752,36 +1889,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 19.66,
+          "score": 19.55,
           "pillars": {
             "systems_eng": {
-              "score": 18.81,
-              "se": 5.83
+              "score": 18.63,
+              "se": 5.78
             },
             "formal_math": {
-              "score": 24.81,
-              "se": 7.67
+              "score": 24.95,
+              "se": 7.74
             },
             "sci_algo": {
-              "score": 17.66,
-              "se": 5.87
+              "score": 17.41,
+              "se": 5.83
             },
             "visual_coding": {
-              "score": 15.28,
-              "se": 5.39
+              "score": 15.13,
+              "se": 5.34
             },
             "compilers_fv": {
-              "score": 19.65,
-              "se": 6.99
+              "score": 19.67,
+              "se": 7.01
             },
             "embodied_plan": {
-              "score": 21.66,
-              "se": 8.14
+              "score": 21.36,
+              "se": 8.06
             }
           },
-          "elo": 1214,
+          "elo": 1213,
           "elo_se": 63,
-          "theta": -1.428
+          "theta": -1.437
         }
       }
     },
@@ -1860,65 +1997,65 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 15.79,
+          "score": 16.37,
           "pillars": {
             "systems_eng": {
-              "score": 14.8,
+              "score": 15.38,
               "se": 0.0
             },
             "formal_math": {
-              "score": 7.01,
+              "score": 7.59,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 6.65,
+              "score": 6.51,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 29.9,
+              "score": 29.33,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 16.15,
+              "score": 17.35,
               "se": 0.0
             },
             "embodied_plan": {
-              "score": 30.71,
+              "score": 33.5,
               "se": 0.0
             }
           }
         },
         "irt": {
-          "score": 21.1,
+          "score": 20.98,
           "pillars": {
             "systems_eng": {
-              "score": 22.07,
-              "se": 6.52
+              "score": 21.88,
+              "se": 6.48
             },
             "formal_math": {
-              "score": 22.92,
-              "se": 7.31
+              "score": 23.05,
+              "se": 7.37
             },
             "sci_algo": {
-              "score": 18.6,
-              "se": 6.1
+              "score": 18.36,
+              "se": 6.07
             },
             "visual_coding": {
-              "score": 21.35,
-              "se": 6.91
+              "score": 21.16,
+              "se": 6.86
             },
             "compilers_fv": {
-              "score": 20.88,
-              "se": 7.3
+              "score": 20.92,
+              "se": 7.32
             },
             "embodied_plan": {
-              "score": 19.38,
-              "se": 7.48
+              "score": 19.12,
+              "se": 7.4
             }
           },
-          "elo": 1234,
+          "elo": 1232,
           "elo_se": 62,
-          "theta": -1.331
+          "theta": -1.338
         }
       }
     },
@@ -1997,26 +2134,26 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 18.3,
+          "score": 17.91,
           "pillars": {
             "systems_eng": {
-              "score": 14.62,
+              "score": 13.74,
               "se": 0.0
             },
             "formal_math": {
-              "score": 7.14,
+              "score": 7.11,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 7.05,
+              "score": 6.51,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 8.33,
+              "score": 8.52,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 5.84,
+              "score": 5.04,
               "se": 0.0
             },
             "embodied_plan": {
@@ -2026,36 +2163,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 16.56,
+          "score": 16.4,
           "pillars": {
             "systems_eng": {
-              "score": 19.26,
-              "se": 5.93
+              "score": 19.05,
+              "se": 5.88
             },
             "formal_math": {
-              "score": 14.5,
-              "se": 5.28
+              "score": 14.51,
+              "se": 5.3
             },
             "sci_algo": {
-              "score": 15.85,
-              "se": 5.4
+              "score": 15.58,
+              "se": 5.34
             },
             "visual_coding": {
-              "score": 15.74,
-              "se": 5.52
+              "score": 15.56,
+              "se": 5.46
             },
             "compilers_fv": {
-              "score": 14.62,
+              "score": 14.6,
               "se": 5.59
             },
             "embodied_plan": {
-              "score": 18.72,
-              "se": 7.28
+              "score": 18.41,
+              "se": 7.19
             }
           },
-          "elo": 1174,
+          "elo": 1172,
           "elo_se": 64,
-          "theta": -1.628
+          "theta": -1.639
         }
       }
     },
@@ -2134,7 +2271,7 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 15.36,
+          "score": 15.52,
           "pillars": {
             "systems_eng": {
               "score": 15.95,
@@ -2145,191 +2282,54 @@ window.EVAL_LEADERBOARD_DATA = {
               "se": 0.0
             },
             "sci_algo": {
-              "score": 14.11,
+              "score": 13.86,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 6.15,
+              "score": 6.29,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 38.26,
+              "score": 37.44,
               "se": 0.0
             },
             "embodied_plan": {
-              "score": 30.71,
+              "score": 33.5,
               "se": 0.0
             }
           }
         },
         "irt": {
-          "score": 17.91,
+          "score": 17.78,
           "pillars": {
             "systems_eng": {
-              "score": 17.94,
-              "se": 5.63
+              "score": 17.76,
+              "se": 5.59
             },
             "formal_math": {
-              "score": 15.43,
-              "se": 5.54
+              "score": 15.45,
+              "se": 5.56
             },
             "sci_algo": {
-              "score": 21.77,
-              "se": 6.84
+              "score": 21.5,
+              "se": 6.81
             },
             "visual_coding": {
-              "score": 14.41,
-              "se": 5.15
+              "score": 14.26,
+              "se": 5.1
             },
             "compilers_fv": {
-              "score": 21.58,
-              "se": 7.47
+              "score": 21.6,
+              "se": 7.49
             },
             "embodied_plan": {
-              "score": 16.73,
-              "se": 6.66
+              "score": 16.47,
+              "se": 6.57
             }
           },
-          "elo": 1195,
-          "elo_se": 63,
-          "theta": -1.527
-        }
-      }
-    },
-    {
-      "id": "kimi-k3-1-pro",
-      "name": "Kimi K3.1 Pro",
-      "lines": [
-        "Kimi K3.1",
-        "Pro"
-      ],
-      "brand": {
-        "family": "Moonshot Kimi",
-        "code": "K",
-        "color": "#1B84F2",
-        "darkColor": "#3394F8"
-      },
-      "avg_dur_min": 185.3,
-      "refused_count": 0,
-      "metrics": {
-        "pass": {
-          "score": 32.2,
-          "pillars": {
-            "systems_eng": {
-              "score": 38.89,
-              "se": 0.0
-            },
-            "formal_math": {
-              "score": 25.0,
-              "se": 0.0
-            },
-            "sci_algo": {
-              "score": 21.43,
-              "se": 0.0
-            },
-            "visual_coding": {
-              "score": 30.77,
-              "se": 0.0
-            },
-            "compilers_fv": {
-              "score": 33.33,
-              "se": 0.0
-            },
-            "embodied_plan": {
-              "score": 50.0,
-              "se": 0.0
-            }
-          }
-        },
-        "sub": {
-          "score": 70.4,
-          "pillars": {
-            "systems_eng": {
-              "score": 83.57,
-              "se": 0.0
-            },
-            "formal_math": {
-              "score": 25.0,
-              "se": 0.0
-            },
-            "sci_algo": {
-              "score": 81.72,
-              "se": 0.0
-            },
-            "visual_coding": {
-              "score": 67.83,
-              "se": 0.0
-            },
-            "compilers_fv": {
-              "score": 85.65,
-              "se": 0.0
-            },
-            "embodied_plan": {
-              "score": 93.48,
-              "se": 0.0
-            }
-          }
-        },
-        "weighted": {
-          "score": 14.5,
-          "pillars": {
-            "systems_eng": {
-              "score": 18.26,
-              "se": 0.0
-            },
-            "formal_math": {
-              "score": 10.05,
-              "se": 0.0
-            },
-            "sci_algo": {
-              "score": 9.85,
-              "se": 0.0
-            },
-            "visual_coding": {
-              "score": 7.62,
-              "se": 0.0
-            },
-            "compilers_fv": {
-              "score": 16.15,
-              "se": 0.0
-            },
-            "embodied_plan": {
-              "score": 30.71,
-              "se": 0.0
-            }
-          }
-        },
-        "irt": {
-          "score": 19.82,
-          "pillars": {
-            "systems_eng": {
-              "score": 21.12,
-              "se": 6.33
-            },
-            "formal_math": {
-              "score": 24.81,
-              "se": 7.67
-            },
-            "sci_algo": {
-              "score": 15.41,
-              "se": 5.28
-            },
-            "visual_coding": {
-              "score": 17.65,
-              "se": 6.02
-            },
-            "compilers_fv": {
-              "score": 19.65,
-              "se": 6.99
-            },
-            "embodied_plan": {
-              "score": 18.03,
-              "se": 7.07
-            }
-          },
-          "elo": 1214,
-          "elo_se": 63,
-          "theta": -1.428
+          "elo": 1193,
+          "elo_se": 64,
+          "theta": -1.537
         }
       }
     },
@@ -2408,10 +2408,10 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 8.44,
+          "score": 8.67,
           "pillars": {
             "systems_eng": {
-              "score": 11.9,
+              "score": 11.71,
               "se": 0.0
             },
             "formal_math": {
@@ -2419,11 +2419,11 @@ window.EVAL_LEADERBOARD_DATA = {
               "se": 0.0
             },
             "sci_algo": {
-              "score": 5.78,
+              "score": 5.66,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 8.33,
+              "score": 8.52,
               "se": 0.0
             },
             "compilers_fv": {
@@ -2431,42 +2431,42 @@ window.EVAL_LEADERBOARD_DATA = {
               "se": 0.0
             },
             "embodied_plan": {
-              "score": 30.71,
+              "score": 33.5,
               "se": 0.0
             }
           }
         },
         "irt": {
-          "score": 10.42,
+          "score": 10.26,
           "pillars": {
             "systems_eng": {
-              "score": 12.94,
-              "se": 4.39
+              "score": 12.76,
+              "se": 4.34
             },
             "formal_math": {
-              "score": 8.55,
-              "se": 3.43
+              "score": 8.49,
+              "se": 3.42
             },
             "sci_algo": {
-              "score": 9.97,
-              "se": 3.7
+              "score": 9.72,
+              "se": 3.63
             },
             "visual_coding": {
-              "score": 11.29,
-              "se": 4.23
+              "score": 11.13,
+              "se": 4.17
             },
             "compilers_fv": {
-              "score": 8.18,
-              "se": 3.45
+              "score": 8.1,
+              "se": 3.43
             },
             "embodied_plan": {
-              "score": 10.03,
-              "se": 4.3
+              "score": 9.82,
+              "se": 4.21
             }
           },
-          "elo": 1065,
+          "elo": 1062,
           "elo_se": 69,
-          "theta": -2.174
+          "theta": -2.191
         }
       }
     },
@@ -2545,10 +2545,10 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 9.92,
+          "score": 10.15,
           "pillars": {
             "systems_eng": {
-              "score": 15.01,
+              "score": 15.43,
               "se": 0.0
             },
             "formal_math": {
@@ -2556,54 +2556,54 @@ window.EVAL_LEADERBOARD_DATA = {
               "se": 0.0
             },
             "sci_algo": {
-              "score": 8.53,
+              "score": 8.05,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 5.74,
+              "score": 5.91,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 5.84,
+              "score": 5.04,
               "se": 0.0
             },
             "embodied_plan": {
-              "score": 30.71,
+              "score": 33.5,
               "se": 0.0
             }
           }
         },
         "irt": {
-          "score": 9.4,
+          "score": 9.24,
           "pillars": {
             "systems_eng": {
-              "score": 12.13,
-              "se": 4.18
+              "score": 11.95,
+              "se": 4.12
             },
             "formal_math": {
-              "score": 6.53,
-              "se": 2.72
+              "score": 6.47,
+              "se": 2.71
             },
             "sci_algo": {
-              "score": 10.79,
-              "se": 3.95
+              "score": 10.51,
+              "se": 3.88
             },
             "visual_coding": {
-              "score": 7.51,
-              "se": 2.98
+              "score": 7.39,
+              "se": 2.94
             },
             "compilers_fv": {
-              "score": 9.03,
-              "se": 3.76
+              "score": 8.95,
+              "se": 3.73
             },
             "embodied_plan": {
-              "score": 9.08,
-              "se": 3.93
+              "score": 8.88,
+              "se": 3.85
             }
           },
-          "elo": 1041,
-          "elo_se": 70,
-          "theta": -2.295
+          "elo": 1037,
+          "elo_se": 71,
+          "theta": -2.313
         }
       }
     },
@@ -2682,22 +2682,22 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 13.3,
+          "score": 13.2,
           "pillars": {
             "systems_eng": {
-              "score": 0.92,
+              "score": 0.93,
               "se": 0.0
             },
             "formal_math": {
-              "score": 1.38,
+              "score": 1.19,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 10.37,
+              "score": 9.92,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 6.15,
+              "score": 6.29,
               "se": 0.0
             },
             "compilers_fv": {
@@ -2711,36 +2711,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 7.2,
+          "score": 7.06,
           "pillars": {
             "systems_eng": {
-              "score": 4.88,
-              "se": 1.95
+              "score": 4.8,
+              "se": 1.92
             },
             "formal_math": {
-              "score": 6.49,
-              "se": 2.71
+              "score": 6.42,
+              "se": 2.69
             },
             "sci_algo": {
-              "score": 10.73,
-              "se": 3.94
+              "score": 10.44,
+              "se": 3.86
             },
             "visual_coding": {
-              "score": 7.46,
-              "se": 2.96
+              "score": 7.34,
+              "se": 2.92
             },
             "compilers_fv": {
-              "score": 6.05,
-              "se": 2.65
+              "score": 5.97,
+              "se": 2.62
             },
             "embodied_plan": {
-              "score": 9.02,
-              "se": 3.91
+              "score": 8.8,
+              "se": 3.82
             }
           },
-          "elo": 989,
+          "elo": 985,
           "elo_se": 74,
-          "theta": -2.554
+          "theta": -2.573
         }
       }
     },
@@ -2819,14 +2819,14 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 14.13,
+          "score": 14.23,
           "pillars": {
             "systems_eng": {
-              "score": 0.92,
+              "score": 0.93,
               "se": 0.0
             },
             "formal_math": {
-              "score": 58.53,
+              "score": 58.92,
               "se": 0.0
             },
             "sci_algo": {
@@ -2834,7 +2834,7 @@ window.EVAL_LEADERBOARD_DATA = {
               "se": 0.0
             },
             "visual_coding": {
-              "score": 7.06,
+              "score": 7.24,
               "se": 0.0
             },
             "compilers_fv": {
@@ -2848,36 +2848,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 17.98,
+          "score": 17.92,
           "pillars": {
             "systems_eng": {
-              "score": 8.22,
-              "se": 3.04
+              "score": 8.12,
+              "se": 3.01
             },
             "formal_math": {
-              "score": 45.68,
-              "se": 9.76
+              "score": 45.97,
+              "se": 9.79
             },
             "sci_algo": {
-              "score": 12.98,
-              "se": 4.6
+              "score": 12.72,
+              "se": 4.54
             },
             "visual_coding": {
-              "score": 12.73,
-              "se": 4.66
+              "score": 12.59,
+              "se": 4.61
             },
             "compilers_fv": {
-              "score": 11.4,
-              "se": 4.57
+              "score": 11.36,
+              "se": 4.56
             },
             "embodied_plan": {
-              "score": 11.73,
-              "se": 4.93
+              "score": 11.52,
+              "se": 4.85
             }
           },
-          "elo": 1154,
+          "elo": 1151,
           "elo_se": 65,
-          "theta": -1.731
+          "theta": -1.743
         }
       }
     },
@@ -2956,65 +2956,65 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 7.21,
+          "score": 7.45,
           "pillars": {
             "systems_eng": {
-              "score": 5.43,
+              "score": 5.22,
               "se": 0.0
             },
             "formal_math": {
-              "score": 2.36,
+              "score": 2.89,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 3.03,
+              "score": 2.95,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 7.06,
+              "score": 7.24,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 5.84,
+              "score": 5.04,
               "se": 0.0
             },
             "embodied_plan": {
-              "score": 30.71,
+              "score": 33.5,
               "se": 0.0
             }
           }
         },
         "irt": {
-          "score": 6.27,
+          "score": 6.14,
           "pillars": {
             "systems_eng": {
-              "score": 6.17,
-              "se": 2.39
+              "score": 6.07,
+              "se": 2.35
             },
             "formal_math": {
-              "score": 5.84,
-              "se": 2.47
+              "score": 5.77,
+              "se": 2.45
             },
             "sci_algo": {
-              "score": 6.07,
-              "se": 2.42
+              "score": 5.87,
+              "se": 2.36
             },
             "visual_coding": {
-              "score": 6.78,
-              "se": 2.72
+              "score": 6.66,
+              "se": 2.68
             },
             "compilers_fv": {
-              "score": 6.62,
-              "se": 2.86
+              "score": 6.52,
+              "se": 2.83
             },
             "embodied_plan": {
-              "score": 6.51,
-              "se": 2.9
+              "score": 6.35,
+              "se": 2.83
             }
           },
-          "elo": 961,
+          "elo": 957,
           "elo_se": 76,
-          "theta": -2.693
+          "theta": -2.714
         }
       }
     },
@@ -3093,10 +3093,10 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 6.01,
+          "score": 6.21,
           "pillars": {
             "systems_eng": {
-              "score": 3.12,
+              "score": 3.2,
               "se": 0.0
             },
             "formal_math": {
@@ -3104,11 +3104,11 @@ window.EVAL_LEADERBOARD_DATA = {
               "se": 0.0
             },
             "sci_algo": {
-              "score": 2.54,
+              "score": 2.34,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 11.33,
+              "score": 10.92,
               "se": 0.0
             },
             "compilers_fv": {
@@ -3116,42 +3116,42 @@ window.EVAL_LEADERBOARD_DATA = {
               "se": 0.0
             },
             "embodied_plan": {
-              "score": 30.71,
+              "score": 33.5,
               "se": 0.0
             }
           }
         },
         "irt": {
-          "score": 4.68,
+          "score": 4.58,
           "pillars": {
             "systems_eng": {
-              "score": 4.27,
-              "se": 1.73
+              "score": 4.19,
+              "se": 1.7
             },
             "formal_math": {
-              "score": 3.77,
-              "se": 1.67
+              "score": 3.71,
+              "se": 1.65
             },
             "sci_algo": {
-              "score": 4.91,
-              "se": 2.01
+              "score": 4.74,
+              "se": 1.95
             },
             "visual_coding": {
-              "score": 6.52,
-              "se": 2.63
+              "score": 6.4,
+              "se": 2.58
             },
             "compilers_fv": {
-              "score": 4.16,
-              "se": 1.89
+              "score": 4.09,
+              "se": 1.86
             },
             "embodied_plan": {
-              "score": 5.0,
-              "se": 2.27
+              "score": 4.88,
+              "se": 2.21
             }
           },
-          "elo": 900,
+          "elo": 896,
           "elo_se": 81,
-          "theta": -3.0
+          "theta": -3.022
         }
       }
     },
@@ -3230,10 +3230,10 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 3.79,
+          "score": 3.75,
           "pillars": {
             "systems_eng": {
-              "score": 4.04,
+              "score": 4.12,
               "se": 0.0
             },
             "formal_math": {
@@ -3241,15 +3241,15 @@ window.EVAL_LEADERBOARD_DATA = {
               "se": 0.0
             },
             "sci_algo": {
-              "score": 1.27,
+              "score": 1.17,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 11.68,
+              "score": 12.02,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 5.84,
+              "score": 5.04,
               "se": 0.0
             },
             "embodied_plan": {
@@ -3259,36 +3259,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 5.53,
+          "score": 5.42,
           "pillars": {
             "systems_eng": {
-              "score": 5.61,
-              "se": 2.2
+              "score": 5.51,
+              "se": 2.16
             },
             "formal_math": {
-              "score": 5.21,
-              "se": 2.23
+              "score": 5.15,
+              "se": 2.21
             },
             "sci_algo": {
-              "score": 4.6,
-              "se": 1.9
+              "score": 4.44,
+              "se": 1.84
             },
             "visual_coding": {
-              "score": 7.27,
-              "se": 2.9
+              "score": 7.14,
+              "se": 2.85
             },
             "compilers_fv": {
-              "score": 5.87,
-              "se": 2.57
+              "score": 5.78,
+              "se": 2.54
             },
             "embodied_plan": {
-              "score": 4.62,
-              "se": 2.1
+              "score": 4.51,
+              "se": 2.05
             }
           },
-          "elo": 932,
+          "elo": 927,
           "elo_se": 78,
-          "theta": -2.842
+          "theta": -2.863
         }
       }
     },
@@ -3367,10 +3367,10 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 2.66,
+          "score": 2.69,
           "pillars": {
             "systems_eng": {
-              "score": 1.73,
+              "score": 1.74,
               "se": 0.0
             },
             "formal_math": {
@@ -3378,11 +3378,11 @@ window.EVAL_LEADERBOARD_DATA = {
               "se": 0.0
             },
             "sci_algo": {
-              "score": 6.86,
+              "score": 6.88,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 5.94,
+              "score": 6.12,
               "se": 0.0
             },
             "compilers_fv": {
@@ -3396,36 +3396,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 4.07,
+          "score": 3.98,
           "pillars": {
             "systems_eng": {
-              "score": 3.79,
-              "se": 1.56
+              "score": 3.72,
+              "se": 1.53
             },
             "formal_math": {
-              "score": 4.02,
-              "se": 1.77
+              "score": 3.96,
+              "se": 1.74
             },
             "sci_algo": {
-              "score": 5.19,
-              "se": 2.11
+              "score": 5.01,
+              "se": 2.05
             },
             "visual_coding": {
-              "score": 4.02,
-              "se": 1.7
+              "score": 3.94,
+              "se": 1.67
             },
             "compilers_fv": {
-              "score": 3.59,
-              "se": 1.65
+              "score": 3.52,
+              "se": 1.62
             },
             "embodied_plan": {
-              "score": 3.46,
-              "se": 1.6
+              "score": 3.38,
+              "se": 1.56
             }
           },
-          "elo": 866,
-          "elo_se": 84,
-          "theta": -3.171
+          "elo": 861,
+          "elo_se": 85,
+          "theta": -3.194
         }
       }
     },
@@ -3504,10 +3504,10 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 1.24,
+          "score": 1.26,
           "pillars": {
             "systems_eng": {
-              "score": 1.73,
+              "score": 1.74,
               "se": 0.0
             },
             "formal_math": {
@@ -3515,11 +3515,11 @@ window.EVAL_LEADERBOARD_DATA = {
               "se": 0.0
             },
             "sci_algo": {
-              "score": 2.34,
+              "score": 2.39,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 2.59,
+              "score": 2.61,
               "se": 0.0
             },
             "compilers_fv": {
@@ -3533,36 +3533,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 2.2,
+          "score": 2.15,
           "pillars": {
             "systems_eng": {
-              "score": 2.4,
-              "se": 1.03
+              "score": 2.35,
+              "se": 1.01
             },
             "formal_math": {
-              "score": 1.92,
-              "se": 0.89
+              "score": 1.89,
+              "se": 0.88
             },
             "sci_algo": {
-              "score": 2.21,
-              "se": 0.99
+              "score": 2.14,
+              "se": 0.95
             },
             "visual_coding": {
-              "score": 2.49,
-              "se": 1.09
+              "score": 2.44,
+              "se": 1.07
             },
             "compilers_fv": {
-              "score": 2.05,
-              "se": 0.97
+              "score": 2.01,
+              "se": 0.95
             },
             "embodied_plan": {
-              "score": 1.97,
-              "se": 0.93
+              "score": 1.93,
+              "se": 0.91
             }
           },
-          "elo": 741,
+          "elo": 736,
           "elo_se": 100,
-          "theta": -3.797
+          "theta": -3.821
         }
       }
     },
@@ -3641,10 +3641,10 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 0.78,
+          "score": 0.79,
           "pillars": {
             "systems_eng": {
-              "score": 0.81,
+              "score": 0.82,
               "se": 0.0
             },
             "formal_math": {
@@ -3656,7 +3656,7 @@ window.EVAL_LEADERBOARD_DATA = {
               "se": 0.0
             },
             "visual_coding": {
-              "score": 3.86,
+              "score": 3.88,
               "se": 0.0
             },
             "compilers_fv": {
@@ -3670,36 +3670,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 1.67,
+          "score": 1.64,
           "pillars": {
             "systems_eng": {
-              "score": 1.6,
-              "se": 0.71
+              "score": 1.57,
+              "se": 0.7
             },
             "formal_math": {
-              "score": 1.51,
-              "se": 0.71
+              "score": 1.48,
+              "se": 0.7
             },
             "sci_algo": {
-              "score": 1.44,
-              "se": 0.66
+              "score": 1.39,
+              "se": 0.64
             },
             "visual_coding": {
-              "score": 2.45,
-              "se": 1.07
+              "score": 2.4,
+              "se": 1.05
             },
             "compilers_fv": {
-              "score": 1.6,
-              "se": 0.77
+              "score": 1.56,
+              "se": 0.75
             },
             "embodied_plan": {
-              "score": 1.54,
-              "se": 0.73
+              "score": 1.51,
+              "se": 0.72
             }
           },
-          "elo": 687,
+          "elo": 682,
           "elo_se": 108,
-          "theta": -4.066
+          "theta": -4.089
         }
       }
     }

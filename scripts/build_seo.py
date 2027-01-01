@@ -260,6 +260,12 @@ def write_sitemap(pages: list[dict]) -> None:
         "    <changefreq>weekly</changefreq>",
         "    <priority>1.0</priority>",
         "  </url>",
+        "  <url>",
+        f"    <loc>{SITE_ORIGIN}/leaderboard/</loc>",
+        f"    <lastmod>{latest}</lastmod>",
+        "    <changefreq>weekly</changefreq>",
+        "    <priority>0.9</priority>",
+        "  </url>",
     ]
     for pg in pages:
         url = f"{SITE_ORIGIN}/{pg['rel']}"

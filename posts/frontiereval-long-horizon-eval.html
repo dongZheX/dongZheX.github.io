@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="Zhe Dong" />
+  <title>长程 Agent 评测的四个暗坑：FrontierEval 榜单背后的工程与方法论</title>
+  <!-- seo:start -->
+  <meta name="description" content="复盘构建 FrontierEval 长程多领域评测榜单的四个真实暗坑：墙钟超时与 TPS 归一化、等权失真与 1PL Rasch IRT、HTTP 200 下的网关静默吞 Thinking，以及隔离反作弊边界，附 26 款公开模型汇总观察与交互实验。" />
+  <meta name="author" content="Zhe Dong" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://dongzhex.github.io/posts/frontiereval-long-horizon-eval.html" />
+  <link rel="alternate" type="application/rss+xml" title="Zhe Dong · 董喆 — RSS" href="https://dongzhex.github.io/feed.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Zhe Dong · 董喆" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:title" content="长程 Agent 评测的四个暗坑：FrontierEval 榜单背后的工程与方法论" />
+  <meta property="og:description" content="复盘构建 FrontierEval 长程多领域评测榜单的四个真实暗坑：墙钟超时与 TPS 归一化、等权失真与 1PL Rasch IRT、HTTP 200 下的网关静默吞 Thinking，以及隔离反作弊边界，附 26 款公开模型汇总观察与交互实验。" />
+  <meta property="og:url" content="https://dongzhex.github.io/posts/frontiereval-long-horizon-eval.html" />
+  <meta property="og:image" content="https://dongzhex.github.io/assets/avatar.webp" />
+  <meta property="article:published_time" content="2026-12-31" />
+  <meta property="article:modified_time" content="2026-12-31" />
+  <meta property="article:author" content="Zhe Dong" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="长程 Agent 评测的四个暗坑：FrontierEval 榜单背后的工程与方法论" />
+  <meta name="twitter:description" content="复盘构建 FrontierEval 长程多领域评测榜单的四个真实暗坑：墙钟超时与 TPS 归一化、等权失真与 1PL Rasch IRT、HTTP 200 下的网关静默吞 Thinking，以及隔离反作弊边界，附 26 款公开模型汇总观察与交互实验。" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "长程 Agent 评测的四个暗坑：FrontierEval 榜单背后的工程与方法论", "description": "复盘构建 FrontierEval 长程多领域评测榜单的四个真实暗坑：墙钟超时与 TPS 归一化、等权失真与 1PL Rasch IRT、HTTP 200 下的网关静默吞 Thinking，以及隔离反作弊边界，附 26 款公开模型汇总观察与交互实验。", "inLanguage": "zh-CN", "datePublished": "2026-12-31", "dateModified": "2026-12-31", "url": "https://dongzhex.github.io/posts/frontiereval-long-horizon-eval.html", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://dongzhex.github.io/posts/frontiereval-long-horizon-eval.html"}, "author": {"@type": "Person", "name": "Zhe Dong", "url": "https://dongzhex.github.io/"}, "publisher": {"@type": "Person", "name": "Zhe Dong", "url": "https://dongzhex.github.io/"}, "image": "https://dongzhex.github.io/assets/avatar.webp", "articleSection": "Agent 评测 · 方法论"}</script>
+  <!-- seo:end -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <link
+    href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" />
+  </noscript>
+  <style>
+    :root {
+      --bg: #faf7f0;
+      --pn: #f2ece0;
+      --card: #fcfaf5;
+      --ink: #1e1d1a;
+      --ink-soft: #4a463f;
+      --sl: #7c7569;
+      --ln: rgba(45, 39, 31, 0.14);
+      --accent: #b84a2c;
+      --accent-soft: rgba(184, 74, 44, 0.09);
+      --sage: #3f6a4e;
+      --sage-soft: rgba(63, 106, 78, 0.1);
+      --cobalt: #2563eb;
+      --cobalt-soft: rgba(37, 99, 235, 0.09);
+      --ochre: #b45309;
+      --ochre-soft: rgba(180, 83, 9, 0.09);
+      --serif: "Cormorant Garamond", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    :root[data-theme="dark"] {
+      --bg: #161513;
+      --pn: #1f1d1a;
+      --card: #24211e;
+      --ink: #eee9df;
+      --ink-soft: #bab3a6;
+      --sl: #8a8376;
+      --ln: rgba(240, 232, 218, 0.14);
+      --accent: #df7451;
+      --accent-soft: rgba(223, 116, 81, 0.14);
+      --sage: #7fb892;
+      --sage-soft: rgba(127, 184, 146, 0.13);
+      --cobalt: #60a5fa;
+      --cobalt-soft: rgba(96, 165, 250, 0.14);
+      --ochre: #f59e0b;
+      --ochre-soft: rgba(245, 158, 11, 0.14);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; min-width: 0; }
+    html { scroll-padding-top: 72px; overflow-x: clip; }
+    html.dz-embedded { scroll-padding-top: 24px; }
+    h2[id], h3[id], section[id] { scroll-margin-top: 72px; }
+    html.dz-embedded h2[id], html.dz-embedded h3[id], html.dz-embedded section[id] { scroll-margin-top: 24px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16.5px/1.86 var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+      transition: background-color 0.25s ease, color 0.2s ease;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: rgba(184, 74, 44, 0.35);
+      text-underline-offset: 3px;
+    }
+    a:hover { text-decoration-color: var(--accent); }
+    strong, b { font-weight: 600; color: var(--ink); }
+
+    .read-progress {
+      position: fixed; top: 0; left: 0; height: 2.5px; width: 0%;
+      background: var(--accent); z-index: 40; pointer-events: none;
+    }
+    .standalone-bar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 22px;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--ln);
+    }
+    html.dz-embedded .standalone-bar { display: none; }
+    .bar-left, .bar-right { display: flex; align-items: center; gap: 8px; }
+    .bar-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 30px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--card); color: var(--ink-soft);
+      font: 500 11.5px/1 var(--mono); text-decoration: none; cursor: pointer;
+    }
+    .bar-pill:hover { color: var(--accent); border-color: var(--accent); }
+
+    .col {
+      max-width: 780px;
+      margin: 0 auto;
+      padding-left: max(20px, env(safe-area-inset-left, 0px));
+      padding-right: max(20px, env(safe-area-inset-right, 0px));
+    }
+
+    .masthead {
+      padding-top: clamp(32px, 5vw, 54px);
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--ln);
+    }
+    .kicker {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      font: 500 11.5px/1.4 var(--mono); letter-spacing: 0.05em;
+      color: var(--sl); margin-bottom: 14px;
+    }
+    .kicker-tag {
+      color: var(--accent); background: var(--accent-soft);
+      padding: 2px 8px; border-radius: 4px; font-weight: 600;
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-family: var(--serif);
+      font-size: clamp(30px, 4.6vw, 44px);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.015em;
+    }
+    .dek {
+      margin: 0 0 18px;
+      font-size: 16.2px;
+      line-height: 1.74;
+      color: var(--ink-soft);
+    }
+    .meta-strip {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+      font: 400 12.8px/1.5 var(--mono); color: var(--sl);
+    }
+    .cta-banner {
+      margin: 18px 0 0;
+      padding: 13px 16px;
+      border-radius: 8px;
+      background: var(--pn);
+      border: 1px solid var(--ln);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .cta-banner-text {
+      font-size: 14px; color: var(--ink-soft); line-height: 1.55;
+    }
+    .cta-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 14px; border-radius: 6px;
+      background: var(--accent); color: #fff;
+      font: 600 12.5px/1 var(--mono); text-decoration: none;
+      white-space: nowrap;
+    }
+    .cta-btn:hover { opacity: 0.9; text-decoration: none; }
+
+    .toc {
+      display: flex; flex-wrap: wrap; gap: 4px 6px;
+      margin: 16px 0 0; padding: 0;
+    }
+    .toc a {
+      flex: none; text-decoration: none;
+      font: 500 13px/1.2 var(--sans);
+      color: var(--sl);
+      padding: 5px 8px; border-radius: 5px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .toc a:hover { background: var(--pn); color: var(--ink); border-color: var(--ln); }
+
+    main { padding-top: 24px; padding-bottom: 72px; }
+    h2 {
+      font-family: var(--serif);
+      font-size: clamp(22px, 2.8vw, 28px);
+      font-weight: 700;
+      line-height: 1.3;
+      margin: 52px 0 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--ln);
+    }
+    h3 {
+      font-family: var(--serif);
+      font-size: 19.5px;
+      font-weight: 700;
+      line-height: 1.36;
+      margin: 32px 0 10px;
+    }
+    p { margin: 0 0 1.1em; color: var(--ink); }
+    ul, ol { margin: 0 0 1.16em; padding-left: 1.35em; }
+    li { margin-bottom: 0.52em; color: var(--ink); }
+    code:not(pre code) {
+      font-family: var(--mono); font-size: 0.84em;
+      padding: 1.5px 5.5px; border-radius: 4px;
+      background: var(--pn); border: 1px solid var(--ln); color: var(--accent);
+    }
+
+    .math-block {
+      margin: 18px 0 20px;
+      padding: 14px 18px;
+      border-radius: 8px;
+      background: var(--pn);
+      border: 1px solid var(--ln);
+      overflow-x: auto;
+      text-align: center;
+    }
+
+    .callout {
+      margin: 22px 0;
+      padding: 14px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--ln);
+      border-left: 3.5px solid var(--accent);
+      background: var(--card);
+      font-size: 15px;
+      line-height: 1.75;
+    }
+    .callout.sage { border-left-color: var(--sage); }
+    .callout.ochre { border-left-color: var(--ochre); }
+    .callout-title {
+      font-family: var(--mono);
+      font-size: 11.8px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+    .callout.sage .callout-title { color: var(--sage); }
+    .callout.ochre .callout-title { color: var(--ochre); }
+
+    /* Tables */
+    .table-wrap {
+      margin: 20px 0 24px;
+      overflow-x: auto;
+      border: 1px solid var(--ln);
+      border-radius: 8px;
+      background: var(--card);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+      line-height: 1.55;
+    }
+    th, td {
+      padding: 9px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--ln);
+      white-space: nowrap;
+    }
+    th {
+      font-family: var(--mono);
+      font-size: 11.8px;
+      font-weight: 600;
+      color: var(--sl);
+      background: var(--pn);
+    }
+    tr:last-child td { border-bottom: none; }
+    td.num, th.num { text-align: right; font-family: var(--mono); }
+    .badge-hi {
+      display: inline-block; padding: 1px 6px; border-radius: 4px;
+      background: var(--sage-soft); color: var(--sage);
+      font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+    }
+    .badge-warn {
+      display: inline-block; padding: 1px 6px; border-radius: 4px;
+      background: var(--accent-soft); color: var(--accent);
+      font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+    }
+
+    /* Interactive Lab Widgets */
+    .lab {
+      margin: 26px 0 30px;
+      padding: 18px 20px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+    }
+    .lab-head {
+      display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--ln);
+    }
+    .lab-title {
+      font-family: var(--serif); font-size: 18.5px; font-weight: 700; color: var(--ink);
+    }
+    .lab-tag {
+      font-family: var(--mono); font-size: 11px; color: var(--sl);
+      background: var(--pn); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--ln);
+    }
+    .lab-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px 18px;
+      margin-bottom: 16px;
+    }
+    .ctrl label {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12.8px; color: var(--ink-soft); margin-bottom: 5px;
+    }
+    .ctrl label span {
+      font-family: var(--mono); font-weight: 600; color: var(--accent);
+    }
+    .ctrl input[type="range"] {
+      width: 100%; accent-color: var(--accent); cursor: pointer;
+    }
+    .lab-pills {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px;
+    }
+    .lab-pill {
+      padding: 4px 10px; border-radius: 999px;
+      border: 1px solid var(--ln); background: var(--pn); color: var(--ink-soft);
+      font: 500 12px/1.2 var(--mono); cursor: pointer;
+    }
+    .lab-pill.active {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .stat-card {
+      padding: 10px 12px;
+      border-radius: 7px;
+      background: var(--pn);
+      border: 1px solid var(--ln);
+    }
+    .stat-k { font-family: var(--mono); font-size: 11px; color: var(--sl); }
+    .stat-v { font-family: var(--mono); font-size: 17px; font-weight: 600; color: var(--ink); margin-top: 2px; }
+    .stat-sub { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+    .verdict-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px;
+    }
+    @media (max-width: 600px) {
+      .verdict-row { grid-template-columns: 1fr; }
+    }
+    .verdict-box {
+      padding: 11px 13px; border-radius: 7px; border: 1px solid var(--ln); background: var(--bg);
+      font-size: 13.5px; line-height: 1.55;
+    }
+    .verdict-box strong { display: block; font-family: var(--mono); font-size: 11.5px; margin-bottom: 4px; color: var(--sl); }
+
+    .svg-box {
+      width: 100%; overflow-x: auto;
+    }
+    .svg-box svg {
+      display: block; width: 100%; height: auto;
+    }
+    .fig-cap {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--sl);
+      line-height: 1.6;
+    }
+
+    .pillar-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin: 18px 0 22px;
+    }
+    .pillar-item {
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--ln);
+    }
+    .pillar-top {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 4px;
+    }
+    .pillar-name { font-weight: 600; font-size: 14.5px; color: var(--ink); }
+    .pillar-w { font-family: var(--mono); font-size: 12px; color: var(--accent); font-weight: 600; }
+    .pillar-desc { font-size: 13px; color: var(--ink-soft); line-height: 1.55; }
+
+    footer {
+      border-top: 1px solid var(--ln);
+      padding: 24px 0 48px;
+      font-size: 13.5px;
+      color: var(--sl);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="read-progress" id="read-progress"></div>
+
+  <div class="standalone-bar">
+    <div class="bar-left">
+      <a class="bar-pill" href="../index.html">← 回到书桌</a>
+      <a class="bar-pill" href="../leaderboard/">FrontierEval 榜单 ↗</a>
+    </div>
+    <div class="bar-right">
+      <button class="bar-pill" id="btn-standalone-theme" type="button" aria-label="切换明暗主题">☀</button>
+    </div>
+  </div>
+
+  <article class="col">
+    <header class="masthead">
+      <div class="kicker">
+        <span class="kicker-tag">Agent 评测 · 方法论</span>
+        <span>FrontierEval Engineering Notes</span>
+      </div>
+      <h1>长程 Agent 评测的四个暗坑：我们在构建 FrontierEval 榜单时踩过的坑与解法</h1>
+      <p class="dek">
+        当短题榜单在头部模型上逐渐饱和，真正的分水岭转移到了持续数小时、上百轮工具调用的长程工程与科研任务。但把评测拉长到小时级之后，墙钟超时、等权平均、网关静默改写和环境泄漏会比模型本身先出问题。这篇文章复盘我们搭建 <strong>FrontierEval</strong> 榜单时的四类典型暗坑、数学建模与实战解法。
+      </p>
+      <div class="meta-strip">
+        <span>2026-12-31</span>
+        <span>·</span>
+        <span>覆盖 13 家机构 26 款公开模型汇总观察</span>
+        <span>·</span>
+        <span>阅读约 14 分钟</span>
+      </div>
+
+      <div class="cta-banner">
+        <div class="cta-banner-text">
+          本文涉及的全部公开汇总数据与六维交互图均已上线独立榜单页（仅展示聚合指标与能力剖面，不公开任何评测题目细节）。
+        </div>
+        <a class="cta-btn" href="../leaderboard/">查看 FrontierEval 实时榜单 ↗</a>
+      </div>
+
+      <nav class="toc" aria-label="目录">
+        <a href="#sec-obs">1. 26 款模型的四个反直觉观察</a>
+        <a href="#sec-tps">2. 暗坑一：墙钟超时与 TPS 归一化</a>
+        <a href="#sec-irt">3. 暗坑二：等权失真与 1PL Rasch IRT</a>
+        <a href="#sec-gw">4. 暗坑三：HTTP 200 下的静默吞 Thinking</a>
+        <a href="#sec-iso">5. 暗坑四：隔离、反作弊与边界</a>
+      </nav>
+    </header>
+
+    <main>
+      <p>
+        过去一年里，许多主流代码与通用推理基准都在头部模型上出现了明显的“天花板拥挤”：前五名往往挤在几个百分点的误差带里，稍微换一下提示词模板或采样温度，排名就会互换。如果一道题只需要三五分钟、十几轮读写文件就能解决，它测出来的更多是单点代码生成与常见模式的熟练度，而不是真实工程和科研场景里的长程攻坚能力。
+      </p>
+      <p>
+        这也是我们搭建 <strong>FrontierEval</strong> 的出发点：把评测拉回真实长程工作流——单题给出数小时级执行预算，覆盖六个彼此差异很大的硬核能力支柱，全部在全离线、低权限隔离容器里由独立验证器判定结果。
+      </p>
+
+      <div class="pillar-grid">
+        <div class="pillar-item">
+          <div class="pillar-top"><span class="pillar-name">系统与底层工程</span><span class="pillar-w">25%</span></div>
+          <div class="pillar-desc">底层系统实现、复杂协议工程与长程故障排障</div>
+        </div>
+        <div class="pillar-item">
+          <div class="pillar-top"><span class="pillar-name">形式化数学</span><span class="pillar-w">20%</span></div>
+          <div class="pillar-desc">严格机器可验证的数学定理与形式化构造证明</div>
+        </div>
+        <div class="pillar-item">
+          <div class="pillar-top"><span class="pillar-name">算法与科学计算</span><span class="pillar-w">18%</span></div>
+          <div class="pillar-desc">数值仿真、精密几何、密码与组合优化求解</div>
+        </div>
+        <div class="pillar-item">
+          <div class="pillar-top"><span class="pillar-name">视觉与交互工程</span><span class="pillar-w">15%</span></div>
+          <div class="pillar-desc">三维可视化、物理渲染与复杂交互前端构建</div>
+        </div>
+        <div class="pillar-item">
+          <div class="pillar-top"><span class="pillar-name">编译器与形式化验证</span><span class="pillar-w">12%</span></div>
+          <div class="pillar-desc">程序分析、求解器、编译优化与静态形式验证</div>
+        </div>
+        <div class="pillar-item">
+          <div class="pillar-top"><span class="pillar-name">空间推理与规划</span><span class="pillar-w">10%</span></div>
+          <div class="pillar-desc">物理约束推理、长程状态规划与决策控制</div>
+        </div>
+      </div>
+
+      <p>
+        把评测拉长到这个尺度后，我们很快发现：**写好题目只是前半段，更难的是保证评测系统本身不撒谎。** 下面先看 26 款公开模型在六个支柱上跑出的真实分化，再逐一拆解四个差点把榜单带偏的工程暗坑。
+      </p>
+
+      <!-- Section 1 -->
+      <h2 id="sec-obs">1. 26 款公开模型暴露出的四个反直觉现象</h2>
+      <p>
+        在目前已完整跑完的 26 款公开外部模型（来自 13 家机构）中，综合严格通过指数从 <code>4.8</code> 一路拉开到 <code>79.9</code>，IRT 能力指数跨度达到 <code>1.7</code> 至 <code>86.9</code>（对应 Elo <code>687</code>–<code>1884</code>），头部依然留有超过 20 分的上升空间。把聚合总分拆开看，有四个现象比单纯的“谁排第一”更有意思：
+      </p>
+
+      <ol>
+        <li>
+          <strong>顶部双雄不是“全面碾压”，而是明显的维度互补。</strong>
+          <code>GPT-6.3 Astra</code> 拿到严格通过指数 <code>79.9</code> 与 IRT <code>86.9</code>（Elo <code>1884</code>），优势集中在形式化数学（<code>65.0</code>）、视觉与交互工程（<code>84.6</code>）和编译验证（<code>100.0</code>）；而 <code>Gemini 4 Neon</code> 在严格通过指数上以 <code>79.4</code> 紧贴其后，在<strong>难度加权指数（Weighted）上反而以 <code>71.0</code> 超过 <code>66.7</code> 位居全场第一</strong>，它在系统与底层工程（<code>94.4</code> vs <code>72.2</code>）和科研算法（<code>92.9</code> vs <code>78.6</code>）上领先幅度非常大。
+        </li>
+        <li>
+          <strong>极端“偏科专才”会被单一均分彻底抹平。</strong>
+          最典型的例子是 <code>Doubao Seed 2.2 Turbo</code>：它在形式化数学支柱上拿到 <code>60.0</code>（仅次于 GPT-6.3 Astra，领先绝大多数旗舰），但在系统与底层工程支柱只有 <code>5.6</code>。只看综合平均分，它会掉到榜单后半段；看六维剖面，才能立刻识别出它针对形式化推理做了极强特化。
+        </li>
+        <li>
+          <strong>中梯队的“最后一公里悬崖”（Strict vs Partial）。</strong>
+          大量中梯队模型在部分得分（Partial / Sub-score）上已经能做到 <code>65</code>–<code>70+</code>，但严格全通过指数（Strict）停留在 <code>32</code>–<code>40</code>。长程工程里最值钱的能力往往不是把主体框架写出来，而是把最后 10% 的边界条件、数值精度和回归验证死磕到底。
+        </li>
+        <li>
+          <strong>速度与深度之间存在超过 10 倍的耗时跨度。</strong>
+          同样是完成复杂任务，<code>GPT-6 Astra</code> 均时 <code>14.1m</code>，<code>GPT-6.3 Astra</code> 均时 <code>21.7m</code>，<code>Gemini 4 Neon</code> 均时 <code>53.4m</code>，而多款深度思考型模型单题均值在 <code>130m</code>–<code>236m</code>。这直接引出了我们踩到的第一个工程暗坑——墙钟超时。
+        </li>
+      </ol>
+
+      <!-- Interactive Chart: Top Models & Specialist Profiles -->
+      <div class="lab" id="lab-profile">
+        <div class="lab-head">
+          <span class="lab-title">图 1 · 典型模型六维剖面与综合指标对比（公开汇总数据）</span>
+          <span class="lab-tag">Interactive SVG</span>
+        </div>
+        <div class="lab-pills" id="profile-pills">
+          <button class="lab-pill active" data-mode="compare" type="button">头部互补：GPT-6.3 Astra vs Gemini 4 Neon</button>
+          <button class="lab-pill" data-mode="specialist" type="button">偏科对照：Doubao Seed 2.2 Turbo vs Kimi K3.2 Flash</button>
+          <button class="lab-pill" data-mode="cliff" type="button">最后一公里：Strict vs Partial 落差</button>
+        </div>
+        <div class="svg-box" id="profile-svg-box"></div>
+        <div class="fig-cap" id="profile-cap"></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>公开模型（部分代表）</th>
+              <th class="num">Strict</th>
+              <th class="num">Partial</th>
+              <th class="num">Weighted</th>
+              <th class="num">IRT</th>
+              <th class="num">Elo</th>
+              <th class="num">均时</th>
+              <th class="num">系统</th>
+              <th class="num">形式数学</th>
+              <th class="num">科研算法</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>GPT-6.3 Astra</strong></td>
+              <td class="num"><span class="badge-hi">79.9</span></td>
+              <td class="num">88.7</td>
+              <td class="num">66.7</td>
+              <td class="num">86.9</td>
+              <td class="num">1884</td>
+              <td class="num">21.7m</td>
+              <td class="num">72.2</td>
+              <td class="num"><span class="badge-hi">65.0</span></td>
+              <td class="num">78.6</td>
+            </tr>
+            <tr>
+              <td><strong>Gemini 4 Neon</strong></td>
+              <td class="num">79.4</td>
+              <td class="num">86.4</td>
+              <td class="num"><span class="badge-hi">71.0</span></td>
+              <td class="num">86.0</td>
+              <td class="num">1860</td>
+              <td class="num">53.4m</td>
+              <td class="num"><span class="badge-hi">94.4</span></td>
+              <td class="num">55.0</td>
+              <td class="num"><span class="badge-hi">92.9</span></td>
+            </tr>
+            <tr>
+              <td>Gemini Helium</td>
+              <td class="num">67.2</td>
+              <td class="num">80.1</td>
+              <td class="num">47.6</td>
+              <td class="num">68.0</td>
+              <td class="num">1647</td>
+              <td class="num">61.1m</td>
+              <td class="num">77.8</td>
+              <td class="num">35.0</td>
+              <td class="num">64.3</td>
+            </tr>
+            <tr>
+              <td>GPT-6 Astra</td>
+              <td class="num">56.4</td>
+              <td class="num">73.2</td>
+              <td class="num">38.1</td>
+              <td class="num">46.8</td>
+              <td class="num">1475</td>
+              <td class="num">14.1m</td>
+              <td class="num">55.6</td>
+              <td class="num">20.0</td>
+              <td class="num">64.3</td>
+            </tr>
+            <tr>
+              <td>Kimi K3.2 Flash</td>
+              <td class="num">53.9</td>
+              <td class="num">76.6</td>
+              <td class="num">34.1</td>
+              <td class="num">44.4</td>
+              <td class="num">1456</td>
+              <td class="num">131.2m</td>
+              <td class="num">50.0</td>
+              <td class="num">25.0</td>
+              <td class="num">57.1</td>
+            </tr>
+            <tr>
+              <td>Claude Opus 5.6</td>
+              <td class="num">50.5</td>
+              <td class="num">70.8</td>
+              <td class="num">33.3</td>
+              <td class="num">37.9</td>
+              <td class="num">1401</td>
+              <td class="num">213.6m</td>
+              <td class="num">50.0</td>
+              <td class="num">20.0</td>
+              <td class="num">57.1</td>
+            </tr>
+            <tr>
+              <td><strong>Kimi K3.1 Pro</strong> <span class="badge-hi">干净复测</span></td>
+              <td class="num">47.5</td>
+              <td class="num">70.4</td>
+              <td class="num">26.2</td>
+              <td class="num">36.2</td>
+              <td class="num">1383</td>
+              <td class="num">173.7m</td>
+              <td class="num">55.6</td>
+              <td class="num">25.0</td>
+              <td class="num">42.9</td>
+            </tr>
+            <tr>
+              <td>MiniMax-M4</td>
+              <td class="num">40.9</td>
+              <td class="num">70.1</td>
+              <td class="num">24.5</td>
+              <td class="num">25.9</td>
+              <td class="num">1290</td>
+              <td class="num">139.4m</td>
+              <td class="num">38.9</td>
+              <td class="num">20.0</td>
+              <td class="num">28.6</td>
+            </tr>
+            <tr>
+              <td>Qwen4 Max</td>
+              <td class="num">38.4</td>
+              <td class="num">68.2</td>
+              <td class="num">19.4</td>
+              <td class="num">22.5</td>
+              <td class="num">1253</td>
+              <td class="num">105.9m</td>
+              <td class="num">38.9</td>
+              <td class="num">10.0</td>
+              <td class="num">42.9</td>
+            </tr>
+            <tr>
+              <td>Doubao Seed 2.2 Turbo</td>
+              <td class="num">20.7</td>
+              <td class="num">57.5</td>
+              <td class="num">14.1</td>
+              <td class="num">18.0</td>
+              <td class="num">1154</td>
+              <td class="num">140.1m</td>
+              <td class="num">5.6</td>
+              <td class="num"><span class="badge-warn">60.0</span></td>
+              <td class="num">21.4</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Section 2 -->
+      <h2 id="sec-tps">2. 暗坑一：固定墙钟超时，扣的是推理集群的慢，不是模型的分</h2>
+      <p>
+        大多数 Agent 评测框架给每道题设一个固定的墙钟超时（wall-clock timeout），比如 2 小时或 6 小时。只要在单路高速商业 API 上跑，这看起来没什么问题。但一旦把大规模并发评测拉起来，或者遇到需要排队、吞吐偏低的自部署推理集群，固定墙钟立刻变得极不公平。
+      </p>
+      <p>
+        我们在实测里多次看到这样的轨迹：同一个模型，在高并发压测下实际解码速度跌到 <code>15–22 tok/s</code>，跑满 15 小时墙钟时间后，里面有超过 <strong>92% 的时间都在干等推理请求返回</strong>，真正花在编译、运行测试、数值计算上的环境耗时只有几分钟；按标准吞吐折算，它甚至连 6 小时预算的一半都没用完。如果这时直接判它 <code>TIMEOUT</code>（0 分），我们测的就不是模型智力，而是集群当天有没有堵车。
+      </p>
+      <p>
+        我们的解法是把单次任务的计时从“墙钟黑盒”拆成两段可观测时间：容器内工具与命令执行的真实耗时 $T_{\text{env}}$，以及等待模型生成 $N_{\text{out}}$ 个输出 token 的推理耗时 $T_{\text{llm}}$。引入一个统一的参考解码吞吐 $\text{TPS}_{\text{ref}}$（例如 <code>60 tok/s</code>），把推理耗时归一化为标准速度下的“等效思考耗时”：
+      </p>
+
+      <div class="math-block">
+        $$T_{\text{eff}} = T_{\text{env}} + \frac{N_{\text{out}}}{\text{TPS}_{\text{ref}}}$$
+      </div>
+
+      <p>
+        基于 $T_{\text{eff}}$，我们把传统笼统的“超时”切分成两种语义完全不同的终态：
+      </p>
+      <ul>
+        <li>
+          <strong>真实超时（<code>TIMEOUT</code>）</strong>：模型一直在有效推进，最终把 $T_{\text{eff}}$ 吃满至题目有效预算 $B_{\text{eff}}$ 仍未解出。这反映的是模型真实的长程求解上限，计入有效评测结果（0 分），不靠反复重跑刷运气。
+        </li>
+        <li>
+          <strong>基础设施慢速截断（<code>infra_slow_cap</code>）</strong>：为了防止任务无限挂起，仍保留一个更宽松的墙钟安全上限（如 $2.25\times B_{\text{eff}}$）。如果先撞到墙钟安全上限，但此时 $T_{\text{eff}} &lt; B_{\text{eff}}$，则归类为<strong>基础设施异常（<code>ERROR</code>）</strong>而非模型失败——待并发回落、服务恢复正常吞吐后自动低并发重跑。
+        </li>
+      </ul>
+
+      <div class="callout sage">
+        <div class="callout-title">工程细节补充：PASS 优先于慢速截断</div>
+        如果模型恰好在撞到墙钟安全上限前完成了最终提交并通过了独立验证器，聚合层必须让 <code>PASSED</code> 严格优先于尾部 <code>infra_slow_cap</code> 标记——我们确实在实战中修过一条“验证器已经判 1.0 分、但日志尾部带 <code>infra_error</code> 被聚合器误判为报错”的边界 Bug。
+      </div>
+
+      <!-- Interactive Lab 1: TPS-Normalized Timeout Simulator -->
+      <div class="lab" id="lab-tps">
+        <div class="lab-head">
+          <span class="lab-title">交互实验 1 · TPS 归一化有效超时判定模拟器</span>
+          <span class="lab-tag">TPS_ref = 60 tok/s</span>
+        </div>
+        <div class="lab-controls">
+          <div class="ctrl">
+            <label>集群实际吞吐 TPS <span id="tps-val">20 tok/s</span></label>
+            <input type="range" id="sl-tps" min="8" max="120" step="2" value="20" />
+          </div>
+          <div class="ctrl">
+            <label>累计输出 Tokens <span id="tok-val">850k tok</span></label>
+            <input type="range" id="sl-tok" min="100" max="1800" step="50" value="850" />
+          </div>
+          <div class="ctrl">
+            <label>环境执行耗时 T_env <span id="env-val">0.8 h</span></label>
+            <input type="range" id="sl-env" min="0.1" max="5.0" step="0.1" value="0.8" />
+          </div>
+          <div class="ctrl">
+            <label>题目有效预算 B_eff <span id="bud-val">6.0 h</span></label>
+            <input type="range" id="sl-bud" min="2.0" max="8.0" step="0.5" value="6.0" />
+          </div>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-k">实际墙钟耗时 T_wall</div>
+            <div class="stat-v" id="out-wall">—</div>
+            <div class="stat-sub" id="out-wait-pct">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-k">归一化有效耗时 T_eff</div>
+            <div class="stat-v" id="out-eff">—</div>
+            <div class="stat-sub" id="out-eff-pct">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-k">墙钟安全上限 (2.25×)</div>
+            <div class="stat-v" id="out-cap">—</div>
+            <div class="stat-sub">防止无限挂起的兜底</div>
+          </div>
+        </div>
+        <div class="verdict-row">
+          <div class="verdict-box" id="v-naive"></div>
+          <div class="verdict-box" id="v-norm"></div>
+        </div>
+      </div>
+
+      <!-- Section 3 -->
+      <h2 id="sec-irt">3. 暗坑二：所有题同权平均，会掩盖最关键的梯度区分</h2>
+      <p>
+        原始通过率（raw pass@1）最大的毛病是默认每一道题信息量相同。但在多领域长程基准里，题目难度的跨度极大：有的基础工程题有八成模型都能稳过，而极难的形式化数学或复杂数值仿真题可能全榜只有两三个模型解得出来。
+      </p>
+      <p>
+        如果两者各占 1 分，就会出现两种失真：一是中低分模型靠刷简单题就能和强模型看起来差距不大；二是强模型攻克了一道全场唯二能解的硬题，在总分上却和一道送分题一模一样。
+      </p>
+      <p>
+        为了解决这个问题，我们在公开榜单上同时提供四种互为参照的视角：<strong>Strict</strong>（严格 0/1 通过）、<strong>Partial</strong>（细粒度部分得分）、<strong>Weighted</strong>（逆通过率难度加权，越少模型通过的题权重越高，简单题权重自然压低），以及基于 <strong>1PL Rasch 项目反应理论（IRT）</strong> 的潜变量能力估计。
+      </p>
+      <p>
+        在 1PL Rasch 模型中，模型 $m$ 的能力记为 $\theta_m$，题目 $i$ 的难度记为 $b_i$，通过概率服从逻辑斯蒂函数：
+      </p>
+
+      <div class="math-block">
+        $$P(y_{m,i} = 1 \mid \theta_m, b_i) = \sigma(\theta_m - b_i) = \frac{1}{1 + e^{-(\theta_m - b_i)}}$$
+      </div>
+
+      <p>
+        通过对所有已完赛模型和题目联合做带高斯先验的最大后验估计（MAP），再用 Fisher 信息量 $I(\theta_m) = \sum_i p_{m,i}(1 - p_{m,i})$ 算出每个模型能力值的标准误：
+      </p>
+
+      <div class="math-block">
+        $$\text{SE}(\theta_m) = \frac{1}{\sqrt{\lambda + \sum_i p_{m,i}(1 - p_{m,i})}}$$
+      </div>
+
+      <p>
+        这样做带来两个直接好处：第一，能力评分不再随某几道简单题的增删剧烈漂移，且能自然换算为直觉化的 Elo 分差（每 +400 Elo 对应高一个量级的胜算优势）；第二，榜单上每个柱状条都能画出真实的 <code>±SE</code> 误差棒——当两名模型分差落在误差棒重叠区间内时，读者一眼就能看出“当前样本量下两者难分伯仲”，而不是把 0.5 分的噪声当成决定性差距。
+      </p>
+
+      <!-- Interactive Lab 2: 1PL Rasch IRT Explorer -->
+      <div class="lab" id="lab-irt">
+        <div class="lab-head">
+          <span class="lab-title">交互实验 2 · 1PL Rasch IRT 概率曲线与 Fisher 信息量</span>
+          <span class="lab-tag">拖动观察区分度峰值</span>
+        </div>
+        <div class="lab-controls">
+          <div class="ctrl">
+            <label>模型潜能力 θ <span id="irt-theta-val">+1.20</span></label>
+            <input type="range" id="sl-theta" min="-3.0" max="3.0" step="0.1" value="1.2" />
+          </div>
+          <div class="ctrl">
+            <label>题目难度 b <span id="irt-b-val">+1.50</span></label>
+            <input type="range" id="sl-b" min="-3.0" max="3.0" step="0.1" value="1.5" />
+          </div>
+        </div>
+        <div class="svg-box" id="irt-svg-box"></div>
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-k">预测通过概率 P(pass)</div>
+            <div class="stat-v" id="irt-p">—</div>
+            <div class="stat-sub">σ(θ − b)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-k">单题 Fisher 信息量</div>
+            <div class="stat-v" id="irt-info">—</div>
+            <div class="stat-sub">p(1−p)，在 θ=b 时取最大值 0.25</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-k">相对 Elo 映射</div>
+            <div class="stat-v" id="irt-elo">—</div>
+            <div class="stat-sub">基准 1200 + 220·θ</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 4 -->
+      <h2 id="sec-gw">4. 暗坑三：最隐蔽的“HTTP 200 陷阱”——中转网关静默吞 Thinking</h2>
+      <p>
+        前两个坑至少在日志里有迹可循（超时或分数分布异常），第三个坑要隐蔽得多，也最容易让评测团队在不自知的情况下发出严重失真的分数。
+      </p>
+      <p>
+        在一次常规榜单巡检里，我们注意到一款口碑很好的旗舰推理模型 <code>Kimi K3.1 Pro</code> 在严格通过率上只拿到了 30% 出头，显著低于同家族更轻量的新版本 <code>Kimi K3.2 Flash</code>（53.9）。但奇怪的是，看它的部分得分（Partial）却高达 <code>70.4</code>，甚至超过了不少排在它前面 6–8 名的模型，而且全套跑下来没有未处理的 HTTP 报错。
+      </p>
+      <p>
+        如果只看汇总表，很容易得出一个轻率的结论：“它就是不擅长长程收尾。” 但当我们把轨迹逐轮拆开做行为法医分析，立刻抓出了真正的元凶——<strong>历史批次所走的中转 API 网关在长对话里悄悄把 <code>thinking</code> 块吞掉了。</strong>
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>观测维度（同一模型、同一评测框架）</th>
+              <th class="num">异常中转网关 A</th>
+              <th class="num">异常中转网关 B</th>
+              <th class="num">保留完整 Thinking 的干净通道</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>HTTP 请求状态码</td>
+              <td class="num">全部 200 OK</td>
+              <td class="num">全部 200 OK</td>
+              <td class="num">全部 200 OK</td>
+            </tr>
+            <tr>
+              <td>全对话 Thinking 轮次保留率</td>
+              <td class="num"><span class="badge-warn">27.5%</span></td>
+              <td class="num"><span class="badge-warn">1% – 14%</span></td>
+              <td class="num"><span class="badge-hi">80.5%</span></td>
+            </tr>
+            <tr>
+              <td>第 10 轮后单轮平均思考长度</td>
+              <td class="num"><span class="badge-warn">23k → 277 字符</span></td>
+              <td class="num"><span class="badge-warn">几乎归零</span></td>
+              <td class="num"><span class="badge-hi">持续稳定思考</span></td>
+            </tr>
+            <tr>
+              <td>Shell 工具调用报错率</td>
+              <td class="num"><span class="badge-warn">25.8%</span></td>
+              <td class="num"><span class="badge-warn">高频盲试</span></td>
+              <td class="num"><span class="badge-hi">5.3%</span></td>
+            </tr>
+            <tr>
+              <td>单题重复执行相同命令次数</td>
+              <td class="num"><span class="badge-warn">55.3 次/题</span></td>
+              <td class="num"><span class="badge-warn">1500+ 盲调工具</span></td>
+              <td class="num"><span class="badge-hi">正常探索收敛</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>
+        这个对照表非常直观：当一个以深度思考为核心训练目标的推理模型，在进入第 10 轮上下文压缩或协议转换后被网关静默剥离了 <code>thinking</code> 块，它并不会报错退出，而是立刻退化成一台“不经思考直接敲命令”的盲打机器——报错率飙升近 5 倍，反复重试同一条失效命令直到耗尽上下文或草草收尾。
+      </p>
+
+      <div class="callout sage">
+        <div class="callout-title">实测纠偏结果：换回干净通道后，同一模型排名暴涨 8 位</div>
+        定位出上述网关污染后，我们通过经验证完整保留 <code>thinking</code> 块的干净通道，把 <code>Kimi K3.1 Pro</code> 此前受旧网关影响的全部样本零报错重跑了一遍。结果非常震撼——<strong>模型本身一个权重没动，只修好了网关的 Thinking 透传</strong>：
+        <ul style="margin: 8px 0 0;">
+          <li>综合严格通过指数（Strict）：<code>32.2</code> → <strong><code>47.5</code>（+15.3 分）</strong></li>
+          <li>难度加权指数（Weighted）：<code>14.5</code> → <strong><code>26.2</code>（+11.7 分）</strong></li>
+          <li>1PL Rasch IRT 能力指数：<code>19.8</code> → <strong><code>36.2</code>（+16.4 分）</strong>，Elo <code>1214</code> → <strong><code>1383</code>（+169 Elo）</strong></li>
+          <li>公开榜位次：从 <strong><code>#16</code> 直接跃升至 <code>#8</code></strong>，回到了符合 Kimi K3（<code>35.9</code>）→ K3.1 Pro（<code>47.5</code>）→ K3.2 Flash（<code>53.9</code>）真实代际梯度的位置，其中系统与底层工程支柱（<code>55.6</code>）甚至反超了 K3.2 Flash（<code>50.0</code>）。</li>
+        </ul>
+      </div>
+
+      <p>
+        这条坑给所有做 Agent 评测的团队留下一条铁律：<strong>绝对不要因为接口返回 HTTP 200 就默认一次评测有效。</strong> 每份准备公开发布的成绩，上线前都应该强制过一遍轨迹体检——至少检查分轮次的 thinking 保留率、工具报错率、空转重复命令率以及上下文截断异常。
+      </p>
+
+      <!-- Section 5 -->
+      <h2 id="sec-iso">5. 暗坑四：长程容器隔离、反作弊与我们对当前边界的坦白</h2>
+      <p>
+        当模型拥有完整的终端执行权限和数小时的探索时间，它展现出的“创造力”往往超出题目作者的想象：有模型会翻找环境里的 git 历史、检查缓存目录或临时文件，甚至尝试直接修改本地测试脚本让断言恒真。
+      </p>
+      <p>
+        因此，FrontierEval 的每道题目在纳入正式池之前都要通过严格的前置自动化审计与隔离验证：
+      </p>
+      <ul>
+        <li><strong>全离线无网沙箱</strong>：执行容器彻底断网，杜绝联网搜索、下载外部参考实现或读取远端资源。</li>
+        <li><strong>低权限与验证分离</strong>：Agent 在受限用户权限下工作，独立验证器与隐藏测试用例在 Agent 会话彻底结束后才挂载运行，避免运行时篡改或伪造得分。</li>
+        <li><strong>Negative Control（零改动零分门禁）</strong>：每道题在空跑状态下必须严格返回 <code>0.0</code> 分且零回归，防止验证脚本存在默认通过漏洞。</li>
+        <li><strong>对外零题目泄漏策略</strong>：公开榜单只发布聚合能力指数、六维剖面与延迟分布，不公开题目列表、Prompt 与测试用例，以尽量延缓训练集污染周期。</li>
+      </ul>
+
+      <h3>我们也想坦白说明当前榜单的局限</h3>
+      <p>
+        任何基准评测都不可能十全十美，与其藏着局限等社区挑刺，不如直接写在台面上：
+      </p>
+      <ol>
+        <li><strong>采样方差（当前主榜为 <code>k=1</code>）</strong>：长程单题耗时数小时，全量 26 款模型跑多次采样成本极高。下一步我们会抽取分层代表子集，对多梯队模型补跑 <code>k=3</code>，正式报告 <code>pass@1</code> 方差与排名稳定性（Kendall's τ）。</li>
+        <li><strong>Harness 耦合效应</strong>：目前各模型均运行在其原生适配最好的命令行 Agent 框架与最高推理档位下，测得的是“模型 + 原生 Harness”的综合工程表现；后续会补充跨 Harness 对照实验，把框架增益与基座模型能力进一步拆开。</li>
+        <li><strong>视觉类任务的自动裁判标定</strong>：三维可视化与交互工程支柱包含基于渲染结果与自动化检查的评分环节，后续计划补齐人类专家盲审一致性标定（Cohen's κ / Spearman ρ）与同家族偏好检验。</li>
+        <li><strong>公开可复现子集</strong>：目前公开页仅提供聚合结果。我们计划在完成脱敏与二次校验后，陆续开源核心评测框架（含反作弊审计、TPS 归一化计时器与 IRT 评分代码）以及一批代表性的公开样例题。</li>
+      </ol>
+
+      <div class="cta-banner" style="margin-top: 32px;">
+        <div class="cta-banner-text">
+          想自定义六个支柱的权重（例如把“形式化数学”或“系统工程”拉满），或者对比不同代际模型的进步幅度与速度前沿？
+        </div>
+        <a class="cta-btn" href="../leaderboard/">前往 FrontierEval 交互榜单 ↗</a>
+      </div>
+    </main>
+
+    <footer>
+      <span>Zhe Dong · FrontierEval Engineering Notes</span>
+      <span><a href="../leaderboard/">实时榜单</a> · <a href="../index.html">返回主页</a></span>
+    </footer>
+  </article>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script>
+    (function () {
+      const embedded = window.self !== window.top;
+      if (embedded) document.documentElement.classList.add("dz-embedded");
+
+      function applyDeskLight(light) {
+        const theme = light === "night" || light === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("btn-standalone-theme");
+        if (btn) btn.textContent = theme === "dark" ? "☾" : "☀";
+      }
+      const urlTheme = new URLSearchParams(location.search).get("theme");
+      const saved = localStorage.getItem("dz_desk_light");
+      applyDeskLight(urlTheme || saved || "day");
+
+      window.addEventListener("message", (e) => {
+        if (e.data && e.data.type === "dz-theme") applyDeskLight(e.data.light);
+      });
+      document.getElementById("btn-standalone-theme")?.addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "day" : "night";
+        localStorage.setItem("dz_desk_light", next);
+        applyDeskLight(next);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && embedded) window.parent.postMessage({ type: "dz-close-reader" }, "*");
+      });
+
+      const prog = document.getElementById("read-progress");
+      function onScroll() {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0).toFixed(1) + "%";
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      window.addEventListener("DOMContentLoaded", () => {
+        if (typeof window.renderMathInElement === "function") {
+          window.renderMathInElement(document.body, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+            ],
+            throwOnError: false,
+            strict: false,
+          });
+        }
+      });
+
+      /* ---------- Interactive Fig 1: Six-Pillar & Cliff Comparison ---------- */
+      const PILLARS = [
+        { k: "sys", label: "系统工程" },
+        { k: "math", label: "形式数学" },
+        { k: "sci", label: "科研算法" },
+        { k: "vis", label: "视觉交互" },
+        { k: "comp", label: "编译验证" },
+        { k: "plan", label: "空间规划" },
+      ];
+      const MODES = {
+        compare: {
+          type: "pillars",
+          a: { name: "GPT-6.3 Astra (Pass 79.9 / Wtd 66.7)", color: "#2563eb", vals: [72.2, 65.0, 78.6, 84.6, 100.0, 100.0] },
+          b: { name: "Gemini 4 Neon (Pass 79.4 / Wtd 71.0)", color: "#b84a2c", vals: [94.4, 55.0, 92.9, 53.9, 83.3, 100.0] },
+          cap: "两者综合 Strict 仅差 0.5 分，但能力剖面高度互补：Gemini 4 Neon 在系统工程 (+22.2) 与科研算法 (+14.3) 占优，GPT-6.3 Astra 在视觉交互 (+30.7)、编译验证 (+16.7) 与形式化数学 (+10.0) 领先。",
+        },
+        specialist: {
+          type: "pillars",
+          a: { name: "Kimi K3.2 Flash (Pass 53.9 / 均衡型)", color: "#3f6a4e", vals: [50.0, 25.0, 57.1, 53.9, 66.7, 100.0] },
+          b: { name: "Doubao Seed 2.2 Turbo (Pass 20.7 / 数学专才)", color: "#d97706", vals: [5.6, 60.0, 21.4, 23.1, 0.0, 0.0] },
+          cap: "Doubao Seed 2.2 Turbo 在形式化数学支柱冲到 60.0（领先均衡型旗舰 35 分），但在其余系统与工程支柱上显著落后——证明只看单标量总分会丢失关键信息。",
+        },
+        cliff: {
+          type: "cliff",
+          items: [
+            { name: "GPT-6.3 Astra", strict: 79.9, partial: 88.7 },
+            { name: "Gemini 4 Neon", strict: 79.4, partial: 86.4 },
+            { name: "Kimi K3.2 Flash", strict: 53.9, partial: 76.6 },
+            { name: "Claude Opus 5.6", strict: 50.5, partial: 70.8 },
+            { name: "MiniMax-M4", strict: 40.9, partial: 70.1 },
+            { name: "Qwen4 Max", strict: 38.4, partial: 68.2 },
+            { name: "GLM-5.4", strict: 36.6, partial: 68.8 },
+            { name: "Kimi K3", strict: 35.9, partial: 69.2 },
+          ],
+          cap: "头部模型从 Partial 到 Strict 的折损只有 7–9 分；中梯队模型普遍出现 28–33 分的“最后一公里悬崖”——主体思路大多正确，败在长程边界收尾与回归自测。",
+        },
+      };
+
+      function renderProfile(modeKey) {
+        const box = document.getElementById("profile-svg-box");
+        const cap = document.getElementById("profile-cap");
+        const cfg = MODES[modeKey];
+        cap.textContent = cfg.cap;
+
+        if (cfg.type === "pillars") {
+          const W = 680, H = 264, L = 86, R = 28, T = 36, B = 24;
+          const cw = W - L - R;
+          const rowH = (H - T - B) / PILLARS.length;
+          let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="六维能力对比图">`;
+          // Legend
+          svg += `<rect x="${L}" y="8" width="12" height="10" rx="2" fill="${cfg.a.color}"/>`;
+          svg += `<text x="${L + 17}" y="17" font-size="11.5" font-family="var(--mono)" fill="var(--ink)">${cfg.a.name}</text>`;
+          svg += `<rect x="${L + 315}" y="8" width="12" height="10" rx="2" fill="${cfg.b.color}"/>`;
+          svg += `<text x="${L + 332}" y="17" font-size="11.5" font-family="var(--mono)" fill="var(--ink)">${cfg.b.name}</text>`;
+          // Grid
+          [0, 25, 50, 75, 100].forEach((g) => {
+            const x = L + (g / 100) * cw;
+            svg += `<line x1="${x}" y1="${T - 4}" x2="${x}" y2="${H - B}" stroke="var(--ln)" stroke-dasharray="${g === 0 ? "" : "3 3"}"/>`;
+            svg += `<text x="${x}" y="${H - 7}" text-anchor="middle" font-size="10.5" font-family="var(--mono)" fill="var(--sl)">${g}</text>`;
+          });
+          PILLARS.forEach((p, i) => {
+            const y0 = T + i * rowH;
+            const va = cfg.a.vals[i], vb = cfg.b.vals[i];
+            const wa = Math.max(2, (va / 100) * cw);
+            const wb = Math.max(2, (vb / 100) * cw);
+            svg += `<text x="${L - 10}" y="${y0 + rowH * 0.54}" text-anchor="end" font-size="12" fill="var(--ink-soft)">${p.label}</text>`;
+            svg += `<rect x="${L}" y="${y0 + 5}" width="${wa}" height="10.5" rx="3" fill="${cfg.a.color}" opacity="0.9"/>`;
+            svg += `<text x="${L + wa + 6}" y="${y0 + 13.5}" font-size="10.5" font-family="var(--mono)" fill="var(--ink)">${va.toFixed(1)}</text>`;
+            svg += `<rect x="${L}" y="${y0 + 18}" width="${wb}" height="10.5" rx="3" fill="${cfg.b.color}" opacity="0.9"/>`;
+            svg += `<text x="${L + wb + 6}" y="${y0 + 26.5}" font-size="10.5" font-family="var(--mono)" fill="var(--ink)">${vb.toFixed(1)}</text>`;
+          });
+          svg += `</svg>`;
+          box.innerHTML = svg;
+        } else {
+          const W = 680, H = 290, L = 126, R = 48, T = 34, B = 24;
+          const cw = W - L - R;
+          const rowH = (H - T - B) / cfg.items.length;
+          let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Strict 与 Partial 落差图">`;
+          svg += `<circle cx="${L + 5}" cy="14" r="5" fill="#b84a2c"/><text x="${L + 15}" y="18" font-size="11.5" font-family="var(--mono)" fill="var(--ink)">Strict 全通过指数</text>`;
+          svg += `<circle cx="${L + 170}" cy="14" r="5" fill="#3f6a4e"/><text x="${L + 180}" y="18" font-size="11.5" font-family="var(--mono)" fill="var(--ink)">Partial 部分得分指数</text>`;
+          [0, 25, 50, 75, 100].forEach((g) => {
+            const x = L + (g / 100) * cw;
+            svg += `<line x1="${x}" y1="${T - 4}" x2="${x}" y2="${H - B}" stroke="var(--ln)" stroke-dasharray="${g === 0 ? "" : "3 3"}"/>`;
+            svg += `<text x="${x}" y="${H - 7}" text-anchor="middle" font-size="10.5" font-family="var(--mono)" fill="var(--sl)">${g}</text>`;
+          });
+          cfg.items.forEach((it, i) => {
+            const y = T + i * rowH + rowH * 0.52;
+            const xs = L + (it.strict / 100) * cw;
+            const xp = L + (it.partial / 100) * cw;
+            const gap = (it.partial - it.strict).toFixed(1);
+            svg += `<text x="${L - 10}" y="${y + 4}" text-anchor="end" font-size="11.8" fill="var(--ink-soft)">${it.name}</text>`;
+            svg += `<line x1="${xs}" y1="${y}" x2="${xp}" y2="${y}" stroke="var(--sl)" stroke-width="2.5" opacity="0.5"/>`;
+            svg += `<circle cx="${xs}" cy="${y}" r="5.5" fill="#b84a2c"/>`;
+            svg += `<circle cx="${xp}" cy="${y}" r="5.5" fill="#3f6a4e"/>`;
+            svg += `<text x="${xp + 9}" y="${y + 4}" font-size="10.5" font-family="var(--mono)" fill="var(--sl)">Δ${gap}</text>`;
+          });
+          svg += `</svg>`;
+          box.innerHTML = svg;
+        }
+      }
+
+      document.querySelectorAll("#profile-pills .lab-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#profile-pills .lab-pill").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderProfile(btn.dataset.mode);
+        });
+      });
+      renderProfile("compare");
+
+      /* ---------- Interactive Lab 1: TPS-Normalized Timeout ---------- */
+      const TPS_REF = 60;
+      const slTps = document.getElementById("sl-tps");
+      const slTok = document.getElementById("sl-tok");
+      const slEnv = document.getElementById("sl-env");
+      const slBud = document.getElementById("sl-bud");
+
+      function updateTpsLab() {
+        const tps = Number(slTps.value);
+        const tokK = Number(slTok.value);
+        const tEnv = Number(slEnv.value);
+        const bEff = Number(slBud.value);
+
+        document.getElementById("tps-val").textContent = `${tps} tok/s`;
+        document.getElementById("tok-val").textContent = `${tokK}k tok`;
+        document.getElementById("env-val").textContent = `${tEnv.toFixed(1)} h`;
+        document.getElementById("bud-val").textContent = `${bEff.toFixed(1)} h`;
+
+        const tLlm = (tokK * 1000) / tps / 3600;
+        const tWall = tEnv + tLlm;
+        const tEff = tEnv + (tokK * 1000) / TPS_REF / 3600;
+        const tCap = bEff * 2.25;
+        const waitPct = (tLlm / tWall) * 100;
+        const effPct = (tEff / bEff) * 100;
+
+        document.getElementById("out-wall").textContent = `${tWall.toFixed(2)} h`;
+        document.getElementById("out-wait-pct").textContent = `其中推理等待占 ${waitPct.toFixed(0)}%`;
+        document.getElementById("out-eff").textContent = `${tEff.toFixed(2)} h`;
+        document.getElementById("out-eff-pct").textContent = `占有效预算 ${effPct.toFixed(0)}%`;
+        document.getElementById("out-cap").textContent = `${tCap.toFixed(2)} h`;
+
+        const vNaive = document.getElementById("v-naive");
+        if (tWall >= bEff) {
+          vNaive.innerHTML = `<strong>传统固定墙钟判定（${bEff.toFixed(1)}h 硬切）</strong><span class="badge-warn">TIMEOUT (0 分)</span> 墙钟耗时 ${tWall.toFixed(2)}h ≥ ${bEff.toFixed(1)}h，直接判模型失败——即便推理队列拖慢了 ${(TPS_REF / tps).toFixed(1)}×。`;
+        } else {
+          vNaive.innerHTML = `<strong>传统固定墙钟判定（${bEff.toFixed(1)}h 硬切）</strong><span class="badge-hi">预算内完成</span> 墙钟耗时 ${tWall.toFixed(2)}h &lt; ${bEff.toFixed(1)}h，正常交付验证器。`;
+        }
+
+        const vNorm = document.getElementById("v-norm");
+        if (tEff >= bEff) {
+          vNorm.innerHTML = `<strong>TPS 归一化判定（FrontierEval）</strong><span class="badge-warn">真实 TIMEOUT (0 分)</span> 等效有效耗时 ${tEff.toFixed(2)}h 已耗尽 ${bEff.toFixed(1)}h 预算，确认为模型能力/效率上限，不再重跑。`;
+        } else if (tWall >= tCap) {
+          vNorm.innerHTML = `<strong>TPS 归一化判定（FrontierEval）</strong><span class="badge-warn">infra_slow_cap (ERROR · 自动重跑)</span> 撞到 ${tCap.toFixed(2)}h 墙钟兜底，但有效耗时仅用 ${tEff.toFixed(2)}h（${effPct.toFixed(0)}%），归类为基础设施拥塞并低并发重跑。`;
+        } else {
+          vNorm.innerHTML = `<strong>TPS 归一化判定（FrontierEval）</strong><span class="badge-hi">有效预算内正常推进</span> 等效耗时仅 ${tEff.toFixed(2)}h / ${bEff.toFixed(1)}h，允许模型继续完成任务，不受低 TPS 冤杀。`;
+        }
+      }
+      [slTps, slTok, slEnv, slBud].forEach((el) => el.addEventListener("input", updateTpsLab));
+      updateTpsLab();
+
+      /* ---------- Interactive Lab 2: 1PL Rasch IRT Explorer ---------- */
+      const slTheta = document.getElementById("sl-theta");
+      const slB = document.getElementById("sl-b");
+
+      function sig(x) { return 1 / (1 + Math.exp(-x)); }
+
+      function updateIrtLab() {
+        const theta = Number(slTheta.value);
+        const b = Number(slB.value);
+        document.getElementById("irt-theta-val").textContent = (theta >= 0 ? "+" : "") + theta.toFixed(2);
+        document.getElementById("irt-b-val").textContent = (b >= 0 ? "+" : "") + b.toFixed(2);
+
+        const p = sig(theta - b);
+        const info = p * (1 - p);
+        const elo = Math.round(1200 + 220 * theta);
+        document.getElementById("irt-p").textContent = `${(p * 100).toFixed(1)}%`;
+        document.getElementById("irt-info").textContent = info.toFixed(3);
+        document.getElementById("irt-elo").textContent = `${elo}`;
+
+        const W = 680, H = 220, L = 48, R = 24, T = 22, B = 32;
+        const cw = W - L - R, ch = H - T - B;
+        const xOf = (x) => L + ((x + 3.5) / 7) * cw;
+        const yOfP = (pv) => T + (1 - pv) * ch;
+        const yOfI = (iv) => T + (1 - iv / 0.25) * ch;
+
+        let pathP = "", pathI = "";
+        for (let i = 0; i <= 140; i++) {
+          const x = -3.5 + (7 * i) / 140;
+          const pv = sig(x - b);
+          const iv = pv * (1 - pv);
+          pathP += (i === 0 ? "M" : "L") + `${xOf(x).toFixed(1)},${yOfP(pv).toFixed(1)} `;
+          pathI += (i === 0 ? "M" : "L") + `${xOf(x).toFixed(1)},${yOfI(iv).toFixed(1)} `;
+        }
+
+        const bx = xOf(b), tx = xOf(theta), py = yOfP(p), iy = yOfI(info);
+        let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="1PL Rasch IRT 曲线">`;
+        [0, 0.25, 0.5, 0.75, 1].forEach((g) => {
+          const y = yOfP(g);
+          svg += `<line x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="var(--ln)" stroke-dasharray="${g === 0 ? "" : "3 3"}"/>`;
+          svg += `<text x="${L - 8}" y="${y + 3.5}" text-anchor="end" font-size="10.5" font-family="var(--mono)" fill="var(--sl)">${Math.round(g * 100)}%</text>`;
+        });
+        [-3, -2, -1, 0, 1, 2, 3].forEach((gx) => {
+          const x = xOf(gx);
+          svg += `<text x="${x}" y="${H - 10}" text-anchor="middle" font-size="10.5" font-family="var(--mono)" fill="var(--sl)">${gx > 0 ? "+" + gx : gx}</text>`;
+        });
+        svg += `<line x1="${bx}" y1="${T}" x2="${bx}" y2="${H - B}" stroke="var(--sl)" stroke-dasharray="4 3"/>`;
+        svg += `<text x="${bx + 5}" y="${T + 12}" font-size="10.5" font-family="var(--mono)" fill="var(--sl)">难度 b=${b.toFixed(1)}</text>`;
+        svg += `<path d="${pathI}" fill="none" stroke="#3f6a4e" stroke-width="2" stroke-dasharray="5 3" opacity="0.85"/>`;
+        svg += `<path d="${pathP}" fill="none" stroke="#b84a2c" stroke-width="2.6"/>`;
+        svg += `<line x1="${tx}" y1="${T}" x2="${tx}" y2="${H - B}" stroke="#2563eb" stroke-width="1.3" opacity="0.5"/>`;
+        svg += `<circle cx="${tx}" cy="${py}" r="5.5" fill="#b84a2c" stroke="var(--card)" stroke-width="2"/>`;
+        svg += `<circle cx="${tx}" cy="${iy}" r="4.5" fill="#3f6a4e" stroke="var(--card)" stroke-width="1.5"/>`;
+        svg += `<text x="${L + 8}" y="${T + 12}" font-size="11" font-family="var(--mono)" fill="#b84a2c">━━ P(pass)</text>`;
+        svg += `<text x="${L + 108}" y="${T + 12}" font-size="11" font-family="var(--mono)" fill="#3f6a4e">╌╌ Fisher 信息量 (归一化)</text>`;
+        svg += `</svg>`;
+        document.getElementById("irt-svg-box").innerHTML = svg;
+      }
+      [slTheta, slB].forEach((el) => el.addEventListener("input", updateIrtLab));
+      updateIrtLab();
+    })();
+  </script>
+</body>
+</html>

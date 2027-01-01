@@ -618,16 +618,16 @@
   <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
 
   <script src="data.js?v=40" defer></script>
-  <script src="posts/manifest.js?v=25" defer></script>
-  <script src="leaderboard/data.js?v=1" defer></script>
+  <script src="posts/manifest.js?v=26" defer></script>
+  <script src="leaderboard/data.js?v=2" defer></script>
   <script src="app.js?v=45" defer></script>
   <script src="blog.js?v=28" defer></script>
   <!-- seo-noscript:start -->
   <noscript>
     <nav aria-label="Blog Archive" style="max-width:760px;margin:2rem auto;padding:1rem;font-family:sans-serif;line-height:1.6">
       <h2>Blog Articles · 博客文章目录</h2>
-      <p><a href="leaderboard/">LLM Evaluation Leaderboard · AA-Index</a></p>
       <ul>
+        <li><a href="posts/frontiereval-long-horizon-eval.html">长程 Agent 评测的四个暗坑：FrontierEval 榜单背后的工程与方法论</a> (2026-12-31) — 复盘构建 FrontierEval 长程多领域评测榜单的四个真实暗坑：墙钟超时与 TPS 归一化、等权失真与 1PL Rasch IRT、HTTP 200 下的网关静默吞 Thinking，以及隔离反作弊边界，附 26 款公开模型汇总观察与交互实验。</li>
         <li><a href="posts/agent-dev-handbook.html">Agent 开发学习手册：Agent 是怎么跑起来的</a> (2026-12-13) — 20 章交互式原理读本，涵盖 Agent 循环、工具协议、MCP、上下文与缓存工程、多 Agent、评估与生产事件流。</li>
         <li><a href="posts/linear-sparse-attention-guide.html">长上下文记忆与高效注意力演进（超长精讲）：从 GPT-2、Linear Attention、Chunkwise 并行到 Sparse Attention 与 Kimi K3</a> (2026-12-26) — 从 GPT-2 到 Kimi K3 的记忆架构演化超长精讲：彻底推导 Softmax 无穷维核、Linear Attention 结合律、白板串扰、Gated Decay、DeltaNet 擦旧写新、Chunkwise 分块并行计算与 WY/UT 变换，以及 SWA/Sink、NSA、MoBA、DSA 到 DeepSeek-V4 CSA 稀疏路线，附 10 张零前置微图与 2 个动态计算动画实验室。</li>
         <li><a href="posts/distributed-training-parallelism-guide.html">分布式训练与推理并行全景（超长精讲）：通信原语、ZeRO/FSDP、TP+SP、PP 气泡消除、CP、MoE EP 折叠与 PD 分离</a> (2026-12-26) — 一次打通千卡大模型训练与推理底层数学：NVLink/IB 带宽阶梯、Ring AllReduce、16Φ 显存与 ZeRO-1/2/3/FSDP/HSDP、Megatron TP+SP、GPipe/1F1B/Interleaved/ZeroBubble/DualPipe 气泡离散事件调度动画、Ring/Zigzag/Ulysses 长序列 CP、MoE Parallel Folding（含 DeepSeek-V3 2048 卡真机账本）与 PD 分离，附 3 个交互动画实验室。</li>
