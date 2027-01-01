@@ -4,7 +4,7 @@
  */
 window.EVAL_LEADERBOARD_DATA = {
   "updated_at": "2027-01-01",
-  "model_count": 26,
+  "model_count": 27,
   "pillars": [
     {
       "id": "systems_eng",
@@ -216,22 +216,22 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 66.69,
+          "score": 66.7,
           "pillars": {
             "systems_eng": {
-              "score": 46.02,
+              "score": 45.55,
               "se": 0.0
             },
             "formal_math": {
-              "score": 50.38,
+              "score": 50.98,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 65.1,
+              "score": 64.7,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 75.95,
+              "score": 76.45,
               "se": 0.0
             },
             "compilers_fv": {
@@ -245,36 +245,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 86.91,
+          "score": 87.26,
           "pillars": {
             "systems_eng": {
-              "score": 83.89,
-              "se": 5.67
+              "score": 84.25,
+              "se": 5.61
             },
             "formal_math": {
-              "score": 88.91,
-              "se": 3.69
+              "score": 89.16,
+              "se": 3.64
             },
             "sci_algo": {
-              "score": 86.76,
-              "se": 4.86
+              "score": 87.18,
+              "se": 4.75
             },
             "visual_coding": {
-              "score": 87.68,
-              "se": 4.7
+              "score": 88.23,
+              "se": 4.52
             },
             "compilers_fv": {
-              "score": 88.78,
-              "se": 4.69
+              "score": 88.93,
+              "se": 4.66
             },
             "embodied_plan": {
-              "score": 87.31,
-              "se": 5.52
+              "score": 87.65,
+              "se": 5.39
             }
           },
-          "elo": 1884,
-          "elo_se": 69,
-          "theta": 1.92
+          "elo": 1890,
+          "elo_se": 71,
+          "theta": 1.952
         }
       }
     },
@@ -356,23 +356,23 @@ window.EVAL_LEADERBOARD_DATA = {
           "score": 70.96,
           "pillars": {
             "systems_eng": {
-              "score": 84.79,
+              "score": 84.54,
               "se": 0.0
             },
             "formal_math": {
-              "score": 37.67,
+              "score": 37.88,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 96.68,
+              "score": 96.82,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 40.68,
+              "score": 40.47,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 72.69,
+              "score": 72.95,
               "se": 0.0
             },
             "embodied_plan": {
@@ -382,36 +382,173 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 86.01,
+          "score": 86.36,
           "pillars": {
             "systems_eng": {
-              "score": 90.78,
-              "se": 3.6
+              "score": 91.05,
+              "se": 3.53
             },
             "formal_math": {
-              "score": 85.02,
-              "se": 4.74
+              "score": 85.28,
+              "se": 4.7
             },
             "sci_algo": {
-              "score": 89.62,
-              "se": 3.98
+              "score": 89.95,
+              "se": 3.88
             },
             "visual_coding": {
-              "score": 75.82,
-              "se": 7.73
+              "score": 76.63,
+              "se": 7.58
             },
             "compilers_fv": {
-              "score": 85.13,
+              "score": 85.25,
               "se": 5.88
             },
             "embodied_plan": {
-              "score": 85.94,
-              "se": 6.01
+              "score": 86.27,
+              "se": 5.9
             }
           },
-          "elo": 1860,
-          "elo_se": 69,
-          "theta": 1.801
+          "elo": 1866,
+          "elo_se": 70,
+          "theta": 1.829
+        }
+      }
+    },
+    {
+      "id": "deepseek-v4-1-flash-1214",
+      "name": "DeepSeek V4.1 Flash-1214",
+      "lines": [
+        "DeepSeek V4.1",
+        "Flash-1214"
+      ],
+      "brand": {
+        "family": "DeepSeek",
+        "code": "D",
+        "color": "#3B5BDB",
+        "darkColor": "#4F6EF0"
+      },
+      "avg_dur_min": 199.5,
+      "refused_count": 0,
+      "metrics": {
+        "pass": {
+          "score": 69.96,
+          "pillars": {
+            "systems_eng": {
+              "score": 77.78,
+              "se": 0.0
+            },
+            "formal_math": {
+              "score": 45.0,
+              "se": 0.0
+            },
+            "sci_algo": {
+              "score": 57.14,
+              "se": 0.0
+            },
+            "visual_coding": {
+              "score": 61.54,
+              "se": 0.0
+            },
+            "compilers_fv": {
+              "score": 100.0,
+              "se": 0.0
+            },
+            "embodied_plan": {
+              "score": 100.0,
+              "se": 0.0
+            }
+          }
+        },
+        "sub": {
+          "score": 82.52,
+          "pillars": {
+            "systems_eng": {
+              "score": 92.84,
+              "se": 0.0
+            },
+            "formal_math": {
+              "score": 45.0,
+              "se": 0.0
+            },
+            "sci_algo": {
+              "score": 89.48,
+              "se": 0.0
+            },
+            "visual_coding": {
+              "score": 81.34,
+              "se": 0.0
+            },
+            "compilers_fv": {
+              "score": 100.0,
+              "se": 0.0
+            },
+            "embodied_plan": {
+              "score": 100.0,
+              "se": 0.0
+            }
+          }
+        },
+        "weighted": {
+          "score": 47.97,
+          "pillars": {
+            "systems_eng": {
+              "score": 43.71,
+              "se": 0.0
+            },
+            "formal_math": {
+              "score": 26.85,
+              "se": 0.0
+            },
+            "sci_algo": {
+              "score": 33.03,
+              "se": 0.0
+            },
+            "visual_coding": {
+              "score": 24.84,
+              "se": 0.0
+            },
+            "compilers_fv": {
+              "score": 100.0,
+              "se": 0.0
+            },
+            "embodied_plan": {
+              "score": 100.0,
+              "se": 0.0
+            }
+          }
+        },
+        "irt": {
+          "score": 71.97,
+          "pillars": {
+            "systems_eng": {
+              "score": 75.79,
+              "se": 7.57
+            },
+            "formal_math": {
+              "score": 72.56,
+              "se": 7.51
+            },
+            "sci_algo": {
+              "score": 66.29,
+              "se": 9.25
+            },
+            "visual_coding": {
+              "score": 67.5,
+              "se": 9.18
+            },
+            "compilers_fv": {
+              "score": 76.94,
+              "se": 8.09
+            },
+            "embodied_plan": {
+              "score": 72.21,
+              "se": 9.94
+            }
+          },
+          "elo": 1687,
+          "elo_se": 65,
+          "theta": 0.935
         }
       }
     },
@@ -490,26 +627,26 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 47.64,
+          "score": 47.18,
           "pillars": {
             "systems_eng": {
-              "score": 45.41,
+              "score": 43.71,
               "se": 0.0
             },
             "formal_math": {
-              "score": 17.26,
+              "score": 17.56,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 38.76,
+              "score": 38.84,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 29.78,
+              "score": 29.2,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 94.96,
+              "score": 94.76,
               "se": 0.0
             },
             "embodied_plan": {
@@ -519,36 +656,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 68.0,
+          "score": 67.89,
           "pillars": {
             "systems_eng": {
-              "score": 73.33,
-              "se": 7.95
+              "score": 73.14,
+              "se": 8.04
             },
             "formal_math": {
-              "score": 63.98,
-              "se": 8.78
+              "score": 63.78,
+              "se": 8.83
             },
             "sci_algo": {
-              "score": 66.93,
-              "se": 9.14
+              "score": 66.95,
+              "se": 9.17
             },
             "visual_coding": {
-              "score": 63.93,
-              "se": 9.55
+              "score": 64.26,
+              "se": 9.57
             },
             "compilers_fv": {
-              "score": 70.21,
-              "se": 9.37
+              "score": 69.67,
+              "se": 9.48
             },
             "embodied_plan": {
-              "score": 68.11,
-              "se": 10.74
+              "score": 67.97,
+              "se": 10.76
             }
           },
-          "elo": 1647,
-          "elo_se": 63,
-          "theta": 0.734
+          "elo": 1646,
+          "elo_se": 64,
+          "theta": 0.728
         }
       }
     },
@@ -627,26 +764,26 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 38.07,
+          "score": 37.82,
           "pillars": {
             "systems_eng": {
-              "score": 34.71,
+              "score": 34.7,
               "se": 0.0
             },
             "formal_math": {
-              "score": 4.12,
+              "score": 3.99,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 36.96,
+              "score": 35.59,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 21.26,
+              "score": 21.24,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 72.69,
+              "score": 72.95,
               "se": 0.0
             },
             "embodied_plan": {
@@ -656,36 +793,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 46.77,
+          "score": 46.14,
           "pillars": {
             "systems_eng": {
-              "score": 46.4,
+              "score": 45.55,
               "se": 9.54
             },
             "formal_math": {
-              "score": 40.09,
-              "se": 9.58
+              "score": 39.47,
+              "se": 9.55
             },
             "sci_algo": {
-              "score": 53.11,
-              "se": 10.19
+              "score": 52.73,
+              "se": 10.22
             },
             "visual_coding": {
-              "score": 41.54,
-              "se": 9.88
+              "score": 41.28,
+              "se": 9.93
             },
             "compilers_fv": {
-              "score": 54.54,
-              "se": 10.9
+              "score": 53.5,
+              "se": 10.93
             },
             "embodied_plan": {
-              "score": 48.17,
-              "se": 12.21
+              "score": 47.55,
+              "se": 12.2
             }
           },
-          "elo": 1475,
+          "elo": 1470,
           "elo_se": 61,
-          "theta": -0.126
+          "theta": -0.15
         }
       }
     },
@@ -764,26 +901,26 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 34.1,
+          "score": 34.22,
           "pillars": {
             "systems_eng": {
-              "score": 19.79,
+              "score": 19.32,
               "se": 0.0
             },
             "formal_math": {
-              "score": 12.12,
+              "score": 12.06,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 29.77,
+              "score": 30.55,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 36.03,
+              "score": 36.49,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 49.7,
+              "score": 50.05,
               "se": 0.0
             },
             "embodied_plan": {
@@ -793,36 +930,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 44.37,
+          "score": 43.72,
           "pillars": {
             "systems_eng": {
-              "score": 41.47,
-              "se": 9.25
+              "score": 40.6,
+              "se": 9.21
             },
             "formal_math": {
-              "score": 42.5,
-              "se": 9.7
+              "score": 41.87,
+              "se": 9.68
             },
             "sci_algo": {
-              "score": 47.4,
-              "se": 10.16
+              "score": 46.98,
+              "se": 10.17
             },
             "visual_coding": {
-              "score": 44.09,
-              "se": 10.04
+              "score": 43.85,
+              "se": 10.1
             },
             "compilers_fv": {
-              "score": 47.96,
-              "se": 10.93
+              "score": 46.9,
+              "se": 10.9
             },
             "embodied_plan": {
-              "score": 45.97,
-              "se": 12.13
+              "score": 45.32,
+              "se": 12.11
             }
           },
-          "elo": 1456,
+          "elo": 1451,
           "elo_se": 61,
-          "theta": -0.218
+          "theta": -0.244
         }
       }
     },
@@ -901,26 +1038,26 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 33.34,
+          "score": 32.8,
           "pillars": {
             "systems_eng": {
-              "score": 34.45,
+              "score": 33.02,
               "se": 0.0
             },
             "formal_math": {
-              "score": 4.12,
+              "score": 3.99,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 24.73,
+              "score": 24.37,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 12.4,
+              "score": 11.73,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 63.29,
+              "score": 63.34,
               "se": 0.0
             },
             "embodied_plan": {
@@ -930,36 +1067,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 37.92,
+          "score": 37.22,
           "pillars": {
             "systems_eng": {
-              "score": 37.65,
-              "se": 8.91
+              "score": 36.76,
+              "se": 8.83
             },
             "formal_math": {
-              "score": 34.54,
-              "se": 9.13
+              "score": 33.87,
+              "se": 9.06
             },
             "sci_algo": {
-              "score": 42.87,
-              "se": 9.95
+              "score": 42.39,
+              "se": 9.93
             },
             "visual_coding": {
-              "score": 32.05,
-              "se": 8.86
+              "score": 31.65,
+              "se": 8.85
             },
             "compilers_fv": {
-              "score": 42.71,
-              "se": 10.71
+              "score": 41.63,
+              "se": 10.61
             },
             "embodied_plan": {
-              "score": 39.55,
-              "se": 11.63
+              "score": 38.84,
+              "se": 11.56
             }
           },
-          "elo": 1401,
+          "elo": 1395,
           "elo_se": 61,
-          "theta": -0.495
+          "theta": -0.524
         }
       }
     },
@@ -1038,26 +1175,26 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 31.31,
+          "score": 31.03,
           "pillars": {
             "systems_eng": {
-              "score": 23.39,
+              "score": 22.57,
               "se": 0.0
             },
             "formal_math": {
-              "score": 4.12,
+              "score": 3.99,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 10.54,
+              "score": 10.19,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 45.17,
+              "score": 44.97,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 49.7,
+              "score": 50.05,
               "se": 0.0
             },
             "embodied_plan": {
@@ -1067,36 +1204,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 37.4,
+          "score": 36.74,
           "pillars": {
             "systems_eng": {
-              "score": 34.35,
-              "se": 8.53
+              "score": 33.48,
+              "se": 8.43
             },
             "formal_math": {
-              "score": 34.54,
-              "se": 9.13
+              "score": 33.87,
+              "se": 9.06
             },
             "sci_algo": {
-              "score": 31.45,
-              "se": 8.71
+              "score": 31.02,
+              "se": 8.64
             },
             "visual_coding": {
-              "score": 47.78,
-              "se": 10.19
+              "score": 47.53,
+              "se": 10.25
             },
             "compilers_fv": {
-              "score": 42.71,
-              "se": 10.71
+              "score": 41.63,
+              "se": 10.61
             },
             "embodied_plan": {
-              "score": 39.55,
-              "se": 11.63
+              "score": 38.84,
+              "se": 11.56
             }
           },
-          "elo": 1401,
+          "elo": 1395,
           "elo_se": 61,
-          "theta": -0.495
+          "theta": -0.524
         }
       }
     },
@@ -1175,26 +1312,26 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 26.19,
+          "score": 25.76,
           "pillars": {
             "systems_eng": {
-              "score": 28.44,
+              "score": 27.48,
               "se": 0.0
             },
             "formal_math": {
-              "score": 10.48,
+              "score": 9.86,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 14.82,
+              "score": 15.06,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 17.2,
+              "score": 16.2,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 14.45,
+              "score": 14.85,
               "se": 0.0
             },
             "embodied_plan": {
@@ -1204,36 +1341,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 36.16,
+          "score": 35.47,
           "pillars": {
             "systems_eng": {
-              "score": 39.82,
-              "se": 9.11
+              "score": 38.89,
+              "se": 9.05
             },
             "formal_math": {
-              "score": 36.89,
-              "se": 9.35
+              "score": 36.2,
+              "se": 9.29
             },
             "sci_algo": {
-              "score": 33.71,
-              "se": 9.03
+              "score": 33.26,
+              "se": 8.98
             },
             "visual_coding": {
-              "score": 34.36,
+              "score": 33.97,
               "se": 9.18
             },
             "compilers_fv": {
-              "score": 32.14,
-              "se": 9.56
+              "score": 31.21,
+              "se": 9.39
             },
             "embodied_plan": {
-              "score": 37.49,
-              "se": 11.38
+              "score": 36.78,
+              "se": 11.3
             }
           },
-          "elo": 1383,
+          "elo": 1377,
           "elo_se": 61,
-          "theta": -0.587
+          "theta": -0.616
         }
       }
     },
@@ -1312,26 +1449,26 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 24.48,
+          "score": 24.39,
           "pillars": {
             "systems_eng": {
-              "score": 12.94,
+              "score": 12.7,
               "se": 0.0
             },
             "formal_math": {
-              "score": 4.12,
+              "score": 3.99,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 10.32,
+              "score": 10.73,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 31.22,
+              "score": 30.74,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 32.35,
+              "score": 32.29,
               "se": 0.0
             },
             "embodied_plan": {
@@ -1341,36 +1478,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 25.86,
+          "score": 25.24,
           "pillars": {
             "systems_eng": {
-              "score": 24.82,
-              "se": 7.06
+              "score": 24.06,
+              "se": 6.91
             },
             "formal_math": {
-              "score": 26.72,
-              "se": 8.05
+              "score": 26.07,
+              "se": 7.94
             },
             "sci_algo": {
-              "score": 21.34,
-              "se": 6.78
+              "score": 20.98,
+              "se": 6.69
             },
             "visual_coding": {
-              "score": 31.24,
-              "se": 8.75
+              "score": 30.79,
+              "se": 8.72
             },
             "compilers_fv": {
-              "score": 24.87,
-              "se": 8.23
+              "score": 24.07,
+              "se": 8.03
             },
             "embodied_plan": {
-              "score": 27.96,
-              "se": 9.71
+              "score": 27.3,
+              "se": 9.57
             }
           },
-          "elo": 1290,
-          "elo_se": 61,
-          "theta": -1.051
+          "elo": 1283,
+          "elo_se": 62,
+          "theta": -1.083
         }
       }
     },
@@ -1449,65 +1586,65 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 17.75,
+          "score": 17.53,
           "pillars": {
             "systems_eng": {
-              "score": 30.36,
+              "score": 29.36,
               "se": 0.0
             },
             "formal_math": {
-              "score": 2.93,
+              "score": 2.84,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 8.08,
+              "score": 8.62,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 17.94,
+              "score": 16.87,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 17.35,
+              "score": 17.76,
               "se": 0.0
             },
             "embodied_plan": {
-              "score": 33.5,
+              "score": 34.05,
               "se": 0.0
             }
           }
         },
         "irt": {
-          "score": 28.53,
+          "score": 27.88,
           "pillars": {
             "systems_eng": {
-              "score": 38.16,
-              "se": 8.96
+              "score": 37.22,
+              "se": 8.88
             },
             "formal_math": {
-              "score": 24.69,
-              "se": 7.69
+              "score": 24.08,
+              "se": 7.57
             },
             "sci_algo": {
-              "score": 22.39,
-              "se": 7.01
+              "score": 22.01,
+              "se": 6.93
             },
             "visual_coding": {
-              "score": 29.06,
-              "se": 8.4
+              "score": 28.61,
+              "se": 8.37
             },
             "compilers_fv": {
-              "score": 26.25,
-              "se": 8.52
+              "score": 25.42,
+              "se": 8.32
             },
             "embodied_plan": {
-              "score": 25.14,
-              "se": 9.05
+              "score": 24.53,
+              "se": 8.91
             }
           },
-          "elo": 1309,
+          "elo": 1302,
           "elo_se": 61,
-          "theta": -0.957
+          "theta": -0.989
         }
       }
     },
@@ -1586,26 +1723,26 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 19.37,
+          "score": 19.24,
           "pillars": {
             "systems_eng": {
-              "score": 12.94,
+              "score": 12.7,
               "se": 0.0
             },
             "formal_math": {
-              "score": 1.25,
+              "score": 1.23,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 13.8,
+              "score": 14.1,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 16.29,
+              "score": 15.37,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 7.94,
+              "score": 8.15,
               "se": 0.0
             },
             "embodied_plan": {
@@ -1615,36 +1752,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 22.41,
+          "score": 21.85,
           "pillars": {
             "systems_eng": {
-              "score": 22.84,
-              "se": 6.68
+              "score": 22.12,
+              "se": 6.52
             },
             "formal_math": {
-              "score": 18.43,
-              "se": 6.33
+              "score": 17.92,
+              "se": 6.2
             },
             "sci_algo": {
-              "score": 24.92,
-              "se": 7.55
+              "score": 24.5,
+              "se": 7.46
             },
             "visual_coding": {
-              "score": 25.31,
-              "se": 7.73
+              "score": 24.86,
+              "se": 7.67
             },
             "compilers_fv": {
-              "score": 19.0,
-              "se": 6.83
+              "score": 18.36,
+              "se": 6.64
             },
             "embodied_plan": {
-              "score": 24.55,
-              "se": 8.91
+              "score": 23.93,
+              "se": 8.75
             }
           },
-          "elo": 1252,
+          "elo": 1245,
           "elo_se": 62,
-          "theta": -1.241
+          "theta": -1.274
         }
       }
     },
@@ -1723,26 +1860,26 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 22.87,
+          "score": 22.85,
           "pillars": {
             "systems_eng": {
-              "score": 7.96,
+              "score": 7.8,
               "se": 0.0
             },
             "formal_math": {
-              "score": 4.57,
+              "score": 4.36,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 9.08,
+              "score": 8.85,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 37.62,
+              "score": 37.84,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 22.39,
+              "score": 23.0,
               "se": 0.0
             },
             "embodied_plan": {
@@ -1752,36 +1889,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 18.91,
+          "score": 18.41,
           "pillars": {
             "systems_eng": {
-              "score": 14.56,
-              "se": 4.81
+              "score": 14.07,
+              "se": 4.67
             },
             "formal_math": {
-              "score": 19.02,
-              "se": 6.48
+              "score": 18.49,
+              "se": 6.34
             },
             "sci_algo": {
-              "score": 17.41,
-              "se": 5.83
+              "score": 17.09,
+              "se": 5.74
             },
             "visual_coding": {
-              "score": 22.92,
-              "se": 7.24
+              "score": 22.47,
+              "se": 7.17
             },
             "compilers_fv": {
-              "score": 22.95,
-              "se": 7.81
+              "score": 22.19,
+              "se": 7.6
             },
             "embodied_plan": {
-              "score": 21.36,
-              "se": 8.06
+              "score": 20.8,
+              "se": 7.9
             }
           },
-          "elo": 1213,
+          "elo": 1206,
           "elo_se": 63,
-          "theta": -1.437
+          "theta": -1.47
         }
       }
     },
@@ -1860,26 +1997,26 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 21.98,
+          "score": 21.77,
           "pillars": {
             "systems_eng": {
-              "score": 12.55,
+              "score": 12.26,
               "se": 0.0
             },
             "formal_math": {
-              "score": 7.57,
+              "score": 7.22,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 16.23,
+              "score": 15.35,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 19.03,
+              "score": 19.28,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 12.98,
+              "score": 13.39,
               "se": 0.0
             },
             "embodied_plan": {
@@ -1889,36 +2026,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 19.55,
+          "score": 19.02,
           "pillars": {
             "systems_eng": {
-              "score": 18.63,
-              "se": 5.78
+              "score": 18.01,
+              "se": 5.63
             },
             "formal_math": {
-              "score": 24.95,
-              "se": 7.74
+              "score": 24.32,
+              "se": 7.61
             },
             "sci_algo": {
-              "score": 17.41,
-              "se": 5.83
+              "score": 17.09,
+              "se": 5.74
             },
             "visual_coding": {
-              "score": 15.13,
-              "se": 5.34
+              "score": 14.77,
+              "se": 5.25
             },
             "compilers_fv": {
-              "score": 19.67,
-              "se": 7.01
+              "score": 19.01,
+              "se": 6.81
             },
             "embodied_plan": {
-              "score": 21.36,
-              "se": 8.06
+              "score": 20.8,
+              "se": 7.9
             }
           },
-          "elo": 1213,
+          "elo": 1206,
           "elo_se": 63,
-          "theta": -1.437
+          "theta": -1.47
         }
       }
     },
@@ -1997,74 +2134,74 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 16.37,
+          "score": 16.19,
           "pillars": {
             "systems_eng": {
-              "score": 15.38,
+              "score": 15.01,
               "se": 0.0
             },
             "formal_math": {
-              "score": 7.59,
+              "score": 7.19,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 6.51,
+              "score": 6.44,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 29.33,
+              "score": 28.72,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 17.35,
+              "score": 17.76,
               "se": 0.0
             },
             "embodied_plan": {
-              "score": 33.5,
+              "score": 34.05,
               "se": 0.0
             }
           }
         },
         "irt": {
-          "score": 20.98,
+          "score": 20.43,
           "pillars": {
             "systems_eng": {
-              "score": 21.88,
-              "se": 6.48
+              "score": 21.18,
+              "se": 6.33
             },
             "formal_math": {
-              "score": 23.05,
-              "se": 7.37
+              "score": 22.45,
+              "se": 7.24
             },
             "sci_algo": {
-              "score": 18.36,
-              "se": 6.07
+              "score": 18.03,
+              "se": 5.98
             },
             "visual_coding": {
-              "score": 21.16,
-              "se": 6.86
+              "score": 20.73,
+              "se": 6.78
             },
             "compilers_fv": {
-              "score": 20.92,
-              "se": 7.32
+              "score": 20.22,
+              "se": 7.13
             },
             "embodied_plan": {
-              "score": 19.12,
-              "se": 7.4
+              "score": 18.6,
+              "se": 7.25
             }
           },
-          "elo": 1232,
-          "elo_se": 62,
-          "theta": -1.338
+          "elo": 1226,
+          "elo_se": 63,
+          "theta": -1.371
         }
       }
     },
     {
-      "id": "deepseek-v4-1-flash",
-      "name": "DeepSeek V4.1 Flash",
+      "id": "deepseek-v4-1-flash-1017",
+      "name": "DeepSeek V4.1 Flash-1017",
       "lines": [
         "DeepSeek V4.1",
-        "Flash"
+        "Flash-1017"
       ],
       "brand": {
         "family": "DeepSeek",
@@ -2134,26 +2271,26 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 17.91,
+          "score": 17.69,
           "pillars": {
             "systems_eng": {
-              "score": 13.74,
+              "score": 13.46,
               "se": 0.0
             },
             "formal_math": {
-              "score": 7.11,
+              "score": 6.61,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 6.51,
+              "score": 6.44,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 8.52,
+              "score": 8.09,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 5.04,
+              "score": 5.24,
               "se": 0.0
             },
             "embodied_plan": {
@@ -2163,36 +2300,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 16.4,
+          "score": 15.94,
           "pillars": {
             "systems_eng": {
-              "score": 19.05,
-              "se": 5.88
+              "score": 18.43,
+              "se": 5.73
             },
             "formal_math": {
-              "score": 14.51,
-              "se": 5.3
+              "score": 14.08,
+              "se": 5.17
             },
             "sci_algo": {
-              "score": 15.58,
-              "se": 5.34
+              "score": 15.29,
+              "se": 5.26
             },
             "visual_coding": {
-              "score": 15.56,
-              "se": 5.46
+              "score": 15.19,
+              "se": 5.37
             },
             "compilers_fv": {
-              "score": 14.6,
-              "se": 5.59
+              "score": 14.1,
+              "se": 5.42
             },
             "embodied_plan": {
-              "score": 18.41,
-              "se": 7.19
+              "score": 17.91,
+              "se": 7.04
             }
           },
-          "elo": 1172,
+          "elo": 1166,
           "elo_se": 64,
-          "theta": -1.639
+          "theta": -1.672
         }
       }
     },
@@ -2271,65 +2408,65 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 15.52,
+          "score": 15.34,
           "pillars": {
             "systems_eng": {
-              "score": 15.95,
+              "score": 15.44,
               "se": 0.0
             },
             "formal_math": {
-              "score": 1.25,
+              "score": 1.23,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 13.86,
+              "score": 13.36,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 6.29,
+              "score": 5.98,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 37.44,
+              "score": 37.76,
               "se": 0.0
             },
             "embodied_plan": {
-              "score": 33.5,
+              "score": 34.05,
               "se": 0.0
             }
           }
         },
         "irt": {
-          "score": 17.78,
+          "score": 17.29,
           "pillars": {
             "systems_eng": {
-              "score": 17.76,
-              "se": 5.59
+              "score": 17.17,
+              "se": 5.43
             },
             "formal_math": {
-              "score": 15.45,
-              "se": 5.56
+              "score": 15.01,
+              "se": 5.43
             },
             "sci_algo": {
-              "score": 21.5,
-              "se": 6.81
+              "score": 21.12,
+              "se": 6.72
             },
             "visual_coding": {
-              "score": 14.26,
-              "se": 5.1
+              "score": 13.91,
+              "se": 5.01
             },
             "compilers_fv": {
-              "score": 21.6,
-              "se": 7.49
+              "score": 20.88,
+              "se": 7.29
             },
             "embodied_plan": {
-              "score": 16.47,
-              "se": 6.57
+              "score": 16.01,
+              "se": 6.42
             }
           },
-          "elo": 1193,
+          "elo": 1186,
           "elo_se": 64,
-          "theta": -1.537
+          "theta": -1.57
         }
       }
     },
@@ -2408,22 +2545,22 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 8.67,
+          "score": 8.59,
           "pillars": {
             "systems_eng": {
-              "score": 11.71,
+              "score": 11.47,
               "se": 0.0
             },
             "formal_math": {
-              "score": 0.5,
+              "score": 0.49,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 5.66,
+              "score": 5.58,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 8.52,
+              "score": 8.09,
               "se": 0.0
             },
             "compilers_fv": {
@@ -2431,42 +2568,42 @@ window.EVAL_LEADERBOARD_DATA = {
               "se": 0.0
             },
             "embodied_plan": {
-              "score": 33.5,
+              "score": 34.05,
               "se": 0.0
             }
           }
         },
         "irt": {
-          "score": 10.26,
+          "score": 9.96,
           "pillars": {
             "systems_eng": {
-              "score": 12.76,
-              "se": 4.34
+              "score": 12.33,
+              "se": 4.21
             },
             "formal_math": {
-              "score": 8.49,
-              "se": 3.42
+              "score": 8.23,
+              "se": 3.33
             },
             "sci_algo": {
-              "score": 9.72,
-              "se": 3.63
+              "score": 9.54,
+              "se": 3.57
             },
             "visual_coding": {
-              "score": 11.13,
-              "se": 4.17
+              "score": 10.84,
+              "se": 4.08
             },
             "compilers_fv": {
-              "score": 8.1,
-              "se": 3.43
+              "score": 7.83,
+              "se": 3.32
             },
             "embodied_plan": {
-              "score": 9.82,
-              "se": 4.21
+              "score": 9.53,
+              "se": 4.1
             }
           },
-          "elo": 1062,
+          "elo": 1056,
           "elo_se": 69,
-          "theta": -2.191
+          "theta": -2.222
         }
       }
     },
@@ -2545,10 +2682,10 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 10.15,
+          "score": 10.02,
           "pillars": {
             "systems_eng": {
-              "score": 15.43,
+              "score": 14.93,
               "se": 0.0
             },
             "formal_math": {
@@ -2556,54 +2693,54 @@ window.EVAL_LEADERBOARD_DATA = {
               "se": 0.0
             },
             "sci_algo": {
-              "score": 8.05,
+              "score": 7.88,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 5.91,
+              "score": 5.56,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 5.04,
+              "score": 5.24,
               "se": 0.0
             },
             "embodied_plan": {
-              "score": 33.5,
+              "score": 34.05,
               "se": 0.0
             }
           }
         },
         "irt": {
-          "score": 9.24,
+          "score": 8.98,
           "pillars": {
             "systems_eng": {
-              "score": 11.95,
-              "se": 4.12
+              "score": 11.55,
+              "se": 4.0
             },
             "formal_math": {
-              "score": 6.47,
-              "se": 2.71
+              "score": 6.27,
+              "se": 2.63
             },
             "sci_algo": {
-              "score": 10.51,
-              "se": 3.88
+              "score": 10.33,
+              "se": 3.82
             },
             "visual_coding": {
-              "score": 7.39,
-              "se": 2.94
+              "score": 7.19,
+              "se": 2.87
             },
             "compilers_fv": {
-              "score": 8.95,
-              "se": 3.73
+              "score": 8.65,
+              "se": 3.61
             },
             "embodied_plan": {
-              "score": 8.88,
-              "se": 3.85
+              "score": 8.63,
+              "se": 3.75
             }
           },
-          "elo": 1037,
-          "elo_se": 71,
-          "theta": -2.313
+          "elo": 1031,
+          "elo_se": 70,
+          "theta": -2.344
         }
       }
     },
@@ -2682,22 +2819,22 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 13.2,
+          "score": 13.11,
           "pillars": {
             "systems_eng": {
               "score": 0.93,
               "se": 0.0
             },
             "formal_math": {
-              "score": 1.19,
+              "score": 1.15,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 9.92,
+              "score": 9.7,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 6.29,
+              "score": 5.98,
               "se": 0.0
             },
             "compilers_fv": {
@@ -2711,36 +2848,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 7.06,
+          "score": 6.88,
           "pillars": {
             "systems_eng": {
-              "score": 4.8,
-              "se": 1.92
+              "score": 4.64,
+              "se": 1.85
             },
             "formal_math": {
-              "score": 6.42,
-              "se": 2.69
+              "score": 6.23,
+              "se": 2.61
             },
             "sci_algo": {
-              "score": 10.44,
-              "se": 3.86
+              "score": 10.27,
+              "se": 3.8
             },
             "visual_coding": {
-              "score": 7.34,
-              "se": 2.92
+              "score": 7.14,
+              "se": 2.85
             },
             "compilers_fv": {
-              "score": 5.97,
-              "se": 2.62
+              "score": 5.78,
+              "se": 2.54
             },
             "embodied_plan": {
-              "score": 8.8,
-              "se": 3.82
+              "score": 8.56,
+              "se": 3.72
             }
           },
-          "elo": 985,
+          "elo": 979,
           "elo_se": 74,
-          "theta": -2.573
+          "theta": -2.603
         }
       }
     },
@@ -2819,22 +2956,22 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 14.23,
+          "score": 14.08,
           "pillars": {
             "systems_eng": {
               "score": 0.93,
               "se": 0.0
             },
             "formal_math": {
-              "score": 58.92,
+              "score": 58.63,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 6.28,
+              "score": 6.06,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 7.24,
+              "score": 6.85,
               "se": 0.0
             },
             "compilers_fv": {
@@ -2848,36 +2985,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 17.92,
+          "score": 17.53,
           "pillars": {
             "systems_eng": {
-              "score": 8.12,
-              "se": 3.01
+              "score": 7.83,
+              "se": 2.91
             },
             "formal_math": {
-              "score": 45.97,
+              "score": 45.23,
               "se": 9.79
             },
             "sci_algo": {
-              "score": 12.72,
-              "se": 4.54
+              "score": 12.49,
+              "se": 4.47
             },
             "visual_coding": {
-              "score": 12.59,
-              "se": 4.61
+              "score": 12.26,
+              "se": 4.52
             },
             "compilers_fv": {
-              "score": 11.36,
-              "se": 4.56
+              "score": 10.97,
+              "se": 4.42
             },
             "embodied_plan": {
-              "score": 11.52,
-              "se": 4.85
+              "score": 11.18,
+              "se": 4.73
             }
           },
-          "elo": 1151,
+          "elo": 1145,
           "elo_se": 65,
-          "theta": -1.743
+          "theta": -1.776
         }
       }
     },
@@ -2956,65 +3093,65 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 7.45,
+          "score": 7.41,
           "pillars": {
             "systems_eng": {
-              "score": 5.22,
+              "score": 5.14,
               "se": 0.0
             },
             "formal_math": {
-              "score": 2.89,
+              "score": 2.72,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 2.95,
+              "score": 2.89,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 7.24,
+              "score": 6.85,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 5.04,
+              "score": 5.24,
               "se": 0.0
             },
             "embodied_plan": {
-              "score": 33.5,
+              "score": 34.05,
               "se": 0.0
             }
           }
         },
         "irt": {
-          "score": 6.14,
+          "score": 5.97,
           "pillars": {
             "systems_eng": {
-              "score": 6.07,
-              "se": 2.35
+              "score": 5.87,
+              "se": 2.27
             },
             "formal_math": {
-              "score": 5.77,
-              "se": 2.45
+              "score": 5.6,
+              "se": 2.38
             },
             "sci_algo": {
-              "score": 5.87,
-              "se": 2.36
+              "score": 5.77,
+              "se": 2.32
             },
             "visual_coding": {
-              "score": 6.66,
-              "se": 2.68
+              "score": 6.49,
+              "se": 2.61
             },
             "compilers_fv": {
-              "score": 6.52,
-              "se": 2.83
+              "score": 6.32,
+              "se": 2.75
             },
             "embodied_plan": {
-              "score": 6.35,
-              "se": 2.83
+              "score": 6.17,
+              "se": 2.75
             }
           },
-          "elo": 957,
+          "elo": 951,
           "elo_se": 76,
-          "theta": -2.714
+          "theta": -2.743
         }
       }
     },
@@ -3093,10 +3230,10 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 6.21,
+          "score": 6.17,
           "pillars": {
             "systems_eng": {
-              "score": 3.2,
+              "score": 3.15,
               "se": 0.0
             },
             "formal_math": {
@@ -3104,11 +3241,11 @@ window.EVAL_LEADERBOARD_DATA = {
               "se": 0.0
             },
             "sci_algo": {
-              "score": 2.34,
+              "score": 2.4,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 10.92,
+              "score": 10.3,
               "se": 0.0
             },
             "compilers_fv": {
@@ -3116,42 +3253,42 @@ window.EVAL_LEADERBOARD_DATA = {
               "se": 0.0
             },
             "embodied_plan": {
-              "score": 33.5,
+              "score": 34.05,
               "se": 0.0
             }
           }
         },
         "irt": {
-          "score": 4.58,
+          "score": 4.46,
           "pillars": {
             "systems_eng": {
-              "score": 4.19,
-              "se": 1.7
-            },
-            "formal_math": {
-              "score": 3.71,
+              "score": 4.06,
               "se": 1.65
             },
+            "formal_math": {
+              "score": 3.61,
+              "se": 1.6
+            },
             "sci_algo": {
-              "score": 4.74,
-              "se": 1.95
+              "score": 4.66,
+              "se": 1.92
             },
             "visual_coding": {
-              "score": 6.4,
-              "se": 2.58
+              "score": 6.23,
+              "se": 2.52
             },
             "compilers_fv": {
-              "score": 4.09,
-              "se": 1.86
+              "score": 3.97,
+              "se": 1.8
             },
             "embodied_plan": {
-              "score": 4.88,
-              "se": 2.21
+              "score": 4.75,
+              "se": 2.15
             }
           },
-          "elo": 896,
+          "elo": 890,
           "elo_se": 81,
-          "theta": -3.022
+          "theta": -3.051
         }
       }
     },
@@ -3230,26 +3367,26 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 3.75,
+          "score": 3.67,
           "pillars": {
             "systems_eng": {
-              "score": 4.12,
+              "score": 4.08,
               "se": 0.0
             },
             "formal_math": {
-              "score": 0.5,
+              "score": 0.49,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 1.17,
+              "score": 1.25,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 12.02,
+              "score": 11.31,
               "se": 0.0
             },
             "compilers_fv": {
-              "score": 5.04,
+              "score": 5.24,
               "se": 0.0
             },
             "embodied_plan": {
@@ -3259,36 +3396,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 5.42,
+          "score": 5.27,
           "pillars": {
             "systems_eng": {
-              "score": 5.51,
-              "se": 2.16
+              "score": 5.33,
+              "se": 2.09
             },
             "formal_math": {
-              "score": 5.15,
-              "se": 2.21
+              "score": 5.0,
+              "se": 2.15
             },
             "sci_algo": {
-              "score": 4.44,
-              "se": 1.84
+              "score": 4.36,
+              "se": 1.81
             },
             "visual_coding": {
-              "score": 7.14,
-              "se": 2.85
+              "score": 6.96,
+              "se": 2.78
             },
             "compilers_fv": {
-              "score": 5.78,
-              "se": 2.54
+              "score": 5.6,
+              "se": 2.47
             },
             "embodied_plan": {
-              "score": 4.51,
-              "se": 2.05
+              "score": 4.38,
+              "se": 2.0
             }
           },
-          "elo": 927,
+          "elo": 922,
           "elo_se": 78,
-          "theta": -2.863
+          "theta": -2.892
         }
       }
     },
@@ -3367,22 +3504,22 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 2.69,
+          "score": 2.61,
           "pillars": {
             "systems_eng": {
-              "score": 1.74,
+              "score": 1.76,
               "se": 0.0
             },
             "formal_math": {
-              "score": 0.5,
+              "score": 0.49,
               "se": 0.0
             },
             "sci_algo": {
-              "score": 6.88,
+              "score": 6.73,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 6.12,
+              "score": 5.75,
               "se": 0.0
             },
             "compilers_fv": {
@@ -3396,36 +3533,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 3.98,
+          "score": 3.87,
           "pillars": {
             "systems_eng": {
-              "score": 3.72,
-              "se": 1.53
+              "score": 3.6,
+              "se": 1.48
             },
             "formal_math": {
-              "score": 3.96,
-              "se": 1.74
+              "score": 3.85,
+              "se": 1.7
             },
             "sci_algo": {
-              "score": 5.01,
-              "se": 2.05
+              "score": 4.93,
+              "se": 2.02
             },
             "visual_coding": {
-              "score": 3.94,
-              "se": 1.67
+              "score": 3.84,
+              "se": 1.63
             },
             "compilers_fv": {
-              "score": 3.52,
-              "se": 1.62
+              "score": 3.42,
+              "se": 1.57
             },
             "embodied_plan": {
-              "score": 3.38,
-              "se": 1.56
+              "score": 3.29,
+              "se": 1.52
             }
           },
-          "elo": 861,
-          "elo_se": 85,
-          "theta": -3.194
+          "elo": 856,
+          "elo_se": 84,
+          "theta": -3.222
         }
       }
     },
@@ -3504,10 +3641,10 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 1.26,
+          "score": 1.23,
           "pillars": {
             "systems_eng": {
-              "score": 1.74,
+              "score": 1.76,
               "se": 0.0
             },
             "formal_math": {
@@ -3515,11 +3652,11 @@ window.EVAL_LEADERBOARD_DATA = {
               "se": 0.0
             },
             "sci_algo": {
-              "score": 2.39,
+              "score": 2.3,
               "se": 0.0
             },
             "visual_coding": {
-              "score": 2.61,
+              "score": 2.53,
               "se": 0.0
             },
             "compilers_fv": {
@@ -3533,36 +3670,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 2.15,
+          "score": 2.09,
           "pillars": {
             "systems_eng": {
-              "score": 2.35,
-              "se": 1.01
+              "score": 2.28,
+              "se": 0.98
             },
             "formal_math": {
-              "score": 1.89,
-              "se": 0.88
+              "score": 1.84,
+              "se": 0.85
             },
             "sci_algo": {
-              "score": 2.14,
-              "se": 0.95
+              "score": 2.1,
+              "se": 0.94
             },
             "visual_coding": {
-              "score": 2.44,
-              "se": 1.07
+              "score": 2.38,
+              "se": 1.04
             },
             "compilers_fv": {
-              "score": 2.01,
-              "se": 0.95
+              "score": 1.95,
+              "se": 0.93
             },
             "embodied_plan": {
-              "score": 1.93,
-              "se": 0.91
+              "score": 1.88,
+              "se": 0.89
             }
           },
-          "elo": 736,
+          "elo": 731,
           "elo_se": 100,
-          "theta": -3.821
+          "theta": -3.846
         }
       }
     },
@@ -3641,7 +3778,7 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "weighted": {
-          "score": 0.79,
+          "score": 0.77,
           "pillars": {
             "systems_eng": {
               "score": 0.82,
@@ -3656,7 +3793,7 @@ window.EVAL_LEADERBOARD_DATA = {
               "se": 0.0
             },
             "visual_coding": {
-              "score": 3.88,
+              "score": 3.77,
               "se": 0.0
             },
             "compilers_fv": {
@@ -3670,36 +3807,36 @@ window.EVAL_LEADERBOARD_DATA = {
           }
         },
         "irt": {
-          "score": 1.64,
+          "score": 1.6,
           "pillars": {
             "systems_eng": {
-              "score": 1.57,
-              "se": 0.7
+              "score": 1.53,
+              "se": 0.68
             },
             "formal_math": {
-              "score": 1.48,
-              "se": 0.7
+              "score": 1.45,
+              "se": 0.68
             },
             "sci_algo": {
-              "score": 1.39,
-              "se": 0.64
+              "score": 1.36,
+              "se": 0.63
             },
             "visual_coding": {
-              "score": 2.4,
-              "se": 1.05
+              "score": 2.35,
+              "se": 1.03
             },
             "compilers_fv": {
-              "score": 1.56,
-              "se": 0.75
+              "score": 1.52,
+              "se": 0.73
             },
             "embodied_plan": {
-              "score": 1.51,
-              "se": 0.72
+              "score": 1.47,
+              "se": 0.7
             }
           },
-          "elo": 682,
+          "elo": 677,
           "elo_se": 108,
-          "theta": -4.089
+          "theta": -4.113
         }
       }
     }

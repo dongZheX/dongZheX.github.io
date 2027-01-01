@@ -13,7 +13,7 @@
       <guid isPermaLink="true">https://dongzhex.github.io/posts/frontiereval-long-horizon-eval.html</guid>
       <pubDate>Thu, 31 Dec 2026 12:00:00 +0000</pubDate>
       <category>Agent 评测 · 方法论</category>
-      <description>复盘构建 FrontierEval 长程多领域评测榜单的四个真实暗坑：墙钟超时与 TPS 归一化、等权失真与 1PL Rasch IRT、HTTP 200 下的网关静默吞 Thinking，以及隔离反作弊边界，附 26 款公开模型汇总观察与交互实验。</description>
+      <description>复盘构建 FrontierEval 长程多领域评测榜单的四个真实暗坑：墙钟超时与 TPS 归一化、等权失真与 1PL Rasch IRT、HTTP 200 下的网关静默吞 Thinking，以及隔离反作弊边界，附 27 款公开模型汇总观察与交互实验。</description>
     </item>
     <item>
       <title>Agent 开发学习手册：Agent 是怎么跑起来的</title>

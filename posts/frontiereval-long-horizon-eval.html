@@ -6,7 +6,7 @@
   <meta name="author" content="Zhe Dong" />
   <title>长程 Agent 评测的四个暗坑：FrontierEval 榜单背后的工程与方法论</title>
   <!-- seo:start -->
-  <meta name="description" content="复盘构建 FrontierEval 长程多领域评测榜单的四个真实暗坑：墙钟超时与 TPS 归一化、等权失真与 1PL Rasch IRT、HTTP 200 下的网关静默吞 Thinking，以及隔离反作弊边界，附 26 款公开模型汇总观察与交互实验。" />
+  <meta name="description" content="复盘构建 FrontierEval 长程多领域评测榜单的四个真实暗坑：墙钟超时与 TPS 归一化、等权失真与 1PL Rasch IRT、HTTP 200 下的网关静默吞 Thinking，以及隔离反作弊边界，附 27 款公开模型汇总观察与交互实验。" />
   <meta name="author" content="Zhe Dong" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://dongzhex.github.io/posts/frontiereval-long-horizon-eval.html" />
@@ -15,7 +15,7 @@
   <meta property="og:site_name" content="Zhe Dong · 董喆" />
   <meta property="og:locale" content="zh_CN" />
   <meta property="og:title" content="长程 Agent 评测的四个暗坑：FrontierEval 榜单背后的工程与方法论" />
-  <meta property="og:description" content="复盘构建 FrontierEval 长程多领域评测榜单的四个真实暗坑：墙钟超时与 TPS 归一化、等权失真与 1PL Rasch IRT、HTTP 200 下的网关静默吞 Thinking，以及隔离反作弊边界，附 26 款公开模型汇总观察与交互实验。" />
+  <meta property="og:description" content="复盘构建 FrontierEval 长程多领域评测榜单的四个真实暗坑：墙钟超时与 TPS 归一化、等权失真与 1PL Rasch IRT、HTTP 200 下的网关静默吞 Thinking，以及隔离反作弊边界，附 27 款公开模型汇总观察与交互实验。" />
   <meta property="og:url" content="https://dongzhex.github.io/posts/frontiereval-long-horizon-eval.html" />
   <meta property="og:image" content="https://dongzhex.github.io/assets/avatar.webp" />
   <meta property="article:published_time" content="2026-12-31" />
@@ -23,8 +23,8 @@
   <meta property="article:author" content="Zhe Dong" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="长程 Agent 评测的四个暗坑：FrontierEval 榜单背后的工程与方法论" />
-  <meta name="twitter:description" content="复盘构建 FrontierEval 长程多领域评测榜单的四个真实暗坑：墙钟超时与 TPS 归一化、等权失真与 1PL Rasch IRT、HTTP 200 下的网关静默吞 Thinking，以及隔离反作弊边界，附 26 款公开模型汇总观察与交互实验。" />
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "长程 Agent 评测的四个暗坑：FrontierEval 榜单背后的工程与方法论", "description": "复盘构建 FrontierEval 长程多领域评测榜单的四个真实暗坑：墙钟超时与 TPS 归一化、等权失真与 1PL Rasch IRT、HTTP 200 下的网关静默吞 Thinking，以及隔离反作弊边界，附 26 款公开模型汇总观察与交互实验。", "inLanguage": "zh-CN", "datePublished": "2026-12-31", "dateModified": "2026-12-31", "url": "https://dongzhex.github.io/posts/frontiereval-long-horizon-eval.html", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://dongzhex.github.io/posts/frontiereval-long-horizon-eval.html"}, "author": {"@type": "Person", "name": "Zhe Dong", "url": "https://dongzhex.github.io/"}, "publisher": {"@type": "Person", "name": "Zhe Dong", "url": "https://dongzhex.github.io/"}, "image": "https://dongzhex.github.io/assets/avatar.webp", "articleSection": "Agent 评测 · 方法论"}</script>
+  <meta name="twitter:description" content="复盘构建 FrontierEval 长程多领域评测榜单的四个真实暗坑：墙钟超时与 TPS 归一化、等权失真与 1PL Rasch IRT、HTTP 200 下的网关静默吞 Thinking，以及隔离反作弊边界，附 27 款公开模型汇总观察与交互实验。" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "长程 Agent 评测的四个暗坑：FrontierEval 榜单背后的工程与方法论", "description": "复盘构建 FrontierEval 长程多领域评测榜单的四个真实暗坑：墙钟超时与 TPS 归一化、等权失真与 1PL Rasch IRT、HTTP 200 下的网关静默吞 Thinking，以及隔离反作弊边界，附 27 款公开模型汇总观察与交互实验。", "inLanguage": "zh-CN", "datePublished": "2026-12-31", "dateModified": "2026-12-31", "url": "https://dongzhex.github.io/posts/frontiereval-long-horizon-eval.html", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://dongzhex.github.io/posts/frontiereval-long-horizon-eval.html"}, "author": {"@type": "Person", "name": "Zhe Dong", "url": "https://dongzhex.github.io/"}, "publisher": {"@type": "Person", "name": "Zhe Dong", "url": "https://dongzhex.github.io/"}, "image": "https://dongzhex.github.io/assets/avatar.webp", "articleSection": "Agent 评测 · 方法论"}</script>
   <!-- seo:end -->
 <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -445,7 +445,7 @@
       <div class="meta-strip">
         <span>2026-12-31</span>
         <span>·</span>
-        <span>覆盖 13 家机构 26 款公开模型汇总观察</span>
+        <span>覆盖 13 家机构 27 款公开模型汇总观察</span>
         <span>·</span>
         <span>阅读约 14 分钟</span>
       </div>
@@ -458,7 +458,7 @@
       </div>
 
       <nav class="toc" aria-label="目录">
-        <a href="#sec-obs">1. 26 款模型的四个反直觉观察</a>
+        <a href="#sec-obs">1. 27 款模型的四个反直觉观察</a>
         <a href="#sec-tps">2. 暗坑一：墙钟超时与 TPS 归一化</a>
         <a href="#sec-irt">3. 暗坑二：等权失真与 1PL Rasch IRT</a>
         <a href="#sec-gw">4. 暗坑三：HTTP 200 下的静默吞 Thinking</a>
@@ -502,19 +502,19 @@
       </div>
 
       <p>
-        把评测拉长到这个尺度后，我们很快发现：**写好题目只是前半段，更难的是保证评测系统本身不撒谎。** 下面先看 26 款公开模型在六个支柱上跑出的真实分化，再逐一拆解四个差点把榜单带偏的工程暗坑。
+        把评测拉长到这个尺度后，我们很快发现：**写好题目只是前半段，更难的是保证评测系统本身不撒谎。** 下面先看 27 款公开模型在六个支柱上跑出的真实分化，再逐一拆解四个差点把榜单带偏的工程暗坑。
       </p>
 
       <!-- Section 1 -->
-      <h2 id="sec-obs">1. 26 款公开模型暴露出的四个反直觉现象</h2>
+      <h2 id="sec-obs">1. 27 款公开模型暴露出的四个反直觉现象</h2>
       <p>
-        在目前已完整跑完的 26 款公开外部模型（来自 13 家机构）中，综合严格通过指数从 <code>4.8</code> 一路拉开到 <code>79.9</code>，IRT 能力指数跨度达到 <code>1.7</code> 至 <code>86.9</code>（对应 Elo <code>687</code>–<code>1884</code>），头部依然留有超过 20 分的上升空间。把聚合总分拆开看，有四个现象比单纯的“谁排第一”更有意思：
+        在目前已完整跑完的 27 款公开外部模型（来自 13 家机构）中，综合严格通过指数从 <code>4.8</code> 一路拉开到 <code>79.9</code>，IRT 能力指数跨度达到 <code>1.6</code> 至 <code>87.3</code>（对应 Elo <code>677</code>–<code>1890</code>），头部依然留有超过 20 分的上升空间。把聚合总分拆开看，有四个现象比单纯的“谁排第一”更有意思：
       </p>
 
       <ol>
         <li>
           <strong>顶部双雄不是“全面碾压”，而是明显的维度互补。</strong>
-          <code>GPT-6.3 Astra</code> 拿到严格通过指数 <code>79.9</code> 与 IRT <code>86.9</code>（Elo <code>1884</code>），优势集中在形式化数学（<code>65.0</code>）、视觉与交互工程（<code>84.6</code>）和编译验证（<code>100.0</code>）；而 <code>Gemini 4 Neon</code> 在严格通过指数上以 <code>79.4</code> 紧贴其后，在<strong>难度加权指数（Weighted）上反而以 <code>71.0</code> 超过 <code>66.7</code> 位居全场第一</strong>，它在系统与底层工程（<code>94.4</code> vs <code>72.2</code>）和科研算法（<code>92.9</code> vs <code>78.6</code>）上领先幅度非常大。
+          <code>GPT-6.3 Astra</code> 拿到严格通过指数 <code>79.9</code> 与 IRT <code>87.3</code>（Elo <code>1890</code>），优势集中在形式化数学（<code>65.0</code>）、视觉与交互工程（<code>84.6</code>）和编译验证（<code>100.0</code>）；而 <code>Gemini 4 Neon</code> 在严格通过指数上以 <code>79.4</code> 紧贴其后，在<strong>难度加权指数（Weighted）上反而以 <code>71.0</code> 超过 <code>66.7</code> 位居全场第一</strong>，它在系统与底层工程（<code>94.4</code> vs <code>72.2</code>）和科研算法（<code>92.9</code> vs <code>78.6</code>）上领先幅度非常大；紧随其后的 <code>DeepSeek V4.1 Flash-1214</code>（<code>70.0</code>，Elo <code>1687</code>）相比同系列早期版本 <code>Flash-1017</code>（<code>33.5</code>）实现了跨越式代际跃升。
         </li>
         <li>
           <strong>极端“偏科专才”会被单一均分彻底抹平。</strong>
@@ -567,8 +567,8 @@
               <td class="num"><span class="badge-hi">79.9</span></td>
               <td class="num">88.7</td>
               <td class="num">66.7</td>
-              <td class="num">86.9</td>
-              <td class="num">1884</td>
+              <td class="num">87.3</td>
+              <td class="num">1890</td>
               <td class="num">21.7m</td>
               <td class="num">72.2</td>
               <td class="num"><span class="badge-hi">65.0</span></td>
@@ -579,20 +579,32 @@
               <td class="num">79.4</td>
               <td class="num">86.4</td>
               <td class="num"><span class="badge-hi">71.0</span></td>
-              <td class="num">86.0</td>
-              <td class="num">1860</td>
+              <td class="num">86.4</td>
+              <td class="num">1866</td>
               <td class="num">53.4m</td>
               <td class="num"><span class="badge-hi">94.4</span></td>
               <td class="num">55.0</td>
               <td class="num"><span class="badge-hi">92.9</span></td>
             </tr>
             <tr>
+              <td><strong>DeepSeek V4.1 Flash-1214</strong></td>
+              <td class="num">70.0</td>
+              <td class="num">82.5</td>
+              <td class="num">48.0</td>
+              <td class="num">72.0</td>
+              <td class="num">1687</td>
+              <td class="num">199.5m</td>
+              <td class="num">77.8</td>
+              <td class="num">45.0</td>
+              <td class="num">57.1</td>
+            </tr>
+            <tr>
               <td>Gemini Helium</td>
               <td class="num">67.2</td>
               <td class="num">80.1</td>
-              <td class="num">47.6</td>
-              <td class="num">68.0</td>
-              <td class="num">1647</td>
+              <td class="num">47.2</td>
+              <td class="num">67.9</td>
+              <td class="num">1646</td>
               <td class="num">61.1m</td>
               <td class="num">77.8</td>
               <td class="num">35.0</td>
@@ -602,9 +614,9 @@
               <td>GPT-6 Astra</td>
               <td class="num">56.4</td>
               <td class="num">73.2</td>
-              <td class="num">38.1</td>
-              <td class="num">46.8</td>
-              <td class="num">1475</td>
+              <td class="num">37.8</td>
+              <td class="num">46.1</td>
+              <td class="num">1470</td>
               <td class="num">14.1m</td>
               <td class="num">55.6</td>
               <td class="num">20.0</td>
@@ -614,9 +626,9 @@
               <td>Kimi K3.2 Flash</td>
               <td class="num">53.9</td>
               <td class="num">76.6</td>
-              <td class="num">34.1</td>
-              <td class="num">44.4</td>
-              <td class="num">1456</td>
+              <td class="num">34.2</td>
+              <td class="num">43.7</td>
+              <td class="num">1451</td>
               <td class="num">131.2m</td>
               <td class="num">50.0</td>
               <td class="num">25.0</td>
@@ -626,9 +638,9 @@
               <td>Claude Opus 5.6</td>
               <td class="num">50.5</td>
               <td class="num">70.8</td>
-              <td class="num">33.3</td>
-              <td class="num">37.9</td>
-              <td class="num">1401</td>
+              <td class="num">32.8</td>
+              <td class="num">37.2</td>
+              <td class="num">1395</td>
               <td class="num">213.6m</td>
               <td class="num">50.0</td>
               <td class="num">20.0</td>
@@ -638,9 +650,9 @@
               <td><strong>Kimi K3.1 Pro</strong> <span class="badge-hi">干净复测</span></td>
               <td class="num">47.5</td>
               <td class="num">70.4</td>
-              <td class="num">26.2</td>
-              <td class="num">36.2</td>
-              <td class="num">1383</td>
+              <td class="num">25.8</td>
+              <td class="num">35.5</td>
+              <td class="num">1377</td>
               <td class="num">173.7m</td>
               <td class="num">55.6</td>
               <td class="num">25.0</td>
@@ -650,9 +662,9 @@
               <td>MiniMax-M4</td>
               <td class="num">40.9</td>
               <td class="num">70.1</td>
-              <td class="num">24.5</td>
-              <td class="num">25.9</td>
-              <td class="num">1290</td>
+              <td class="num">24.4</td>
+              <td class="num">25.2</td>
+              <td class="num">1283</td>
               <td class="num">139.4m</td>
               <td class="num">38.9</td>
               <td class="num">20.0</td>
@@ -899,9 +911,9 @@
         定位出上述网关污染后，我们通过经验证完整保留 <code>thinking</code> 块的干净通道，把 <code>Kimi K3.1 Pro</code> 此前受旧网关影响的全部样本零报错重跑了一遍。结果非常震撼——<strong>模型本身一个权重没动，只修好了网关的 Thinking 透传</strong>：
         <ul style="margin: 8px 0 0;">
           <li>综合严格通过指数（Strict）：<code>32.2</code> → <strong><code>47.5</code>（+15.3 分）</strong></li>
-          <li>难度加权指数（Weighted）：<code>14.5</code> → <strong><code>26.2</code>（+11.7 分）</strong></li>
-          <li>1PL Rasch IRT 能力指数：<code>19.8</code> → <strong><code>36.2</code>（+16.4 分）</strong>，Elo <code>1214</code> → <strong><code>1383</code>（+169 Elo）</strong></li>
-          <li>公开榜位次：从 <strong><code>#16</code> 直接跃升至 <code>#8</code></strong>，回到了符合 Kimi K3（<code>35.9</code>）→ K3.1 Pro（<code>47.5</code>）→ K3.2 Flash（<code>53.9</code>）真实代际梯度的位置，其中系统与底层工程支柱（<code>55.6</code>）甚至反超了 K3.2 Flash（<code>50.0</code>）。</li>
+          <li>难度加权指数（Weighted）：<code>14.5</code> → <strong><code>25.8</code>（+11.3 分）</strong></li>
+          <li>1PL Rasch IRT 能力指数：<code>19.8</code> → <strong><code>35.5</code>（+15.7 分）</strong>，Elo <code>1214</code> → <strong><code>1377</code>（+163 Elo）</strong></li>
+          <li>公开榜位次：直接跃升 <strong><code>8</code> 位</strong>进入前十（<code>#9</code>），回到了符合 Kimi K3（<code>35.9</code>）→ K3.1 Pro（<code>47.5</code>）→ K3.2 Flash（<code>53.9</code>）真实代际梯度的位置，其中系统与底层工程支柱（<code>55.6</code>）甚至反超了 K3.2 Flash（<code>50.0</code>）。</li>
         </ul>
       </div>
 
@@ -929,7 +941,7 @@
         任何基准评测都不可能十全十美，与其藏着局限等社区挑刺，不如直接写在台面上：
       </p>
       <ol>
-        <li><strong>采样方差（当前主榜为 <code>k=1</code>）</strong>：长程单题耗时数小时，全量 26 款模型跑多次采样成本极高。下一步我们会抽取分层代表子集，对多梯队模型补跑 <code>k=3</code>，正式报告 <code>pass@1</code> 方差与排名稳定性（Kendall's τ）。</li>
+        <li><strong>采样方差（当前主榜为 <code>k=1</code>）</strong>：长程单题耗时数小时，全量 27 款模型跑多次采样成本极高。下一步我们会抽取分层代表子集，对多梯队模型补跑 <code>k=3</code>，正式报告 <code>pass@1</code> 方差与排名稳定性（Kendall's τ）。</li>
         <li><strong>Harness 耦合效应</strong>：目前各模型均运行在其原生适配最好的命令行 Agent 框架与最高推理档位下，测得的是“模型 + 原生 Harness”的综合工程表现；后续会补充跨 Harness 对照实验，把框架增益与基座模型能力进一步拆开。</li>
         <li><strong>视觉类任务的自动裁判标定</strong>：三维可视化与交互工程支柱包含基于渲染结果与自动化检查的评分环节，后续计划补齐人类专家盲审一致性标定（Cohen's κ / Spearman ρ）与同家族偏好检验。</li>
         <li><strong>公开可复现子集</strong>：目前公开页仅提供聚合结果。我们计划在完成脱敏与二次校验后，陆续开源核心评测框架（含反作弊审计、TPS 归一化计时器与 IRT 评分代码）以及一批代表性的公开样例题。</li>
